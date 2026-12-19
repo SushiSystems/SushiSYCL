@@ -1,0 +1,59 @@
+# SushiSYCLInstall.cmake
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+# Installs and exports the library target, its headers and the package files.
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+set(SY_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/SushiSYCL"
+    CACHE STRING "Where the SushiSYCL CMake package files are installed")
+
+# Installs sushisycl, every public include root, the export set and
+# the package configuration. Call it after sushisycl_compose_library().
+function(sushisycl_install_package)
+    get_property(include_roots GLOBAL PROPERTY SUSHISYCL_INCLUDE_ROOTS)
+
+    set(install_targets sushisycl)
+    install(TARGETS ${install_targets}
+        EXPORT SushiSYCLTargets
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+
+    foreach(include_root IN LISTS include_roots)
+        install(DIRECTORY "${include_root}/"
+            DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+            FILES_MATCHING PATTERN "*.hpp" PATTERN "*.h")
+    endforeach()
+
+    install(EXPORT SushiSYCLTargets
+        FILE SushiSYCLTargets.cmake
+        NAMESPACE SushiSYCL::
+        DESTINATION "${SY_INSTALL_CMAKEDIR}")
+
+    # The build tree is exported too, so a project that adds SushiSYCL as a subdirectory and
+    # exports its own build tree finds SushiSYCL's targets in an export set.
+    export(EXPORT SushiSYCLTargets
+        FILE "${PROJECT_BINARY_DIR}/SushiSYCLTargets.cmake"
+        NAMESPACE SushiSYCL::)
+
+    configure_package_config_file(
+        "${SY_CMAKE_DIR}/SushiSYCLConfig.cmake.in"
+        "${PROJECT_BINARY_DIR}/SushiSYCLConfig.cmake"
+        INSTALL_DESTINATION "${SY_INSTALL_CMAKEDIR}")
+
+    # Before 1.0 a minor release may break the interface, so 0.1 is not handed 0.2.
+    write_basic_package_version_file(
+        "${PROJECT_BINARY_DIR}/SushiSYCLConfigVersion.cmake"
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMinorVersion)
+
+    install(FILES
+        "${PROJECT_BINARY_DIR}/SushiSYCLConfig.cmake"
+        "${PROJECT_BINARY_DIR}/SushiSYCLConfigVersion.cmake"
+        DESTINATION "${SY_INSTALL_CMAKEDIR}")
+endfunction()

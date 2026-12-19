@@ -1,0 +1,2 @@
+cli/config\.local\.toml # machine-specific CLI config that git ignores, so no checkout holds it
+^(sushicore\.tools(\.[\w.]+)?|check_[a-z_]+|write_license_block|gtest_discover_tests)$  # the shared checkers and test helpers, held in the sushicore package

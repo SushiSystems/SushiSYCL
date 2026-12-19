@@ -1,0 +1,115 @@
+# Building and testing
+
+`sy` builds, tests and checks SushiSYCL. Install it from the checkout, or through SushiHub as
+[`INSTALL.md`](INSTALL.md) describes:
+
+```bash
+pip install -e ./cli
+```
+
+Every build and test goes through `sy`; do not call CMake, Ninja or CTest yourself.
+
+## sy build
+
+Configures the tree when it needs it, then builds the library target, the tests and the header
+checks.
+
+```bash
+sy build                      # debug, in build/default-debug/
+sy build --type release       # its own tree, build/default-release/
+sy build --sanitize address   # ASan and UBSan, in build/asan-debug/
+sy build --sanitize thread    # ThreadSanitizer, in build/tsan-debug/
+sy build -D SY_BUILD_TESTS=OFF
+sy build --report             # also times the edges and the memory the build used
+```
+
+Every build type has a tree of its own, so switching types never recompiles one. A configure
+of a tree under another type than its own is refused. Each configure installs the memory gate
+of sushicore, and the compile runs at the hardware thread count; `--report` prints the edges
+per kind, the slowest ones and the lowest free memory, and writes `build_report.json` into the
+tree. Benchmarks measure the type that ships: `sy build --benchmarks --type release`, then
+`sy bench`.
+
+## sy test
+
+Builds when needed, then runs the tests. The quarantined ones are left out. Without a label it runs `small`
+and `medium`; `large` needs `--filter` or `--all`. CTest writes a JUnit file under the tree's `Testing` folder,
+and a repository that carries the shared budget reader prints one budget line after the run.
+A run with `--sanitize` judges no time limit, since the sanitizer slows every test; its oracle is
+the sanitizer's report.
+
+```bash
+sy test                                # small and medium
+sy test --label small --label medium   # what a pull request runs
+sy test --filter 'sy_version_tests.small'  # ctest -R over the shard names
+sy test --jobs 4                       # four tests at once
+sy test --all                          # every size; the large ones need real hardware
+sy test --package                      # also the consumer of the installed package
+```
+
+The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>`, so `--filter` is a
+regex over those names; `tests/README.md` describes the shards.
+
+`--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
+and runs its one program.
+
+## sy run
+
+Runs a program the tree already holds. It does not build first; without the tree it names
+`sy build` and exits 1.
+
+```bash
+sy run                                 # pick one of the built examples
+sy run --pick --all                    # pick from every program, tests and benchmarks included
+sy run sy_version_tests                # a program by name: an exact match, then a substring
+sy run sy_version_tests -- --gtest_filter='Small_Version.*'   # what follows `--` reaches it
+```
+
+A pick prints the examples the build registered, each with the `@brief` of its source, and a
+tree that registers none lists every program; `--all` lists every program of any tree. With no
+name, the pick runs.
+`--type` and `--sanitize` choose the tree, as they do for `sy build`.
+
+## sy clean
+
+Says which build trees it would remove, with their sizes, and removes them only with `--yes`.
+Without it nothing is removed and the exit code is 2, so a script that expected the trees gone
+sees that they are not. `sy build` and `sy test` take no `--clean`: a build never removes a tree. One
+configured with another generator, or for another source folder, is refused with a message that
+names `sy clean`, because CMake cannot change either in place.
+
+```bash
+sy clean                              # list every tree, remove none
+sy clean --yes                        # remove every tree
+sy clean --type debug --yes           # remove build/default-debug only
+sy clean --sanitize thread --yes      # remove the trees of one sanitizer
+```
+
+`--type` and `--sanitize` are repeatable. `--type` selects the plain tree of that type,
+`--sanitize` the trees of that sanitizer, and with neither every tree is selected.
+
+## sy check
+
+Runs `python -m sushicore.tools check .` from the checkout root: every shared checker, the
+repository's own checkers under `tools/` and the checker tests. `--report` and `--rule` run each
+shared checker through its module instead, since the package command takes neither option.
+
+```bash
+sy check
+sy check --report    # counts per rule, exit 0
+```
+
+## sy docs bundle
+
+Writes the archive `docs.sushisystems.io` reads, in `build/docs/bundle`; `docs/publish.toml`
+lists what goes in.
+
+```bash
+sy docs bundle --release 0.1.0
+```
+
+## Choosing the compiler
+
+`sy` builds with `cxx` from `cli/config.local.toml` or `SY_CXX`, else a clang++ on PATH, else
+CMake's platform default. The compiler must accept `-std=c++26` or `/std:c++latest`. On Windows a clang++ needs the Visual Studio environment: set
+`vs_vcvars` to `vcvars64.bat`, or run `sy` from a developer prompt with `SY_CXX=cl`.

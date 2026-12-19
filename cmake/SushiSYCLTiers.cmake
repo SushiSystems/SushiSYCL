@@ -1,0 +1,74 @@
+# SushiSYCLTiers.cmake
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+# The module order of the repository, stated once. tools/settings.py holds the checkers' copy, and
+# tools/tests/test_layering_table.py fails when the two tier orders differ.
+
+# Lowest tier first.
+set(SUSHISYCL_TIER_ORDER
+    foundation
+    device
+    runtime
+    backend
+    compiler
+    direct
+    api
+    extension)
+
+# Module, then its tier. A dependency is listed before its consumer.
+set(SUSHISYCL_MODULE_TIERS
+    version     foundation)
+
+# Consumer, then dependency: the edges allowed between two modules of one tier.
+set(SUSHISYCL_SAME_TIER_EDGES)
+
+# Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
+function(sushisycl_module_tier module out)
+    set(result "")
+    list(LENGTH SUSHISYCL_MODULE_TIERS length)
+    math(EXPR last "${length} - 2")
+    foreach(position RANGE 0 ${last} 2)
+        list(GET SUSHISYCL_MODULE_TIERS ${position} name)
+        if(name STREQUAL "${module}")
+            math(EXPR tier_position "${position} + 1")
+            list(GET SUSHISYCL_MODULE_TIERS ${tier_position} result)
+            break()
+        endif()
+    endforeach()
+    set(${out} "${result}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to "<tier>/<module>" for every module, in table order.
+function(sushisycl_module_folders out)
+    set(folders "")
+    list(LENGTH SUSHISYCL_MODULE_TIERS length)
+    math(EXPR last "${length} - 2")
+    foreach(position RANGE 0 ${last} 2)
+        math(EXPR tier_position "${position} + 1")
+        list(GET SUSHISYCL_MODULE_TIERS ${position} name)
+        list(GET SUSHISYCL_MODULE_TIERS ${tier_position} tier)
+        list(APPEND folders "${tier}/${name}")
+    endforeach()
+    set(${out} "${folders}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to TRUE when SUSHISYCL_SAME_TIER_EDGES lists <consumer> -> <dependency>.
+function(sushisycl_same_tier_edge_allowed consumer dependency out)
+    set(result FALSE)
+    list(LENGTH SUSHISYCL_SAME_TIER_EDGES length)
+    if(length GREATER 0)
+        math(EXPR last "${length} - 2")
+        foreach(position RANGE 0 ${last} 2)
+            math(EXPR dependency_position "${position} + 1")
+            list(GET SUSHISYCL_SAME_TIER_EDGES ${position} edge_consumer)
+            list(GET SUSHISYCL_SAME_TIER_EDGES ${dependency_position} edge_dependency)
+            if(edge_consumer STREQUAL "${consumer}" AND edge_dependency STREQUAL "${dependency}")
+                set(result TRUE)
+                break()
+            endif()
+        endforeach()
+    endif()
+    set(${out} ${result} PARENT_SCOPE)
+endfunction()

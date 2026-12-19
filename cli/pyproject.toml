@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sushisycl-cli"
+version = "0.0.0"
+description = "SushiSYCL developer CLI (build / test / check)"
+authors = [{ name = "Mustafa Garip", email = "mustafagarip@sushisystems.io" }]
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+dependencies = [
+    "sushicore>=0.25.8",
+    "typer>=0.12",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0", "pytest-timeout>=2.3"]
+
+[project.scripts]
+sy = "sushisycl.cli:main"
+sushisycl = "sushisycl.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sushisycl*"]
+
+[tool.setuptools.package-data]
+sushisycl = ["py.typed"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "small: one process and one thread, no network, no sleep, no file outside the build tree (1 s)",
+    "medium: threads and processes, localhost, files in a temporary folder (10 s)",
+    "large: real hardware, or a run longer than medium allows (120 s)",
+]

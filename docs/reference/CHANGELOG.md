@@ -1,0 +1,9 @@
+# Changelog
+
+## Unreleased
+
+- 2026-12-19 — design: Designed the direct interface, SushiSYCL's own interface in the house style, and rebuilt the SYCL queue, events and failures on it (`docs/design/API/`).
+- 2026-12-19 — backlog: Opened the areas and filed the owner decisions the design waits on and two CI entries (`docs/backlog/`).
+- 2026-12-19 — design: Decided the scope and acceptance runs of v0.1.0 (`docs/design/FIRST_RELEASE/README.md`).
+- 2026-12-19 — design: Wrote the topics of compilation, device library, API, runtime, backends, graph and extensions with their phases (`docs/design/`).
+- 2026-12-19 — repository: Created SushiSYCL from the Sushi Systems skeleton: the `sy` CLI, the C++26 build policy, the version module at 0.0.0 and the package test (`cli/`, `cmake/`, `modules/foundation/version/`, `tests/package/`).

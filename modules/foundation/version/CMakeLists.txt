@@ -1,0 +1,21 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+# CMakeLists.txt
+
+# The version header holds the number the library reports; project() holds the one CMake
+# packages. The two must agree, so a release that moves one without the other stops here.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/SushiSYCL/version/version.hpp"
+    version_line REGEX "K_VERSION_STRING")
+string(REGEX MATCH "\"([0-9]+[.][0-9]+[.][0-9]+)\"" version_unused "${version_line}")
+if(NOT CMAKE_MATCH_1 STREQUAL PROJECT_VERSION)
+    message(FATAL_ERROR
+        "version.hpp declares '${CMAKE_MATCH_1}'; project() in CMakeLists.txt declares "
+        "'${PROJECT_VERSION}'.")
+endif()
+
+sushisycl_add_module(
+    NAME version TIER foundation
+    HEADER_ONLY)

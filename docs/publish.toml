@@ -1,0 +1,6 @@
+name = "sushisycl"
+title = "SushiSYCL"
+summary = "SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack."
+sections = ["getting_started", "reference"]
+exclude = []
+api = false

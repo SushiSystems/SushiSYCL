@@ -1,0 +1,25 @@
+# test_main.py
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+"""Tests that `python -m sushisycl` runs the CLI."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.medium
+
+K_CLI = Path(__file__).resolve().parents[1]
+
+
+def test_the_module_entry_prints_the_help():
+    result = subprocess.run([sys.executable, "-m", "sushisycl", "--help"], cwd=K_CLI,
+                            capture_output=True, text=True, check=False, timeout=120)
+
+    assert result.returncode == 0
+    assert "build" in result.stdout and "check" in result.stdout

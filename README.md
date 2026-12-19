@@ -1,0 +1,52 @@
+# SushiSYCL
+
+SushiSYCL is a SYCL 2020 implementation in C++26, designed for the SYCL libraries of the Sushi
+stack: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
+
+The repository holds the design and the build skeleton so far; no SYCL code exists yet. Where
+things are:
+
+| Path | Holds |
+| --- | --- |
+| [`docs/design/`](docs/design/README.md) | The eight design topics: compilation, device library, API, runtime, backends, graph, extensions, and the first release |
+| [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) | What v0.1.0 contains and the runs that accept it |
+| `modules/` | The library's modules, one folder each under its tier; `foundation/version` today |
+| `tests/` | The tests, mirroring `modules/`, and the consumer of the installed package |
+| `cli/` | The `sy` command |
+
+## Build
+
+### Standalone
+
+With Git, Python 3.11, CMake 3.29 and a compiler that accepts C++26:
+
+```bash
+git clone https://github.com/SushiSystems/SushiSYCL.git
+cd SushiSYCL
+pip install -e ./cli
+sy build --type release
+sy test --label small --label medium --package
+```
+
+### With SushiHub
+
+`hub add sushisycl` and `hub install-cli sushisycl`, or `hub link sushisycl <path>` for a checkout
+you already have. [`docs/getting_started/INSTALL.md`](docs/getting_started/INSTALL.md) has the
+prerequisites for both. Every build and test goes through `sy`.
+
+## Status
+
+Version 0.0.0: the repository skeleton, the `sy` command, the version module and its tests. Every
+design topic is open with its phases planned, and the owner's decisions the first phase waits on
+are listed by `sy backlog decisions`. `sy backlog list` prints the open work and `sy design list` the topics;
+[`docs/backlog/README.md`](docs/backlog/README.md) counts them.
+
+## Documentation
+
+The manual starts at [`docs/README.md`](docs/README.md); contributors read
+[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
+
+## Licence
+
+SushiSYCL is open source under the Apache License 2.0; see [`LICENSE`](LICENSE) and
+[`NOTICE.md`](NOTICE.md).
