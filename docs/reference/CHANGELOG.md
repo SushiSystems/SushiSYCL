@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-22 — cli: Listed `backlog`, `design` and `map` under a Records panel on the help screen (`cli/sushisycl/cli.py`).
 - 2026-12-19 — design: Designed the direct interface, SushiSYCL's own interface in the house style, and rebuilt the SYCL queue, events and failures on it (`docs/design/API/`).
 - 2026-12-19 — backlog: Opened the areas and filed the owner decisions the design waits on and two CI entries (`docs/backlog/`).
 - 2026-12-19 — design: Decided the scope and acceptance runs of v0.1.0 (`docs/design/FIRST_RELEASE/README.md`).
