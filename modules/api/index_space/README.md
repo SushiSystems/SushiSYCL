@@ -12,6 +12,8 @@ The index space of a SYCL kernel.
 | `group.hpp`, `sub_group.hpp` | `sycl::group` and `sycl::sub_group`, the two groups of a work-item |
 | `device_event.hpp` | `sycl::device_event`, the end of a copy a group began |
 | `group_copy.hpp` | `copy_part()`, what one work-item does of such a copy |
+| `uniform_range.hpp` | `uniform_range()`, a range with the same size in each dimension |
+| `contiguous_block.hpp` | `is_contiguous_block()`, whether a block inside a larger one has no gaps |
 | `linear_index.hpp` | `linear_index()`, the number of a place within its range |
 | `index_vector.hpp` | `IndexVector`, the numbers and the operators `range` and `id` share |
 

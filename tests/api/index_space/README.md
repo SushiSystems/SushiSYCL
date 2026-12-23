@@ -11,4 +11,6 @@ The `compile_*.cpp` files run in the compiler.
   after the wait.
 - `compile_device_event.cpp`: the end of a copy holds nothing.
 - `test_sub_group.cpp`: a sub-group knows its numbers in a running group.
+- `compile_uniform_range.cpp`, `compile_contiguous_block.cpp`: ranges with equal dimensions, and
+  blocks with and without gaps.
 - `compile_index_vector.cpp`: the operators `range` and `id` share.

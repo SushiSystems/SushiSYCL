@@ -39,6 +39,7 @@
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/linear_index.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/index_space/uniform_range.hpp>
 #include <SushiSYCL/memory_spaces/element_slice.hpp>
 #include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 #include <SushiSYCL/memory_spaces/multi_ptr.hpp>
@@ -82,7 +83,8 @@ namespace sycl
                 using accessor_ptr = local_ptr<Element, IsDecorated>;
 
                 /// @brief Holds no element.
-                local_accessor() noexcept : extent_(nothing())
+                local_accessor() noexcept
+                    : extent_(SushiSYCL::Api::uniform_range<K_STORED_DIMENSIONS>(0))
                 {
                 }
 
@@ -90,7 +92,8 @@ namespace sycl
                 template <int Count = Dimensions, std::enable_if_t<Count == 0, int> = 0>
                 explicit local_accessor(SushiSYCL::Api::LocalMemoryPlan& group,
                                         const property_list& /*properties*/ = {})
-                    : extent_(nothing()), offset_(group.reserve(sizeof(Element), alignof(Element)))
+                    : extent_(SushiSYCL::Api::uniform_range<K_STORED_DIMENSIONS>(0)),
+                      offset_(group.reserve(sizeof(Element), alignof(Element)))
                 {
                     extent_[0] = 1;
                 }
@@ -256,23 +259,6 @@ namespace sycl
                 }
 
             private:
-                /// @brief Returns the extent of no element.
-                static constexpr Extent nothing() noexcept
-                {
-                    if constexpr (Dimensions <= 1)
-                    {
-                        return Extent(0);
-                    }
-                    else if constexpr (Dimensions == 2)
-                    {
-                        return Extent(0, 0);
-                    }
-                    else
-                    {
-                        return Extent(0, 0, 0);
-                    }
-                }
-
                 Extent extent_;
                 std::size_t offset_ = 0;
         };
