@@ -18,4 +18,4 @@ endif()
 
 sushisycl_add_module(
     NAME version TIER foundation
-    HEADER_ONLY)
+    SOURCES version.cpp)

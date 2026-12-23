@@ -32,6 +32,8 @@
 
 #include <string_view>
 
+#include <SushiSYCL/version/export.hpp>
+
 namespace SushiSYCL
 {
     /// @brief Major number of the library version.
@@ -46,4 +48,10 @@ namespace SushiSYCL
     /// @brief The library version as dotted numbers; the configure step compares it with the
     ///        version `project()` declares in CMakeLists.txt.
     inline constexpr std::string_view K_VERSION_STRING = "0.0.0";
+
+    /**
+     * @brief Returns the version of the loaded library as dotted numbers, which differs from
+     *        K_VERSION_STRING when the caller's headers are of another release.
+     */
+    [[nodiscard]] SUSHISYCL_API std::string_view runtime_version() noexcept;
 } // namespace SushiSYCL

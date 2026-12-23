@@ -23,7 +23,7 @@
 
 /**
  * @file test_version.cpp
- * @brief Tests that the version string and the version numbers agree.
+ * @brief Tests that the version string, the version numbers and the loaded library agree.
  * @author Mustafa Garip
  * @see tests/foundation/version/README.md
  */
@@ -58,4 +58,9 @@ TEST(Small_Version, TheStringReadsAsTheThreeNumbers)
                                       SushiSYCL::K_VERSION_PATCH};
 
     EXPECT_EQ(numbers_of(SushiSYCL::K_VERSION_STRING), expected);
+}
+
+TEST(Small_Version, TheLoadedLibraryReportsTheVersionOfTheHeaders)
+{
+    EXPECT_EQ(SushiSYCL::runtime_version(), SushiSYCL::K_VERSION_STRING);
 }

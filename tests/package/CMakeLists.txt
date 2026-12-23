@@ -44,6 +44,9 @@ enable_testing()
 
 add_executable(sushisycl_consumer consumer.cpp)
 target_link_libraries(sushisycl_consumer PRIVATE SushiSYCL::SushiSYCL)
+# The program loads the library, which Windows looks for beside it.
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/SushiSYCLRuntimeFiles.cmake")
+sushisycl_copy_runtime_files(sushisycl_consumer)
 target_compile_definitions(sushisycl_consumer PRIVATE
     CONSUMER_EXPECTED_VERSION="${expected_version}")
 # It loads the installed library file, which a small test may not, so it is medium.

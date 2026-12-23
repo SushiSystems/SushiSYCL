@@ -39,7 +39,7 @@
  */
 int main()
 {
-    const std::string_view reported = SushiSYCL::K_VERSION_STRING;
+    const std::string_view reported = SushiSYCL::runtime_version();
     if (reported != CONSUMER_EXPECTED_VERSION)
     {
         std::fprintf(stderr, "consumer: the library reports %.*s, expected %s\n",
