@@ -164,6 +164,19 @@ namespace sycl
                         }
                 };
 
+                /// @brief Asks how many bits the largest type of SYCL has, which is what its elements
+                /// are aligned to; a part of a buffer may begin at any element.
+                struct mem_base_addr_align : SushiSYCL::Api::DeviceQuestion
+                {
+                        using return_type = std::uint32_t;
+
+                        /// @brief Returns the bits of a vector of 16 `double`s.
+                        static return_type read(SushiSYCL::Api::DeviceHandle /*device*/)
+                        {
+                            return 16 * 64;
+                        }
+                };
+
                 /// @brief Asks which aspects the device has.
                 struct aspects : SushiSYCL::Api::DeviceQuestion
                 {

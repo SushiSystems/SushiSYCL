@@ -64,6 +64,7 @@ TEST(Medium_DeviceQueries, DescribeTheHost)
     EXPECT_GE(cpu.get_info<question::max_compute_units>(), 1U);
     EXPECT_GE(cpu.get_info<question::global_mem_size>(),
               cpu.get_info<question::max_mem_alloc_size>());
+    EXPECT_EQ(cpu.get_info<question::mem_base_addr_align>(), 1024U);
     EXPECT_TRUE(cpu.get_info<question::host_unified_memory>());
 }
 
