@@ -39,9 +39,9 @@ range or is larger than the device allows. The queue reads that limit once, when
 A kernel object is trivially copyable. `parallel_for` over a `range` takes a kernel of an `item`, an
 `id` or, in one dimension, a number, and over an `nd_range` a kernel of an `nd_item`.
 
-A `local_accessor` adds its bytes to the handler, which places each behind the one before. The
-kernel over an `nd_range` gets that memory once per work-group; a kernel without work-groups is
-refused with `errc::kernel_argument` once the group has made an accessor with elements.
+The handler holds a `LocalMemoryPlan`, in which each `local_accessor` takes its place. The kernel
+over an `nd_range` gets that memory once per work-group; a kernel without work-groups is refused
+with `errc::kernel_argument` once the group has made an accessor with elements.
 
 Reductions, host tasks, the two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
 

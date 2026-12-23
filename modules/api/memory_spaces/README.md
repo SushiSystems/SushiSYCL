@@ -9,10 +9,10 @@ Local memory in SYCL kernels, and the pointers that say which memory they point 
 | `multi_ptr.hpp` | `sycl::multi_ptr`, its shorter names such as `local_ptr`, and `address_space_cast` |
 | `address_space.hpp` | `access::address_space` and `access::decorated` |
 | `element_slice.hpp` | `ElementSlice`, which gives an accessor of several dimensions one index at a time |
-| `local_memory_request.hpp` | `reserve_local_memory`, by which an accessor asks a command group |
+| `local_memory_plan.hpp` | `LocalMemoryPlan`, which gives each accessor of a command its place in local memory |
 
-A `local_accessor` is an offset into the memory each work-group gets at launch. Its constructor
-calls `reserve_local_memory`, which `modules/api/queues/` defines with the handler, so this module
+A `local_accessor` is an offset into the memory each work-group gets at launch. Its constructor takes
+the offset from a `LocalMemoryPlan`. A `sycl::handler` holds one and converts to it, so this module
 needs no queue.
 
 Every target the library plans reaches all memory through plain pointers. A `multi_ptr` is therefore

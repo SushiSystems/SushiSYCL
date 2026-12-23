@@ -40,7 +40,7 @@
 #include <SushiSYCL/index_space/linear_index.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/memory_spaces/element_slice.hpp>
-#include <SushiSYCL/memory_spaces/local_memory_request.hpp>
+#include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 #include <SushiSYCL/memory_spaces/multi_ptr.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/target_contract/local_alignment.hpp>
@@ -86,23 +86,22 @@ namespace sycl
                 {
                 }
 
-                /// @brief Asks the command group @p group for one element.
+                /// @brief Takes one element of @p group, which a handler converts to.
                 template <int Count = Dimensions, std::enable_if_t<Count == 0, int> = 0>
-                explicit local_accessor(handler& group, const property_list& /*properties*/ = {})
-                    : extent_(nothing()),
-                      offset_(SushiSYCL::Api::reserve_local_memory(group, sizeof(Element),
-                                                                   alignof(Element)))
+                explicit local_accessor(SushiSYCL::Api::LocalMemoryPlan& group,
+                                        const property_list& /*properties*/ = {})
+                    : extent_(nothing()), offset_(group.reserve(sizeof(Element), alignof(Element)))
                 {
                     extent_[0] = 1;
                 }
 
-                /// @brief Asks the command group @p group for @p extent elements.
+                /// @brief Takes @p extent elements of @p group, which a handler converts to.
                 /// @pre There is a dimension.
-                local_accessor(range<K_STORED_DIMENSIONS> extent, handler& group,
+                local_accessor(range<K_STORED_DIMENSIONS> extent,
+                               SushiSYCL::Api::LocalMemoryPlan& group,
                                const property_list& /*properties*/ = {})
                     : extent_(extent),
-                      offset_(SushiSYCL::Api::reserve_local_memory(
-                          group, extent.size() * sizeof(Element), alignof(Element)))
+                      offset_(group.reserve(extent.size() * sizeof(Element), alignof(Element)))
                 {
                     static_assert(Dimensions > 0, "An accessor without dimensions has no extent.");
                 }

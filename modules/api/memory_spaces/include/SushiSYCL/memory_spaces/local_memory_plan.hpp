@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* compile_local_memory_request.cpp                                       */
+/* local_memory_plan.hpp                                                  */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,18 +22,43 @@
 /**************************************************************************/
 
 /**
- * @file compile_local_memory_request.cpp
- * @brief Checks what a command group is asked for local memory with.
+ * @file local_memory_plan.hpp
+ * @brief Declares how the accessors of a command share the local memory of a work-group.
  * @author Mustafa Garip
- * @see tests/api/memory_spaces/README.md
+ * @see modules/api/memory_spaces/README.md
  */
 
-#include <SushiSYCL/memory_spaces/local_memory_request.hpp>
+#pragma once
 
 #include <cstddef>
-#include <type_traits>
 
-static_assert(
-    std::is_same_v<decltype(SushiSYCL::Api::reserve_local_memory(
-                       *static_cast<sycl::handler*>(nullptr), std::size_t{4}, std::size_t{4})),
-                   std::size_t>);
+namespace SushiSYCL::Api
+{
+    /// @brief Gives each accessor of a command its place in the local memory of a work-group.
+    class LocalMemoryPlan final
+    {
+        public:
+            /**
+             * @brief Adds @p size bytes behind those given so far.
+             *
+             * @param alignment A power of two.
+             * @return Where they start, in bytes from the start of the memory.
+             */
+            [[nodiscard]] constexpr std::size_t reserve(std::size_t size,
+                                                        std::size_t alignment) noexcept
+            {
+                const std::size_t start = (size_ + alignment - 1) / alignment * alignment;
+                size_ = start + size;
+                return start;
+            }
+
+            /// @brief Returns how many bytes a work-group needs.
+            [[nodiscard]] constexpr std::size_t size() const noexcept
+            {
+                return size_;
+            }
+
+        private:
+            std::size_t size_ = 0;
+    };
+} // namespace SushiSYCL::Api

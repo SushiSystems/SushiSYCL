@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* local_memory_request.hpp                                               */
+/* compile_local_memory_plan.cpp                                          */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,33 +22,40 @@
 /**************************************************************************/
 
 /**
- * @file local_memory_request.hpp
- * @brief Declares how an accessor asks a command group for local memory.
+ * @file compile_local_memory_plan.cpp
+ * @brief Checks where a plan of local memory places what it is asked for.
  * @author Mustafa Garip
  * @see modules/api/memory_spaces/README.md
  */
 
-#pragma once
+#include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 
 #include <cstddef>
 
-namespace sycl
+namespace LocalMemoryPlanChecks
 {
-    inline namespace sushisycl_v0
-    {
-        class handler;
-    } // namespace sushisycl_v0
-} // namespace sycl
+    using SushiSYCL::Api::LocalMemoryPlan;
 
-namespace SushiSYCL::Api
-{
-    /**
-     * @brief Adds @p size bytes to the local memory every work-group of @p group's kernel shares.
-     *
-     * `SushiSYCL/queues/handler.hpp` defines it.
-     *
-     * @return Where they start, in bytes from the start of that memory.
-     */
-    [[nodiscard]] inline std::size_t reserve_local_memory(sycl::handler& group, std::size_t size,
-                                                          std::size_t alignment);
-} // namespace SushiSYCL::Api
+    /// @brief Returns where 8 bytes aligned to 8 start behind @p first bytes.
+    constexpr std::size_t start_behind(std::size_t first)
+    {
+        LocalMemoryPlan plan;
+        static_cast<void>(plan.reserve(first, 1));
+        return plan.reserve(8, 8);
+    }
+
+    /// @brief Returns the size of a plan with 3 bytes and then 8 aligned to 8.
+    constexpr std::size_t size_of_two()
+    {
+        LocalMemoryPlan plan;
+        static_cast<void>(plan.reserve(3, 1));
+        static_cast<void>(plan.reserve(8, 8));
+        return plan.size();
+    }
+} // namespace LocalMemoryPlanChecks
+
+static_assert(LocalMemoryPlanChecks::LocalMemoryPlan().size() == 0);
+static_assert(LocalMemoryPlanChecks::start_behind(0) == 0);
+static_assert(LocalMemoryPlanChecks::start_behind(3) == 8);
+static_assert(LocalMemoryPlanChecks::start_behind(8) == 8);
+static_assert(LocalMemoryPlanChecks::size_of_two() == 16);

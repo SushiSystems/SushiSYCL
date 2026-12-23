@@ -42,39 +42,25 @@
 
 #include "api/nd_group.hpp"
 
-/// @brief Adds up the local memory of one command, as the handler of a queue does.
-class sycl::handler
-{
-    public:
-        /// @brief Counts the bytes asked for so far.
-        std::size_t bytes = 0;
-};
-
-inline std::size_t SushiSYCL::Api::reserve_local_memory(sycl::handler& group, std::size_t size,
-                                                        std::size_t alignment)
-{
-    const std::size_t start = (group.bytes + alignment - 1) / alignment * alignment;
-    group.bytes = start + size;
-    return start;
-}
+using SushiSYCL::Api::LocalMemoryPlan;
 
 static_assert(std::is_trivially_copyable_v<sycl::local_accessor<int, 3>>);
 
 TEST(Small_LocalAccessor, CountsItsElements)
 {
-    sycl::handler group;
+    LocalMemoryPlan group;
     const sycl::local_accessor<int, 2> numbers({3, 4}, group);
     EXPECT_EQ(numbers.size(), 12U);
     EXPECT_EQ(numbers.byte_size(), 12 * sizeof(int));
     EXPECT_EQ(numbers.get_range(), sycl::range<2>(3, 4));
     EXPECT_FALSE(numbers.empty());
     EXPECT_TRUE((sycl::local_accessor<int, 2>().empty()));
-    EXPECT_EQ(group.bytes, 12 * sizeof(int));
+    EXPECT_EQ(group.size(), 12 * sizeof(int));
 }
 
 TEST(Small_LocalAccessor, IsAlignedAndApartFromTheOthers)
 {
-    sycl::handler group;
+    LocalMemoryPlan group;
     const sycl::local_accessor<char> letters(3, group);
     const sycl::local_accessor<double, 0> number(group);
     const sycl::local_accessor<std::uint16_t, 3> block({2, 3, 4}, group);
@@ -94,13 +80,13 @@ TEST(Small_LocalAccessor, IsAlignedAndApartFromTheOthers)
                 reinterpret_cast<std::uintptr_t>(number.get_pointer()) % alignof(double) == 0;
             return is_aligned && letters[2] == 'x' && got == 2.5 && block[{1, 2, 3}] == 9 ? 1 : 0;
         },
-        group.bytes);
+        group.size());
     EXPECT_EQ(std::ranges::count(answers, 1), 8);
 }
 
 TEST(Small_LocalAccessor, ReachesOneElementInEveryWay)
 {
-    sycl::handler group;
+    LocalMemoryPlan group;
     const sycl::local_accessor<int, 3> block({2, 3, 4}, group);
     const auto answers = results_of_items(
         24,
@@ -117,6 +103,6 @@ TEST(Small_LocalAccessor, ReachesOneElementInEveryWay)
                        ? 1
                        : 0;
         },
-        group.bytes);
+        group.size());
     EXPECT_EQ(std::ranges::count(answers, 1), 24);
 }

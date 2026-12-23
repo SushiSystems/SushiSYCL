@@ -11,7 +11,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_address_space.cpp
         compile_element_slice.cpp
-        compile_local_memory_request.cpp
+        compile_local_memory_plan.cpp
         compile_multi_ptr.cpp
         test_group_local_memory.cpp
         test_local_accessor.cpp)

@@ -41,7 +41,7 @@
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/launch_options/dynamic_local.hpp>
-#include <SushiSYCL/memory_spaces/local_memory_request.hpp>
+#include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 #include <SushiSYCL/queues/command_slot.hpp>
 #include <SushiSYCL/queues/item_shape.hpp>
 #include <SushiSYCL/queues/nd_item_shape.hpp>
@@ -71,6 +71,12 @@ namespace sycl
                 handler(handler&&) = delete;
                 handler& operator=(handler&&) = delete;
                 ~handler() = default;
+
+                /// @brief Returns where the `local_accessor`s of the command get their memory.
+                operator SushiSYCL::Api::LocalMemoryPlan&() noexcept
+                {
+                    return local_memory_;
+                }
 
                 /// @brief Runs the command behind the one @p earlier names.
                 void depends_on(event earlier)
@@ -117,7 +123,7 @@ namespace sycl
                 template <typename KernelName = void, int Dimensions, typename Kernel>
                 void parallel_for(nd_range<Dimensions> extent, const Kernel& kernel)
                 {
-                    const SushiSYCL::DynamicLocal<std::byte> local{local_memory_};
+                    const SushiSYCL::DynamicLocal<std::byte> local{local_memory_.size()};
                     command_.keep(
                         [extent, kernel, local](SushiSYCL::Api::QueueCommands& queue)
                         {
@@ -170,7 +176,7 @@ namespace sycl
                 template <typename KernelName, typename Shape, typename Kernel>
                 void keep_kernel(const Shape& shape, const Kernel& kernel)
                 {
-                    if (local_memory_ != 0)
+                    if (local_memory_.size() != 0)
                     {
                         throw exception(make_error_code(errc::kernel_argument),
                                         "a local_accessor needs a kernel over an nd_range");
@@ -184,7 +190,7 @@ namespace sycl
 
                 std::vector<event> dependencies_;
                 SushiSYCL::Api::CommandSlot command_;
-                std::size_t local_memory_ = 0;
+                SushiSYCL::Api::LocalMemoryPlan local_memory_;
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -205,22 +211,5 @@ namespace SushiSYCL::Api
                 handler.command_.give_to(commands);
                 return commands.finish();
             }
-
-            /// @brief Adds @p size bytes aligned to @p alignment to the local memory of @p group.
-            /// @return Where they start.
-            [[nodiscard]] static std::size_t reserve_local(sycl::handler& group, std::size_t size,
-                                                           std::size_t alignment) noexcept
-            {
-                const std::size_t offset =
-                    (group.local_memory_ + alignment - 1) / alignment * alignment;
-                group.local_memory_ = offset + size;
-                return offset;
-            }
     };
-
-    inline std::size_t reserve_local_memory(sycl::handler& group, std::size_t size,
-                                            std::size_t alignment)
-    {
-        return HandlerAccess::reserve_local(group, size, alignment);
-    }
 } // namespace SushiSYCL::Api
