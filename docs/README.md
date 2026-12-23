@@ -49,7 +49,8 @@ USM work on the CPU today; the root [`README.md`](../README.md) lists what is mi
   [`recording_backend`](../modules/runtime/recording_backend/README.md),
   [`usm`](../modules/runtime/usm/README.md),
   [`runtime_root`](../modules/runtime/runtime_root/README.md)
-- backend: [`host`](../modules/backend/host/README.md)
+- backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
+  [`host`](../modules/backend/host/README.md)
 - compiler: [`driver`](../modules/compiler/driver/README.md),
   [`host_target`](../modules/compiler/host_target/README.md)
 - direct: [`commands`](../modules/direct/commands/README.md),

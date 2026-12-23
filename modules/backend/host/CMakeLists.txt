@@ -16,8 +16,16 @@ sushisycl_add_module(
         host_memory.cpp
         host_module_cache.cpp
         host_stream.cpp
+        host_workers.cpp
         stream_progress.cpp
     DEPENDS backend_interface cpu_info
-    PRIVATE_DEPENDS device_info kernel_registry logging target_host version worker_pool)
+    PRIVATE_DEPENDS
+        device_info
+        kernel_registry
+        logging
+        target_host
+        version
+        work_group_runner
+        worker_pool)
 
 sushisycl_add_plugin(MODULE host ENTRY plugin_entry.cpp)

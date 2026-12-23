@@ -35,11 +35,11 @@
 #include <string_view>
 
 #include <SushiSYCL/backend_interface/context.hpp>
-#include <SushiSYCL/worker_pool/worker_pool.hpp>
 
 #include "host_kernels.hpp"
 #include "host_memory.hpp"
 #include "host_module_cache.hpp"
+#include "host_workers.hpp"
 
 namespace SushiSYCL::HostBackend
 {
@@ -67,6 +67,6 @@ namespace SushiSYCL::HostBackend
             HostMemory memory_;
             HostModuleCache modules_;
             HostKernels kernels_;
-            WorkerPool pool_;
+            HostWorkers workers_;
     };
 } // namespace SushiSYCL::HostBackend

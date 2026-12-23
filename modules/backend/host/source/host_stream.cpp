@@ -63,7 +63,7 @@ namespace SushiSYCL::HostBackend
         }
     } // namespace
 
-    HostStream::HostStream(WorkerPool& pool) : lane_(std::make_shared<CommandLane>(pool))
+    HostStream::HostStream(HostWorkers& workers) : lane_(std::make_shared<CommandLane>(workers))
     {
     }
 
@@ -75,20 +75,33 @@ namespace SushiSYCL::HostBackend
     Status HostStream::launch(const Runtime::KernelLaunch& launch)
     {
         const auto& kernel = *static_cast<const TargetHost::HostKernel*>(launch.kernel);
-        if (kernel.run_range == nullptr || launch.local_range[0] != 0)
+        const auto& local = launch.local_range;
+        const bool has_groups = Runtime::has_work_groups(launch);
+        if (has_groups ? kernel.run_group == nullptr : kernel.run_range == nullptr)
         {
-            SY_LOG_ERROR(
-                K_HOST_LOG_CATEGORY,
-                "the host device runs no kernel with work-groups of {}x{}x{}; the launch is "
-                "refused",
-                launch.local_range[0], launch.local_range[1], launch.local_range[2]);
+            SY_LOG_ERROR(K_HOST_LOG_CATEGORY,
+                         "the kernel was compiled {} work-groups and is launched with groups of "
+                         "{}x{}x{}; the launch is refused",
+                         has_groups ? "without" : "for", local[0], local[1], local[2]);
             return Status::Unsupported;
         }
         return give(
-            [this, &kernel, &launch]
+            [this, &kernel, &launch, &local, has_groups]
             {
-                lane_->add_kernel({kernel.run_range, launch.argument, launch.global_range},
-                                  launch.argument_size, launch.argument_alignment);
+                const auto& global = launch.global_range;
+                if (has_groups)
+                {
+                    lane_->add_kernel(
+                        GroupCommand{
+                            {kernel.run_group, launch.argument, local, launch.dynamic_local_size},
+                            {global[0] / local[0], global[1] / local[1], global[2] / local[2]}},
+                        launch.argument_size, launch.argument_alignment);
+                }
+                else
+                {
+                    lane_->add_kernel(RangeCommand{kernel.run_range, launch.argument, global},
+                                      launch.argument_size, launch.argument_alignment);
+                }
             });
     }
 

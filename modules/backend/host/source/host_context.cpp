@@ -38,7 +38,7 @@
 namespace SushiSYCL::HostBackend
 {
     HostContext::HostContext(std::uint32_t worker_count, std::uint64_t largest_allocation)
-        : memory_(largest_allocation), pool_(worker_count)
+        : memory_(largest_allocation), workers_(worker_count)
     {
     }
 
@@ -46,7 +46,7 @@ namespace SushiSYCL::HostBackend
     {
         try
         {
-            return std::unique_ptr<Runtime::Stream>(std::make_unique<HostStream>(pool_));
+            return std::unique_ptr<Runtime::Stream>(std::make_unique<HostStream>(workers_));
         }
         catch (const std::bad_alloc&)
         {

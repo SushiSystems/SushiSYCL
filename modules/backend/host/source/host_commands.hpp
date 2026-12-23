@@ -39,9 +39,10 @@
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/backend_interface/strided_copy.hpp>
 #include <SushiSYCL/target_host/host_kernel.hpp>
-#include <SushiSYCL/worker_pool/worker_pool.hpp>
+#include <SushiSYCL/work_group_runner/work_group_runner.hpp>
 
 #include "host_marker.hpp"
+#include "host_workers.hpp"
 #include "stream_progress.hpp"
 
 namespace SushiSYCL::HostBackend
@@ -52,6 +53,12 @@ namespace SushiSYCL::HostBackend
             TargetHost::RangeInvoker run;       /**< Runs a chunk of the range. */
             const void* argument;               /**< Points to the stream's copy of the kernel. */
             std::array<std::uint64_t, 3> range; /**< Counts the items; the last varies fastest. */
+    };
+
+    /// @brief Runs a kernel with work-groups.
+    struct GroupCommand : GroupLaunch
+    {
+            std::array<std::uint64_t, 3> groups; /**< Counts the groups; the last varies fastest. */
     };
 
     /// @brief Copies bytes.
@@ -85,18 +92,21 @@ namespace SushiSYCL::HostBackend
     };
 
     /// @brief Holds any command of a host stream.
-    using HostCommand = std::variant<RangeCommand, CopyCommand, Runtime::StridedCopy, SetCommand,
-                                     WaitCommand, RecordCommand>;
+    using HostCommand = std::variant<RangeCommand, GroupCommand, CopyCommand, Runtime::StridedCopy,
+                                     SetCommand, WaitCommand, RecordCommand>;
 
-    /// @brief Runs @p command on the calling worker and the idle ones of @p pool.
-    void run_command(const RangeCommand& command, WorkerPool& pool);
+    /// @brief Runs @p command on @p worker and the idle ones.
+    void run_command(const RangeCommand& command, HostWorker& worker);
 
-    /// @brief Runs @p command on the calling thread.
-    void run_command(const CopyCommand& command, WorkerPool& pool);
-
-    /// @brief Runs @p command on the calling thread.
-    void run_command(const Runtime::StridedCopy& command, WorkerPool& pool);
+    /// @brief Runs @p command on @p worker and the idle ones, each group on one of them.
+    void run_command(const GroupCommand& command, HostWorker& worker);
 
     /// @brief Runs @p command on the calling thread.
-    void run_command(const SetCommand& command, WorkerPool& pool);
+    void run_command(const CopyCommand& command, HostWorker& worker);
+
+    /// @brief Runs @p command on the calling thread.
+    void run_command(const Runtime::StridedCopy& command, HostWorker& worker);
+
+    /// @brief Runs @p command on the calling thread.
+    void run_command(const SetCommand& command, HostWorker& worker);
 } // namespace SushiSYCL::HostBackend

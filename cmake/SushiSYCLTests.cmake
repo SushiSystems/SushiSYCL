@@ -186,17 +186,19 @@ function(sushisycl_register_sized_tests program module)
     endforeach()
 endfunction()
 
-# Builds the benchmark program of <source>, named sy_bench_<name> for benchmark_<name>.cpp, into
-# benchmarks/<config>/ of the build tree. It carries the label benchmark and is never registered
-# with ctest, because a benchmark measures and decides nothing.
+# sushisycl_add_benchmark(<source> LINK <target>...)
+#   Builds the benchmark program of <source>, named sy_bench_<name> for benchmark_<name>.cpp, against
+#   the LINK targets, into benchmarks/<config>/ of the build tree. It carries the label benchmark and
+#   is never registered with ctest, because a benchmark measures and decides nothing.
 function(sushisycl_add_benchmark source)
+    cmake_parse_arguments(ARG "" "" "LINK" ${ARGN})
     get_filename_component(file_name "${source}" NAME_WE)
     if(NOT file_name MATCHES "^benchmark_(.+)$")
         message(FATAL_ERROR "sushisycl_add_benchmark(): '${source}' is not benchmark_<name>.cpp.")
     endif()
     set(program "sy_bench_${CMAKE_MATCH_1}")
     add_executable(${program} "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
-    target_link_libraries(${program} PRIVATE SushiSYCL::SushiSYCL)
+    target_link_libraries(${program} PRIVATE ${ARG_LINK})
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     sushisycl_apply_build_policy(${program})
     sushisycl_copy_runtime_files(${program})
@@ -209,7 +211,7 @@ endfunction()
 #                            [KERNEL_SOURCES <file>...])
 #
 # Builds sy_<owner>_tests from paths relative to the calling folder, against the LINK targets, with
-# that folder and the sushicore package's test support headers on its include path, so a test
+# that folder, tests/ and the sushicore package's test support headers on its include path, so a test
 # reaches the package's tolerance helper as "tolerance.hpp". Copies the DLLs it loads beside it,
 # refuses a suite with no size prefix, and registers the cases of every size in shards.
 #
@@ -248,7 +250,8 @@ function(sushisycl_add_test_program owner)
     add_executable(${program} ${sources})
     set_target_properties(${program} PROPERTIES LINKER_LANGUAGE CXX)
     target_link_libraries(${program} PRIVATE ${kernel_objects} ${ARG_LINK} GTest::gtest_main)
-    target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_include_directories(${program} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tests")
     sushi_test_support(${program})
     sushisycl_apply_build_policy(${program})
     sushisycl_copy_runtime_files(${program})
@@ -305,7 +308,7 @@ endfunction()
 #   Builds the test program of a module, called from tests/<tier>/<module>/, against the module, and
 #   against SushiSYCL::SushiSYCL when that library compiles the module's sources or RUNTIME asks for
 #   it. LINK adds a library only its tests use. With SY_BUILD_BENCHMARKS on, each BENCHMARKS file
-#   becomes a benchmark program.
+#   becomes a benchmark program against the same libraries.
 function(sushisycl_add_module_tests)
     cmake_parse_arguments(ARG "RUNTIME" "MODULE"
         "SOURCES;KERNEL_SOURCES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
@@ -317,8 +320,9 @@ function(sushisycl_add_module_tests)
     if(is_in_library OR ARG_RUNTIME)
         set(runtime_library SushiSYCL::SushiSYCL)
     endif()
+    set(libraries sushisycl_module_${ARG_MODULE} ${runtime_library} ${ARG_LINK})
     sushisycl_add_test_program(${ARG_MODULE}
-        LINK sushisycl_module_${ARG_MODULE} ${runtime_library} ${ARG_LINK}
+        LINK ${libraries}
         SOURCES ${ARG_SOURCES}
         KERNEL_SOURCES ${ARG_KERNEL_SOURCES}
         UNITY_SKIP ${ARG_UNITY_SKIP})
@@ -328,7 +332,7 @@ function(sushisycl_add_module_tests)
 
     if(SY_BUILD_BENCHMARKS)
         foreach(source IN LISTS ARG_BENCHMARKS)
-            sushisycl_add_benchmark("${source}")
+            sushisycl_add_benchmark("${source}" LINK ${libraries})
         endforeach()
     endif()
 endfunction()

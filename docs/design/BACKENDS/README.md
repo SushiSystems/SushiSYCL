@@ -33,7 +33,7 @@ never waits on the legacy default stream.
 a FIFO of commands that the backend's worker pool runs in order. A range kernel is cut into
 chunks, four per worker to start with, and the workers take chunks from one atomic counter; phase 1
 measures that count on the consumers' kernels. An `nd_range` kernel
-is cut into work-groups, taken the same way, each run on one worker with fibers (DEVICE_LIBRARY).
+is cut into work-groups, taken the same way, each run on one worker (DEVICE_LIBRARY).
 All three kinds of USM are ordinary aligned host memory.
 
 Both plugins implement every interface of `runtime/backend_interface`, the graph capability
@@ -62,11 +62,11 @@ each needs on the user's machine.
   queue to a CUDA stream and kernels to `cuLaunchKernel`. SushiSYCL follows the same mapping with
   one layer fewer between the queue and the driver. Both build against an installed CUDA toolkit;
   COMPILATION's page NVIDIA_TOOLS compares how each implementation obtains NVIDIA's files.
-- **LLVM's offload runtime** builds its CUDA plugin against `dynamic_cuda`, a hand-written subset
-  of `cuda.h`, when no toolkit is found, and opens `libcuda` at run time
+- **LLVM's offload runtime** builds its CUDA plugin against `dynamic_cuda`, a hand-written subset of
+  `cuda.h`, when no toolkit is found, and opens `libcuda` at run time
   ([dynamic_cuda](https://llvm.googlesource.com/llvm-project/+/fd3907ccb583df99e9c19d2fe84e4e7c52d75de9/offload/plugins-nextgen/cuda/dynamic_cuda)).
-  The `cuda` plugin declares the driver interface the same way, and tests its declarations
-  against `cuda.h`.
+  The `cuda` plugin declares the driver interface the same way, and tests its declarations against
+  `cuda.h`.
 - **Blender's `hipew`** declares the HIP interface itself. At run time it loads `amdhip64_7.dll` or
   `amdhip64_6.dll` on Windows and `libamdhip64.so.7` or `.so.6` on Linux, and reports an old driver
   when none loads
@@ -164,7 +164,7 @@ its own against `cuda.h`.
 | Stream | A FIFO of commands run in order by the worker pool; the submitter returns at once. The commands sit in two batches that take turns, so their memory is reused, and an empty FIFO holds no worker |
 | Marker | A sequence number per stream, with a wait on the stream's condition. A stream that waits for another one's marker gives its worker back and is posted again when the marker is reached, so one worker is enough for any number of waiting streams |
 | Range kernel | Chunks of the range, four per worker, claimed from one atomic counter; each chunk calls the kernel's host invoker over its items |
-| `nd_range` kernel | Work-groups claimed from one atomic counter; one worker and one fiber per work-item for each group; cooperative (`use_root_sync`) launches run each work-group on its own dedicated OS worker thread to completion (so atomic spin loops such as `sushiblas`'s `ticketed_launch.hpp` never deadlock on a shared thread), reporting the worker count from `max_active_work_groups` and refusing larger grids with `Status::Unsupported` |
+| `nd_range` kernel | Work-groups claimed from one atomic counter, one worker for each group, and a fiber for each work-item that waits; cooperative (`use_root_sync`) launches run each work-group on its own dedicated OS worker thread to completion (so atomic spin loops such as `sushiblas`'s `ticketed_launch.hpp` never deadlock on a shared thread), reporting the worker count from `max_active_work_groups` and refusing larger grids with `Status::Unsupported` |
 | Copy, set | `std::memcpy`, row by row for a strided copy, and a fill of 1-, 2- or 4-byte elements, run in stream order (larger fills launch `FillKernel<T>` from `direct/memory_commands`) |
 | USM | Aligned allocation for all three kinds, 64-byte aligned unless more is asked; a size above the `max_mem_alloc_size` the device reports is refused |
 | Buffers | The host's copy, so a buffer over a host pointer runs in place without a transfer (RUNTIME, page BUFFERS) |
@@ -174,9 +174,10 @@ its own against `cuda.h`.
 
 The pool has one thread per hardware thread. The host invoker is a template instantiated in the
 consumer's binary, so the compiler sees the kernel body inside the chunk loop and can vectorise it;
-the backend reaches it through one function pointer per chunk, and for an `nd_range` kernel hands it
-the worker's `WorkGroupContext` (DEVICE_LIBRARY). The context offers `HostKernelCapability`,
-by which the kernel registry takes the code from the program and reads no device image.
+the backend reaches it through one function pointer per chunk, and for an `nd_range` kernel through
+the worker's `WorkGroupRunner` (DEVICE_LIBRARY, The host work-group). The context offers
+`HostKernelCapability`, by which the kernel registry takes the code from the program and reads no
+device image.
 
 ### Modules
 
@@ -184,15 +185,17 @@ by which the kernel registry takes the code from the program and reads no device
 | --- | --- | --- |
 | `foundation/cpu_info` | foundation | The CPU's name, hardware threads and physical memory, one adapter per platform |
 | `backend/cuda` | backend | The CUDA plugin, built as `sushisycl_backend_cuda` |
+| `backend/work_group_runner` | backend | One work-group on one thread: the turns of its work-items, barriers, exchanges and local memory |
 | `backend/host` | backend | The host plugin, built as `sushisycl_backend_host` |
 | `backend/hip` | backend | The HIP plugin for AMD GPUs, built as `sushisycl_backend_hip`, after v0.1.0 |
 | `backend/level_zero` | backend | The Level Zero plugin for Intel GPUs, built as `sushisycl_backend_level_zero`, after v0.1.0 |
 
 Each plugin is a shared library of its own, so the composition in `cmake/` gains a plugin target
-beside the runtime library. A plugin depends on `runtime/backend_interface`, on the runtime
-modules of the capabilities it implements and on foundation modules; `host` also depends on
-`device/target_host` for the work-group context. No plugin depends on another plugin or on the SYCL
-interface.
+beside the runtime library. A plugin depends on `runtime/backend_interface`, on the runtime modules
+of the capabilities it implements and on foundation modules; `host` also depends on
+`device/target_host` for the kernel's table and on `backend/work_group_runner`, which stands on
+`foundation/fiber` and `device/target_host` and knows no stream. No plugin depends on another plugin
+or on the SYCL interface.
 
 ## Phases
 

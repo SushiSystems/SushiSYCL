@@ -38,4 +38,7 @@ static_assert(are_distinct(
     SushiSYCL::Runtime::K_MAX_COMPUTE_UNITS.name(), SushiSYCL::Runtime::K_ADDRESS_BITS.name(),
     SushiSYCL::Runtime::K_GLOBAL_MEMORY_SIZE.name(),
     SushiSYCL::Runtime::K_MAX_ALLOCATION_SIZE.name(), SushiSYCL::Runtime::K_TIMER_RESOLUTION.name(),
+    SushiSYCL::Runtime::K_MAX_WORK_GROUP_SIZE.name(),
+    SushiSYCL::Runtime::K_MAX_WORK_ITEM_SIZES.name(), SushiSYCL::Runtime::K_MAX_SUB_GROUPS.name(),
+    SushiSYCL::Runtime::K_SUB_GROUP_SIZES.name(), SushiSYCL::Runtime::K_LOCAL_MEMORY_SIZE.name(),
     SushiSYCL::Runtime::K_HOST_UNIFIED_MEMORY.name()));

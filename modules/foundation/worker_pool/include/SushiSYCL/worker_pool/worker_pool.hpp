@@ -50,6 +50,55 @@ namespace SushiSYCL
     class WorkerPool final
     {
         public:
+            /// @brief Is a thread of the pool while it runs a task.
+            class Worker final
+            {
+                public:
+                    Worker(const Worker&) = delete;
+                    Worker& operator=(const Worker&) = delete;
+                    Worker(Worker&&) = delete;
+                    Worker& operator=(Worker&&) = delete;
+                    ~Worker() = default;
+
+                    /// @brief Returns how many threads the pool has.
+                    [[nodiscard]] std::uint32_t thread_count() const noexcept
+                    {
+                        return pool_.thread_count();
+                    }
+
+                    /**
+                     * @brief Calls @p run once per chunk below @p chunk_count; returns after the last.
+                     *
+                     * @p run receives the chunk and the number of the thread that runs it, from 0 on.
+                     * This thread takes chunks too, so a loop cannot block the pool. Threads without a
+                     * task join it, and the chunks run in no particular order.
+                     */
+                    template <typename Run>
+                    void run_chunks(std::uint64_t chunk_count, Run&& run)
+                    {
+                        using Callable = std::remove_reference_t<Run>;
+                        pool_.run_loop(
+                            index_, chunk_count,
+                            [](void* context, std::uint64_t chunk, std::uint32_t thread) noexcept
+                            {
+                                (*static_cast<Callable*>(context))(chunk, thread);
+                            },
+                            const_cast<void*>(static_cast<const void*>(std::addressof(run))));
+                    }
+
+                private:
+                    friend class WorkerPool;
+
+                    /// @brief Is the thread @p index of @p pool.
+                    Worker(WorkerPool& pool, std::uint32_t index) noexcept
+                        : pool_(pool), index_(index)
+                    {
+                    }
+
+                    WorkerPool& pool_;
+                    std::uint32_t index_;
+            };
+
             /**
              * @brief Starts @p thread_count threads.
              *
@@ -71,41 +120,25 @@ namespace SushiSYCL
 
             /// @brief Queues @p task behind the tasks already waiting.
             /// @throws std::bad_alloc There is no memory for the task, which is then not queued.
-            void post(std::function<void()> task);
+            void post(std::function<void(Worker&)> task);
 
             /// @brief Returns whether a task waits for a thread.
             [[nodiscard]] bool has_waiting_task() const;
 
-            /**
-             * @brief Calls @p run once for each chunk below @p chunk_count and returns after the last.
-             *
-             * The calling thread takes chunks too, so a call from a task cannot block the pool.
-             * Threads without a task join it, and the chunks run in no particular order.
-             */
-            template <typename Run>
-            void run_chunks(std::uint64_t chunk_count, Run&& run)
-            {
-                using Callable = std::remove_reference_t<Run>;
-                run_loop(
-                    chunk_count,
-                    [](void* context, std::uint64_t chunk) noexcept
-                    {
-                        (*static_cast<Callable*>(context))(chunk);
-                    },
-                    const_cast<void*>(static_cast<const void*>(std::addressof(run))));
-            }
-
         private:
-            /// @brief Runs one chunk of the callable @p context points to.
-            using ChunkFunction = void (*)(void* context, std::uint64_t chunk) noexcept;
+            /// @brief Runs one chunk of the callable @p context points to on the thread @p thread.
+            using ChunkFunction = void (*)(void* context, std::uint64_t chunk,
+                                           std::uint32_t thread) noexcept;
 
             struct Loop;
 
-            /// @brief Shares the chunks of one loop between the caller and the idle threads.
-            void run_loop(std::uint64_t chunk_count, ChunkFunction run, void* context);
+            /// @brief Shares the chunks of one loop between the calling thread @p thread and the idle
+            /// ones.
+            void run_loop(std::uint32_t thread, std::uint64_t chunk_count, ChunkFunction run,
+                          void* context);
 
-            /// @brief Serves loops and tasks until the pool ends.
-            void work() noexcept;
+            /// @brief Serves loops and tasks on the thread @p thread until the pool ends.
+            void work(std::uint32_t thread) noexcept;
 
             /// @brief Ends the threads that were started.
             void stop() noexcept;
@@ -113,7 +146,7 @@ namespace SushiSYCL
             mutable std::mutex mutex_;
             std::condition_variable work_ready_;
             std::condition_variable loop_left_;
-            std::deque<std::function<void()>> tasks_;
+            std::deque<std::function<void(Worker&)>> tasks_;
             std::vector<Loop*> loops_;
             std::vector<std::thread> threads_;
             bool is_stopping_ = false;

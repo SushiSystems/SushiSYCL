@@ -46,13 +46,13 @@ namespace SushiSYCL
             std::uint32_t helpers =
                 0; /**< Counts the pool's threads inside; the pool's lock guards it. */
 
-            /// @brief Takes and runs chunks until none is left.
-            void take_chunks() noexcept
+            /// @brief Takes and runs chunks on the thread @p thread until none is left.
+            void take_chunks(std::uint32_t thread) noexcept
             {
                 for (std::uint64_t chunk = next.fetch_add(1, std::memory_order_relaxed);
                      chunk < chunk_count; chunk = next.fetch_add(1, std::memory_order_relaxed))
                 {
-                    run(context, chunk);
+                    run(context, chunk, thread);
                 }
             }
     };
@@ -66,9 +66,9 @@ namespace SushiSYCL
             for (std::uint32_t index = 0; index < thread_count; ++index)
             {
                 threads_.emplace_back(
-                    [this]
+                    [this, index]
                     {
-                        work();
+                        work(index);
                     });
             }
         }
@@ -89,7 +89,7 @@ namespace SushiSYCL
         return static_cast<std::uint32_t>(threads_.size());
     }
 
-    void WorkerPool::post(std::function<void()> task)
+    void WorkerPool::post(std::function<void(Worker&)> task)
     {
         {
             const std::scoped_lock lock(mutex_);
@@ -104,12 +104,13 @@ namespace SushiSYCL
         return !tasks_.empty();
     }
 
-    void WorkerPool::run_loop(std::uint64_t chunk_count, ChunkFunction run, void* context)
+    void WorkerPool::run_loop(std::uint32_t thread, std::uint64_t chunk_count, ChunkFunction run,
+                              void* context)
     {
         Loop loop{.run = run, .context = context, .chunk_count = chunk_count};
         if (chunk_count < 2)
         {
-            loop.take_chunks();
+            loop.take_chunks(thread);
             return;
         }
         {
@@ -117,7 +118,7 @@ namespace SushiSYCL
             loops_.push_back(&loop);
         }
         work_ready_.notify_all();
-        loop.take_chunks();
+        loop.take_chunks(thread);
 
         std::unique_lock lock(mutex_);
         std::erase(loops_, &loop);
@@ -129,8 +130,9 @@ namespace SushiSYCL
                         });
     }
 
-    void WorkerPool::work() noexcept
+    void WorkerPool::work(std::uint32_t thread) noexcept
     {
+        Worker worker(*this, thread);
         std::unique_lock lock(mutex_);
         while (true)
         {
@@ -141,10 +143,10 @@ namespace SushiSYCL
                              });
             if (!tasks_.empty())
             {
-                std::function<void()> task = std::move(tasks_.front());
+                std::function<void(Worker&)> task = std::move(tasks_.front());
                 tasks_.pop_front();
                 lock.unlock();
-                task();
+                task(worker);
                 task = nullptr;
                 lock.lock();
             }
@@ -153,7 +155,7 @@ namespace SushiSYCL
                 Loop& loop = *loops_.front();
                 ++loop.helpers;
                 lock.unlock();
-                loop.take_chunks();
+                loop.take_chunks(thread);
                 lock.lock();
                 // The loop has no chunk left, so no other thread looks at it again.
                 std::erase(loops_, &loop);

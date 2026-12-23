@@ -41,12 +41,13 @@
 #include <SushiSYCL/worker_pool/worker_pool.hpp>
 
 #include "host_commands.hpp"
+#include "host_workers.hpp"
 #include "stream_progress.hpp"
 
 namespace SushiSYCL::HostBackend
 {
     /**
-     * @brief Keeps commands and runs them one after the other on the workers of a pool.
+     * @brief Keeps commands and runs them one after the other on the workers of a context.
      *
      * At most one worker runs the lane at a time, and none is held while the lane is empty or waits
      * for another one. A worker that runs it shares its ownership, so it outlives its last command.
@@ -54,8 +55,8 @@ namespace SushiSYCL::HostBackend
     class CommandLane final : public std::enable_shared_from_this<CommandLane>
     {
         public:
-            /// @brief Creates an empty lane over @p pool, which outlives it.
-            explicit CommandLane(WorkerPool& pool);
+            /// @brief Creates an empty lane over @p workers, which outlive it.
+            explicit CommandLane(HostWorkers& workers);
 
             /// @brief Returns the count of ended commands.
             [[nodiscard]] const std::shared_ptr<StreamProgress>& progress() const noexcept;
@@ -75,6 +76,9 @@ namespace SushiSYCL::HostBackend
              * @throws std::bad_alloc There is no memory for it; the lane is as it was.
              */
             void add_kernel(RangeCommand command, std::size_t size, std::size_t alignment);
+
+            /// @brief Adds a kernel with work-groups as the function above does one over a range.
+            void add_kernel(GroupCommand command, std::size_t size, std::size_t alignment);
 
         private:
             /// @brief Holds commands and the kernel objects they point to.
@@ -100,6 +104,10 @@ namespace SushiSYCL::HostBackend
                                                                  first_block_.size()};
             };
 
+            /// @brief Adds @p command with a copy of its kernel object of @p size bytes.
+            template <typename Command>
+            void add_with_object(Command command, std::size_t size, std::size_t alignment);
+
             /// @brief Has a worker run the lane unless one does.
             /// @pre The caller holds the lane's lock.
             void start();
@@ -107,31 +115,32 @@ namespace SushiSYCL::HostBackend
             /// @brief Queues one run of the lane on the pool.
             void post();
 
-            /// @brief Runs commands until none is left or one has to wait for another lane.
-            void run() noexcept;
+            /// @brief Runs commands on @p thread until none is left or one has to wait for another
+            /// lane.
+            void run(WorkerPool::Worker& thread) noexcept;
 
             /// @brief Runs the commands of the running batch that are left.
             /// @return False when one waits and will have the lane run again.
-            [[nodiscard]] bool run_batch();
+            [[nodiscard]] bool run_batch(HostWorker& worker);
 
             /// @brief Runs a command that never waits.
             /// @return True.
             template <typename Command>
-            [[nodiscard]] bool run_one(const Command& command);
+            [[nodiscard]] bool run_one(const Command& command, HostWorker& worker);
 
             /// @brief Reaches a point of this lane.
             /// @return True.
-            [[nodiscard]] bool run_one(const RecordCommand& command);
+            [[nodiscard]] bool run_one(const RecordCommand& command, HostWorker& worker);
 
             /// @brief Waits for a point of another lane.
             /// @return False when that lane will have this one run again.
-            [[nodiscard]] bool run_one(const WaitCommand& command);
+            [[nodiscard]] bool run_one(const WaitCommand& command, HostWorker& worker);
 
             /// @brief Ends the running batch and takes the commands given meanwhile.
             /// @return False when there are none.
             [[nodiscard]] bool take_next_batch();
 
-            WorkerPool& pool_;
+            HostWorkers& workers_;
             std::shared_ptr<StreamProgress> progress_;
 
             mutable std::mutex mutex_;

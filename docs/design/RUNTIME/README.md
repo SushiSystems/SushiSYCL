@@ -269,9 +269,13 @@ hands the program a device it did not name. `default_selector_v` prefers a GPU t
 
 Every unit returns a `Status` of `foundation/status`: `Ok`, `NoDevice`, `OutOfDeviceMemory`,
 `OutOfHostMemory`, `HostTaskFailed`, `SelfWait`, `TopologyMismatch`, `Unsupported`,
-`BackendFailure`, `KernelFault` and `DeviceLost`. The last two are device-fatal: the driver's
-context of the device is broken, every queue of the device reports the failure from then on, and
-no drain clears it. The rest are recoverable and belong to one queue.
+`InvalidGroupSize`, `BackendFailure`, `KernelFault` and `DeviceLost`. The last two are device-fatal:
+the driver's context of the device is broken, every queue of the device reports the failure from
+then on, and no drain clears it. The rest are recoverable and belong to one queue.
+
+`GroupLimits` of `runtime/backend_interface` holds how large the work-groups of a device may be. The
+queue compares a launch with it before the launch is issued and answers `InvalidGroupSize`, so a
+backend is given only groups that divide the range and fit.
 
 A queue keeps the first failure of each run between two drains in a cell it writes once, atomically,
 and never clears; a drain returns the failure and starts a new cell, into which a device-fatal one

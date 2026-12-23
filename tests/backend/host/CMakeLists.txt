@@ -16,6 +16,7 @@ sushisycl_add_module_tests(
     SOURCES
         test_host_backend/test_copies.cpp
         test_host_backend/test_device.cpp
+        test_host_backend/test_groups.cpp
         test_host_backend/test_kernels.cpp
         test_host_backend/test_markers.cpp
         test_host_backend/test_memory.cpp

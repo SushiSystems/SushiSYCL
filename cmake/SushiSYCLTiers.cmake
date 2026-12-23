@@ -40,6 +40,7 @@ set(SUSHISYCL_MODULE_TIERS
     recording_backend   runtime
     usm                 runtime
     runtime_root        runtime
+    work_group_runner   backend
     host                backend
     driver              compiler
     host_target         compiler
@@ -82,6 +83,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     runtime_root        plugin_loader
     runtime_root        submission
     runtime_root        usm
+    host                work_group_runner
     host_target         driver
     launch_shapes       commands
     kernel_entry        commands

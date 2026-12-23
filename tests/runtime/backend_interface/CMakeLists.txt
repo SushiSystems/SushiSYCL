@@ -7,6 +7,7 @@ sushisycl_add_module_tests(
     MODULE backend_interface
     SOURCES
         compile_backend.cpp
+        compile_group_limits.cpp
         compile_kernel_launch.cpp
         compile_marker.cpp
         compile_memory.cpp

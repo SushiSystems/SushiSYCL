@@ -72,3 +72,19 @@ SushiSYCL::Runtime::KernelLaunch launch_of(const Kernel& kernel, std::array<std:
     launch.global_range = range;
     return launch;
 }
+
+/// @brief Returns the launch of @p kernel over @p range in groups of @p local work-items; the kernel
+/// takes a `WorkItemPlace` and outlives the launch's use.
+template <typename Kernel>
+SushiSYCL::Runtime::KernelLaunch launch_of(const Kernel& kernel, std::array<std::uint64_t, 3> range,
+                                           std::array<std::uint64_t, 3> local)
+{
+    SushiSYCL::Runtime::KernelLaunch launch;
+    launch.kernel = &SushiSYCL::TargetHost::K_GROUP_KERNEL<Kernel>;
+    launch.argument = &kernel;
+    launch.argument_size = sizeof(Kernel);
+    launch.argument_alignment = alignof(Kernel);
+    launch.global_range = range;
+    launch.local_range = local;
+    return launch;
+}

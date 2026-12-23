@@ -10,6 +10,7 @@ the plugins below include them, and neither includes the other.
 | `context.hpp` | `Context`, which creates streams and markers and hands out capabilities |
 | `stream.hpp` | `Stream`, one in-order lane of commands, and `SetPattern` |
 | `kernel_launch.hpp`, `strided_copy.hpp` | What a launch and a copy of rows need |
+| `group_limits.hpp` | `GroupLimits`, how large a device's work-groups may be, and `has_fitting_groups()` |
 | `marker.hpp` | `Marker`, a point in a stream's order |
 | `memory.hpp` | `Memory`, which allocates USM and tells what a pointer is |
 | `module_cache.hpp` | `ModuleCache`, which loads device images and finds kernels in them |

@@ -34,18 +34,18 @@
 #include <memory>
 
 #include <SushiSYCL/backend_interface/stream.hpp>
-#include <SushiSYCL/worker_pool/worker_pool.hpp>
 
 #include "command_lane.hpp"
+#include "host_workers.hpp"
 
 namespace SushiSYCL::HostBackend
 {
-    /// @brief Hands commands to the workers of a pool and returns at once.
+    /// @brief Hands commands to the workers of a context and returns at once.
     class HostStream final : public Runtime::Stream
     {
         public:
-            /// @brief Creates an empty stream over @p pool, which outlives it.
-            explicit HostStream(WorkerPool& pool);
+            /// @brief Creates an empty stream over @p workers, which outlive it.
+            explicit HostStream(HostWorkers& workers);
 
             HostStream(const HostStream&) = delete;
             HostStream& operator=(const HostStream&) = delete;

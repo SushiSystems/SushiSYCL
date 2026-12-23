@@ -146,7 +146,7 @@ TEST(Medium_HostKernels, KeepTheAlignmentOfTheKernelObject)
     EXPECT_EQ(address % 256, 0U);
 }
 
-TEST(Medium_HostKernels, RefuseWorkGroupsAndLeaveTheStreamUsable)
+TEST(Medium_HostKernels, RefuseGroupsTheyWereNotCompiledForAndLeaveTheStreamUsable)
 {
     const SushiLog::LogCapture capture;
     const std::unique_ptr<Context> context = open_host(2);

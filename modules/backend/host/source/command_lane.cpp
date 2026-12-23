@@ -51,8 +51,8 @@ namespace SushiSYCL::HostBackend
         objects_.release();
     }
 
-    CommandLane::CommandLane(WorkerPool& pool)
-        : pool_(pool), progress_(std::make_shared<StreamProgress>())
+    CommandLane::CommandLane(HostWorkers& workers)
+        : workers_(workers), progress_(std::make_shared<StreamProgress>())
     {
     }
 
@@ -77,6 +77,17 @@ namespace SushiSYCL::HostBackend
 
     void CommandLane::add_kernel(RangeCommand command, std::size_t size, std::size_t alignment)
     {
+        add_with_object(command, size, alignment);
+    }
+
+    void CommandLane::add_kernel(GroupCommand command, std::size_t size, std::size_t alignment)
+    {
+        add_with_object(command, size, alignment);
+    }
+
+    template <typename Command>
+    void CommandLane::add_with_object(Command command, std::size_t size, std::size_t alignment)
+    {
         const std::scoped_lock lock(mutex_);
         start();
         Batch& batch = batches_[given_batch_];
@@ -97,19 +108,20 @@ namespace SushiSYCL::HostBackend
 
     void CommandLane::post()
     {
-        pool_.post(
-            [lane = shared_from_this()]
+        workers_.pool().post(
+            [lane = shared_from_this()](WorkerPool::Worker& thread)
             {
-                lane->run();
+                lane->run(thread);
             });
     }
 
-    void CommandLane::run() noexcept
+    void CommandLane::run(WorkerPool::Worker& thread) noexcept
     {
-        while (run_batch() && take_next_batch())
+        HostWorker worker{thread, workers_};
+        while (run_batch(worker) && take_next_batch())
         {
             // Lanes take turns after every batch, so a busy one cannot keep a worker for itself.
-            if (pool_.has_waiting_task())
+            if (workers_.pool().has_waiting_task())
             {
                 post();
                 return;
@@ -117,7 +129,7 @@ namespace SushiSYCL::HostBackend
         }
     }
 
-    bool CommandLane::run_batch()
+    bool CommandLane::run_batch(HostWorker& worker)
     {
         const std::vector<HostCommand>& commands = batches_[1 - given_batch_].commands;
         bool may_go_on = true;
@@ -126,9 +138,9 @@ namespace SushiSYCL::HostBackend
             // The index moves first: once a wait is handed over, another worker may run the lane.
             const HostCommand& next = commands[next_command_++];
             may_go_on = std::visit(
-                [this](const auto& command)
+                [this, &worker](const auto& command)
                 {
-                    return run_one(command);
+                    return run_one(command, worker);
                 },
                 next);
         }
@@ -136,13 +148,13 @@ namespace SushiSYCL::HostBackend
     }
 
     template <typename Command>
-    bool CommandLane::run_one(const Command& command)
+    bool CommandLane::run_one(const Command& command, HostWorker& worker)
     {
-        run_command(command, pool_);
+        run_command(command, worker);
         return true;
     }
 
-    bool CommandLane::run_one(const RecordCommand& command)
+    bool CommandLane::run_one(const RecordCommand& command, HostWorker& /*worker*/)
     {
         if (command.time != nullptr)
         {
@@ -152,7 +164,7 @@ namespace SushiSYCL::HostBackend
         return true;
     }
 
-    bool CommandLane::run_one(const WaitCommand& command)
+    bool CommandLane::run_one(const WaitCommand& command, HostWorker& /*worker*/)
     {
         return !command.progress->call_when_reached(command.count,
                                                     [lane = shared_from_this()]

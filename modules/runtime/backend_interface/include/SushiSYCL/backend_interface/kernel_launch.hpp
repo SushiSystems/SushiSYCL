@@ -43,7 +43,7 @@ namespace SushiSYCL::Runtime
      * @brief Holds one launch.
      *
      * The last entry of a range varies fastest. A launch of fewer than three dimensions fills the
-     * last entries and holds 1 in the others.
+     * last entries and holds 1 in the others. A backend is given groups that fit alone.
      */
     struct KernelLaunch
     {
@@ -58,4 +58,11 @@ namespace SushiSYCL::Runtime
             std::size_t dynamic_local_size =
                 0; /**< Counts a group's bytes of dynamic local memory. */
     };
+
+    /// @brief Returns whether the caller chose the size of the work-groups of @p launch.
+    [[nodiscard]] constexpr bool has_work_groups(const KernelLaunch& launch) noexcept
+    {
+        return launch.local_range[0] != 0 || launch.local_range[1] != 0 ||
+               launch.local_range[2] != 0;
+    }
 } // namespace SushiSYCL::Runtime

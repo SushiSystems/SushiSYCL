@@ -32,6 +32,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include <SushiSYCL/device_info/device_kind.hpp>
 #include <SushiSYCL/device_info/device_query.hpp>
@@ -64,6 +65,23 @@ namespace SushiSYCL::Runtime
 
     /// @brief Asks for the step of the device's clock, in nanoseconds.
     inline constexpr DeviceQuery<std::uint64_t> K_TIMER_RESOLUTION{"profiling_timer_resolution"};
+
+    /// @brief Asks how many work-items a work-group holds at most.
+    inline constexpr DeviceQuery<std::uint64_t> K_MAX_WORK_GROUP_SIZE{"max_work_group_size"};
+
+    /// @brief Asks how many work-items each of the three dimensions of a work-group holds at most; the
+    /// last dimension varies fastest.
+    inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_MAX_WORK_ITEM_SIZES{
+        "max_work_item_sizes"};
+
+    /// @brief Asks how many sub-groups a work-group holds at most.
+    inline constexpr DeviceQuery<std::uint64_t> K_MAX_SUB_GROUPS{"max_num_sub_groups"};
+
+    /// @brief Asks which sizes a sub-group may have.
+    inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_SUB_GROUP_SIZES{"sub_group_sizes"};
+
+    /// @brief Asks for the size of a work-group's local memory, in bytes.
+    inline constexpr DeviceQuery<std::uint64_t> K_LOCAL_MEMORY_SIZE{"local_mem_size"};
 
     /// @brief Asks whether the device and the host share one memory.
     inline constexpr DeviceQuery<bool> K_HOST_UNIFIED_MEMORY{"host_unified_memory"};

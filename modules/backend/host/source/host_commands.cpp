@@ -48,11 +48,11 @@ namespace SushiSYCL::HostBackend
         }
     } // namespace
 
-    void run_command(const RangeCommand& command, WorkerPool& pool)
+    void run_command(const RangeCommand& command, HostWorker& worker)
     {
         const std::uint64_t items = command.range[0] * command.range[1] * command.range[2];
         const std::uint64_t chunks =
-            std::min<std::uint64_t>(items, K_CHUNKS_PER_WORKER * pool.thread_count());
+            std::min<std::uint64_t>(items, K_CHUNKS_PER_WORKER * worker.thread.thread_count());
         if (chunks == 0)
         {
             return;
@@ -60,19 +60,31 @@ namespace SushiSYCL::HostBackend
         // The first `longer` chunks hold one item more than the others.
         const std::uint64_t size = items / chunks;
         const std::uint64_t longer = items % chunks;
-        pool.run_chunks(chunks,
-                        [&command, size, longer](std::uint64_t chunk)
-                        {
-                            const std::uint64_t first = chunk * size + std::min(chunk, longer);
-                            const std::uint64_t count = size + (chunk < longer ? 1 : 0);
-                            command.run(command.argument,
-                                        {{command.range[0], command.range[1], command.range[2]},
-                                         first,
-                                         first + count});
-                        });
+        worker.thread.run_chunks(
+            chunks,
+            [&command, size, longer](std::uint64_t chunk, std::uint32_t)
+            {
+                const std::uint64_t first = chunk * size + std::min(chunk, longer);
+                const std::uint64_t count = size + (chunk < longer ? 1 : 0);
+                command.run(
+                    command.argument,
+                    {{command.range[0], command.range[1], command.range[2]}, first, first + count});
+            });
     }
 
-    void run_command(const CopyCommand& command, WorkerPool& /*pool*/)
+    void run_command(const GroupCommand& command, HostWorker& worker)
+    {
+        const auto& [slices, rows, columns] = command.groups;
+        worker.thread.run_chunks(
+            slices * rows * columns,
+            [&command, &worker, rows, columns](std::uint64_t group, std::uint32_t thread)
+            {
+                worker.workers.group_runner(thread).run(
+                    command, {group / columns / rows, group / columns % rows, group % columns});
+            });
+    }
+
+    void run_command(const CopyCommand& command, HostWorker& /*worker*/)
     {
         if (command.size != 0)
         {
@@ -80,7 +92,7 @@ namespace SushiSYCL::HostBackend
         }
     }
 
-    void run_command(const Runtime::StridedCopy& command, WorkerPool& pool)
+    void run_command(const Runtime::StridedCopy& command, HostWorker& worker)
     {
         for (std::size_t slice = 0; slice < command.slice_count; ++slice)
         {
@@ -93,12 +105,12 @@ namespace SushiSYCL::HostBackend
                 run_command(CopyCommand{static_cast<std::byte*>(command.destination) + written,
                                         static_cast<const std::byte*>(command.source) + read,
                                         command.row_size},
-                            pool);
+                            worker);
             }
         }
     }
 
-    void run_command(const SetCommand& command, WorkerPool& /*pool*/)
+    void run_command(const SetCommand& command, HostWorker& /*worker*/)
     {
         switch (command.pattern.size)
         {

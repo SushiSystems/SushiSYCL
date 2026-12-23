@@ -10,8 +10,8 @@ through `sushisycl_add_application_tests`.
 ## Sources with kernels
 
 `KERNEL_SOURCES` of `sushisycl_add_module_tests` names the test sources that launch kernels.
-`sushisycl++` compiles each of them twice, as C++17 and as C++26, and both objects are linked into the
-module's one program. A test in such a source is named through `SY_IN_MODE(name)` of
+`sushisycl++` compiles each of them twice, as C++17 and as C++26, and both objects are linked into
+the module's one program. A test in such a source is named through `SY_IN_MODE(name)` of
 `language_mode.hpp`, which adds the mode, so the two copies are two tests. Without a front end
 (`docs/getting_started/BUILD_AND_TEST.md`) the build leaves these sources out.
 
@@ -23,9 +23,17 @@ Every comparison with a tolerance derives its bound from `tolerance.hpp`, the he
 package ships; `sushi_test_support` puts it on each test program's include path, so a test writes
 `#include "tolerance.hpp"`.
 
+## Kernels without a queue
+
+`one_group.hpp` runs a callable as the kernel of one work-group on the test's own thread, with the
+barriers and the local memory of the host backend. A test of kernel-side code uses it to stay
+`Small_` and needs neither the front end nor the runtime library.
+
 ## Sizes
 
-A test's size is the prefix of its GoogleTest suite. A suite without one is never registered with ctest, and `sushicore.tools.testing.check_test_sizes` fails on it. A `TEST_P` suite carries the prefix in its own name and in the name of its instantiation, `Small_<x>`.
+A test's size is the prefix of its GoogleTest suite. A suite without one is never registered with
+ctest, and `sushicore.tools.testing.check_test_sizes` fails on it. A `TEST_P` suite carries the
+prefix in its own name and in the name of its instantiation, `Small_<x>`.
 
 | Size | The test may use | Timeout |
 | --- | --- | --- |
@@ -49,9 +57,9 @@ comes from the `TEST`, `TEST_F`, `TEST_P`, `TYPED_TEST` and `TYPED_TEST_P` decla
 program's sources, so a parametrised suite counts once and N is a floor. A shard's timeout is the
 size's timeout times the cases it holds.
 
-Each shard writes its cases to `test_results/gtest/<shard>.xml` in the build tree.
-The budget reader of the sushicore package, which `sy test` calls, reads those files, so the
-per-case limits apply to a case in a shard. `GTEST_SHUFFLE` and `GTEST_RANDOM_SEED` of the calling environment reach every
+Each shard writes its cases to `test_results/gtest/<shard>.xml` in the build tree. The budget reader
+of the sushicore package, which `sy test` calls, reads those files, so the per-case limits apply to
+a case in a shard. `GTEST_SHUFFLE` and `GTEST_RANDOM_SEED` of the calling environment reach every
 shard.
 
 `sy test --label small` runs one size; `sy test --package` also builds `tests/package/`, an

@@ -37,10 +37,12 @@
 #include <new>
 #include <string>
 #include <system_error>
+#include <vector>
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/target_host/group_context.hpp>
 #include <SushiSYCL/version/version.hpp>
 
 #include "host_context.hpp"
@@ -50,6 +52,13 @@ namespace SushiSYCL::HostBackend
 {
     namespace
     {
+        /// @brief Counts the work-items of the largest work-group; each may need a stack of its own.
+        constexpr std::uint64_t K_LARGEST_GROUP = 1024;
+
+        /// @brief Counts the bytes of local memory a kernel may plan with: they fit the second cache
+        /// of a core, though the memory of the machine is the only limit.
+        constexpr std::uint64_t K_LOCAL_MEMORY_BYTES = std::uint64_t{256} * 1024;
+
         /// @brief Returns the step of the clock that times markers, at least one nanosecond.
         std::uint64_t clock_resolution()
         {
@@ -80,6 +89,12 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_MAX_ALLOCATION_SIZE, largest_allocation_of(cpu))
                 .set(Runtime::K_TIMER_RESOLUTION, clock_resolution())
                 .set(Runtime::K_HOST_UNIFIED_MEMORY, true)
+                .set(Runtime::K_MAX_WORK_GROUP_SIZE, K_LARGEST_GROUP)
+                .set(Runtime::K_MAX_WORK_ITEM_SIZES, std::vector<std::uint64_t>(3, K_LARGEST_GROUP))
+                .set(Runtime::K_MAX_SUB_GROUPS, K_LARGEST_GROUP / TargetHost::K_SUB_GROUP_SIZE)
+                .set(Runtime::K_SUB_GROUP_SIZES,
+                     std::vector<std::uint64_t>{TargetHost::K_SUB_GROUP_SIZE})
+                .set(Runtime::K_LOCAL_MEMORY_SIZE, K_LOCAL_MEMORY_BYTES)
                 .set(Runtime::K_ASPECT_FP16, true)
                 .set(Runtime::K_ASPECT_FP64, true)
                 .set(Runtime::K_ASPECT_ATOMIC64, true)
