@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 # Composes the module include roots and sources into one library target, sushisycl
-# (SushiSYCL::SushiSYCL), which links the internal modules privately. It is shared and only
+# (SushiSYCL::SushiSYCL), which links the internal modules they depend on privately. It is shared and only
 # shared: a process holds one SYCL runtime, so every image of the process registers its kernels
 # with the same one.
 

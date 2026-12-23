@@ -6,8 +6,8 @@
 # One function declares a module. A module is a target carrying its include root and those of the
 # modules it depends on, and each of its headers is compiled alone. The sources of a public module
 # are recorded for the library cmake/SushiSYCLLibrary.cmake composes. An INTERNAL module, whose
-# headers no consumer sees, is a static library of its own: the runtime library, the programs of
-# this tree and its tests link it, and the linker takes only the objects each one uses.
+# headers no consumer sees, is a static library of its own. The runtime library links those its
+# modules depend on; the programs of this tree and its tests link the ones they use.
 
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLTiers.cmake")
 
@@ -73,7 +73,15 @@ function(sushisycl_add_internal_library target)
         POSITION_INDEPENDENT_CODE ON
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
-    set_property(GLOBAL APPEND PROPERTY SUSHISYCL_INTERNAL_LIBRARIES ${target})
+endfunction()
+
+# Records an internal module a public one depends on, so that the runtime library links it.
+function(sushisycl_record_internal_dependency dependency)
+    get_target_property(is_internal sushisycl_module_${dependency} SUSHISYCL_INTERNAL)
+    if(is_internal)
+        set_property(GLOBAL APPEND PROPERTY SUSHISYCL_INTERNAL_LIBRARIES
+            sushisycl_module_${dependency})
+    endif()
 endfunction()
 
 # sushisycl_add_module(NAME <module> TIER <tier> [INTERNAL] [HEADER_ONLY]
@@ -116,16 +124,19 @@ function(sushisycl_add_module)
         add_library(${target} INTERFACE)
     endif()
     target_include_directories(${target} ${scope} "$<BUILD_INTERFACE:${include_root}>")
+    set_target_properties(${target} PROPERTIES SUSHISYCL_INTERNAL ${ARG_INTERNAL})
     foreach(dependency IN LISTS ARG_DEPENDS)
         sushisycl_check_module_edge("${ARG_NAME}" "${dependency}")
         target_link_libraries(${target} ${scope} "sushisycl_module_${dependency}")
     endforeach()
-    # The library compiles its sources with every include root, so a private edge of a public
-    # module is only checked; the static library of an internal one needs it.
+    # The library compiles its sources with every include root, so a private edge between two public
+    # modules is only checked; the static library of an internal one needs it.
     foreach(dependency IN LISTS ARG_PRIVATE_DEPENDS)
         sushisycl_check_module_edge("${ARG_NAME}" "${dependency}")
         if(ARG_INTERNAL)
             target_link_libraries(${target} PRIVATE "sushisycl_module_${dependency}")
+        else()
+            sushisycl_record_internal_dependency(${dependency})
         endif()
     endforeach()
 

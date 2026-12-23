@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — build: Fixed the runtime library linking every internal module; it links those its own modules depend on (`cmake/SushiSYCLModule.cmake`).
 - 2026-12-23 — build: Stopped scanning sources for C++ modules, which no source is and the provisioned clang cannot do (`CMakeLists.txt`).
 - 2026-12-23 — build: Fixed `SushiSYCL::SushiSYCL` forcing C++26 on its consumers; the floor is C++17 and the package test builds both (`cmake/SushiSYCLLibrary.cmake`, `tests/package/`).
 - 2026-12-23 — cli: Fixed `sy` ignoring the clang and the GoogleTest SushiHub installed, so a build could take the copy of a conda on PATH (`cli/sushisycl/`, `cmake/SushiSYCLTests.cmake`).
