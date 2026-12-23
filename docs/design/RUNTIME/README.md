@@ -90,6 +90,18 @@ so the region map is in `api/shared_buffer` (API, page [BUFFERS](../API/BUFFERS.
 entries into marks, points of the host and copies, which this topic owns, and knows no more of the
 runtime than that.
 
+**What stays with SushiRuntime.** SushiSYCL runs commands in the order it is given: a queue's order,
+a mark, or the order in which commands name a buffer. It neither splits a command, nor moves it to
+another device, nor waits for a better time to run it. SushiRuntime, one layer up, decides what runs,
+where and when. It keeps the task graph, the work-stealing scheduler, the partitioner, the rebalancer
+and the residency of its data across devices. Two things could be taken for the same work twice:
+
+- *Buffers.* SushiRuntime allocates USM and tracks where its data lives itself, and none of its
+  sources names a `sycl::buffer` today. A buffer's region map is for programs that call SYCL directly.
+  Graph data put in buffers would be tracked twice, so it stays in USM.
+- *Recorded graphs.* `runtime/graph` replays the nodes a program recorded, in the order it recorded
+  them (GRAPH). Which steps are worth recording is SushiRuntime's decision.
+
 **Ruling: one runtime object per process.** `sycl::device::get_devices()` and `sycl::queue{}` take
 no argument that could carry a runtime, so the SYCL interface needs a root it reaches without one.
 `runtime/runtime_root` holds the `Runtime`, the only global. Everything under it takes its
