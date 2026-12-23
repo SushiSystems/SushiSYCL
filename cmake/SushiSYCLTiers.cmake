@@ -26,6 +26,7 @@ set(SUSHISYCL_MODULE_TIERS
     cpu_info            foundation
     worker_pool         foundation
     device_image        foundation
+    fiber               foundation
     target_host         device
     device_info         runtime
     kernel_slots        runtime
