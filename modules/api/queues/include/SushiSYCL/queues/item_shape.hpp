@@ -39,6 +39,7 @@
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/item.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/queues/work_size_of.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -56,12 +57,7 @@ namespace SushiSYCL::Api
             /// @brief Returns the number of work-items per dimension.
             [[nodiscard]] constexpr WorkSize global_size() const noexcept
             {
-                WorkSize size;
-                for (int dimension = 0; dimension < Dimensions; ++dimension)
-                {
-                    size.counts[3 - Dimensions + dimension] = extent_[dimension];
-                }
-                return size;
+                return work_size_of(extent_);
             }
 
             /// @brief Returns zeros, which let the backend choose the groups.

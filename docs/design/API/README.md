@@ -151,9 +151,8 @@ links a program whose sources use different modes against the C++26 runtime.
   without an event (RUNTIME); the direct interface takes its form.
   [`sycl_ext_oneapi_free_function_kernels`](https://intel.github.io/llvm/_downloads/8d6cdd7a00e381fbfc901bab66b395c3/sycl_ext_oneapi_free_function_kernels.asciidoc)
   writes a kernel as a plain function with a parameter list; set aside, since a lambda already
-  carries the arguments. `work_group_memory`
-  ([PR 13725](https://github.com/intel/llvm/pull/13725)) declares local memory where it is used, as
-  `local_memory` does.
+  carries the arguments. `work_group_memory` ([PR 13725](https://github.com/intel/llvm/pull/13725))
+  declares local memory where it is used, as `local_memory` does.
 - **DPC++'s id width.**
   [`-fsycl-id-queries-fit-in-int`](https://www.intel.com/content/www/us/en/docs/dpcpp-cpp-compiler/developer-guide-reference/2025-2/fsycl-id-queries-fit-in-int.html),
   on by default, tells the compiler that SYCL id queries fit in `int` while their type stays
@@ -184,7 +183,7 @@ links a program whose sources use different modes against the C++26 runtime.
 | Platform, device, context, selectors | Every info query and aspect the consumers ask, and the rest of the specification's tables | `get_info` of a descriptor a backend cannot answer throws `errc::invalid` |
 | Queue, handler, event | Submission, `single_task`, shortcuts, `depends_on`, `host_task`, `in_order`, `enable_profiling`, `wait`, `wait_and_throw` | `ext_oneapi_discard_events` (deprecated by its vendor), `sycl::stream` |
 | USM | `malloc_*`, `aligned_alloc_*`, `free`, `get_pointer_type`, `get_pointer_device`, `usm_allocator`, `memcpy`, `memset`, `fill`, `prefetch`, `mem_advise` | |
-| Index space | `range`, `id`, `item`, `nd_range` (validating divisibility, throwing `errc::nd_range` on mismatch), `nd_item`, `group`, `sub_group`; zero-size ranges return as no-ops without launching a zero grid | Hierarchical `parallel_for_work_group` |
+| Index space | `range`, `id`, `item`, `nd_range` (validating divisibility, throwing `errc::nd_range` on mismatch), `nd_item`, `group`, `sub_group`; zero-size ranges return as no-ops without launching a zero grid | Hierarchical `parallel_for_work_group`, the offset of `nd_range`, which SYCL 2020 deprecated |
 | Kernel-side | `local_accessor`, `atomic_ref`, `atomic_fence`, group algorithms, `reduction`, `multi_ptr`, `address_space_cast`, `is_device_copyable` | |
 | Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins | `ext::oneapi::bfloat16` |
 | Errors | `exception`, `errc`, `exception_list`, `async_handler` | |
@@ -265,16 +264,15 @@ falsely inherit a `SelfWait` dependency from it.
 ### Failures
 
 A synchronous failure becomes a `sycl::exception` with its `errc` where the SYCL function returns,
-and the queue takes the next command as if the refused one had never been given.
-An asynchronous one, a kernel fault the runtime queue reports or an exception a host task threw,
-joins the list of the queue's context: `wait` calls `finish()` on the queue (or every lane of an
-out-of-order queue) and moves the failure it returns into that list, so clearing the runtime
-queue's failure loses nothing. A device-fatal failure stays with every queue of the device
-(RUNTIME). The list reaches the context's `async_handler` at `wait_and_throw` or
-`throw_asynchronous`; without a handler the default one logs FATAL and ends the program. A failure nobody asked for by the
-time the queue ends is one ERROR line. A SYCL
-host task runs inside a wrapper that catches what it throws and returns success to the runtime
-queue, so the commands after it run, as the specification has it.
+and the queue takes the next command as if the refused one had never been given. An asynchronous
+one, a kernel fault the runtime queue reports or an exception a host task threw, joins the list of
+the queue's context: `wait` calls `finish()` on the queue (or every lane of an out-of-order queue)
+and moves the failure it returns into that list, so clearing the runtime queue's failure loses
+nothing. A device-fatal failure stays with every queue of the device (RUNTIME). The list reaches the
+context's `async_handler` at `wait_and_throw` or `throw_asynchronous`; without a handler the default
+one logs FATAL and ends the program. A failure nobody asked for by the time the queue ends is one
+ERROR line. A SYCL host task runs inside a wrapper that catches what it throws and returns success
+to the runtime queue, so the commands after it run, as the specification has it.
 
 ### Reductions
 
@@ -310,9 +308,9 @@ from a queue.
 | `api/usm_allocation` | api | The USM functions and `usm_allocator` |
 | `api/buffers` | api | `buffer`, sub-buffers, `buffer_allocator` and the buffer properties |
 | `api/accessors` | api | `accessor`, `host_accessor`, the access modes and targets, `no_init` |
-| `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` |
+| `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` over `direct/work_groups` |
 | `api/vector_types` | api | `half`, `vec`, `marray`, `bit_cast` |
-| `api/memory_spaces` | api | `multi_ptr`, `address_space_cast`, `local_accessor` |
+| `api/memory_spaces` | api | `multi_ptr`, `address_space_cast`, `local_accessor`, `group_local_memory` |
 | `api/atomics` | api | `atomic_ref`, `atomic_fence`, memory orders and scopes |
 | `api/group_algorithms` | api | Barriers, broadcast, reductions, scans, shifts, permutes, predicates |
 | `api/math` | api | The math builtins over `device/device_math` |
@@ -346,12 +344,12 @@ The direct interface's modules, in the `direct` tier between `compiler` and `api
 
 The same-tier edges, which join the tier's list with the modules: `command_queue` on `device_list`;
 `arrays` on `command_queue`; `memory_commands` on `commands`, `launch_shapes`, `launch` and, in
-phase 6, `arrays`; `launch_shapes` on `commands` and `work_groups`; `launch_options` and `kernel_entry` on `commands`;
-`launch` on `commands`, `launch_options` and `kernel_entry`; `transform_reduce` on
-`launch`, `launch_shapes`, `work_groups` and `arrays`; `host_commands` on `commands`; `recording`
-on `commands`, `device_list` and `command_queue`. `api/group_algorithms` and `api/reduction` build
-on `direct/work_groups`, and `api/queues` forwards launches and fills to `direct/launch` and
-`direct/memory_commands`.
+phase 6, `arrays`; `launch_shapes` on `commands` and, with `GroupItem`, `work_groups`;
+`launch_options` and `kernel_entry` on `commands`; `launch` on `commands`, whose trait stands for an
+option, and `kernel_entry`; `transform_reduce` on `launch`, `launch_shapes`, `work_groups` and
+`arrays`; `host_commands` on `commands`; `recording` on `commands`, `device_list` and
+`command_queue`. `api/group_algorithms` and `api/reduction` build on `direct/work_groups`, and
+`api/queues` forwards launches and fills to `direct/launch` and `direct/memory_commands`.
 
 ## Phases
 

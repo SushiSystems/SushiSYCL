@@ -38,6 +38,7 @@
 #include <vector>
 
 #include <SushiSYCL/backend_interface/context.hpp>
+#include <SushiSYCL/backend_interface/group_limits.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
 #include <SushiSYCL/shared_queue/queue_lane.hpp>
@@ -57,6 +58,7 @@ namespace SushiSYCL::Api
             Runtime::Context* context = nullptr; /**< Opens streams of the device. */
             std::uint32_t backend = 0;           /**< Holds the backend's number. */
             std::size_t position = 0;            /**< Numbers the device in the runtime's list. */
+            Runtime::GroupLimits groups;         /**< Says how large its work-groups may be. */
     };
 
     /// @brief Says in which order a queue runs its commands.

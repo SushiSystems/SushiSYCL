@@ -67,6 +67,19 @@ TEST(Medium_DeviceQueries, DescribeTheHost)
     EXPECT_TRUE(cpu.get_info<question::host_unified_memory>());
 }
 
+TEST(Medium_DeviceQueries, TellHowLargeItsWorkGroupsMayBe)
+{
+    const sycl::device cpu = host_device();
+    const std::size_t largest = cpu.get_info<question::max_work_group_size>();
+    EXPECT_EQ(cpu.get_info<question::max_work_item_dimensions>(), 3U);
+    EXPECT_EQ(cpu.get_info<question::max_work_item_sizes<3>>(),
+              sycl::range<3>(largest, largest, largest));
+    EXPECT_EQ(cpu.get_info<question::max_work_item_sizes<1>>(), sycl::range<1>(largest));
+    EXPECT_EQ(cpu.get_info<question::sub_group_sizes>(), std::vector<std::size_t>{32});
+    EXPECT_EQ(cpu.get_info<question::max_num_sub_groups>() * 32, largest);
+    EXPECT_GE(cpu.get_info<question::local_mem_size>(), 32768U);
+}
+
 TEST(Medium_DeviceQueries, ListTheAspectsTheDeviceSaysItHas)
 {
     const sycl::device cpu = host_device();

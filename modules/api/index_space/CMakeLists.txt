@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME index_space TIER api HEADER_ONLY
-    DEPENDS launch_shapes)
+    DEPENDS atomics launch_shapes work_groups)

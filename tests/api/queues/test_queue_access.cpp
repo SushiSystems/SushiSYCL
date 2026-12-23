@@ -110,6 +110,17 @@ TEST_F(Medium_QueueAccess, RefusesAKernelWithoutCodeForTheDevice)
     EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::Unsupported);
 }
 
+TEST_F(Medium_QueueAccess, RefusesWorkGroupsThatDoNotDivideTheRange)
+{
+    SushiSYCL::Runtime::KernelSlot slot{
+        "no groups", &slot, &SushiSYCL::TargetHost::K_RANGE_KERNEL<AddOne>, {}};
+    LaunchRequest request;
+    request.kernel = &slot;
+    request.global_size = {{1, 1, 10}};
+    request.local_size = {{1, 1, 4}};
+    EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::InvalidGroupSize);
+}
+
 TEST_F(Medium_QueueAccess, WritesAnElementOverAndOver)
 {
     std::array<std::uint16_t, 5> numbers{};

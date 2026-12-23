@@ -49,11 +49,13 @@
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/exception_list.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
+#include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/queues/failure_handler.hpp>
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/item_shape.hpp>
+#include <SushiSYCL/queues/nd_item_shape.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
 #include <SushiSYCL/queues/queue_properties.hpp>
@@ -351,6 +353,31 @@ namespace sycl
                 {
                     return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<3>(extent),
                                            kernel);
+                }
+
+                /// @brief Runs @p kernel for each work-item of @p extent, group by group.
+                template <typename KernelName = void, int Dimensions, typename Kernel>
+                event parallel_for(nd_range<Dimensions> extent, const Kernel& kernel)
+                {
+                    return run<KernelName>({}, SushiSYCL::Api::NdItemShape<Dimensions>(extent),
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each work-item of @p extent, behind @p earlier.
+                template <typename KernelName = void, int Dimensions, typename Kernel>
+                event parallel_for(nd_range<Dimensions> extent, event earlier, const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier),
+                                           SushiSYCL::Api::NdItemShape<Dimensions>(extent), kernel);
+                }
+
+                /// @brief Runs @p kernel for each work-item of @p extent, behind @p earlier.
+                template <typename KernelName = void, int Dimensions, typename Kernel>
+                event parallel_for(nd_range<Dimensions> extent, const std::vector<event>& earlier,
+                                   const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier),
+                                           SushiSYCL::Api::NdItemShape<Dimensions>(extent), kernel);
                 }
 
                 /// @brief Copies @p size bytes from @p source to @p destination.

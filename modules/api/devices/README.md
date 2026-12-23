@@ -18,8 +18,8 @@ handler, and only copies are equal.
 
 ## Adding a question
 
-A question to a device is a type of its own in `device_queries.hpp`, with the name the backend answers
-to:
+A question to a device is a type of its own in `device_queries.hpp`, with the name the backend
+answers to:
 
 ```cpp
 struct name : TextQuestion<name>
@@ -28,11 +28,12 @@ struct name : TextQuestion<name>
 };
 ```
 
-`TextQuestion`, `NumberQuestion` and `FlagQuestion` read the answer. `device::get_info` takes any such
-type and stays as it is. A question the backend has no answer to throws `errc::invalid`.
+`TextQuestion`, `NumberQuestion` and `FlagQuestion` read the answer, and `read_numbers` reads a
+list. `device::get_info` takes any such type and stays as it is. A question the backend has no
+answer to throws `errc::invalid`.
 
-The questions about vendor ids, device versions and work-group limits are not declared, because the
-runtime has no answer to them yet. Neither is the partition of a device.
+The questions about vendor ids and device versions are not declared, because the runtime has no
+answer to them yet. Neither is the partition of a device.
 
-The module depends on `exceptions`, `properties`, `status` and `version`, and its source on
-`backend_interface`, `device_info`, `library_boundary` and `runtime_root`.
+The module depends on `exceptions`, `index_space`, `properties`, `status` and `version`, and its
+source on `backend_interface`, `device_info`, `library_boundary` and `runtime_root`.

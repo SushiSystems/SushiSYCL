@@ -75,7 +75,7 @@ TEST(Small_SharedQueueEnd, LeavesTheCallbacksToACallerWhoGetsNoQueue)
                                    },
                                    nullptr};
     EXPECT_EQ(
-        SharedQueue::create({&context, 1, 0}, QueueOrder::InOrder, callbacks, retired).status(),
+        SharedQueue::create({&context, 1, 0, {}}, QueueOrder::InOrder, callbacks, retired).status(),
         Status::OutOfDeviceMemory);
     EXPECT_EQ(ends, 0);
 }

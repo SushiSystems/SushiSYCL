@@ -77,6 +77,13 @@ namespace SushiSYCL::Api
             std::size_t capacity = 0; /**< Counts its characters. */
     };
 
+    /// @brief Holds the room a caller has for a list of numbers.
+    struct NumberRoom
+    {
+            std::uint64_t* numbers = nullptr; /**< Points to the room. */
+            std::size_t capacity = 0;         /**< Counts its numbers. */
+    };
+
     /// @brief Counts the devices the program sees.
     [[nodiscard]] SUSHISYCL_API Status count_devices(std::size_t& count) noexcept;
 
@@ -103,6 +110,11 @@ namespace SushiSYCL::Api
     /// @param size Gets the length of the text, of which as much is written as there is room for.
     [[nodiscard]] SUSHISYCL_API Status ask_text(DeviceHandle device, const char* query,
                                                 TextRoom room, std::size_t& size) noexcept;
+
+    /// @brief Answers the question named @p query with a list of numbers, as `ask_flag` does.
+    /// @param size Gets the length of the list, of which as much is written as there is room for.
+    [[nodiscard]] SUSHISYCL_API Status ask_numbers(DeviceHandle device, const char* query,
+                                                   NumberRoom room, std::size_t& size) noexcept;
 
     /// @brief Reads @p text of the platform numbered @p platform, as `ask_text` does.
     [[nodiscard]] SUSHISYCL_API Status read_platform_text(std::size_t platform, PlatformText text,

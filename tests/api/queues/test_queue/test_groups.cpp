@@ -1,0 +1,132 @@
+/**************************************************************************/
+/* test_groups.cpp                                                        */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_groups.cpp
+ * @brief Tests kernels with work-groups on a queue.
+ * @author Mustafa Garip
+ * @see tests/api/queues/README.md
+ */
+
+#include <SushiSYCL/queues/queue.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstddef>
+#include <vector>
+
+#include <SushiSYCL/exceptions/exception.hpp>
+#include <SushiSYCL/group_algorithms/function_objects.hpp>
+#include <SushiSYCL/group_algorithms/group_barrier.hpp>
+#include <SushiSYCL/group_algorithms/group_reductions.hpp>
+
+#include "language_mode.hpp"
+
+/// @brief Names a kernel.
+class NamedQueueGroups;
+
+namespace
+{
+    /// @brief Returns the code of the exception a launch of groups of @p local in @p global throws.
+    std::error_code refusal_of(sycl::range<2> global, sycl::range<2> local)
+    {
+        sycl::queue queue;
+        try
+        {
+            queue.parallel_for(sycl::nd_range<2>(global, local),
+                               [](sycl::nd_item<2>)
+                               {
+                               });
+        }
+        catch (const sycl::exception& error)
+        {
+            return error.code();
+        }
+        return {};
+    }
+} // namespace
+
+TEST(Medium_QueueGroups, SY_IN_MODE(RunEachWorkItemOnceWithItsPlace))
+{
+    sycl::queue queue;
+    std::vector<std::size_t> places(6 * 8 * 10, 0);
+    queue
+        .parallel_for<NamedQueueGroups>(sycl::nd_range<3>({6, 8, 10}, {3, 2, 5}),
+                                        [place = places.data()](sycl::nd_item<3> item)
+                                        {
+                                            place[item.get_global_linear_id()] +=
+                                                item.get_global_id(0) * 80 +
+                                                item.get_global_id(1) * 10 + item.get_global_id(2) +
+                                                1;
+                                        })
+        .wait();
+    for (std::size_t index = 0; index < places.size(); ++index)
+    {
+        ASSERT_EQ(places[index], index + 1);
+    }
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(WaitForEachOtherAndReduce))
+{
+    constexpr std::size_t K_SIZE = 64;
+    sycl::queue queue;
+    std::vector<int> numbers(K_SIZE * 100, 0);
+    std::vector<int> sums(numbers.size(), 0);
+    const sycl::event filled = queue.fill(numbers.data(), 1, numbers.size());
+    queue
+        .parallel_for(sycl::nd_range<1>(numbers.size(), K_SIZE), filled,
+                      [number = numbers.data(), sum = sums.data()](sycl::nd_item<1> item)
+                      {
+                          const std::size_t own = item.get_global_id(0);
+                          number[own] += static_cast<int>(item.get_local_id(0));
+                          sycl::group_barrier(item.get_group());
+                          const std::size_t first = own - item.get_local_id(0);
+                          const std::size_t opposite = first + K_SIZE - 1 - item.get_local_id(0);
+                          sum[own] = sycl::reduce_over_group(item.get_group(), number[opposite],
+                                                             sycl::plus<>());
+                      })
+        .wait();
+    EXPECT_EQ(sums, std::vector<int>(sums.size(), 64 + 63 * 32));
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWhenTheyDoNotFit))
+{
+    EXPECT_EQ(refusal_of({8, 9}, {2, 4}), sycl::errc::nd_range);
+    EXPECT_EQ(refusal_of({8, 8}, {2, 0}), sycl::errc::nd_range);
+    EXPECT_EQ(refusal_of({1, 1 << 20}, {1, 1 << 20}), sycl::errc::nd_range);
+    EXPECT_EQ(refusal_of({8, 8}, {2, 4}), std::error_code());
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(RunNothingOverAnEmptyRange))
+{
+    sycl::queue queue;
+    int runs = 0;
+    queue
+        .parallel_for(sycl::nd_range<1>(0, 4),
+                      [run = &runs](sycl::nd_item<1>)
+                      {
+                          ++*run;
+                      })
+        .wait();
+    EXPECT_EQ(runs, 0);
+}

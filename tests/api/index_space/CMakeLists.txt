@@ -5,8 +5,16 @@
 
 sushisycl_add_module_tests(
     MODULE index_space
+    LINK
+        sushisycl_module_target_host
+        sushisycl_module_work_group_runner
     SOURCES
+        compile_group.cpp
         compile_id.cpp
         compile_index_vector.cpp
         compile_item.cpp
-        compile_range.cpp)
+        compile_linear_index.cpp
+        compile_nd_item.cpp
+        compile_nd_range.cpp
+        compile_range.cpp
+        test_sub_group.cpp)

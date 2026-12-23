@@ -7,8 +7,10 @@ sushisycl_add_module_tests(
     MODULE queues
     SOURCES
         compile_item_shape.cpp
+        compile_nd_item_shape.cpp
         compile_queue_properties.cpp
         compile_single_task_shape.cpp
+        compile_work_size_of.cpp
         test_command_slot.cpp
         test_failure_handler.cpp
         test_queue/test_identity.cpp
@@ -18,4 +20,5 @@ sushisycl_add_module_tests(
         test_queue_commands.cpp
     KERNEL_SOURCES
         test_handler.cpp
+        test_queue/test_groups.cpp
         test_queue/test_kernels.cpp)

@@ -34,6 +34,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/index_space/id.hpp>
+#include <SushiSYCL/index_space/linear_index.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/launch_shapes/single_index.hpp>
 
@@ -104,12 +105,7 @@ namespace sycl
                 /// @brief Returns the number of items before this one, the last dimension fastest.
                 [[nodiscard]] constexpr std::size_t get_linear_id() const noexcept
                 {
-                    std::size_t linear = place_[0];
-                    for (int dimension = 1; dimension < Dimensions; ++dimension)
-                    {
-                        linear = linear * extent_[dimension] + place_[dimension];
-                    }
-                    return linear;
+                    return SushiSYCL::Api::linear_index(place_, extent_);
                 }
 
                 friend constexpr bool operator==(const item& left, const item& right) noexcept

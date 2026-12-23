@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — api: Added `nd_range` kernels: barriers, sub-groups, group algorithms over a value, `local_accessor`, `multi_ptr` and `atomic_fence` (`modules/api/`).
+- 2026-12-23 — devices: Added the questions for work-group sizes, sub-groups and local memory, and `errc::nd_range` for a size that does not fit (`modules/api/devices/`, `modules/api/queues/`).
 - 2026-12-23 — direct: Added `work_groups`, with barriers, group algorithms and local memory, and the launch option `DynamicLocal` (`modules/direct/`).
 - 2026-12-23 — host: Added work-groups to the host backend; work-items that wait run on fibers, the others in a plain loop (`modules/backend/`, `modules/foundation/fiber/`).
 - 2026-12-23 — device: Added the contract a compiler target meets and the host's side of it (`modules/device/`).

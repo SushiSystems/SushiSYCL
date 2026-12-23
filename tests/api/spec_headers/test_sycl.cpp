@@ -73,6 +73,54 @@ TEST(Medium_Sycl, SY_IN_MODE(AddsTwoVectorsInDeviceMemory))
     sycl::free(sums, queue);
 }
 
+TEST(Medium_Sycl, SY_IN_MODE(TransposesABlockInLocalMemory))
+{
+    constexpr std::size_t K_BLOCK = 8;
+    constexpr std::size_t K_SIZE = 64;
+    sycl::queue queue;
+    int* const numbers = sycl::malloc_shared<int>(K_SIZE * K_SIZE, queue);
+    int* const transposed = sycl::malloc_shared<int>(K_SIZE * K_SIZE, queue);
+    queue
+        .parallel_for(sycl::range<1>(K_SIZE * K_SIZE),
+                      [=](sycl::id<1> index)
+                      {
+                          numbers[index] = static_cast<int>(index[0]);
+                      })
+        .wait();
+    queue
+        .submit(
+            [&](sycl::handler& group)
+            {
+                const sycl::local_accessor<int, 2> block({K_BLOCK, K_BLOCK}, group);
+                group.parallel_for(sycl::nd_range<2>({K_SIZE, K_SIZE}, {K_BLOCK, K_BLOCK}),
+                                   [=](sycl::nd_item<2> item)
+                                   {
+                                       const std::size_t row = item.get_global_id(0);
+                                       const std::size_t column = item.get_global_id(1);
+                                       block[item.get_local_id(1)][item.get_local_id(0)] =
+                                           numbers[row * K_SIZE + column];
+                                       sycl::group_barrier(item.get_group());
+                                       const std::size_t to =
+                                           item.get_group(1) * K_BLOCK + item.get_local_id(0);
+                                       const std::size_t at =
+                                           item.get_group(0) * K_BLOCK + item.get_local_id(1);
+                                       transposed[to * K_SIZE + at] = block[item.get_local_id()];
+                                   });
+            })
+        .wait_and_throw();
+    int mistakes = 0;
+    for (std::size_t row = 0; row < K_SIZE; ++row)
+    {
+        for (std::size_t column = 0; column < K_SIZE; ++column)
+        {
+            mistakes += transposed[row * K_SIZE + column] == numbers[column * K_SIZE + row] ? 0 : 1;
+        }
+    }
+    EXPECT_EQ(mistakes, 0);
+    sycl::free(numbers, queue);
+    sycl::free(transposed, queue);
+}
+
 TEST(Medium_Sycl, SY_IN_MODE(MultipliesTwoMatrices))
 {
     constexpr std::size_t K_SIZE = 32;

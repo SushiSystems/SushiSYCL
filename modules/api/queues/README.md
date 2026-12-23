@@ -9,14 +9,15 @@
 | `queue_properties.hpp` | `property::queue::in_order` |
 | `queue_commands.hpp` | `QueueCommands`, which gives one command and returns its event |
 | `command_slot.hpp` | `CommandSlot`, where a command group keeps its command until it returns |
-| `item_shape.hpp`, `single_task_shape.hpp` | The shapes of `parallel_for` and `single_task` |
+| `item_shape.hpp`, `nd_item_shape.hpp`, `single_task_shape.hpp` | The shapes of the two forms of `parallel_for` and of `single_task` |
+| `work_size_of.hpp` | `work_size_of()`, a range of SYCL as the size of a launch |
 | `failure_handler.hpp` | `FailureHandler`, which hands a queue's failures to the program |
 | `queue_access.hpp` | The exported functions that make a queue and give it commands |
 
 ## The path of a command
 
-A shortcut of the queue makes a `QueueCommands` with its dependencies and calls `launch` or `fill` of
-the direct tier on it, which calls the exported `issue_launch` or `issue_set`. `submit` puts the
+A shortcut of the queue makes a `QueueCommands` with its dependencies and calls `launch` or `fill`
+of the direct tier on it, which calls the exported `issue_launch` or `issue_set`. `submit` puts the
 command into a `CommandSlot` first and gives it when the command group returns, so a `depends_on`
 written after the kernel counts. A slot keeps up to 480 bytes in place and allocates for a larger
 kernel object.
@@ -27,15 +28,24 @@ ends after its dependencies.
 ## Failures
 
 A command the device refuses throws where it is given. A failure found later goes to the queue's
-handler, else to the context's, at `wait_and_throw` or `throw_asynchronous`. When there is no handler,
-a `FATAL` line is logged and the program ends.
+handler, else to the context's, at `wait_and_throw` or `throw_asynchronous`. When there is no
+handler, a `FATAL` line is logged and the program ends.
+
+A launch with work-groups throws `errc::nd_range` when a group has no work-item, does not divide the
+range or is larger than the device allows. The queue reads that limit once, when it is made.
 
 ## What a kernel may be
 
-A kernel object is trivially copyable. `parallel_for` takes a kernel over an `item`, an `id` or, in one
-dimension, a number. Launches with work-groups, host tasks, the two USM hints, accessors and kernel
-bundles are not declared yet.
+A kernel object is trivially copyable. `parallel_for` over a `range` takes a kernel of an `item`, an
+`id` or, in one dimension, a number, and over an `nd_range` a kernel of an `nd_item`.
+
+A `local_accessor` adds its bytes to the handler, which places each behind the one before. The
+kernel over an `nd_range` gets that memory once per work-group; a kernel without work-groups is
+refused with `errc::kernel_argument` once the group has made an accessor with elements.
+
+Reductions, host tasks, the two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
 
 The module depends on `commands`, `devices`, `event_tickets`, `events`, `exceptions`, `index_space`,
-`launch`, `memory_commands`, `properties`, `status` and `version`, and its sources on
-`backend_interface`, `library_boundary`, `logging`, `runtime_root`, `shared_queue` and `submission`.
+`launch`, `launch_options`, `memory_commands`, `memory_spaces`, `properties`, `status`,
+`target_contract` and `version`, and its sources on `backend_interface`, `device_info`,
+`library_boundary`, `logging`, `runtime_root`, `shared_queue` and `submission`.

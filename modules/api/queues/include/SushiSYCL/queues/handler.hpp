@@ -36,9 +36,15 @@
 #include <SushiSYCL/events/dependency_list.hpp>
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
+#include <SushiSYCL/exceptions/errc.hpp>
+#include <SushiSYCL/exceptions/exception.hpp>
+#include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/launch_options/dynamic_local.hpp>
+#include <SushiSYCL/memory_spaces/local_memory_request.hpp>
 #include <SushiSYCL/queues/command_slot.hpp>
 #include <SushiSYCL/queues/item_shape.hpp>
+#include <SushiSYCL/queues/nd_item_shape.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
 #include <SushiSYCL/queues/single_task_shape.hpp>
 
@@ -106,6 +112,20 @@ namespace sycl
                     keep_kernel<KernelName>(SushiSYCL::Api::ItemShape<3>(extent), kernel);
                 }
 
+                /// @brief Runs @p kernel for each work-item of @p extent, group by group; the groups
+                /// share the memory of the accessors made so far.
+                template <typename KernelName = void, int Dimensions, typename Kernel>
+                void parallel_for(nd_range<Dimensions> extent, const Kernel& kernel)
+                {
+                    const SushiSYCL::DynamicLocal<std::byte> local{local_memory_};
+                    command_.keep(
+                        [extent, kernel, local](SushiSYCL::Api::QueueCommands& queue)
+                        {
+                            queue.template run_kernel<KernelName>(
+                                SushiSYCL::Api::NdItemShape<Dimensions>(extent), kernel, local);
+                        });
+                }
+
                 /// @brief Copies @p size bytes from @p source to @p destination.
                 void memcpy(void* destination, const void* source, std::size_t size)
                 {
@@ -145,10 +165,16 @@ namespace sycl
 
                 handler() = default;
 
-                /// @brief Keeps the launch of a copy of @p kernel over @p shape.
+                /// @brief Keeps the launch of a copy of @p kernel over @p shape, which has no
+                /// work-groups.
                 template <typename KernelName, typename Shape, typename Kernel>
                 void keep_kernel(const Shape& shape, const Kernel& kernel)
                 {
+                    if (local_memory_ != 0)
+                    {
+                        throw exception(make_error_code(errc::kernel_argument),
+                                        "a local_accessor needs a kernel over an nd_range");
+                    }
                     command_.keep(
                         [shape, kernel](SushiSYCL::Api::QueueCommands& queue)
                         {
@@ -158,6 +184,7 @@ namespace sycl
 
                 std::vector<event> dependencies_;
                 SushiSYCL::Api::CommandSlot command_;
+                std::size_t local_memory_ = 0;
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -178,5 +205,22 @@ namespace SushiSYCL::Api
                 handler.command_.give_to(commands);
                 return commands.finish();
             }
+
+            /// @brief Adds @p size bytes aligned to @p alignment to the local memory of @p group.
+            /// @return Where they start.
+            [[nodiscard]] static std::size_t reserve_local(sycl::handler& group, std::size_t size,
+                                                           std::size_t alignment) noexcept
+            {
+                const std::size_t offset =
+                    (group.local_memory_ + alignment - 1) / alignment * alignment;
+                group.local_memory_ = offset + size;
+                return offset;
+            }
     };
+
+    inline std::size_t reserve_local_memory(sycl::handler& group, std::size_t size,
+                                            std::size_t alignment)
+    {
+        return HandlerAccess::reserve_local(group, size, alignment);
+    }
 } // namespace SushiSYCL::Api

@@ -33,6 +33,9 @@
 // It defines the version of the specification, so it comes first.
 #include <SushiSYCL/feature_macros/feature_macros.hpp>
 
+#include <SushiSYCL/atomics/atomic_fence.hpp>
+#include <SushiSYCL/atomics/memory_order.hpp>
+#include <SushiSYCL/atomics/memory_scope.hpp>
 #include <SushiSYCL/devices/aspect.hpp>
 #include <SushiSYCL/devices/backend.hpp>
 #include <SushiSYCL/devices/context.hpp>
@@ -43,9 +46,24 @@
 #include <SushiSYCL/exceptions/errc.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/exception_list.hpp>
+#include <SushiSYCL/group_algorithms/function_objects.hpp>
+#include <SushiSYCL/group_algorithms/group_barrier.hpp>
+#include <SushiSYCL/group_algorithms/group_exchange.hpp>
+#include <SushiSYCL/group_algorithms/group_predicates.hpp>
+#include <SushiSYCL/group_algorithms/group_reductions.hpp>
+#include <SushiSYCL/group_algorithms/is_group.hpp>
+#include <SushiSYCL/group_algorithms/known_identity.hpp>
+#include <SushiSYCL/index_space/group.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/item.hpp>
+#include <SushiSYCL/index_space/nd_item.hpp>
+#include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/index_space/sub_group.hpp>
+#include <SushiSYCL/memory_spaces/address_space.hpp>
+#include <SushiSYCL/memory_spaces/group_local_memory.hpp>
+#include <SushiSYCL/memory_spaces/local_accessor.hpp>
+#include <SushiSYCL/memory_spaces/multi_ptr.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/queue.hpp>

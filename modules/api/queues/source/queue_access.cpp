@@ -29,9 +29,16 @@
 
 #include <SushiSYCL/queues/queue_access.hpp>
 
+#include <algorithm>
+#include <cstdint>
+#include <vector>
+
 #include <SushiSYCL/backend_interface/context.hpp>
+#include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/backend_interface/group_limits.hpp>
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
+#include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/runtime_root/process_runtime.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
@@ -52,28 +59,48 @@ namespace SushiSYCL::Api
             static RetiredQueues* const queues = new RetiredQueues;
             return *queues;
         }
+
+        /// @brief Returns how large the work-groups of @p device may be, as far as it says so.
+        Runtime::GroupLimits group_limits_of(const Runtime::Device& device)
+        {
+            Runtime::GroupLimits limits;
+            const Result<std::uint64_t> items =
+                Runtime::ask(device, Runtime::K_MAX_WORK_GROUP_SIZE);
+            const Result<std::vector<std::uint64_t>> sizes =
+                Runtime::ask(device, Runtime::K_MAX_WORK_ITEM_SIZES);
+            if (items)
+            {
+                limits.items = items.value();
+            }
+            if (sizes && sizes.value().size() == limits.sizes.size())
+            {
+                std::ranges::copy(sizes.value(), limits.sizes.begin());
+            }
+            return limits;
+        }
     } // namespace
 
     Status create_queue(DeviceHandle device, bool is_in_order, const QueueCallbacks& callbacks,
                         SharedQueue*& queue) noexcept
     {
-        return at_boundary(
-            "a new queue",
-            [&]
-            {
-                const Result<Runtime::Context*> context = device->context();
-                if (!context)
-                {
-                    return context.status();
-                }
-                RetiredQueues& retired = retired_queues();
-                retired.collect();
-                const Result<SharedQueue*> created = SharedQueue::create(
-                    {context.value(), device->backend().number(), device->position()},
-                    is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder, callbacks, retired);
-                queue = created ? created.value() : nullptr;
-                return created.status();
-            });
+        return at_boundary("a new queue",
+                           [&]
+                           {
+                               const Result<Runtime::Context*> context = device->context();
+                               if (!context)
+                               {
+                                   return context.status();
+                               }
+                               RetiredQueues& retired = retired_queues();
+                               retired.collect();
+                               const Result<SharedQueue*> created = SharedQueue::create(
+                                   {context.value(), device->backend().number(), device->position(),
+                                    group_limits_of(device->device())},
+                                   is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder,
+                                   callbacks, retired);
+                               queue = created ? created.value() : nullptr;
+                               return created.status();
+                           });
     }
 
     Status issue_launch(SharedQueue& queue, const LaunchRequest& request,
@@ -99,6 +126,11 @@ namespace SushiSYCL::Api
                                launch.argument_alignment = request.argument_alignment;
                                launch.global_range = {global[0], global[1], global[2]};
                                launch.local_range = {local[0], local[1], local[2]};
+                               launch.dynamic_local_size = request.dynamic_local_size;
+                               if (!Runtime::has_fitting_groups(launch, device.groups))
+                               {
+                                   return Status::InvalidGroupSize;
+                               }
                                return queue.issue(Runtime::LaunchCommand{launch}, dependencies,
                                                   ticket);
                            });

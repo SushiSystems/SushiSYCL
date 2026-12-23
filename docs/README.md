@@ -1,8 +1,9 @@
 # SushiSYCL manual
 
-SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack. A program
-includes `<sycl/sycl.hpp>` and is compiled by `sushisycl++`. Devices, queues, kernels over a range and
-USM work on the CPU today; the root [`README.md`](../README.md) lists what is missing.
+SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack. A
+program includes `<sycl/sycl.hpp>` and is compiled by `sushisycl++`. Devices, queues, kernels over a
+range or in work-groups, and USM work on the CPU today; the root [`README.md`](../README.md) lists
+what is missing.
 
 ## Getting started
 
@@ -66,7 +67,10 @@ USM work on the CPU today; the root [`README.md`](../README.md) lists what is mi
   [`exceptions`](../modules/api/exceptions/README.md),
   [`library_boundary`](../modules/api/library_boundary/README.md),
   [`event_tickets`](../modules/api/event_tickets/README.md),
+  [`atomics`](../modules/api/atomics/README.md),
   [`index_space`](../modules/api/index_space/README.md),
+  [`group_algorithms`](../modules/api/group_algorithms/README.md),
+  [`memory_spaces`](../modules/api/memory_spaces/README.md),
   [`devices`](../modules/api/devices/README.md),
   [`shared_queue`](../modules/api/shared_queue/README.md),
   [`events`](../modules/api/events/README.md),

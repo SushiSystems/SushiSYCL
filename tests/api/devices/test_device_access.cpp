@@ -85,6 +85,21 @@ TEST(Medium_DeviceAccess, HasNoAnswerToAQuestionTheDeviceDoesNotKnow)
     EXPECT_EQ(number, 0U);
 }
 
+TEST(Medium_DeviceAccess, WritesAsManyNumbersAsThereIsRoomForAndTellsTheirCount)
+{
+    std::uint64_t numbers[2] = {7, 7};
+    std::size_t count = 0;
+    ASSERT_EQ(ask_numbers(default_device(), "max_work_item_sizes", {numbers, 1}, count),
+              Status::Ok);
+    EXPECT_EQ(count, 3U);
+    EXPECT_GE(numbers[0], 1U);
+    EXPECT_NE(numbers[0], 7U);
+    EXPECT_EQ(numbers[1], 7U);
+    EXPECT_EQ(ask_numbers(default_device(), "no such question", {numbers, 2}, count),
+              Status::Unsupported);
+    EXPECT_EQ(count, 0U);
+}
+
 TEST(Medium_DeviceAccess, HasNoTextOfAPlatformThatIsNotThere)
 {
     char room[8];

@@ -55,7 +55,10 @@ set(SUSHISYCL_MODULE_TIERS
     library_boundary    api
     exceptions          api
     properties          api
+    atomics             api
     index_space         api
+    group_algorithms    api
+    memory_spaces       api
     event_tickets       api
     devices             api
     shared_queue        api
@@ -95,7 +98,13 @@ set(SUSHISYCL_SAME_TIER_EDGES
     memory_commands     commands
     memory_commands     launch
     memory_commands     launch_shapes
+    index_space         atomics
+    group_algorithms    atomics
+    group_algorithms    index_space
+    memory_spaces       index_space
+    memory_spaces       properties
     devices             exceptions
+    devices             index_space
     devices             library_boundary
     devices             properties
     shared_queue        event_tickets
@@ -110,6 +119,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     queues              exceptions
     queues              index_space
     queues              library_boundary
+    queues              memory_spaces
     queues              properties
     queues              shared_queue
     usm_allocation      devices
@@ -117,11 +127,14 @@ set(SUSHISYCL_SAME_TIER_EDGES
     usm_allocation      library_boundary
     usm_allocation      properties
     usm_allocation      queues
+    spec_headers        atomics
     spec_headers        devices
     spec_headers        events
     spec_headers        exceptions
     spec_headers        feature_macros
+    spec_headers        group_algorithms
     spec_headers        index_space
+    spec_headers        memory_spaces
     spec_headers        properties
     spec_headers        queues
     spec_headers        usm_allocation)

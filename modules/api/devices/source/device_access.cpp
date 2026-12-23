@@ -34,6 +34,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <SushiSYCL/backend_interface/device.hpp>
 #include <SushiSYCL/device_info/device_query.hpp>
@@ -152,6 +153,24 @@ namespace SushiSYCL::Api
                            size);
                 return known.status();
             });
+    }
+
+    Status ask_numbers(DeviceHandle device, const char* query, NumberRoom room,
+                       std::size_t& size) noexcept
+    {
+        return at_boundary("a query of a device",
+                           [&]
+                           {
+                               const Result<std::vector<std::uint64_t>> known =
+                                   answer_of<std::vector<std::uint64_t>>(device, query);
+                               size = known ? known.value().size() : 0;
+                               if (known)
+                               {
+                                   std::copy_n(known.value().data(), std::min(size, room.capacity),
+                                               room.numbers);
+                               }
+                               return known.status();
+                           });
     }
 
     Status read_platform_text(std::size_t platform, PlatformText text, TextRoom room,

@@ -42,6 +42,7 @@
 #include <SushiSYCL/devices/text_reading.hpp>
 #include <SushiSYCL/exceptions/errc.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
+#include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::Api
@@ -110,6 +111,17 @@ namespace SushiSYCL::Api
                 return answer;
             }
     };
+
+    /// @brief Returns the list of numbers @p device answers to the question named @p query.
+    [[nodiscard]] inline std::vector<std::uint64_t> read_numbers(DeviceHandle device,
+                                                                 const char* query)
+    {
+        std::size_t size = 0;
+        require_answer(ask_numbers(device, query, {}, size), query);
+        std::vector<std::uint64_t> numbers(size);
+        require_answer(ask_numbers(device, query, {numbers.data(), numbers.size()}, size), query);
+        return numbers;
+    }
 
     /// @brief Returns whether @p device has @p feature; it lacks one nobody can tell of.
     [[nodiscard]] inline bool has_aspect(DeviceHandle device, sycl::aspect feature) noexcept
@@ -226,6 +238,88 @@ namespace sycl
                     : SushiSYCL::Api::NumberQuestion<max_mem_alloc_size, std::uint64_t>
                 {
                         static constexpr const char* K_QUERY = "max_mem_alloc_size";
+                };
+
+                /// @brief Asks how many work-items a work-group holds at most.
+                struct max_work_group_size
+                    : SushiSYCL::Api::NumberQuestion<max_work_group_size, std::size_t>
+                {
+                        static constexpr const char* K_QUERY = "max_work_group_size";
+                };
+
+                /// @brief Asks how many dimensions a launch has at most.
+                struct max_work_item_dimensions : SushiSYCL::Api::DeviceQuestion
+                {
+                        using return_type = std::uint32_t;
+
+                        /// @brief Returns 3, the most the specification has.
+                        static return_type read(SushiSYCL::Api::DeviceHandle /*device*/)
+                        {
+                            return 3;
+                        }
+                };
+
+                /// @brief Asks how many work-items each dimension of a work-group holds at most.
+                template <int Dimensions = 3>
+                struct max_work_item_sizes : SushiSYCL::Api::DeviceQuestion
+                {
+                        using return_type = range<Dimensions>;
+
+                        /// @brief Returns the answer of @p device for its fastest dimensions.
+                        static return_type read(SushiSYCL::Api::DeviceHandle device)
+                        {
+                            constexpr const char* K_QUERY = "max_work_item_sizes";
+                            const std::vector<std::uint64_t> sizes =
+                                SushiSYCL::Api::read_numbers(device, K_QUERY);
+                            if (sizes.size() != 3)
+                            {
+                                SushiSYCL::Api::require_answer(SushiSYCL::Status::Unsupported,
+                                                               K_QUERY);
+                            }
+                            const auto slices = static_cast<std::size_t>(sizes.front());
+                            const auto rows = static_cast<std::size_t>(sizes[1]);
+                            const auto columns = static_cast<std::size_t>(sizes.back());
+                            if constexpr (Dimensions == 1)
+                            {
+                                return {columns};
+                            }
+                            else if constexpr (Dimensions == 2)
+                            {
+                                return {rows, columns};
+                            }
+                            else
+                            {
+                                return {slices, rows, columns};
+                            }
+                        }
+                };
+
+                /// @brief Asks how many sub-groups a work-group holds at most.
+                struct max_num_sub_groups
+                    : SushiSYCL::Api::NumberQuestion<max_num_sub_groups, std::uint32_t>
+                {
+                        static constexpr const char* K_QUERY = "max_num_sub_groups";
+                };
+
+                /// @brief Asks which sizes a sub-group may have.
+                struct sub_group_sizes : SushiSYCL::Api::DeviceQuestion
+                {
+                        using return_type = std::vector<std::size_t>;
+
+                        /// @brief Returns the answer of @p device.
+                        static return_type read(SushiSYCL::Api::DeviceHandle device)
+                        {
+                            const std::vector<std::uint64_t> sizes =
+                                SushiSYCL::Api::read_numbers(device, "sub_group_sizes");
+                            return return_type(sizes.begin(), sizes.end());
+                        }
+                };
+
+                /// @brief Asks for the size of a work-group's local memory, in bytes.
+                struct local_mem_size
+                    : SushiSYCL::Api::NumberQuestion<local_mem_size, std::uint64_t>
+                {
+                        static constexpr const char* K_QUERY = "local_mem_size";
                 };
 
                 /// @brief Asks for the step of the device's clock, in nanoseconds.

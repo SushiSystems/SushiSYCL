@@ -32,14 +32,20 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <vector>
 
+#include <SushiSYCL/group_algorithms/group_barrier.hpp>
+#include <SushiSYCL/memory_spaces/local_accessor.hpp>
 #include <SushiSYCL/queues/queue.hpp>
 
 #include "language_mode.hpp"
 
 /// @brief Names a kernel.
 class NamedGroupKernel;
+
+/// @brief Names a kernel with work-groups.
+class ReversingKernel;
 
 TEST(Medium_Handler, SY_IN_MODE(RunsItsKernelBehindItsDependencies))
 {
@@ -134,4 +140,57 @@ TEST(Medium_Handler, SY_IN_MODE(RefusesASecondCommand))
     }
     queue.wait();
     EXPECT_EQ(numbers[0], 0);
+}
+
+TEST(Medium_Handler, SY_IN_MODE(GivesEachWorkGroupItsLocalAccessors))
+{
+    constexpr std::size_t K_SIZE = 16;
+    sycl::queue queue;
+    std::vector<int> reversed(K_SIZE * 50, -1);
+    queue
+        .submit(
+            [&](sycl::handler& group)
+            {
+                const sycl::local_accessor<char> flag(1, group);
+                const sycl::local_accessor<int> numbers(K_SIZE, group);
+                group.parallel_for<ReversingKernel>(
+                    sycl::nd_range<1>(reversed.size(), K_SIZE),
+                    [=, out = reversed.data()](sycl::nd_item<1> item)
+                    {
+                        const std::size_t own = item.get_local_id(0);
+                        if (item.get_group().leader())
+                        {
+                            flag[0] = 1;
+                        }
+                        numbers[own] = static_cast<int>(item.get_global_id(0));
+                        sycl::group_barrier(item.get_group());
+                        out[item.get_global_id(0)] = numbers[K_SIZE - 1 - own] * flag[0];
+                    });
+            })
+        .wait();
+    EXPECT_EQ(reversed.front(), 15);
+    EXPECT_EQ(reversed.back(), static_cast<int>(reversed.size() - K_SIZE));
+}
+
+TEST(Medium_Handler, SY_IN_MODE(RefusesALocalAccessorWithoutWorkGroups))
+{
+    sycl::queue queue;
+    try
+    {
+        queue.submit(
+            [&](sycl::handler& group)
+            {
+                const sycl::local_accessor<int> numbers(4, group);
+                group.parallel_for(sycl::range<1>(4),
+                                   [=](sycl::id<1>)
+                                   {
+                                       static_cast<void>(numbers);
+                                   });
+            });
+        FAIL() << "a kernel without work-groups got local memory";
+    }
+    catch (const sycl::exception& error)
+    {
+        EXPECT_EQ(error.code(), sycl::errc::kernel_argument);
+    }
 }

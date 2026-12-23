@@ -71,13 +71,13 @@ namespace SushiSYCL::Api
                                                    dependencies_, ticket_));
             }
 
-            /// @brief Runs @p kernel over @p shape.
+            /// @brief Runs @p kernel over @p shape, with the options of a launch.
             /// @throws sycl::exception with `errc::kernel_not_supported` for a kernel that was not
-            /// compiled for the device.
-            template <typename Name, typename Shape, typename Kernel>
-            void run_kernel(const Shape& shape, const Kernel& kernel)
+            /// compiled for the device, and with `errc::nd_range` for work-groups that do not fit.
+            template <typename Name, typename Shape, typename Kernel, typename... Options>
+            void run_kernel(const Shape& shape, const Kernel& kernel, const Options&... options)
             {
-                const Status status = SushiSYCL::launch<Name>(*this, shape, kernel);
+                const Status status = SushiSYCL::launch<Name>(*this, shape, kernel, options...);
                 if (status == Status::Unsupported)
                 {
                     throw sycl::exception(
