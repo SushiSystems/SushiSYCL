@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 1-4 to be verified
+**Status:** Open — phases 1-8 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** none
 
@@ -12,10 +12,11 @@ time the host code must find the device code of each kernel by name, from inside
 file shipped beside it.
 
 The four consumers build their SYCL sources today with `clang++ -fsycl` from intel/llvm; sushiblas
-alone compiles more than five hundred of them for `spir64` and `nvidia_gpu_sm_86`. None of them calls a device function defined in another source: a search of the four
-repositories finds no `SYCL_EXTERNAL`. sushiengine builds a shared library with kernels, loads it
-while the program runs and unloads it again (the `script_device` fixture of `script_host`), so the
-device code of a binary has to arrive and leave with that binary.
+alone holds 249 translation units including `<sycl/` (out of 1,065 `.cpp` files), compiled for
+`spir64` and `nvidia_gpu_sm_86`. None of them calls a device function defined in another source: a
+search of the four repositories finds no `SYCL_EXTERNAL`. sushiengine builds a shared library with
+kernels, loads it while the program runs and unloads it again (the `script_device` fixture of
+`script_host`), so the device code of a binary has to arrive and leave with that binary.
 
 SushiSYCL therefore needs a compiler entry point that a consumer's CMake can name, that emits
 native code for an NVIDIA GPU and code for the CPU, whose cost per source does not grow with the
@@ -24,39 +25,60 @@ holds them.
 
 ## Solution
 
-SushiSYCL ships its own driver, `sushisycl++`, written in C++. CMake runs it as the compiler launcher
-of a SYCL target, so it receives the real compile line, for example
-`sushisycl++ --front-end <clang++> -fsycl -fsycl-targets=nvidia_gpu_sm_86,host -c a.cpp -o a.o`.
-A line without `-fsycl` is passed to the front end unchanged. Typed by hand, `sushisycl++ <args>`
-uses the front end its configuration names.
+SushiSYCL ships its own driver, `sushisycl++`, written in C++. CMake runs it as the compiler
+launcher of a SYCL target, so CMake passes the configured compiler after the launcher's own options,
+for example `sushisycl++ --front-end <clang++> <clang++> -fsycl -fsycl-targets=nvidia_gpu_sm_86,host
+-c a.cpp -o a.o`. When `--front-end` is omitted in launcher form, `sushisycl++` takes the compiler
+CMake passed; typed by hand, `sushisycl++ <args>` uses the front end its configuration names. A line
+without `-fsycl` goes to the front end unchanged, chained through `--passthrough-launcher` when the
+build sets a compiler cache such as `ccache`. On Windows `sushisycl++` drives GNU-style `clang++`,
+the form sushicore's `intel-llvm` toolchain uses; `clang-cl` MSVC-style flags are refused with one
+diagnostic naming the GNU driver.
 
-The front end is clang's own SYCL support, driven at the `-cc1` level. The library marks one function
-template with `[[clang::sycl_kernel_entry_point(KernelName)]]`, in `direct/kernel_entry`, where the
-kernel name is the launch argument's type (API, page DIRECT). In the device pass clang emits that
-function as a kernel entry point that takes the kernel object by value; in the host pass it replaces
-the body with a call to `sycl_kernel_launch<KernelName>(name, object)`, a template SushiSYCL
-defines. Both halves of that contract are SushiSYCL's own headers, so the runtime decides how a
-kernel is found and launched.
+The front end is clang's own SYCL support, driven at the `-cc1` level. The library marks one
+function template with `[[clang::sycl_kernel_entry_point(KernelName)]]`, in `direct/kernel_entry`.
+For a named SYCL kernel (`parallel_for<MyKernel>`), `KernelName` is `MyKernel` directly so
+`__builtin_sycl_unique_stable_name(MyKernel)` matches the device `.entry` symbol one to one for
+`sycl::get_kernel_id<MyKernel>()` (API); unnamed kernels use the launch argument's type as
+`KernelName`. In the device pass clang emits that function as a kernel entry point that takes the
+kernel object by value; in the host pass it replaces the body with a call to
+`sycl_kernel_launch<KernelName>(name, object)`, a template SushiSYCL defines. Both halves of that
+contract are SushiSYCL's own headers, so the runtime decides how a kernel is found and launched.
 
 Probe compiles with the intel/llvm clang 23 that sushicore provisions confirmed every piece the
 design relies on: the entry point emits `ptx_kernel void @_ZTS8MyKernel(ptr byval(...))`;
-`__builtin_sycl_unique_stable_name` names a kernel type; the NVPTX builtins compile to `bar.sync` and
-`shfl.sync.bfly.b32`; scoped atomics compile to `atom.relaxed.gpu.global.add.u32`; `_Float16`,
+`__builtin_sycl_unique_stable_name` names a kernel type; the NVPTX builtins compile to `bar.sync`
+and `shfl.sync.bfly.b32`; scoped atomics compile to `atom.relaxed.gpu.global.add.u32`; `_Float16`,
 inline PTX and `#embed` work; with `-aux-triple x86_64-pc-windows-msvc` a device `long` has the
 host's four bytes.
 
 **Ruling: v0.1.0 runs the intel/llvm clang front end.** Work-group local memory needs a variable
-in address space 3. Clang accepts one in a kernel only through `sycl_global_var`, an intel/llvm
-attribute that it honours inside a system header and nowhere else; in a user file the same
-declaration fails with "SYCL kernel cannot use a non-const static data variable". Upstream clang
-23.1 has not been shown to accept such a variable. Every flag and path that depends on the
+in address space 3, and one per call. `__sycl_allocateLocalMemory`, an intel/llvm builtin, gives
+that: a pass of its clang turns every inlined call into a `.shared` array of its own, in C++17 as in
+C++26. A plain variable in a kernel fails with "SYCL kernel cannot use a non-const static data
+variable", and `sycl_global_var`, intel/llvm's attribute for one, gives a template one variable per
+instantiation, so two calls for the same type would share memory. Upstream clang 23.1 has not been
+shown to offer either. Every flag and path that depends on the
 front end sits behind one seam, `FrontEnd`, so moving to an upstream release changes that seam's
-configuration and nothing else (Open question 1). The dependency waits on the owner's approval
-(B-4).
+configuration and nothing else (Open question 1). The dependency was accepted on 2026-12-19 under
+the owner's delegation: no released clang has been shown to accept the variable, and the seam keeps
+the choice in one module. The front end is a build tool that sushicore provisions, and SushiSYCL's
+runtime links nothing from it. Its licence is the Apache License 2.0 with LLVM Exceptions.
 
 **Ruling: one device image per translation unit, with no device link.** A kernel only calls
 functions visible in its own source, which the four consumers already satisfy. A changed source
 recompiles alone, the program link does no device work, and no step reads the whole program.
+
+**Ruling: device code is compiled for speed in every build.** Each device pass compiles at `-O3`
+whatever the host's level, fuses multiplies and adds across statements as nvcc does, keeps only
+line tables of the host's debug information, and inlines the kernel body into its entry point. The
+page [CODE_GENERATION](CODE_GENERATION.md) holds the review of nvcc, clang and DPC++ and every
+flag the device line keeps, sets or drops, and the facts a kernel receives as constants.
+
+**Ruling: compile time is designed for and measured.** Each pass reads a precompiled header of its
+own, the headers a kernel needs stay clear of the standard library's slow ones, and a kernel adds
+one short function to the host object. The page [COMPILE_SPEED](COMPILE_SPEED.md) holds the
+measurements and the two further changes that phase 8 decides by measuring them.
 
 **Ruling: images are embedded and registered by their own binary.** The driver writes a header
 per source that holds the image bytes with `#embed` and a static registration object. The host pass
@@ -67,6 +89,22 @@ v0.1.0 has two targets: `nvidia_gpu_sm_<NN>`, compiled to PTX and to a cubin by 
 `host`, which needs no device pass. Any other target name stops the compile with one line that
 names it and lists the supported ones.
 
+**Ruling: the NVIDIA tools come from pinned NVIDIA archives fetched at setup, and no CUDA
+installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. When a target is an
+NVIDIA GPU, `sy setup` takes both from CUDA 12.9's `cuda_nvcc` archive, takes `cuda.h` from
+`cuda_cudart` for the `cuda` plugin's declaration test, and checks each archive against its pinned
+SHA-256. The program's user needs only the display driver. The page [NVIDIA_TOOLS](NVIDIA_TOOLS.md)
+holds the review of how other implementations obtain these files, the pin, and the rule that sets
+the PTX version. The owner approved the dependency on 2026-12-19.
+
+**After v0.1.0, AMD and Intel GPUs.** The `amd_gpu_gfx<NNNN>` target compiles code objects with
+LLVM alone and links AMD's device libraries, which `sy setup` builds with the front end that links
+them. The `spir64` target compiles SPIR-V through the Khronos translator and needs no file from
+Intel. Each is one more module behind `DeviceTarget` and brings payload kinds of its own. The pages
+[AMD_TOOLS](AMD_TOOLS.md) and [INTEL_TOOLS](INTEL_TOOLS.md) hold their reviews and rulings; their
+plugins are in BACKENDS and their primitives in DEVICE_LIBRARY. The owner approved the plan on
+2026-12-19, with AMD first.
+
 ## Literature review
 
 - **DPC++ (intel/llvm).** Its driver runs a device pass per target, links device code across the
@@ -75,6 +113,9 @@ names it and lists the supported ones.
   It sets aside the program-wide device link, whose cost grows with the program, and SPIR-V as the
   default code, which moves code generation into a run-time JIT.
   [Compiler and runtime design](https://intel.github.io/llvm/design/CompilerAndRuntimeDesign.html).
+  Its NVIDIA target compiles with an installed CUDA toolkit; page NVIDIA_TOOLS compares how each
+  implementation obtains NVIDIA's files, and page CODE_GENERATION compares its device flags with
+  nvcc's.
 - **AdaptiveCpp SSCP** (Alpay and Heuveline, "One Pass to Bind Them", IWOCL 2023,
   [doi:10.1145/3585341.3585351](https://doi.org/10.1145/3585341.3585351)). One compiler pass stores
   LLVM IR in the binary and a JIT in the runtime emits code for the device it finds. It cuts compile
@@ -88,8 +129,8 @@ names it and lists the supported ones.
   ([LLVM Discourse](https://discourse.llvm.org/t/how-to-create-pass-independently-on-windows/474)).
   The owner's machine runs Windows, so SushiSYCL takes no plugin route.
 - **ComputeCpp** (Codeplay, retired in 2023). The device compiler wrote an integration header that
-  the host compile included, carrying kernel names and argument layouts. SushiSYCL's generated header
-  carries only the image and its registration; names come from the front end's hook.
+  the host compile included, carrying kernel names and argument layouts. SushiSYCL's generated
+  header carries only the image and its registration; names come from the front end's hook.
 - **Upstream LLVM SYCL.** `sycl_kernel_entry_point` landed in November 2024 and the host-side
   `sycl_kernel_launch` hook in [PR 152403](https://github.com/llvm/llvm-project/pull/152403), part
   of [LLVM 23.1](https://releases.llvm.org/23.1.0/docs/ReleaseNotes.html). Its driver targets
@@ -107,30 +148,53 @@ names it and lists the supported ones.
 
 `sushisycl++ --front-end clang++ -fsycl -fsycl-targets=nvidia_gpu_sm_86,host -c a.cpp -o a.o`:
 
-1. **Plan.** The driver parses the line into a `CompileRequest`: sources, output, the user's
+1. **Plan.** The driver recursively expands `@<file>` response files (honouring GNU and Windows
+   quoting rules, which Ninja writes for long Windows command lines) before parsing the arguments
+   into a `CompileRequest`: sources, output, dependency file (`-MD`, `-MMD`, `-MF`), the user's
    flags, and the target list. Each target name resolves through the target table to one
    `DeviceTarget`; a name no target claims stops the compile.
-2. **Base line.** `FrontEnd` asks the clang driver for the host compile's `-cc1` job with `-###`.
-   That line carries the system include paths, the macros and the language flags the user chose.
-3. **Device pass, per GPU target.** `DeviceTarget::device_pass` derives a device `-cc1` line from
-   the base line: the triple becomes `nvptx64-nvidia-cuda`, `-aux-triple` takes the host triple, the
-   CPU becomes `sm_86`, and the pass adds `-fsycl-is-device`, `-fsycl-unique-prefix=<prefix>`,
+2. **Base line.** `FrontEnd` strips `-fsycl` and `-fsycl-targets=...` and asks the clang driver for
+   the plain host compile's `-cc1` job with `-###`. That line carries the system include paths, the
+   macros and the language flags the user chose.
+3. **Device pass, per GPU target.** `compiler/driver` turns the base line into the device base line:
+   it keeps the language flags, sets `-O3`, `-ffp-contract=fast` unless the user named a mode, and
+   line tables when the host has debug options, drops the host's code generation flags (page
+   CODE_GENERATION) and names the pass's own precompiled header (page COMPILE_SPEED).
+   `DeviceTarget::device_pass` derives the target's `-cc1` line from it: the triple becomes
+   `nvptx64-nvidia-cuda`, `-aux-triple` takes the host triple, the CPU becomes `sm_86`,
+   `-target-feature +ptx80` sets the PTX version matched to the `cuda` plugin's driver floor (page
+   NVIDIA_TOOLS), and the pass adds `-fsycl-is-device`, `-fsycl-unique-prefix=<prefix>`,
    `-D__SYCL_CUDA_ARCH__=860`, `-D__SUSHISYCL_TARGET_HEADER__` naming the NVPTX target's header
-   (DEVICE_LIBRARY), libdevice through `-mlink-builtin-bitcode`, and SushiSYCL's device headers
-   through `-internal-isystem`. It emits PTX; `ptxas -arch=sm_86` turns that into a cubin.
-4. **Image.** The `device_image` writer packs, per target, the cubin, the PTX and the kernel names
-   read from the PTX `.entry` lines.
-5. **Integration header.** `a.o.sushisycl/a.image.hpp` embeds the image and defines its
-   registration object.
+   (DEVICE_LIBRARY), the NVIDIA tools' libdevice through `-mlink-builtin-bitcode`, and SushiSYCL's
+   device headers through `-internal-isystem`. When the user requested a dependency file, the pass
+   writes `<object>.sushisycl/device_<target>.d`. Inside the entry point, a `static_assert` checks
+   `sizeof(LaunchArgument)` against `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES` so every target
+   enforces its own parameter limit. It emits PTX, in which the driver gives every entry with a
+   fixed group size its `.reqntid` (page CODE_GENERATION). When the PTX contains at least one
+   `.entry`, the NVIDIA tools' `ptxas -arch=sm_86 -O3`, with `-lineinfo` when the device line has
+   line tables, turns that into a cubin.
+4. **Image.** If no target produced a kernel `.entry`, the driver skips image packing and the
+   integration header and goes straight to the host pass. Otherwise the `device_image` writer packs,
+   per target, the cubin, the PTX and the kernel names read from the PTX `.entry` lines.
+5. **Integration header.** `a.o.sushisycl/a.image.hpp` embeds the image with `#embed` (accepted by
+   clang 23 in every C++ mode) and defines its registration object.
 6. **Host pass.** The base line plus `-fsycl-is-host`, the same `-fsycl-unique-prefix`, the
-   integration header through `-include`, `-D__SUSHISYCL_TARGET_HEADER__` naming the host target's
-   header, and `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target. Every host pass names the host
-   target's header, because kernel bodies are parsed in the host pass even when no host invoker is
-   instantiated. It writes `a.o`.
+   integration header through `-include` (when an image was written),
+   `-D__SUSHISYCL_TARGET_HEADER__` naming the host target's header, and
+   `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target. Every host pass names the host target's
+   header, because kernel bodies are parsed in the host pass even when no host invoker is
+   instantiated. When `-MF <depfile>` was given, the host pass writes `<object>.sushisycl/host.d`;
+   the driver merges `host.d` and every `device_<target>.d` into `<depfile>`, deduplicates entries
+   and removes every path inside `<object>.sushisycl/` before deleting that directory, so Ninja
+   incremental builds neither rebuild on deleted temporaries nor miss device-only header edits. It
+   writes `a.o`.
 
-The prefix is a hash of the source's absolute path and the target list, so a rebuild produces the
-same object and a compiler cache keyed on the command line stays valid. Intermediate files go in
-`<object>.sushisycl/` and are deleted after the host pass unless `-save-temps` is given.
+The prefix hashes the source path normalised relative to the working directory (after applying any
+`-ffile-prefix-map` or `-fdebug-prefix-map`) and the target list, never a raw machine-specific
+absolute path, so rebuilds and cross-directory compiler caches stay reproducible. Intermediate
+files go in `<object>.sushisycl/` and are deleted after the host pass unless `-save-temps` is
+given. On Windows, `ProcessRunner` passes long `-cc1` or `ptxas` lines through a response file
+inside `<object>.sushisycl/` whenever the command line exceeds 32,000 characters.
 
 ### Finding a kernel
 
@@ -145,28 +209,46 @@ handles, and unloading one leaves the other untouched.
 Each kernel type keeps a slot, a variable template with hidden visibility, so every binary has its
 own. A backend handle belongs to one device's context, so the slot holds one handle per device,
 indexed by the device's position in the runtime's device list, which is fixed when the runtime
-starts. The slot's array is allocated at the kernel's first launch and published with a
-compare-and-swap, so two threads that launch the kernel first at the same time share one array and
-the loser frees its own; the first launch on a device
+starts. The slot embeds an inline array of 16 atomic handles, avoiding heap allocation, CAS races
+and destructor leaks when a binary unloads, and eliminating one pointer indirection on the launch
+path; only when a machine exposes more than 16 devices does the runtime attach an overflow array
+owned by the binary's anchor and freed when the anchor unregisters. The first launch on a device
 resolves the name and stores that device's handle, and every later launch on it reads the handle
-with one atomic load. Unregistering an image synchronises every stream of the contexts that loaded
-it, because the binary's code is about to leave the process, and then releases its backend modules;
-the slot dies with its binary.
+with one atomic load. When two translation units in one binary instantiate the same template kernel
+with external linkage, both register the same `(anchor, kernel name)` pair; `kernel_registry`
+stores per-unit image records idempotently so resolution picks the first active image and
+unregistration removes only the departing unit's records (RUNTIME). Unregistering a binary drops
+its records and leaves the release of its backend modules to the runtime's next call (RUNTIME).
+The slot dies with its binary, which the program unloads only after draining the queues that ran
+its kernels.
+
+On Windows, host code uses the MSVC C++ ABI while NVPTX uses `-aux-triple x86_64-pc-windows-msvc`.
+Phase 3 runs a layout-verification test across both passes for `LaunchArgument` holding lambdas with
+multiple empty captures, `[[msvc::no_unique_address]]` members and `std::mdspan`, checking
+individual field offsets in addition to total size. The spike found one difference: on Windows the
+host pass ignores the standard `[[no_unique_address]]`, with a warning, and the device pass honours
+it, so the fields after such a member move while `sizeof` can stay the same. No consumer uses the
+attribute. Until the front end treats it alike in both passes, the driver turns that warning into an
+error for a source it compiles for a GPU.
 
 ### The image format
 
 `foundation/device_image` owns the format: a four-byte magic `SYIM`, `format_version` 1 as a
 little-endian `uint32`, then fixed-size records, every field little-endian and written field by
-field. A record names a target (kind and architecture string), its kernel names and the offset and
-size of each payload (cubin, PTX). Images outlive the code that wrote them: a consumer binary built
+field. A record names its target as the compile line spells it (`nvidia_gpu_sm_86`), its kernel
+names, and its payloads, each a four-character kind with an offset and a size. The reader hands the
+payloads over without reading their kind, and the plugin that runs the target reads its own kinds:
+`cuda` takes `CUBN` and `PTX `. A target added later brings its kinds and no new format version.
+Images outlive the code that wrote them: a consumer binary built
 against v0.1.0 keeps working with a later runtime, so the reader keeps every version it has shipped
 and refuses a newer one with a status that names both. The module README holds the field table.
 
 ### Driver configuration
 
 Without `--front-end`, the driver reads `sushisycl.toml` beside its executable, written at install:
-`format_version = 1`, `front_end` (the clang++ path) and `cuda_toolkit` (where `ptxas` and
-`nvvm/libdevice` are). `SY_FRONT_END` and `SY_CUDA_TOOLKIT` override them. The file is a persistent
+`format_version = 1`, `front_end` (the clang++ path) and `nvidia_tools` (the directory holding
+`bin/ptxas` and `nvvm/libdevice/libdevice.10.bc`, written by `sy setup`, or a CUDA toolkit's root;
+page NVIDIA_TOOLS). `SY_FRONT_END` and `SY_NVIDIA_TOOLS` override them. The file is a persistent
 format owned by `compiler/driver`.
 
 ### The consumer's CMake
@@ -174,18 +256,22 @@ format owned by `compiler/driver`.
 `find_package(SushiSYCL)` gives `SushiSYCL::SushiSYCL` (the runtime), `SushiSYCL::Compiler` (the
 driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>...])`, the function sushicore's
 `SushiSyclTarget.cmake` already calls for every toolchain other than intel-llvm. It sets the
-target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end`, adds `-fsycl` and
-`-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources, and links the runtime. The link step
-needs nothing else, since no device link exists. SushiSYCL's own tests that hold kernels build the
-same way, against the driver built in the same tree.
+target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end`, preserving any existing
+`CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL sources
+so compiler caching is never wiped out, adds `-fsycl` and `-fsycl-targets=${SUSHISYCL_TARGETS}` to
+the listed sources, and links the runtime. The link step needs nothing else, since no device link
+exists. SushiSYCL's own tests that hold kernels build the same way, against the driver built in the
+same tree.
 
 ### Modules and seams
 
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/device_image` | foundation | The image format: writer, reader, version table |
-| `compiler/driver` | compiler | The argument model, `CompileRequest`, the pass pipeline, the interfaces `DeviceTarget`, `FrontEnd` and `ProcessRunner`, `sushisycl.toml` |
-| `compiler/nvptx_target` | compiler | The NVPTX pass: flags, libdevice, `ptxas`, the `.entry` scan |
+| `compiler/driver` | compiler | The argument model, `CompileRequest`, the pass pipeline, the device base line, the interfaces `DeviceTarget`, `FrontEnd` and `ProcessRunner`, `sushisycl.toml` |
+| `compiler/nvptx_target` | compiler | The NVPTX pass: flags, the PTX version per architecture, libdevice, `ptxas`, the `.entry` scan |
+| `compiler/amdgcn_target` | compiler | The AMD pass, after v0.1.0: flags, the device libraries, `ld.lld`, the kernel-name scan |
+| `compiler/spirv_target` | compiler | The SPIR-V pass, after v0.1.0: flags, `llvm-spirv`, the kernel-name scan |
 | `compiler/host_target` | compiler | The flags of the host pass when `host` is a target |
 | `applications/sushisycl_cxx` | none, a program | `main`: builds the target table and runs the pipeline |
 
@@ -198,8 +284,9 @@ records commands and starts nothing. Medium tests compile real sources with the 
 
 One `-###` query, one device pass and one `ptxas` per GPU architecture, one host pass. The
 intel-llvm route runs a host pass, a device pass per target, `sycl-post-link`, `llvm-spirv` for
-`spir64`, a wrapping step, and a device link per program. FIRST_RELEASE holds the comparison to a
-measurement: a consumer's clean build on SushiSYCL takes at most as long as on intel-llvm.
+`spir64`, a wrapping step, and a device link per program. Page COMPILE_SPEED says where the time of
+a source goes. FIRST_RELEASE holds the comparison to a measurement: a consumer's clean build on
+SushiSYCL takes at most as long as on intel-llvm.
 
 ## Phases
 
@@ -209,16 +296,38 @@ measurement: a consumer's clean build on SushiSYCL takes at most as long as on i
 | 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | planned |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | planned |
 | 4 | The CMake package: add_sycl_to_target and the launcher form, used by consumers and by the in-tree tests | planned |
+| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | planned |
+| 6 | The AMD target: device pass, device libraries built at setup, `ld.lld`, code objects in the image (page AMD_TOOLS) | planned |
+| 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | planned |
+| 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED) | planned |
 
 ## Open questions
 
 1. When does SushiSYCL move to an upstream clang release? It needs a supported way to declare
    work-group local memory in a kernel; a test of LLVM 23.1 settles whether it already has one.
-2. Should the base line be cached across sources? The `-###` query costs a process start per
-   source; a measurement on sushiblas's 535 sources decides it, against linking clang's driver
-   library instead.
+2. Does the build gate admit a compile step that runs two passes at once? The step's peak memory
+   grows with the passes it overlaps, and sushicore's gate reserves one measured peak per step.
+   Phase 8 measures it if the passes overlap (page COMPILE_SPEED).
 3. Should the CMake package use CMake 4.5's SYCL language once it leaves experimental status?
 4. Is a portable target worth adding, in the manner of AdaptiveCpp SSCP, once a second GPU vendor
    joins the targets?
 5. How does a compiler cache wrap the driver? `gpu-development` admits a host-and-device object to
    the cache only after a trial shows two cached builds produce identical slices.
+6. Which front end compiles for AMD? The clang 23 nightly has no AMDGPU code generator, and the
+   clang 21 release that has one is two versions behind the front end of the other targets. Phase 6
+   therefore takes one of two paths behind `FrontEnd`: an upstream clang release once Open question
+   1 is settled (preferred, keeping one front end for all targets), or a pinned intel/llvm build
+   configured with `AMDGPU;NVPTX;SPIRV;X86` targets (page AMD_TOOLS).
+7. Do generic targets such as `gfx11-generic` load through the HIP runtime of AMD's Windows driver?
+   One generic code object would replace a list of architectures. It needs code object version 6
+   in the runtime and costs some speed, which sushiblas's kernels measure.
+8. Does the SPIR-V target need native binaries from `ocloc`, or a cache of its own? Either removes
+   the compile at first launch; `ocloc` comes with Intel's GPU driver, and the Linux driver already
+   caches compiled kernels. The consumers' first and later launch times on an Intel GPU decide.
+9. The translator or LLVM's SPIR-V back end? DPC++ and AdaptiveCpp use the translator, the back end
+   has been an official LLVM target since LLVM 20, and the clang 23 nightly holds both. The
+   consumers' kernels compiled through each and run on an Intel GPU decide.
+10. How much would a promise that a kernel's pointers do not alias speed the consumers'
+    memory-bound kernels? v0.1.0 makes none (page CODE_GENERATION). The same kernels on the
+    RTX 3080 Ti, compiled once as they are and once with their pointers as separate `noalias`
+    parameters, measure it, and decide whether a kernel property adds the promise.

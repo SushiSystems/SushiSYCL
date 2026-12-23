@@ -1,7 +1,7 @@
 # API
 
-**Status:** Open — phases 1-7 to be verified
-**About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and C++26
+**Status:** Open — phases 1-8 to be verified
+**About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** none
 
 ## Problem
@@ -14,15 +14,15 @@ asks which implementation it is built with: sushiruntime tests `SYCL_IMPLEMENTAT
 `__ACPP__`.
 
 The specification fixes what the doctrine would otherwise decide. Its headers sit under `sycl/`,
-outside the `SushiSYCL/<module>/` paths of the house layout. Its names are snake_case types in `namespace sycl`, where the house
-style asks for PascalCase. Its functions report failure by throwing `sycl::exception`, where the
-house style lets no exception leave a public function. Revision 13 adds the
-`sycl_khr_split_headers` extension, a header per area under `sycl/khr/split_headers/`, so a source
-can include less than everything.
+outside the `SushiSYCL/<module>/` paths of the house layout. Its names are snake_case types in
+`namespace sycl`, where the house style asks for PascalCase. Its functions report failure by
+throwing `sycl::exception`, where the house style lets no exception leave a public function.
+Revision 13 adds the `sycl_khr_split_headers` extension, a header per area under
+`sycl/khr/split_headers/`, so a source can include less than everything.
 
-The consumers use a known part of the specification. They allocate with USM only and use no buffer,
-accessor other than `local_accessor`, image, sampler, kernel bundle or specialization constant, so
-v0.1.0 can be complete for that part and say plainly what it leaves out.
+The consumers use a known part of the specification. Today they allocate with USM only and use no
+image, sampler or specialization constant. The owner needs buffers and accessors as well, for
+sushiruntime among others, so v0.1.0 holds them and says plainly what it leaves out.
 
 The specification also fixes costs that every program pays, whether it needs them or not. Every
 command returns an event, and sushiruntime's chain layer reads none of them. A queue is out of
@@ -38,18 +38,23 @@ pointer names. None of this can change in the SYCL surface without breaking the 
 style.** The `sycl` namespace, the `sycl/` header paths and `sycl::exception` are the
 specification's; `SushiSYCL::` code below them keeps PascalCase types, statuses instead of
 exceptions, and the `<SushiSYCL/<module>/...>` paths. A status becomes an exception in one place,
-where the SYCL function returns. The three deviations wait on the owner's ruling (B-2).
+where the SYCL function returns. The three deviations were accepted on 2026-12-19 under the
+owner's delegation: the consumers include `<sycl/sycl.hpp>`, name `sycl::` types in their public
+headers and catch `sycl::exception`, so any other spelling stops them building, and the deviations
+end at the SYCL surface.
 
-**Ruling: SushiSYCL has a second public interface, the direct interface, and the SYCL surface is
-built on it.** The direct interface (page [DIRECT](DIRECT.md)) keeps SYCL's model of devices,
-in-order queues, USM and kernels written as lambdas. Its types state what SYCL leaves to the
-reader: one owner per queue and per allocation, order through explicit marks, one status per queue,
-the memory space of a span, 32-bit indices and compile-time group sizes. Every SYCL function with a
-direct counterpart forwards to it. The SYCL surface adds what the specification requires and the
-direct interface leaves out: a lock that lets threads share a `sycl::queue`, an event for every
-command, out-of-order queues, `size_t` ids and exceptions. Both surfaces launch through one path,
-and phase 7 measures what the SYCL additions cost on it. The interface and its `direct` tier wait on
-the owner (B-9). Phases 4 and 5 come before phase 1, since the SYCL queue issues through them.
+**Ruling: the SYCL surface builds on a core `direct` launch layer, and the full public direct
+interface follows v0.1.0.** The core `direct` modules (`direct/commands`, `direct/launch_shapes`,
+`direct/launch_options`, `direct/kernel_entry`, `direct/launch`, `direct/work_groups` and
+`direct/memory_commands`) live in `namespace SushiSYCL` and supply the launch path, work-group
+primitives and typed fill kernels that the SYCL surface forwards to (phase 1, in v0.1.0). The public
+ergonomic direct types (page [DIRECT](DIRECT.md)), including `Device`, `Queue`, `Mark`, `Array` with
+`as_mdspan`, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease`,
+build on the same runtime and ship in phases 6 and 7 after v0.1.0, because none of the four v0.1.0
+consumers calls them yet. The SYCL surface adds what the specification requires: a lock that lets
+threads share a `sycl::queue`, an event for every command, out-of-order queues, `size_t` ids and
+exceptions. Phase 5 measures both the core launch path and the SYCL surface against bare
+`cuLaunchKernel` in v0.1.0, and phase 7 measures the full direct interface afterwards.
 
 The direct interface's names sit in `SushiSYCL`. The layers under it use nested namespaces, such as
 `SushiSYCL::Runtime` for the plugin interfaces of RUNTIME, so a direct `Device` and the runtime's
@@ -75,22 +80,43 @@ feature-test macro of an extension, such as `SYCL_EXT_ONEAPI_GRAPH`, is defined 
 covers what the consumers use, and not before. Consumer code that branches on an implementation
 gains a SushiSYCL branch in FIRST_RELEASE; code that tests an extension macro needs nothing.
 
-**The C++26 the headers use.** They use what clang 23 and the MSVC STL of Visual Studio 17.14
-support today, each checked by its feature-test macro in
-`api/config`, which stops the compile with one line naming the missing feature.
+**Ruling: every public header compiles in C++17, C++20, C++23 and C++26.** C++17 is the lowest mode
+possible: the specification names clauses 1 to 19 of ISO/IEC 14882:2017 as the core language every
+implementation has to support. The ruling covers both interfaces, and each header has one
+implementation, written in C++17, that uses nothing removed or deprecated up to C++26
+(`std::result_of`, `std::aligned_storage`, `std::iterator`, `std::allocator<void>`, `volatile`
+compound assignments, implicit `[=]` capture of `this` or C++20+ keywords as identifiers). Where a
+page says a type meets a contract or models a concept, such as `LaunchShape`, `Commands` or
+`TargetIntrinsics`, the header checks it with a C++17 trait, `is_launch_shape_v<T>`, and a
+`static_assert`. What C++17 lacks comes from the library or from clang: `Result<T>` of
+`foundation/status` holds a value or a `Status`, and `__atomic_*` and `__builtin_bit_cast` stand for
+`std::atomic_ref` and `std::bit_cast`. One header needs more: `as_mdspan.hpp` of `direct/arrays`
+returns a `std::mdspan`, needs C++23, and stops the compile with one line below it.
 
-| Feature | Use |
-| --- | --- |
-| `= delete("reason")` | A refused call says why: copying a handler, a kernel that is not device-copyable |
-| Pack indexing | Compile-time property lists read by position |
-| Explicit object parameters | `vec` swizzles and other members shared across const and non-const without duplicates |
-| Structured binding packs, placeholder `_` | Unpacking ranges and ids in the index-space types |
-| `std::expected` | The statuses under the API boundary |
+**Ruling: no header guard changes layout, overload sets, mangled names or inline behaviour across
+language modes.** SushiSYCL's `.cpp` files compile as C++26 while consumers compile as C++17, so
+toggling `requires` constraints or member layouts by `__cplusplus` would break the one-definition
+rule across a program. A feature-test guard in a header may change syntax or diagnostic text only,
+specifically `SUSHISYCL_DELETE(reason)` in `foundation/diagnostics`, which both interfaces include,
+expanding to `= delete(reason)` when `__cpp_deleted_function >= 202403L` and `= delete` otherwise.
+`std::expected`, concepts, pack indexing and explicit object parameters live in SushiSYCL's C++26
+`.cpp` sources.
+
+**Ruling: one runtime library serves every build configuration of a consumer.** On Windows the
+layout of `std::string`, `std::vector` and `std::function` changes with `_ITERATOR_DEBUG_LEVEL`, and
+memory from one C runtime cannot be freed by another; DPC++ ships a second library, `sycl9d.dll`,
+for that reason. An exported function of SushiSYCL takes and returns only fixed-width integers,
+pointers with sizes, handles and its own plain structs, and each side frees what it allocated. The
+inline headers build the standard types and throw the exceptions inside the consumer's own code. A
+Debug consumer, with `/MD` as the Sushi repositories pin it or with `/MDd`, links the same
+`sushisycl` library as a Release one. A package test builds one consumer of each kind on Windows.
 
 Contracts, reflection, expansion statements, `std::execution`, `std::simd`, `inplace_vector` and
-`function_ref` are missing from that toolchain and are not used; a fixed-capacity vector of the
-runtime takes `inplace_vector`'s place. Consumers that include the headers compile as C++26 under
-SushiSYCL, a decision for the owner, since their own code is C++17 and their style says so.
+`function_ref` are missing from clang 23 and MSVC STL 17.14 today and are not used; a fixed-capacity
+vector of the runtime takes `inplace_vector`'s place. The four SYCL consumers stay on C++17 under
+both `intel-llvm` and SushiSYCL (FIRST_RELEASE). On Windows and Linux, across host and NVPTX passes,
+CI compiles every public header in all four modes, runs the kernel tests in C++17 and C++26, and
+links a program whose sources use different modes against the C++26 runtime.
 
 ## Literature review
 
@@ -146,7 +172,7 @@ SushiSYCL, a decision for the owner, since their own code is C++17 and their sty
 - **C++26** ([P2996](https://wg21.link/P2996) reflection, [P2900](https://wg21.link/P2900)
   contracts, [P2300](https://wg21.link/P2300) `std::execution`, [P1928](https://wg21.link/P1928)
   `std::simd`). Reflection would let the library check that every member of a kernel object is
-  device-copyable; contracts would carry the SYCL preconditions. Both are Open question 2, waiting
+  device-copyable; contracts would carry the SYCL preconditions. Both are Open question 1, waiting
   for clang.
 
 ## Design
@@ -156,77 +182,123 @@ SushiSYCL, a decision for the owner, since their own code is C++17 and their sty
 | Area | Implemented | Left out |
 | --- | --- | --- |
 | Platform, device, context, selectors | Every info query and aspect the consumers ask, and the rest of the specification's tables | `get_info` of a descriptor a backend cannot answer throws `errc::invalid` |
-| Queue, handler, event | Submission, shortcuts, `depends_on`, `host_task`, `in_order`, `enable_profiling`, `wait`, `wait_and_throw` | `ext_oneapi_discard_events` (deprecated by its vendor) |
+| Queue, handler, event | Submission, `single_task`, shortcuts, `depends_on`, `host_task`, `in_order`, `enable_profiling`, `wait`, `wait_and_throw` | `ext_oneapi_discard_events` (deprecated by its vendor), `sycl::stream` |
 | USM | `malloc_*`, `aligned_alloc_*`, `free`, `get_pointer_type`, `get_pointer_device`, `usm_allocator`, `memcpy`, `memset`, `fill`, `prefetch`, `mem_advise` | |
-| Index space | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` | Hierarchical `parallel_for_work_group` |
-| Kernel-side | `local_accessor`, `atomic_ref`, `atomic_fence`, group algorithms, `reduction`, `multi_ptr`, `address_space_cast` | |
-| Types and math | `half`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins | |
+| Index space | `range`, `id`, `item`, `nd_range` (validating divisibility, throwing `errc::nd_range` on mismatch), `nd_item`, `group`, `sub_group`; zero-size ranges return as no-ops without launching a zero grid | Hierarchical `parallel_for_work_group` |
+| Kernel-side | `local_accessor`, `atomic_ref`, `atomic_fence`, group algorithms, `reduction`, `multi_ptr`, `address_space_cast`, `is_device_copyable` | |
+| Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins | `ext::oneapi::bfloat16` |
 | Errors | `exception`, `errc`, `exception_list`, `async_handler` | |
-| Memory objects | | Buffers, accessors other than `local_accessor`, images, samplers |
-| Kernel bundles | | Bundles, online compilation, specialization constants |
-| Interoperation | | `get_native`, `make_*`, `interop_handle` |
+| Memory objects | `buffer` and sub-buffers, `accessor` for `target::device` and `target::host_task`, `host_accessor`, placeholders, `no_init`, `use_host_ptr`, `context_bound`, `handler::copy`, `fill` and `update_host` on accessors | Images, samplers, `property::buffer::use_mutex`, the targets and modes SYCL 2020 deprecated (`constant_buffer`, `local`, `atomic`, `discard_*`) |
+| Kernel bundles | `kernel_id`, `get_kernel_id<KernelName>()`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle<bundle_state::executable>()`, `kernel` (for occupancy queries such as `max_num_work_groups` in `sushiblas`'s `ticketed_launch.hpp`) | `bundle_state::input`, `bundle_state::object`, `compile`, `link`, `build`, `use_kernel_bundle`, online compilation, specialization constants |
+| Interoperation | Memory and semaphores shared with Vulkan (EXTENSIONS, page EXTERNAL_RESOURCES) | `get_native`, `make_*`, `interop_handle`, which the specification makes optional |
 
-The left-out areas have no declarations, so a source that uses one fails to compile at the line
-that names it.
+The left-out areas have no declarations, so a source that uses one fails to compile at the line that
+names it. `SYCL_LANGUAGE_VERSION` is `202012L`, the value the specification gives for SYCL 2020.
+
+### The handler
+
+`handler::parallel_for` copies the launch argument into storage inside the handler, sized to the
+largest parameter a target takes, and `submit` issues the command when the command-group function
+returns. A `depends_on` or `require` written after the kernel therefore counts, and the kernel
+object outlives the statement that made it. The kernel shortcuts of a queue have no command-group
+function and issue the kernel object in place.
+
+### Buffers and accessors
+
+`api/buffers` and `api/accessors` hold the specification's types over the runtime's region map,
+which decides order, transfers and release (RUNTIME, page BUFFERS). An accessor made with a handler
+stores the address of the buffer's copy in the queue's memory, the access range, the buffer's range
+and the offset. It is trivially copyable, so a kernel that captures one passes the same compile-time
+check as a kernel that captures a pointer, and a one-dimensional access is one addition and one
+load. A `sycl::buffer` holds a counted handle, as `sycl::queue` does; its last copy runs the release
+rules.
+
+A reduction over a buffer takes the address its accessor holds and joins the pointer form. A command
+with an accessor cannot be recorded into a graph in v0.1.0 (GRAPH). Images and samplers stay out,
+since no consumer uses one and they need texture objects from every backend.
 
 ### Events
 
 **A SYCL event records no backend marker until it is used.** An event of an in-order queue is a
-value: the queue's handle and the command's sequence number, with no pooled object behind it. The
-backend marker is recorded the first time the event is waited on, queried or named as a
-dependency, through the direct queue's `mark()`, and the SYCL queue keeps it in a ring keyed by
+value: the queue's handle and the command's sequence number, with no pooled object behind it. If
+`event.seq <= queue.completed_seq()`, waits and queries return immediately without touching the
+ring or stream. Otherwise, the backend marker is recorded the first time the event is waited on,
+queried or named as a dependency, through the queue's `mark()`, and kept in a fixed ring keyed by
 sequence number. The ring has its own lock, apart from the queue's: recording a marker takes both,
 and reading one takes only the ring's, so a lease (page DIRECT), which records one marker for every
-event given out before it, leaves every wait able to proceed. If later commands have been issued by then, the marker lands after them, and a
-wait on it waits for those as well; for an issued command that is never too little. A dependency on
-such a marker cannot close a cycle, because no command issued before the dependent existed can
-depend on it. A command held behind a host task gets its marker when it is issued, and a wait on
-it from the host task it is held behind is refused (RUNTIME), so holds add no cycle either.
-Recording a marker for another queue's event takes that queue's lock, on the dependency path only.
-A profiling queue is a timed direct queue that records a marker before and after every command, as
-BACKENDS' profiling row has it.
+event given out before it, leaves every wait able to proceed. If an uncompleted event's entry was
+evicted from the ring, lookup falls back to the oldest surviving marker with sequence at least
+`event.seq`, or records a fresh mark (respecting pre-hold markers).
+
+**Pre-hold markers seal earlier lazy events against deadlocks.** Whenever `InOrderQueue` transitions
+from unheld to held (on a `host_task` or `after(held_mark)`), the runtime records one
+`pre_hold_marker` carrying `pre_hold_seq` before holding the queue (RUNTIME), and stores that pair
+in the SYCL queue's hold table. Any lazy event with `seq <= pre_hold_seq` binds directly to that
+`pre_hold_marker` instead of calling `mark()` on the held queue, so an earlier GPU command can never
+get trapped behind a later `host_task` or trigger a false `SelfWait`. For unheld GPU commands, a
+later marker waits for at least the target command and cannot form a cycle, though in multi-queue
+double-buffering it can serialize prefetch behind compute (Open question 4). A submission records
+the markers of the other queues' events it depends on before it takes its own queue's lock, holding
+one queue's lock at a time, so two threads whose queues depend on each other cannot block each
+other. A profiling queue is a timed queue that records a marker before and after every command
+(BACKENDS).
 
 ### Out-of-order queues
 
-An out-of-order `sycl::queue` is four direct queues. A command without dependencies goes to the
-next queue in turn; one with dependencies goes to a queue that runs `after` their marks. Its events
-are values too, naming the direct queue and the sequence number.
+An out-of-order `sycl::queue` owns four `InOrderQueue` lanes plus a `last_barrier_mark` epoch. A
+command without dependencies picks the next unheld lane among the four (falling back to the
+least-loaded lane only if all four are held behind dependent commands; dynamic overflow lanes stay
+in Open question 5). A command with dependencies takes the lane of the newest one, unless that lane
+is held, and runs `after` the marks of the others, so a chain of commands stays in one lane and
+records no marker. An `ext_oneapi_submit_barrier()` with an empty wait list joins every active lane
+into `last_barrier_mark`, and each lane executes `after(last_barrier_mark)` before taking its next
+command. A `host_task` on an out-of-order queue never occupies a GPU lane: it runs on
+`runtime/submission`'s standalone host-task dispatch, waiting on its explicit dependency marks (and
+`last_barrier_mark` if any) and fulfilling its own held mark, so independent GPU commands never
+falsely inherit a `SelfWait` dependency from it.
 
 ### Failures
 
 A synchronous failure becomes a `sycl::exception` with its `errc` where the SYCL function returns.
-An asynchronous one, a kernel fault the direct queue reports or an exception a host task threw,
-joins the list of the queue's context: `wait` calls the direct `finish()` and moves the failure it
-returns into that list, so clearing the direct queue's failure loses nothing. A device-fatal
-failure stays with every queue of the device (page DIRECT). The list reaches the context's
-`async_handler` at `wait_and_throw` or `throw_asynchronous`; without a handler the default one logs
-FATAL and ends the program. A SYCL host
-task runs inside a wrapper that catches what it throws and returns success to the direct queue, so
-the commands after it run, as the specification has it.
+An asynchronous one, a kernel fault the runtime queue reports or an exception a host task threw,
+joins the list of the queue's context: `wait` calls `finish()` on the queue (or every lane of an
+out-of-order queue) and moves the failure it returns into that list, so clearing the runtime
+queue's failure loses nothing. A device-fatal failure stays with every queue of the device
+(RUNTIME). The list reaches the context's `async_handler` at `wait_and_throw` or
+`throw_asynchronous`; without a handler the default one logs FATAL and ends the program. A SYCL
+host task runs inside a wrapper that catches what it throws and returns success to the runtime
+queue, so the commands after it run, as the specification has it.
 
 ### Reductions
 
-`parallel_for(range, reduction(ptr, op), kernel)` combines inside a work-group with the group
-algorithms, then combines the work-group results with one atomic per work-group when the type and
-operator have a native atomic, and with a second kernel otherwise. The two-level combine is
-`direct/transform_reduce`'s, shared with the direct interface, and it takes the start value as a
-mode: the direct command and `initialize_to_identity` start from the identity, and a SYCL reduction
-without that property combines with the value `ptr` already holds.
-`property::reduction::initialize_to_identity` writes the identity before the first kernel. The
-choice is made at compile time from the type and operator.
+`parallel_for(range_or_nd_range, reduction(ptr, op), kernel)` supports one reducer object per kernel
+across both `range` and `nd_range` execution in v0.1.0, sharing the two-level group-and-global
+combine primitives of `direct/work_groups`; multi-reducer variadic packs are deferred after v0.1.0,
+since the four consumers contain only one single-reducer test. Each work-group combines inside the
+group (placing reducer local memory after any user `local_accessor` offsets so they never collide),
+then combines work-group results with one atomic per group when the type and operator have a native
+atomic, and with a second kernel over scratch slots otherwise. The choice is made at compile time
+from the type and operator. `property::reduction::initialize_to_identity` writes the identity before
+the first kernel (and still writes it for a zero-size range, skipping the kernel launch). Inside a
+recorded graph (GRAPH), `ExecutableGraph` owns any non-atomic scratch storage instead of borrowing
+from a queue.
 
 ### Modules
 
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `api/spec_headers` | api | The `sycl/` tree: forwarding headers only |
-| `api/config` | api | The language and implementation macros and the C++26 feature checks |
+| `api/feature_macros` | api | The language and implementation macros |
+| `foundation/diagnostics` | foundation | `SUSHISYCL_DELETE`, the reason a deleted function gives from C++26 on |
 | `api/exceptions` | api | `exception`, `errc`, `exception_list`, `async_handler`, the status-to-exception boundary |
 | `api/devices` | api | `platform`, `device`, `context`, selectors, info descriptors, aspects, `backend` |
+| `api/kernel_bundles` | api | `kernel_id`, `get_kernel_id`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle`, `kernel` |
 | `api/queues` | api | `queue`, `handler`, `property_list`, the out-of-order queue, the SYCL launch templates over `direct/launch` |
 | `api/events` | api | `event` values and their lazy markers |
 | `api/direct_lease` | api | `lease` and `QueueLease`: a direct queue under a SYCL queue's lock, with no way to move it out |
 | `api/usm` | api | The USM functions and `usm_allocator` |
+| `api/buffers` | api | `buffer`, sub-buffers, `buffer_allocator` and the buffer properties |
+| `api/accessors` | api | `accessor`, `host_accessor`, the access modes and targets, `no_init` |
 | `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` |
 | `api/vector_types` | api | `half`, `vec`, `marray`, `bit_cast` |
 | `api/memory_spaces` | api | `multi_ptr`, `address_space_cast`, `local_accessor` |
@@ -236,9 +308,9 @@ choice is made at compile time from the type and operator.
 | `api/reduction` | api | `reduction` and its kernel strategy |
 
 `direct/kernel_entry` holds the `sycl_kernel_entry_point` function and the `sycl_kernel_launch`
-template of COMPILATION, the one place where the front end's contract meets the runtime; `api/queues`
-launches through `direct/launch`, with SYCL shapes that model `LaunchShape`. `backend` is an
-enumeration over a 32-bit value that each plugin supplies. It names `opencl`,
+template of COMPILATION, the one place where the front end's contract meets the runtime;
+`api/queues` launches through `direct/launch`, with SYCL shapes that model `LaunchShape`. `backend`
+is an enumeration over a 32-bit value that each plugin supplies. It names `opencl`,
 `ext_oneapi_level_zero`, `ext_oneapi_cuda` and `ext_oneapi_hip`, the names consumer code already
 switches on, and `ext_sushisycl_host`. A new plugin works without a name there, and giving it one is
 an addition to the API.
@@ -262,42 +334,39 @@ The direct interface's modules, in the `direct` tier between `compiler` and `api
 | `direct/recording` | direct | `Recorder`, `Graph`, `Executable` and `run` |
 
 The same-tier edges, which join the tier's list with the modules: `command_queue` on `device_list`;
-`arrays` on `command_queue`; `memory_commands` on `commands` and `arrays`; `launch_shapes` on
-`commands` and `work_groups`; `launch_options` and `kernel_entry` on `commands`; `launch` on
-`commands`, `launch_shapes`, `launch_options` and `kernel_entry`; `transform_reduce` on `launch`,
-`launch_shapes`, `work_groups` and `arrays`; `host_commands` on `commands`; `recording` on
-`commands`, `device_list` and `command_queue`. `api/group_algorithms` forwards to `direct/work_groups`,
-`api/reduction` to `direct/transform_reduce` and `api/queues` to `direct/launch`.
+`arrays` on `command_queue`; `memory_commands` on `commands`, `arrays` (phase 6) and `launch`;
+`launch_shapes` on `commands` and `work_groups`; `launch_options` and `kernel_entry` on `commands`;
+`launch` on `commands`, `launch_shapes`, `launch_options` and `kernel_entry`; `transform_reduce` on
+`launch`, `launch_shapes`, `work_groups` and `arrays`; `host_commands` on `commands`; `recording`
+on `commands`, `device_list` and `command_queue`. `api/group_algorithms` and `api/reduction` build
+on `direct/work_groups`, and `api/queues` forwards launches and fills to `direct/launch` and
+`direct/memory_commands`.
 
 ## Phases
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Devices, queues, events, handler, exceptions and USM: a USM kernel runs end to end | planned |
-| 2 | The kernel-side interface: index space, local accessors, atomics, group algorithms, vector types and math | planned |
-| 3 | Reductions | planned |
-| 4 | Direct queues and memory: devices, queues, marks, statuses, arrays, copies, fills, host commands, and `<mdspan>` on both standard libraries | planned |
-| 5 | Direct launch: ranges, groups, the kernel entry point, the work-group interface and local memory | planned |
-| 6 | Direct `transform_reduce` and graph recording | planned |
-| 7 | The direct interface measured: launch path, index width, group size and compile time | planned |
+| 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | planned |
+| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | planned |
+| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | planned |
+| 4 | SYCL single-reducer reductions across `range` and `nd_range`, zero-size ranges and graph recording | planned |
+| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |
+| 6 | Public ergonomic direct interface in C++17 to C++26 (after v0.1.0): `Device`, `Queue`, `Mark`, `Array`, `as_mdspan` from C++23, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease` | planned |
+| 7 | Public direct interface measured (after v0.1.0): launch path, 32-bit index width, static group size and compile time | planned |
+| 8 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | planned |
 
 ## Open questions
 
-1. Do buffers and accessors join a later release? No consumer uses them; SYCL-CTS needs them, and
-   conformance needs the CTS.
-2. When clang ships reflection and contracts, which checks move to them? The first candidate is
+1. When clang ships reflection and contracts, which checks move to them? The first candidate is
    a kernel object's members: each device-copyable, and none a reference, which today passes every
    check and faults on the GPU (page DIRECT).
-3. Is `202012` right for `SYCL_LANGUAGE_VERSION` under revision 13? The value the specification
-   gives for the revision settles it.
-4. Should a direct `Queue` model a `std::execution` scheduler once the toolchain ships P2300, so
+2. Should a direct `Queue` model a `std::execution` scheduler once the toolchain ships P2300, so
    that `bulk` on it launches a kernel?
-5. How does a static group size reach an NVPTX kernel as `.reqntid`: through the front end's
-   `reqd_work_group_size` on the entry point, or through a step of COMPILATION's device pass? A probe
-   compile decides.
-6. Should a debug build track which queues used an array, to catch a free in the owner queue's order
+3. Should a debug build track which queues used an array, to catch a free in the owner queue's order
    that comes before another queue's use?
-7. Does the lazy marker pay? Its benefit is the `cuEventRecord` it skips per command. The chain
-   rows of sushiruntime's comparison, run with eager and lazy markers, decide whether it stays.
-8. Four direct queues for an out-of-order SYCL queue is a guess. A measurement with the consumers'
-   out-of-order queues decides the number.
+4. Does the lazy marker pay across both single-queue and multi-queue workloads? Phase 5 measures
+   eager against lazy markers on both sushiruntime's `chain` rows (skipping `cuEventRecord`) and a
+   two-queue double-buffered copy/compute pipeline (testing whether lazy markers serialise prefetch
+   behind compute).
+5. Four in-order lanes for an out-of-order SYCL queue is a guess, and whether dynamic overflow lanes
+   are ever needed is unmeasured. A measurement with the consumers' out-of-order queues decides.

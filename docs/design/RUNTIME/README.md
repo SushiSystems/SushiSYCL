@@ -1,7 +1,7 @@
 # Runtime
 
-**Status:** Open — phases 1-4 to be verified
-**About:** The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, device selection and failure tracking
+**Status:** Open — phases 1-5 to be verified
+**About:** The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, buffers, device selection and failure tracking
 **Modules:** none
 
 ## Problem
@@ -19,9 +19,10 @@ mark points in a queue's order, report errors that happen after a call has retur
 device images from binaries that load and unload while the program runs. The SYCL surface lets any
 thread call any of it, and the direct interface gives each queue one owner (API).
 
-The consumers narrow the problem. They allocate with USM only and never create a buffer or an
-accessor other than `local_accessor`, so no command depends on another through the data it
-touches; every dependency is the queue's order or a mark the program names.
+The consumers' hot paths narrow the problem. They allocate with USM, so there every dependency is
+the queue's order or a mark the program names. A program that uses buffers names the data each
+command touches, and the runtime has to work out the order and the transfers from that, without
+costing the USM path anything.
 
 ## Solution
 
@@ -36,44 +37,91 @@ thread before returning. The command refers to the kernel object in place, and n
 on this path. One thread at a time calls a queue: the direct interface's `Queue` has one owner, and
 the SYCL queue serialises its callers with its own lock (API).
 
-**A held queue hands off under its FIFO's lock.** Only the caller sets a queue's held flag, when it
-submits a host task or runs after a held mark. A thread that releases the hold, the host-task thread
-of this queue or of the queue whose mark it waited for, drains the FIFO under the FIFO's lock,
-issues the commands, and clears the flag under the same lock. An issue reads the flag with one
-acquire load. Clear, it issues to the stream; set, it takes the FIFO's lock, reads the flag again
-under it, and joins the FIFO if the flag is still set. Every call to the stream is thus ordered
-after the one before, whichever thread makes it, and a command can neither join a FIFO nobody
-drains nor pass one that holds earlier commands. With
-USM only, no command waits for the runtime to work out a dependency, so the device path needs no
-scheduler thread. The runtime has no out-of-order queue; the SYCL surface builds one from in-order
-queues and marks (API).
+**A held queue hands off under its FIFO's lock, sealed by a pre-hold marker.** Only the caller sets
+a queue's held flag, when it submits a host task or runs after a held mark. Before setting the flag,
+the caller records one backend marker (`pre_hold_marker`, carrying `pre_hold_seq = last_issued_seq`)
+on the stream and exposes it to `api/events`. A host-task thread waits on `pre_hold_marker` before
+invoking the user task so prior device work completes before the host task reads its outputs, and
+any lazy SYCL event with `seq <= pre_hold_seq` binds directly to `pre_hold_marker` instead of
+blocking behind the later hold (API). A thread that releases the hold, the host-task thread of this
+queue or of the queue whose mark it waited for, drains the FIFO under the FIFO's lock, propagates
+any upstream failure into this queue's failure cell before issuing queued work, issues the commands,
+and clears the flag under the same lock. An issue reads the flag with one acquire load. Clear, it
+issues to the stream; set, it takes the FIFO's lock, reads the flag again under it, and joins the
+FIFO if the flag is still set. Every call to the stream is thus ordered after the one before,
+whichever thread makes it, and a command can neither join a FIFO nobody drains nor pass one that
+holds earlier commands. No command waits for a scheduler: USM commands depend on nothing the runtime
+has to find, and a command with accessors has its dependencies found on the submitting thread. The
+runtime has no out-of-order queue; the SYCL surface builds one from in-order queues, marks and
+standalone host tasks (API).
 
 **A mark is recorded when it is asked for.** `mark()` records a backend marker after every command
 issued so far and returns it with the queue's sequence number, and `after(mark)` makes the stream
-wait for it. No command records a marker of its own. A mark taken while the queue is held behind a
-host task cannot be recorded yet: it is recorded when the held commands are issued, and a queue
+wait for it. No command records a marker of its own. `InOrderQueue` also keeps an atomic
+`completed_seq`, advanced on every drain and marker completion, so waits or queries on already
+completed commands return without touching the stream. A mark taken while the queue is held behind
+a host task cannot be recorded yet: it is recorded when the held commands are issued, and a queue
 told to run after it holds its own commands until then. A timed queue records a marker with timing
 at every mark. The SYCL surface builds its events on marks (API).
 
 **A host task runs on a host-task thread, and the queue holds what follows it.** The runtime root
-owns a pool of host-task threads, one per hardware thread. On an in-order queue, the commands
-submitted after a host task wait in the queue's FIFO, and the thread that ran the task issues them
-once it returns. Marks taken behind the task are valid at once and are recorded when the held
-commands are issued. The task may call any SYCL or driver function, which a driver callback such as
-`cuLaunchHostFunc` forbids, with one exception: a wait on its own queue, or on a mark held behind
-it, would wait for itself. A hold records the host task it waits for and carries it through every
-mark it passes on, so the runtime also catches a wait on another queue that is held behind the
-calling task through a chain of marks. It refuses each such wait with `Status::SelfWait`, which the
-SYCL surface throws as `errc::invalid` and the direct interface treats as a broken precondition. A
-host task that blocks in any other SushiSYCL wait lends its thread: the pool starts one more thread
-for as long as it blocks, so tasks that wait on other tasks cannot use the pool up.
+owns a pool of host-task threads, one per hardware thread. On an in-order queue, the host-task
+thread waits on `pre_hold_marker`, runs the task, and then issues the commands waiting in the
+queue's FIFO. For an out-of-order SYCL queue, `runtime/submission` also provides a standalone host
+task that waits on a list of marks, runs the task and fulfils its own held mark without occupying
+any device lane (API). Marks taken behind a host task are valid at once and are recorded when the
+held commands are issued. The task may call any SYCL or driver function, which a driver callback
+such as `cuLaunchHostFunc` forbids, with one exception: a wait on its own queue, or on a mark held
+behind it, would wait for itself. Each hold records the set of host-task ids it transitively waits
+for and merges those sets through every mark it passes on, so joining two held marks catches cycles
+through either upstream task. It refuses each such wait with `Status::SelfWait`, which the SYCL
+surface throws as `errc::invalid` and the direct interface treats as a broken precondition. A host
+task that blocks in any other SushiSYCL wait lends its thread up to a bounded pool cap (four times
+the hardware thread count) so nested waits cannot exhaust either the pool or OS threads; blocking
+inside a host task on a non-SushiSYCL primitive such as `std::future` cannot lend its thread and
+remains the caller's responsibility.
+
+**Buffers sit beside the queue, never on the USM path.** `runtime/buffers` keeps, per buffer, which
+memory holds current data and which command last wrote and read each region. A command with
+accessors locks its buffers, turns those entries into marks and transfers, and is then issued like
+any other. Page [BUFFERS](BUFFERS.md) holds the rules, the order of the locks and the costs.
 
 **Ruling: one runtime object per process.** `sycl::device::get_devices()` and `sycl::queue{}` take
 no argument that could carry a runtime, so the SYCL interface needs a root it reaches without one.
-`runtime/runtime_root` builds the `Runtime` on first use and destroys it at exit; it is the only
-global. Everything under it takes its dependencies through constructors, so a test builds its own
-`Runtime` over a fake backend. The doctrine forbids a singleton, so this ruling waits on the owner
-(B-3).
+`runtime/runtime_root` holds the `Runtime`, the only global. Everything under it takes its
+dependencies through constructors, so a test builds its own `Runtime` over a fake backend. The
+doctrine forbids a singleton; this one was accepted on 2026-12-19 under the owner's delegation,
+because the specification's free functions leave no other way to reach a runtime and the root only
+composes.
+
+**Ruling: the runtime does no backend work while a binary loads or unloads, and none at process
+exit.** A consumer's image registration object is a global. In a DLL the C run-time calls the
+constructors and destructors of globals from `DllMain`, under the loader lock, where Microsoft
+forbids loading a library or synchronising with another thread
+([DllMain](https://learn.microsoft.com/en-us/windows/win32/dlls/dllmain), [best
+practices](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-best-practices)).
+Four rules follow:
+
+- Building the root loads no plugin. The plugins are loaded and the devices listed at the first
+  call that asks for a device, so a registration only records the binary's anchor and its images
+  under the registry's lock.
+- The registry's lock is never held across a backend call or a library load. Resolution reads the
+  image under the lock, loads the module without it and publishes the handle under it again, so an
+  unregistration under the loader lock never waits for a thread that waits for the loader lock.
+- Unregistering drops the binary's records and moves the modules loaded from its images to a
+  release list, which the runtime empties at its next call made outside a loader lock. It waits for
+  nothing, so a program drains every queue that ran the binary's kernels before it unloads the
+  binary, as it would before unloading any code still in use.
+- The root is never destroyed. When it is built, `foundation/dynamic_library` pins the runtime's
+  own library until the process ends: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on
+  Windows, `dlopen` with `RTLD_NOLOAD | RTLD_NODELETE` on Linux. At exit the operating system
+  reclaims the driver's resources. Microsoft's guidance frees resources only when a DLL is unloaded
+  dynamically, since at process termination every other thread is already gone, and DPC++ skips its
+  teardown at process termination on Windows for the same reason
+  ([global_handler.cpp](https://github.com/intel/llvm/blob/sycl/sycl/source/detail/global_handler.cpp)).
+
+A SYCL object that a DLL's own global constructor builds still runs under the loader lock, and its
+first device query loads the plugins there, so a DLL builds its queues after it has loaded.
 
 ## Literature review
 
@@ -93,7 +141,7 @@ global. Everything under it takes its dependencies through constructors, so a te
   handle model, and SushiSYCL needs control of exactly that.
 - **liboffload** ([LLVM offload](https://github.com/llvm/llvm-project/tree/main/offload)) exposes
   the `ol*` interface over cuda, amdgpu, level_zero and host plugins. On Windows it builds only the
-  level_zero and host plugins, so it cannot reach the owner's GPU; Open question 3.
+  level_zero and host plugins, so it cannot reach the owner's GPU; Open question 1.
 - **SYCL-Bench** (Lal et al., Euro-Par 2020) and **SYCL-Bench 2020** (Crisci et al., IWOCL 2024)
   measure runtime overhead and SYCL 2020 features across implementations; their microbenchmarks
   are the outside check of FIRST_RELEASE's numbers.
@@ -115,16 +163,16 @@ global. Everything under it takes its dependencies through constructors, so a te
 | `Backend` | Names the backend and enumerates its platforms and devices |
 | `Device` | Answers the info queries and aspects of one device, by the keys of `runtime/device_info` |
 | `Context` | Creates the device's streams, markers and module cache, and outlives them |
-| `Stream` | One in-order lane: launch, copy, fill, set, wait for a marker, record a marker, synchronise |
+| `Stream` | One in-order lane: launch, copy, strided copy, 1/2/4-byte set, wait for a marker, record a marker, synchronise |
 | `Marker` | A point in a stream: query, wait, elapsed time when timed |
 | `Memory` | Allocate and free device, shared and host USM; answer what a pointer is |
 | `ModuleCache` | Load an image payload for the device and return a kernel handle by name; release an image |
 
-`Stream` is one role: every user of a lane enqueues to it and waits for its end. A feature only
-some backends have is a capability interface, asked for by type:
-`context.capability<GraphCapability>()` returns a pointer or null. Graphs, external memory, peer
-access, cooperative launch and ordered memory are capabilities, each declared in the runtime module of its feature,
-so a backend implements the ones it supports and the interfaces stay narrow.
+`Stream` is one role: every user of a lane enqueues to it and waits for its end. A feature only some
+backends have is a capability interface, asked for by type: `context.capability<GraphCapability>()`
+returns a pointer or null. Graphs, external memory, external semaphores, peer access, cooperative
+launch and ordered memory are capabilities, each declared in the runtime module of its feature, so a
+backend implements the ones it supports and the interfaces stay narrow.
 
 A device query is a typed key of `runtime/device_info`. That module holds the key and value types
 and the keys of SYCL 2020's own queries; a module that adds queries, such as an extension, declares
@@ -147,40 +195,54 @@ refused with one line naming the plugin, both versions and its path.
 3. The CUDA stream reads the slot's handle (one atomic load after the first launch) and calls
    `cuLaunchKernel` with the kernel object as the single by-value parameter.
 
-The path allocates nothing and takes no lock. It makes two virtual calls and compares the calling
-thread's current CUDA context with the queue's (BACKENDS). `sycl::queue::parallel_for` adds the
-SYCL queue's lock and the event value with one more reference on the queue (API). None of it is
-measured yet: API phase 7 measures both paths against a bare `cuLaunchKernel` loop on the same
-stream. A command that has to outlive the call
-(held behind a host task, or recorded into a graph) copies the kernel object into the queue's arena
-of fixed blocks, which it reuses.
+The path allocates nothing and takes no lock. It makes two virtual calls and checks the calling
+thread's active CUDA context through `cuCtxGetCurrent` (BACKENDS). `sycl::queue::parallel_for` adds
+the SYCL queue's lock and the event value with one more reference on the queue (API). A model of
+both paths added at most 0.1 µs to a bare `cuLaunchKernel` (FIRST_RELEASE, The spike); API phase 5
+measures the core and SYCL launch paths against a bare `cuLaunchKernel` loop on the same stream. A
+command that has to outlive the call (held behind a host task, or recorded into a graph) copies the
+kernel object into the queue's arena of fixed blocks, which it reuses.
 
 ### Marks
 
 A command is held (in a FIFO, not issued), issued or complete, and the queue tells which from its
 sequence number. A mark holds a backend marker from the context's pool, with an intrusive count, and
 the sequence number it follows; a released marker returns to the pool. Waiting on a held mark waits
-for its issue, then for its marker. Draining a queue synchronises the stream directly.
+for its issue, then for its marker. Draining a queue synchronises the stream directly. A held mark
+is fulfilled by whoever holds it: the end of a host task, the drain of another queue's FIFO, or the
+end of a host accessor (page BUFFERS).
 
 ### USM and memory commands
 
 Allocations go to the context's `Memory`, from the SYCL `malloc_*` functions and from the direct
 arrays. `runtime/usm` declares `OrderedMemoryCapability`, which allocates and frees in a stream's
 order; where a context lacks it, the runtime frees later instead, once a mark recorded at the free
-is reached, checking its list of such frees at every drain and before every allocation. A context belongs to
-one backend, so `free(ptr, context)` and `get_pointer_type(ptr, context)` need no table of every
-allocation. Copies and sets map to the stream. A fill whose pattern is 1, 2 or 4 bytes uses the
-driver's set operations; other sizes launch a fill kernel from the runtime's own device image,
-built by the in-tree driver.
+is reached, checking its list of such frees at every drain and before every allocation. An ordered
+free on a held `InOrderQueue` enters the queue's FIFO behind the held kernels instead of bypassing
+them directly to the backend stream, so memory is never freed ahead of kernels that still read it.
+A SYCL context may span multiple devices of one backend; `free(ptr, context)` and
+`get_pointer_type(ptr, context)` query the backend (`cuPointerGetAttributes` on CUDA) to find the
+owning device context without keeping a process-wide allocation table. Copies and 1-, 2- or 4-byte
+sets map directly to the stream. Fills with any larger pattern size compile as a typed header
+template kernel in `direct/memory_commands`, keeping `runtime` free of any dependency on
+`compiler` or `direct` and generating native code for every target the consumer builds (including
+AMD targets that carry no PTX fallback).
 
 ### Device images
 
 `runtime/kernel_registry` keeps the images each binary registered, keyed by the binary's anchor
-(COMPILATION). Resolving (anchor, name, device) loads the image's payload for the device through its
-`ModuleCache`: the cubin whose architecture matches, else the PTX, which the driver compiles for a
-newer GPU. Unregistering synchronises every stream of the contexts that loaded the image, since
-the binary's code is about to leave the process, and then releases its modules. Registration and resolution
-take a lock, and the launch path takes neither, since it reads the slot.
+(COMPILATION). Multiple translation units in one binary that instantiate the same external-linkage
+template kernel register idempotently under `(anchor, name)`, and unregistration removes only the
+departing unit's records. Before resolving `(anchor, name, device)`, the registry empties the
+release list (handling a dynamically reloaded binary that reuses an earlier virtual address), then
+loads the matching payload through `ModuleCache`: the cubin whose architecture matches, else the
+PTX, which the driver compiles for a newer GPU. Resolution serves both the launch path's
+`KernelSlot` and `api/kernel_bundles`'s executable bundle lookup and `max_num_work_groups` occupancy
+query (API, EXTENSIONS). The registry also owns overflow handle arrays for `KernelSlot` on machines
+with more than 16 devices and frees them when the anchor unregisters. Unregistering drops the
+image's records and hands its modules to the release list (Solution). Registration and resolution
+take the registry's lock, never across a backend call, and the launch path takes neither, since it
+reads the inline slot.
 
 ### Devices and selection
 
@@ -196,13 +258,16 @@ Every unit returns a `Status` of `foundation/status`: `Ok`, `NoDevice`, `OutOfDe
 context of the device is broken, every queue of the device reports the failure from then on, and
 no drain clears it. The rest are recoverable and belong to one queue.
 
-A queue keeps the first failure of each run between two drains in a cell it writes once,
-atomically, and never clears; a drain returns the failure and starts a new cell. It skips the
-commands submitted once a failure is known, except frees and mark records, and the commands it
-had already issued run or fail on the device. A mark holds the cell of its run, so a queue that ran
-after the mark reports the other queue's failure at its own drain, without reading the other
-queue's state. The direct interface returns the failure from `finish()`; the SYCL surface turns it
-into an exception or an asynchronous error (API).
+A queue keeps the first failure of each run between two drains in a cell it writes once, atomically,
+and never clears; a drain returns the failure and starts a new cell. It skips the commands submitted
+once a failure is known, except frees, mark records and the waits and signals of external
+semaphores, which another program or API may be waiting for (EXTENSIONS, page EXTERNAL_RESOURCES).
+The commands it had already issued run or fail on the device. A mark holds the cell of its run, so
+when a held queue resumes after a failed mark, the runtime copies that failure into the dependent
+queue's cell before issuing its queued commands, skipping dependent work instead of launching it on
+corrupt data. For an unheld `after(mark)`, the dependent queue still reads the mark's cell at its
+own drain, without reading the other queue's state. The direct interface returns the failure from
+`finish()`; the SYCL surface turns it into an exception or an asynchronous error (API).
 
 ### Logging
 
@@ -214,15 +279,16 @@ is.
 
 | Module | Tier | Owns |
 | --- | --- | --- |
-| `foundation/dynamic_library` | foundation | Loading a shared library and resolving a symbol, one adapter per platform |
+| `foundation/dynamic_library` | foundation | Loading a shared library, resolving a symbol and pinning the runtime's own library, one adapter per platform |
 | `foundation/worker_pool` | foundation | A fixed set of threads that run tasks and chunked loops |
 | `foundation/logging` | foundation | The SushiLog front: `K_SY_LOG_PROJECT`, the macros, one category per module |
-| `foundation/status` | foundation | `Status`, the codes every layer returns, and which of them are device-fatal |
+| `foundation/status` | foundation | `Status`, the codes every layer returns, which of them are device-fatal, and `Result<T>` |
 | `runtime/backend_interface` | runtime | The plugin interfaces and the entry point's ABI version |
 | `runtime/plugin_loader` | runtime | Finding and loading the plugins |
 | `runtime/kernel_registry` | runtime | Images by binary, kernel slots, resolution |
 | `runtime/submission` | runtime | Commands, the in-order queue, marks, failure tracking and the host-task FIFO |
 | `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability` and the deferred frees |
+| `runtime/buffers` | runtime | Buffer records, the region map, copies per memory and their release (page BUFFERS) |
 | `runtime/device_info` | runtime | The key and value types of device queries, and the keys of SYCL 2020's own queries |
 | `runtime/device_selection` | runtime | The device filter and the default scoring |
 | `runtime/runtime_root` | runtime | The process root that composes the rest |
@@ -235,6 +301,7 @@ is.
 | 2 | The kernel registry: images per binary and kernel slots | planned |
 | 3 | The in-order queue, marks, USM and memory commands | planned |
 | 4 | Host tasks and failure tracking | planned |
+| 5 | Buffers: the region map, copies per memory, host access and release (page BUFFERS) | planned |
 
 ## Open questions
 

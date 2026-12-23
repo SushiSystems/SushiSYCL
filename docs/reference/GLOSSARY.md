@@ -10,10 +10,12 @@ design intends, and the design topic that defines it.
 | Target | What a pass compiles for: `nvidia_gpu_sm_<NN>` or `host` (COMPILATION) |
 | Device image | The device code one source carries for its targets, embedded in its object; owned by `foundation/device_image` (COMPILATION) |
 | Integration header | The header the driver writes per source, holding the image and its registration (COMPILATION) |
+| Code object | The ELF file an AMD GPU loads, built for one architecture such as `gfx1030` (COMPILATION) |
+| NVIDIA tools | `ptxas`, `libdevice.10.bc` and `cuda.h`, which `sy setup` fetches from pinned NVIDIA archives when a target is an NVIDIA GPU (COMPILATION) |
 | Binary anchor | A hidden variable, one per binary, whose address tells the runtime which binary registered an image (COMPILATION) |
 | Kernel slot | A per-kernel, per-binary variable that keeps the backend's handle after the first launch (COMPILATION) |
 | Host invoker | The template instantiated in the host pass that runs a kernel on the host device (COMPILATION) |
-| Target contract | The primitives every target supplies, checked by one concept (DEVICE_LIBRARY) |
+| Target contract | The primitives every target supplies, checked by one trait (DEVICE_LIBRARY) |
 | Fiber | A user-mode execution context; the host target runs one per work-item of a work-group (DEVICE_LIBRARY) |
 | Backend | A device interface the runtime drives through a plugin: `cuda` or `host` (BACKENDS) |
 | Plugin | A shared library that implements a backend for the runtime (RUNTIME) |
@@ -25,6 +27,12 @@ design intends, and the design topic that defines it.
 | Direct interface | SushiSYCL's own interface, in the house style, on which the SYCL surface is built (API) |
 | Runtime root | The one runtime object of a process, built on first use (RUNTIME) |
 | USM | Unified shared memory: device, shared and host allocations addressed by pointer (API) |
+| Buffer | Data the runtime places and copies itself, named by commands through accessors (RUNTIME) |
+| Accessor | A command's declared use of a buffer: which part, and whether it reads or writes (API) |
+| Region map | A buffer's record of which memory holds current data and which command last used each part (RUNTIME) |
+| Held mark | A mark whose point has not been reached because a host task, a host accessor or another queue still holds it (RUNTIME) |
+| External semaphore | A semaphore Vulkan made and SushiSYCL imported, waited on and signalled in a queue's order (EXTENSIONS) |
+| Device precompiled header | A precompiled header one device pass writes and reads, beside the host's (COMPILATION) |
 | Command graph | Commands and their dependencies recorded once and launched many times (GRAPH) |
 | Extension | An interface beyond SYCL 2020, defined by its vendor's specification, with a feature-test macro (EXTENSIONS) |
 | First release | v0.1.0: the release at which every SYCL repository of the stack builds, passes and keeps its speed on SushiSYCL (FIRST_RELEASE) |

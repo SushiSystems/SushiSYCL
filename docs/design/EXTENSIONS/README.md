@@ -1,7 +1,7 @@
 # Extensions
 
 **Status:** Open — phases 1-4 to be verified
-**About:** The oneAPI extensions the consumers use besides graphs, each a module behind a runtime capability
+**About:** The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability
 **Modules:** none
 
 ## Problem
@@ -14,10 +14,11 @@ each one by its feature-test macro or by `__has_include`:
 | `sycl_ext_oneapi_enqueue_functions` | sushiruntime: `ext::oneapi::experimental::submit` and the launch functions that return no event |
 | `sycl_ext_oneapi_enqueue_barrier` | sushiruntime: `queue::ext_oneapi_submit_barrier` |
 | `sycl_ext_oneapi_peer_access` | sushiruntime: `ext_oneapi_can_access_peer`, `ext_oneapi_enable_peer_access` |
-| `sycl_ext_oneapi_bindless_images`, external memory part | sushiruntime: `import_external_memory`, `release_external_memory`, the aspect `ext_oneapi_external_memory_import` |
+| `sycl_ext_oneapi_bindless_images`, external memory part | sushiruntime: `import_external_memory`, `map_external_linear_memory`, `unmap_external_linear_memory`, `release_external_memory`, `supports_importing_handle_type`, the aspect `ext_oneapi_external_memory_import` |
+| `sycl_ext_oneapi_bindless_images`, external semaphore part | sushiruntime's planned phase 2b: a Vulkan timeline semaphore waited on and signalled in a queue, in place of a host wait |
 | `sycl_ext_intel_device_info` | sushiruntime: `uuid`, `pci_address`, `free_memory`, behind `SYCL_EXT_INTEL_DEVICE_INFO` at 2 and at 5 |
 | `sycl_ext_oneapi_device_architecture` | sushiblas: the device's `architecture` |
-| `sycl_ext_oneapi_forward_progress`, `sycl_ext_oneapi_root_group` | sushiblas: `work_group_progress_capabilities`, `use_root_sync` |
+| `sycl_ext_oneapi_forward_progress`, `sycl_ext_oneapi_root_group` | sushiblas: `work_group_progress_capabilities`, `use_root_sync`, `max_num_work_groups` (queried via `get_kernel_id` and `get_kernel_bundle<executable>` in `ticketed_launch.hpp`) |
 | `sycl_ext_oneapi_kernel_properties` | sushiblas: `get(properties_tag)` on kernel objects |
 | `sycl_ext_oneapi_group_local_memory` | sushiblas: `group_local_memory_for_overwrite` |
 | `sycl_ext_oneapi_matrix` | sushiblas: `joint_matrix` half by half into float, K of 16, on NVIDIA GPUs |
@@ -36,12 +37,24 @@ aspect absent. An extension that needs a device fact declares its keys in its ru
 the key type of `runtime/device_info`. Adding an extension therefore adds modules and edits none.
 
 **Ruling: a feature-test macro promises the whole extension at its version, or it is not defined.**
-SushiSYCL implements only the external memory part of `sycl_ext_oneapi_bindless_images`, so it does
-not define `SYCL_EXT_ONEAPI_BINDLESS_IMAGES`. Code written for DPC++ would read the macro as a
-promise of images that SushiSYCL lacks. SushiSYCL defines `SUSHISYCL_EXT_EXTERNAL_MEMORY` instead,
-and sushiruntime tests either macro (FIRST_RELEASE). Where a version of an extension holds queries
+SushiSYCL implements only the external memory and external semaphore parts of
+`sycl_ext_oneapi_bindless_images`, so it does not define `SYCL_EXT_ONEAPI_BINDLESS_IMAGES`. Code
+written for DPC++ would read the macro as a promise of images that SushiSYCL lacks. SushiSYCL
+defines `SUSHISYCL_EXT_EXTERNAL_MEMORY` and `SUSHISYCL_EXT_EXTERNAL_SEMAPHORE` instead, and
+sushiruntime tests either macro (FIRST_RELEASE). Where a version of an extension holds queries
 a device cannot answer, as `sycl_ext_intel_device_info` holds Intel GPU counts, the specification
 gates each query by an aspect, and SushiSYCL defines the macro and reports those aspects absent.
+
+**Ruling: Vulkan and SYCL share memory and order on the GPU.** SushiSYCL imports both the memory and
+the semaphore a Vulkan program exports, so neither the data nor the wait passes through the host.
+The owner named this as the interoperation the stack needs. Page
+[EXTERNAL_RESOURCES](EXTERNAL_RESOURCES.md) holds the calls, the handle rules and what happens to a
+signal after a failure.
+
+**Ruling: an extension keeps its vendor's names.** The specification sets
+`sycl::ext::<vendorstring>` aside so that extensions of different vendors do not collide, and
+section 6.3.1 asks nothing else. SushiSYCL offers the same extension under the same name, which is
+what lets consumer code compile unchanged, and publishes no second copy under a name of its own.
 
 **Ruling: matrix support follows the combinations sushiblas uses.** On NVPTX `joint_matrix` covers
 half by half into float with fragments of 16 by 16 by 16, through the target's matrix primitives
@@ -70,13 +83,15 @@ host device.
 | --- | --- | --- |
 | `runtime/peer_access` | runtime | The `PeerAccessCapability` interface |
 | `runtime/external_memory` | runtime | The `ExternalMemoryCapability` interface: import a handle, map it, release it |
-| `runtime/forward_progress` | runtime | The `CooperativeLaunchCapability` interface and the keys of the progress capabilities |
+| `runtime/external_semaphore` | runtime | The `ExternalSemaphoreCapability` interface: import a handle, wait and signal on a stream, release it |
+| `runtime/forward_progress` | runtime | `CooperativeLaunchCapability` (`max_active_work_groups` and `launch_cooperative`) and the keys of the progress capabilities |
 | `runtime/intel_device_info` | runtime | The keys of the Intel device descriptors |
 | `runtime/device_architecture` | runtime | The key of the device's architecture |
 | `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for` and the other launch functions without an event |
 | `extension/enqueue_barrier` | extension | `ext_oneapi_submit_barrier`, with and without a list of events |
 | `extension/peer_access` | extension | The peer access queries and calls on `device` |
-| `extension/external_memory` | extension | `import_external_memory`, `release_external_memory`, the handle types, the aspect |
+| `extension/external_memory` | extension | The import, map, unmap and release calls, `supports_importing_handle_type`, the handle types, the aspect |
+| `extension/external_semaphore` | extension | The import and release calls, the wait and signal commands of `queue` and `handler`, the aspect |
 | `extension/intel_device_info` | extension | The Intel device descriptors and their aspects |
 | `extension/device_architecture` | extension | The `architecture` enumeration and `ext_oneapi_architecture_is` |
 | `extension/forward_progress` | extension | The progress capabilities, root groups, `use_root_sync` |
@@ -89,14 +104,15 @@ host device.
 | Extension | Runtime path |
 | --- | --- |
 | Enqueue functions | The in-order queue's launch path with no event object made |
-| Enqueue barrier | An empty command whose dependencies are the given events, or every command before it |
-| Peer access | `PeerAccessCapability` on the context; `cuda` answers it, `host` does not have it |
-| External memory | `ExternalMemoryCapability`; `cuda` imports Win32 NT handles and file descriptors |
+| Enqueue barrier | On an in-order queue, waits on given events in stream order; on an out-of-order queue, an empty wait list joins every active lane into `last_barrier_mark` and blocks subsequent commands across all lanes, while a non-empty wait list returns an event waiting only on the given events (API) |
+| Peer access | `PeerAccessCapability` on the context; `cuda` answers it, `host` does not have it. On the single-GPU development machine, phase 3 tests single-device queries, fake multi-device capability unit tests and `cuda.h` ABI checks; physical two-GPU transfer stays unverified until run on a two-GPU host |
+| External memory | `ExternalMemoryCapability`; `cuda` imports Win32 NT handles (tested on Windows) and POSIX opaque file descriptors (Linux GPU verification awaits a native Linux GPU or a confirmed WSL2 probe; BACKENDS, Open question 5) |
+| External semaphores | `ExternalSemaphoreCapability`; `cuda` waits and signals on the queue's stream (page EXTERNAL_RESOURCES) |
 | Intel device info | Keys of `runtime/intel_device_info`; `cuda` answers `uuid`, `pci_address` and `free_memory` |
 | Device architecture | The key of `runtime/device_architecture`: `nvidia_gpu_sm_86` on the RTX 3080 Ti, `x86_64` on the host |
-| Forward progress | `use_root_sync` launches through `CooperativeLaunchCapability`; the progress capabilities are keys of `runtime/forward_progress` |
-| Kernel properties | Read from the kernel object at compile time in the launch template; a sub-group size the device lacks throws `errc::kernel_not_supported` |
-| Group local memory | The contract's `static_local` primitive (DEVICE_LIBRARY), with a tag per call site |
+| Forward progress | `use_root_sync` validates residency through `CooperativeLaunchCapability::max_active_work_groups` and launches concurrently (`cuLaunchCooperativeKernel` on `cuda`, one dedicated OS worker thread per work-group on `host` so atomic spin loops in `ticketed_launch.hpp` never deadlock); `kernel::ext_oneapi_get_info` exposes `max_num_work_groups` on kernels from `api/kernel_bundles` (API). `group_barrier(root_group)` is deferred after v0.1.0 since no consumer calls it; progress capabilities are keys of `runtime/forward_progress` |
+| Kernel properties | Read at compile time from both `get(properties_tag)` on the kernel functor and launch-site `properties{...}` arguments; `work_group_size<N...>` becomes a constant in the kernel and `.reqntid` in the PTX (COMPILATION, page CODE_GENERATION); emits SPIR-V `SubgroupSize` when `sub_group_size<N>` is specified on Intel targets, and throws `errc::kernel_not_supported` when the device lacks a requested size |
+| Group local memory | The contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
 | Matrix | The target's matrix primitives |
 
 ## Phases
@@ -105,14 +121,22 @@ host device.
 | --- | --- | --- |
 | 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | planned |
 | 2 | Device architecture, Intel device information, forward progress and root groups | planned |
-| 3 | Peer access and external memory import on cuda | planned |
+| 3 | Peer access, external memory and external semaphores on cuda (page EXTERNAL_RESOURCES) | planned |
 | 4 | joint_matrix on NVPTX | planned |
 
 ## Open questions
 
-1. Does the SYCL specification let one implementation define names in another vendor's
-   `sycl::ext::<vendor>` namespace? The consumers need the oneAPI names; the specification's text on
-   vendor extensions settles whether SushiSYCL should also publish them under `sycl::ext::sushisycl`.
+1. Does a semaphore signal on Windows reach the GPU without a later call on the stream? NVIDIA's
+   documentation does not say. Phase 3's large test signals once, makes no further CUDA call and
+   lets Vulkan wait with a timeout; if the wait times out, the plugin follows each signal with a
+   `cuStreamQuery` (BACKENDS, On Windows).
 2. Which version of `sycl_ext_intel_device_info` should SushiSYCL define? The consumers test for
    versions 2 and 5, and every query a version adds either has an answer or an aspect that says it
    has none.
+3. How does a consumer ask whether a semaphore handle type can be imported? The header of the
+   nightly of 2026-07-26 has `supports_importing_handle_type` for memory handles alone, while
+   sushiruntime's plan calls it for semaphores. The specification at the time of phase 3 settles
+   whether the call exists; the aspect answers in any case.
+4. Does a Vulkan allocation made as a dedicated one need CUDA's dedicated flag at the import? The
+   extension's descriptor has no field for it. The large test of phase 3 imports one allocation of
+   each kind.

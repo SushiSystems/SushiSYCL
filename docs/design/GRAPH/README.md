@@ -23,37 +23,49 @@ layer updates between runs.
 
 ## Solution
 
-`runtime/graph` holds a backend-neutral graph: nodes of kernel, copy, set, fill, host task and
-empty kinds, and the edges between them. The direct interface records into it through a `Recorder`
-(API, page DIRECT). While a SYCL queue records, its submissions go to a `Recorder` instead of its
-direct queue: an in-order queue's nodes form a chain, and an out-of-order queue's take the
-dependencies the program named. A recorded kernel object is copied into
-the graph's arena, because the program's copy is gone by the time the graph runs.
+`runtime/graph` holds a backend-neutral graph: nodes of kernel, copy, set and empty kinds, and the
+edges between them. Fills larger than 4 bytes enter as typed kernel nodes from
+`direct/memory_commands` (RUNTIME). While a SYCL queue records, `extension/oneapi_graph` writes
+directly into `runtime/graph`'s `Graph`: an in-order queue's nodes form a chain, and an
+out-of-order queue's nodes take the explicit dependencies the program named, without routing
+out-of-order queues through the direct interface's in-order `Recorder` (API, page DIRECT). A
+recorded kernel object is copied into the graph's arena, because the program's copy is gone by the
+time the graph runs.
 
 `finalize` hands the graph to the context's `GraphCapability`, which builds the backend's
-executable form. On `cuda` that is a native CUDA graph, built node by node with the driver's graph
+executable form. On `cuda` that is one native CUDA graph, built node by node with the driver's graph
 calls and instantiated once, so a launch is one `cuGraphLaunch` on the queue's stream. On `host` it
 is the graph's nodes in topological order, which the host stream runs as one command.
 
-**A host task splits a CUDA graph.** A CUDA host node forbids driver calls inside its callback,
-while a SYCL host task may call anything. A host task node therefore ends one CUDA segment, and the
-next segment starts after the task has run on the runtime thread, as it would on a queue. A graph
-with no host task is one segment.
+**No `host_task` inside graphs in v0.1.0.** None of the four consumers' graph-recording files
+records a `host_task`. Recording a `host_task` into a graph is refused with `Status::Unsupported`
+(`errc::invalid`) in v0.1.0, so every CUDA executable graph stays one `CUgraph` whose arena drops
+when `build` returns. Open question 3 asks about host tasks in graphs, by partitioning the graph.
+
+**No accessor and no external semaphore inside graphs in v0.1.0.** A graph launches many times,
+while a buffer's order and transfers are worked out per submission (RUNTIME, page BUFFERS), and a
+semaphore's value changes at every launch (EXTENSIONS, page EXTERNAL_RESOURCES). Recording either
+throws `errc::invalid`. The program submits the semaphore wait and signal around the graph on the
+same in-order queue, as sushiruntime plans to.
 
 **An update keeps the topology.** The extension requires the new graph to match the executable
-graph's nodes and edges. `update` walks both graphs in node order and sets each changed node's
-parameters in place, `cuGraphExecKernelNodeSetParams` for a kernel, so no instantiation happens.
-New parameters take effect at the next launch, and a launch already enqueued runs with the old
-ones ([graph management](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GRAPH.html)).
-On `host` an update first waits for the graph's launches in flight, since they read the arena it
-rewrites.
+graph's nodes and edges. `update` walks both graphs in node order and updates each changed node in
+place, with no re-instantiation: `cuGraphExecKernelNodeSetParams` for kernels (checking grid,
+block, dynamic local memory bytes and kernel parameters), `cuGraphExecMemcpyNodeSetParams` for
+copies (returning `Status::TopologyMismatch` if copy direction or memory space changed) and
+`cuGraphExecMemsetNodeSetParams` for sets. New parameters take effect at the next launch, and a
+launch already enqueued runs with the old ones
+([graph management](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__GRAPH.html)).
+On `host`, `update` first waits for the graph's launches in flight before rewriting the arena
+payloads they read.
 
 ## Literature review
 
-- **The extension** ([sycl_ext_oneapi_graph](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_graph.asciidoc))
+- **The extension**
+  ([sycl_ext_oneapi_graph](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_graph.asciidoc))
   defines recording and explicit building, finalisation, update and the two aspects. SushiSYCL
-  implements the part sushiruntime uses, under the extension's own names and header, and defines
-  its feature-test macro `SYCL_EXT_ONEAPI_GRAPH`.
+  implements the part sushiruntime uses, under the extension's own names and header, and defines its
+  feature-test macro `SYCL_EXT_ONEAPI_GRAPH`.
 - **DPC++** builds a graph on Unified Runtime's command-buffer interface, which its CUDA adapter
   turns into a CUDA graph. SushiSYCL builds the CUDA graph directly.
 - **CUDA graphs** ([programming guide](https://docs.nvidia.com/cuda/cuda-c-programming-guide/))
@@ -83,17 +95,20 @@ a backend without graphs leaves it out and the device reports neither graph aspe
 
 ### Recording
 
-`begin_recording(q)` points the SYCL queue at a `Recorder` over the graph. While it is set, the
-queue issues nothing. `submit` hands the command to the recorder, which appends a node and copies
-the kernel object into the graph's arena, and returns an event that wraps the recorder's mark, the
-id of that node. An event of a recorded node can be a dependency of another recorded node and of
-nothing else. `end_recording()` points the queue back at its direct queue.
+`begin_recording(q)` switches the SYCL queue's submission target to the modifiable graph's builder
+in `runtime/graph`. While recording is active, the queue issues nothing. `submit` appends a node,
+copies the kernel object into the graph's arena, and returns an event that wraps that node's id.
+On an in-order queue each node depends on the previous node; on an out-of-order queue each node
+depends only on the events named in `depends_on`. An event of a recorded node can be a dependency
+of another recorded node and of nothing else. `end_recording()` restores normal submission. When a
+recorded reduction needs non-atomic scratch storage (API), `ExecutableGraph` owns that allocation
+instead of borrowing from a queue.
 
 ### Building on CUDA
 
-`build` creates a `CUgraph`, adds a kernel node per kernel (its one parameter points into the
-arena), a memcpy or memset node per copy and set, and the edges, then instantiates it. A fill whose
-pattern the driver cannot set becomes a kernel node running the runtime's fill kernel. The driver
+`build` creates one `CUgraph`, adds a kernel node per kernel (its one parameter points into the
+arena), a memcpy or memset node per copy and 1/2/4-byte set, and the edges, then instantiates it.
+Larger fills have already entered as typed kernel nodes from `direct/memory_commands`. The driver
 copies a kernel node's parameters when the node is added, so a CUDA executable graph needs the arena
 only until `build` returns. The host backend's executable graph runs its commands from the arena,
 which therefore lives as long as that graph.
@@ -114,7 +129,7 @@ The `cuda` and `host` implementations of `GraphCapability` live in their plugins
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The graph model and recording, with the host plugin's executable graph | planned |
-| 2 | Native CUDA graphs: build, launch, update in place and host-task segments | planned |
+| 2 | Native CUDA graphs: build, launch and update in place | planned |
 
 ## Open questions
 
@@ -123,3 +138,6 @@ The `cuda` and `host` implementations of `GraphCapability` live in their plugins
    adding.
 2. Should the host backend run independent graph nodes at the same time? It runs them in
    topological order now, which is correct and leaves the pool partly idle on wide graphs.
+3. Should graphs support recorded `host_task` nodes after v0.1.0? None of the four consumers
+   records a `host_task` today; adding them later partitions a CUDA graph into DAG subgraphs joined
+   by backend markers and retains host-task payloads in the executable graph's arena.

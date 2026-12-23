@@ -1,18 +1,20 @@
 # First release
 
-**Status:** Open — phases 1-7 to be verified
+**Status:** Open — phases 1-8 to be verified
 **About:** What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL
 **Modules:** none
 
 ## Problem
 
 The owner's requirement for v0.1.0 is that every SYCL repository of the Sushi stack works on
-SushiSYCL and is stable there. Four repositories use SYCL: sushiruntime, sushiblas, sushiai and
-sushiengine. Today they build only with intel-llvm's `clang++ -fsycl`, through the toolchain
-registry of sushicore, which knows `intel-llvm`, `adaptivecpp` and `oneapi`. Their sources are
-C++17, and SushiSYCL's headers are C++26. Their tests run on a CPU device in CI and on the
-RTX 3080 Ti on the owner's machine; sushiruntime and sushiblas record benchmarks against which a
-new SYCL implementation will be read.
+SushiSYCL and is stable there, on Windows and Linux, in every language mode from C++17 to C++26,
+with buffers beside USM and with memory and semaphores shared with Vulkan. Four repositories use
+SYCL: sushiruntime, sushiblas, sushiai and sushiengine. Today they build only with intel-llvm's
+`clang++ -fsycl`, through the toolchain registry of sushicore, which knows `intel-llvm`,
+`adaptivecpp` and `oneapi`. Their sources are C++17, while SushiSYCL is implemented in C++26 and
+requires full C++26 compatibility without forcing C++17 consumers off C++17. Their tests run on a
+CPU device in CI and on the RTX 3080 Ti on the owner's machine; sushiruntime and sushiblas record
+benchmarks against which a new SYCL implementation will be read.
 
 "Works" and "stable" need a definition that a run can check, and the work spans five repositories
 whose order is fixed by their dependencies.
@@ -21,26 +23,40 @@ whose order is fixed by their dependencies.
 
 **v0.1.0 is the release at which all of the following hold, each shown by a recorded run.**
 
-1. **SushiSYCL passes its own tests.** `sy test` passes its small and medium tests on Windows and
-   Linux in CI, on the host device, and `sy test --label large` passes on the RTX 3080 Ti of the
-   owner's machine, since no CI runner has the GPU.
+1. **SushiSYCL passes its own tests in every language mode.** `sy test` passes its small and medium
+   tests on Windows and Linux in CI, on the host device. Across host and NVPTX passes, every public
+   header compiles in C++17, C++20, C++23 and C++26, the kernel tests run in C++17 and C++26, and
+   one program links sources of different modes against the C++26 runtime. `sy test --label large`
+   passes on the RTX 3080 Ti on Windows, since no CI runner has the GPU, the exchange of memory and
+   a timeline semaphore with Vulkan included. No consumer's suite covers buffers yet, so the buffer
+   and accessor tests of SYCL-CTS that need no left-out feature pass on the host device and on the
+   RTX 3080 Ti, and the release report lists the tests set aside and the feature each one needs.
+   Linux CUDA (`libcuda.so.1`, POSIX opaque-FD `external_memory`) and physical two-GPU `peer_access`
+   transfer remain unverified on the Windows single-GPU machine unless WSL2 passes the probe in Open
+   question 1; the release report names each of them as unverified (BACKENDS, EXTENSIONS).
 2. **The stack can choose it.** sushicore's toolchain registry offers `sushisycl`, provisioned and
    selected the way `intel-llvm` is, and each consumer's CLI builds with it.
 3. **Every consumer builds.** sushiruntime, sushiblas, sushiai and sushiengine build with no error
-   under SushiSYCL, on Windows and Linux, with `nvidia_gpu_sm_86` and `host` as targets.
+   under SushiSYCL in C++17 mode, on Windows and Linux, with `nvidia_gpu_sm_86` and `host` as
+   targets.
 4. **Every consumer's tests pass.** Their small and medium tests pass on the host device on both
-   systems, and their large tests pass on the RTX 3080 Ti.
+   systems, and their large tests pass on the RTX 3080 Ti on Windows.
 5. **They are stable.** Each consumer's small and medium suite passes `<cli> test --repeat 10` on
    Windows and Linux, and its large suite `<cli> test --label large --repeat 3` on the RTX 3080 Ti.
    `--repeat` stops at the first failure, and a test that fails once is a defect, never a flake to
    retry.
 6. **They keep their speed.** sushiruntime's `graph_runtimes` comparison and sushiblas's GEMM
-   benchmark run twice on each toolchain, on the same machine in one session. A row passes when its
-   SushiSYCL median is at most its intel-llvm median plus the difference between the two intel-llvm
-   runs of that row. Each consumer also builds clean twice per toolchain in that session, and the
-   same rule reads the build times. SushiSYCL's own launch benchmark (API phase 7) runs twice in
-   that session, and the direct launch passes when its median exceeds the bare `cuLaunchKernel`
-   loop's median by at most 5% of that median.
+   benchmark run one warm-up plus five measured runs on each toolchain, on the same machine in one
+   session. A row passes when its SushiSYCL median is at most its intel-llvm median plus the greater
+   of the intel-llvm interquartile range (IQR) and 2% of the intel-llvm median, preventing both
+   sub-percent clock jitter from causing false failures and a single background spike from hiding a
+   regression. Each consumer also runs three clean **Release** builds per toolchain in that session
+   under the same `max(IQR, 2%)` rule; Debug clean-build times are recorded for information only,
+   since SushiSYCL compiles device code at `-O3` with `ptxas -O3` in Debug while intel-llvm compiles
+   Debug device code at `-O0` (COMPILATION, page CODE_GENERATION). SushiSYCL's own launch benchmark
+   (API phase 5) runs five measured runs in that session, and the core launch path passes when its
+   median exceeds the bare `cuLaunchKernel` loop's median by at most 5% of that median; SYCL
+   `parallel_for` and `ext::oneapi::experimental::parallel_for` are reported beside it.
 7. **intel-llvm keeps working.** No consumer drops its intel-llvm build to adopt SushiSYCL; both
    toolchains build and pass the small and medium tests in each consumer's CI.
 
@@ -48,23 +64,43 @@ The command and output of every run go in the `REPORT.md` of the release's work 
 `docs/agent/`, which the release proposal cites. A row that fails criterion 6 is a backlog entry
 that blocks the release, and its fix is a `perf` change with numbers.
 
-**What v0.1.0 contains.** COMPILATION phases 1 to 4, DEVICE_LIBRARY phases 1 to 3, API phases 1
-to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS phases 1
-to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device library
-on both, the direct interface and the SYCL interface of API's table over it, the runtime, the `cuda` and `host` plugins, the graph
-extension and the extensions EXTENSIONS lists. DEVICE_LIBRARY phase 4 comes after v0.1.0.
+**What v0.1.0 contains.** COMPILATION phases 1 to 5 and 8, DEVICE_LIBRARY phases 1 to 3, API phases
+1 to 5 and 8, RUNTIME phases 1 to 5, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
+phases 1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
+library on both, the core `direct` launch and work-group layer, the SYCL interface over it
+(including buffers and accessors, `get_kernel_id`, `get_kernel_bundle<bundle_state::executable>` and
+`max_num_work_groups`), the runtime, the `cuda` and `host` plugins, the graph extension and the
+extensions EXTENSIONS lists, external semaphores among them. The public ergonomic direct interface
+(API phases 6 and 7: `Device`, `Queue`, `Array`, `as_mdspan`, `Recorder`, `QueueLease`) follows
+v0.1.0, because no v0.1.0 consumer calls it. DEVICE_LIBRARY phase 4 (host CBS lowering) and the AMD
+and Intel targets also follow v0.1.0: COMPILATION phases 6 and 7, DEVICE_LIBRARY phases 5 and 6,
+BACKENDS phases 3 and 4 (COMPILATION, pages AMD_TOOLS and INTEL_TOOLS).
 
-**What v0.1.0 leaves out.** Buffers, accessors other than `local_accessor`, images, kernel
-bundles, specialization constants, native interoperation, backends other than `cuda` and `host`,
+**What v0.1.0 leaves out.** Images and samplers, non-executable kernel bundles (`input`/`object`,
+`compile`, `link`, `build`, `use_kernel_bundle`), specialization constants, native handles
+(`get_native`, `make_*`, `interop_handle`), `sycl::stream`, `ext::oneapi::bfloat16`,
+`group_barrier(root_group)`, multi-reducer `sycl::reduction`, `host_task` and accessors inside
+graphs, the public ergonomic direct API (`API` phases 6–7), backends other than `cuda` and `host`,
 SPIR-V, compiler-based barrier lowering on the host, an upstream clang front end, macOS, and any
 claim of SYCL conformance.
 
-**The consumers change where they name an implementation.** Their code that tests
-`SYCL_IMPLEMENTATION_*` gains a SushiSYCL branch; sushiruntime tests `SUSHISYCL_EXT_EXTERNAL_MEMORY`
-beside `SYCL_EXT_ONEAPI_BINDLESS_IMAGES`; sushiblas's default device targets follow the toolchain.
-Under SushiSYCL each consumer compiles as C++26, and its C++17 sources must compile in that mode;
-that ruling waits on the owner (B-6).
-Each change is work in the consumer's own backlog, cited here by its ID once filed.
+**The consumers keep C++17 and change only where they name an implementation.** Their code that
+tests `SYCL_IMPLEMENTATION_*` gains a SushiSYCL branch; sushiruntime tests
+`SUSHISYCL_EXT_EXTERNAL_MEMORY` and `SUSHISYCL_EXT_EXTERNAL_SEMAPHORE` beside
+`SYCL_EXT_ONEAPI_BINDLESS_IMAGES`; sushiblas's default device targets follow the toolchain. Because
+`<sycl/sycl.hpp>` compiles cleanly from C++17 through C++26 (API), consumers stay on C++17 under
+every toolchain instead of splitting C++17 and C++26 modes across toolchains, while SushiSYCL
+verifies full C++26 compatibility in its own suite (criterion 1). Before step 3 starts, a recorded
+scan across the four consumer repositories confirms the scope assumptions (`SYCL_EXTERNAL`, images,
+`sycl::stream`, `bfloat16` and `joint_matrix` shapes). Each consumer edit is work in that consumer's
+own backlog, cited here by its ID once filed.
+
+**The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
+`windows-latest` and `ubuntu-latest`. Each job compiles for `nvidia_gpu_sm_86` and `host`, fetches
+the NVIDIA tools when the consumer's CLI provisions the `sushisycl` toolchain, caches their archives
+under their SHA-256, and runs the small and medium tests on the host device; `ptxas` needs no GPU.
+The large tests run on the RTX 3080 Ti (criterion 4). Decided on 2026-12-19 under the owner's
+delegation.
 
 ## Literature review
 
@@ -72,32 +108,78 @@ Each change is work in the consumer's own backlog, cited here by its ID once fil
   change, and the stack's versioning rules make a breaking change before 1.0.0 a minor bump. v0.1.0
   promises the consumers a working implementation, and no stability of the interface beyond what
   the SYCL specification itself fixes.
-- **SYCL-CTS** ([Khronos](https://github.com/KhronosGroup/SYCL-CTS)) is how an implementation
-  shows conformance. Most of its tests use buffers and accessors, which v0.1.0 leaves out, so
-  v0.1.0 claims none and is accepted by its consumers' suites instead.
+- **SYCL-CTS** ([Khronos](https://github.com/KhronosGroup/SYCL-CTS)) is how an implementation shows
+  conformance. The specification's full feature set holds every core feature "with no exceptions",
+  and v0.1.0 leaves out images, specialization constants and `sycl::stream`, so it claims none. It
+  takes the suite's buffer and accessor tests as the check its consumers cannot give (criterion 1).
+  The suite is fetched by the job that runs it and is no part of the repository.
 - **SYCL-Bench** (Lal et al., Euro-Par 2020) and **SYCL-Bench 2020** (Crisci et al., IWOCL 2024)
   give an outside measure of runtime overhead. They are run against both toolchains for the release
   report and gate nothing.
-- **sushiruntime's own comparison** (`docs/reference/BENCHMARKS.md` there) runs its whole table
-  twice with one build and reports how far the medians move between the runs. Criterion 6 takes the
-  same method: a gap counts only when it exceeds what a second run of the same build moves.
+- **sushiruntime's own comparison** (`docs/reference/BENCHMARKS.md` there) measures median run
+  spread within one session. Criterion 6 strengthens that to five measured runs per toolchain after
+  warm-up and uses `max(IQR, 2%)` as the tolerance band, avoiding both tiny-noise false failures
+  and single-spike false passes.
 
 ## Design
 
-### Order of the work
+### Vertical-slice build order inside sushisycl
 
-The repositories depend on each other in tiers, so they adopt SushiSYCL lowest first, each in its
-own upgrade commit, and none runs against unreleased work of another:
+Implementation proceeds in four vertical slices across the seven engineering topics, after a spike
+that measures the reasons for the work before the work starts:
+
+| Slice | Phases | End-to-end proof |
+| --- | --- | --- |
+| Spike | FIRST_RELEASE 8 | One USM kernel, compiled by the two `-cc1` passes and `ptxas` and launched with `cuLaunchKernel` on the RTX 3080 Ti under Windows. It reports the launch time and the compile time beside intel-llvm's, and compares the field offsets of a captured lambda between the MSVC host pass and the NVPTX pass |
+| A (Host end-to-end) | COMPILATION 1–2, RUNTIME 1–3, DEVICE_LIBRARY 2 (range loop), BACKENDS 1, API 1–2 | First USM range kernel compiles and runs on the host device in C++17, C++26 and C++17-to-C++26 link mode |
+| B (NVPTX and CUDA end-to-end) | COMPILATION 3–5 and 8, DEVICE_LIBRARY 1, BACKENDS 2, API 5 | First USM kernel runs on RTX 3080 Ti (Windows), verifying Windows MSVC ABI field offsets and `_Float16` link early; the launch benchmark and the compile speed measurements run here, before the wider surface is built on them |
+| C (Full kernel-side and host tasks) | DEVICE_LIBRARY 2 (fibers, barriers, sub-groups, static local), RUNTIME 4, API 3–4, EXTENSIONS 1 | `nd_range`, single-reducer reductions, barriers, host tasks and failure propagation pass on CPU and GPU |
+| D (Buffers, graphs and extensions) | RUNTIME 5, API 8, GRAPH 1–2, EXTENSIONS 2–4, DEVICE_LIBRARY 3 | Buffers pass the SYCL-CTS tests of criterion 1; CUDA graphs with in-place update, `use_root_sync` with executable `kernel_bundle` and `max_num_work_groups`, `joint_matrix`, memory and semaphores shared with Vulkan, and `peer_access` pass |
+
+The spike comes first because the project rests on two claims: that a launch costs no more than
+intel-llvm's, and that a source compiles faster. The owner reads its numbers before slice A starts.
+Its program stays as the bare half of the launch benchmark of API phase 5.
+
+### The spike
+
+One SAXPY kernel over 256 elements, four captures, on the RTX 3080 Ti under Windows with driver
+621.47. The SushiSYCL side is a model: the record, the two virtual calls, the context check and the
+slot of RUNTIME's launch path, and over it the lock and the event value of a SYCL queue. The
+intel-llvm side is the clang 21 toolchain the consumers build with. All ran in one process in turn,
+100 samples of 200 launches, twice; the ranges are the medians of the two runs.
+
+| Path | One call | Per launch, 200 launches and their wait |
+| --- | --- | --- |
+| Bare `cuLaunchKernel` | 3.3 µs | 4.6 to 5.0 µs |
+| Core path, model | 3.3 to 3.4 µs | 4.5 to 4.9 µs |
+| SYCL layer, model | 3.3 to 3.4 µs | 4.6 to 5.1 µs |
+| intel-llvm `nd_launch` | 4.1 to 4.2 µs | 5.5 to 6.4 µs |
+| intel-llvm `parallel_for`, `nd_range` | 4.5 to 4.6 µs | 6.4 to 7.2 µs |
+| intel-llvm `parallel_for`, `range` | 5.0 µs | 7.0 to 8.4 µs |
+
+intel-llvm sets each capture with a call of its own, and twelve captures in place of four added only
+0.14 µs, so that is not what its launch pays for. The driver's own share cannot fall below the bare
+loop. A graph pays it once: 100 chained kernels took 1.1 µs each as one CUDA graph and 4.9 µs one by
+one, 2.3 against 5.8 µs at 262,144 elements, and 63 against 65 µs at 4,194,304, where the kernel
+itself takes the time.
+
+Compile times are in COMPILATION, page COMPILE_SPEED. The spike has not compiled a consumer's kernel
+or a full SYCL header, since neither exists for SushiSYCL yet.
+
+### Order of the cross-repository work
+
+Once slices A–D pass, the repositories adopt SushiSYCL lowest first, each in its own upgrade
+commit, and none runs against unreleased work of another:
 
 | Step | Repository | Work |
 | --- | --- | --- |
-| 1 | sushisycl | The phases v0.1.0 contains; its own tests pass |
-| 2 | sushicore | The `sushisycl` toolchain in the registry, after its toolchain tables are made one |
-| 3 | sushiruntime | Toolchain selection, implementation branches, the external memory macro, C++26 |
-| 4 | sushiblas | Toolchain selection, device targets, C++26 |
-| 5 | sushiai | Toolchain selection, C++26 |
-| 6 | sushiengine | Toolchain selection, C++26, the `script_device` load and unload test |
-| 7 | all | Stability runs, the performance comparison, the release |
+| 1 | sushisycl | Slices A–D; small, medium and large tests (Windows RTX 3080 Ti) pass in C++17 and C++26 |
+| 2 | sushicore | The `sushisycl` toolchain in the registry, after its toolchain tables are made one; pre-adoption scan of the four consumers' assumptions |
+| 3 | sushiruntime | Toolchain selection, implementation branches, the external memory and semaphore macros |
+| 4 | sushiblas | Toolchain selection, device targets; monitor per-TU image duplication across its 249 SYCL units |
+| 5 | sushiai | Toolchain selection |
+| 6 | sushiengine | Toolchain selection, the `script_device` load and unload test |
+| 7 | all | Stability runs, the five-run performance and Release clean-build comparison, the release |
 
 sushicore's registry repeats the table of toolchains in several files today; making it one table
 comes before adding a fourth entry, so the fourth is one row.
@@ -118,10 +200,11 @@ holds the output of every criterion's run.
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
 | 6 | The performance comparison and the clean-build times meet criterion 6 | planned |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
+| 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | building |
 
 ## Open questions
 
-1. Do the consumers move to C++26 for every toolchain, or only under SushiSYCL? Compiling C++17
-   sources as C++26 under one toolchain and C++17 under another keeps two dialects alive.
-2. Which CI runner runs the consumers' SushiSYCL builds, and does it need the CUDA toolkit to
-   build the `cuda` plugin? BACKENDS Open question 2 asks the same.
+1. Does WSL2 over the RTX 3080 Ti support `libcuda.so.1` and Vulkan-to-CUDA `OPAQUE_FD` external
+   memory import? A `vulkaninfo` check and one `cuImportExternalMemory` probe inside WSL2 settle
+   whether WSL2 joins the large runs (BACKENDS, Open question 5); until confirmed, WSL2 does not
+   gate criteria 1 or 4.

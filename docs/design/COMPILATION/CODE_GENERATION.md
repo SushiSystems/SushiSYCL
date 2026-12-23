@@ -1,0 +1,125 @@
+# Code generation
+
+Each device pass builds its `-cc1` line from the host compile's line (COMPILATION, Design). That
+line also carries the host's code generation settings: the optimisation level, the contraction mode,
+the CPU and its features, the debug format. Copied as they are, they set the speed of the device
+code, and a consumer's Debug build would run unoptimised kernels. This page reviews what nvcc, clang
+and DPC++ do with these settings and records the ones every SushiSYCL device pass uses.
+
+## Literature review
+
+- **nvcc.** Its `-O` option sets the "optimization level for host code". Device code is optimised
+  unless `-G` asks for device debug information, which "turns off all optimizations on device code"
+  unless `--dopt` is also given; `-lineinfo` adds line numbers to optimised device code. By default
+  `--fmad` is `true` and contracts multiplies and adds "into floating-point multiply-add operations
+  (FMAD, FFMA, or DFMA)", `--ftz` is `false` and keeps denormals, and `--prec-div` and
+  `--prec-sqrt` are `true` and round as IEEE asks. Relocatable device code is off by default, and
+  the manual warns that "separately compiled code may not have as high of performance as whole
+  program code" because it cannot inline across files
+  ([nvcc manual](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/index.html)).
+- **Clang.** `-ffp-contract` defaults to `on` for C and C++, which fuses a multiply and an add
+  within one expression, to `fast` for CUDA, which fuses across statements, and to
+  `fast-honor-pragmas` for HIP ([user's manual](https://clang.llvm.org/docs/UsersManual.html)).
+- **DPC++.** The `-###` lines of the clang 23 nightly that sushicore provisions show its NVPTX
+  device pass taking the host's optimisation level, `-O0` in a Debug compile, and the host's
+  `-ffp-contract=on`. It sets its own CPU, PTX version, relocation model and frame-pointer mode,
+  and leaves out the host's `-fms-volatile`. Above `-O0` it forces the kernel lambda inline: the
+  driver passes `-fno-sycl-force-inline-kernel-lambda` at `-O0` only. It links device code across
+  the program (`-fgpu-rdc`).
+- **LLVM's NVPTX back end** lowers a `byval` kernel parameter in one of three ways
+  ([NVPTXLowerArgs.cpp](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Target/NVPTX/NVPTXLowerArgs.cpp)).
+  When it can trace every use as a read, the uses load straight from parameter space. A grid
+  constant on `sm_70` with PTX 7.7 or later gets a generic pointer into parameter space. Any other
+  parameter is copied into local memory first. A kernel object whose call
+  operator is not inlined hands its address to that call as `this`, so it takes the third way:
+  each thread copies the whole object into local memory before the kernel starts.
+
+## The choice
+
+SushiSYCL takes nvcc's settings for optimisation, contraction, floating-point precision and debug
+information, and replaces the host's code generation flags as DPC++ does. `compiler/driver` derives
+one device base line under the rulings below, and each `DeviceTarget` adds its triple, CPU,
+features and libraries to it, so the rulings hold for the NVPTX target and for the AMD and SPIR-V
+targets that follow it. One device image per translation unit (COMPILATION, Solution) is nvcc's
+default whole-program mode: a kernel and every function it calls from its source are optimised
+together.
+
+**Ruling: the device base line keeps the host's language flags and sets its own code generation
+flags.** It keeps the language standard, the macros, the include paths, the warnings, the
+floating-point flags the user wrote, such as `-ffast-math`, and the MSVC compatibility flags, so
+both passes parse the source alike. It replaces the optimisation level, the contraction mode, the
+debug options, the CPU, every `-target-feature` and the relocation model. It drops `-fms-volatile`,
+which gives volatile accesses acquire and release ordering in host code built for MSVC. A device
+pass cannot read the host's precompiled header, so `-include-pch` names the device pass's own file
+instead (page COMPILE_SPEED); until phase 8 writes that file, the flag is dropped and CMake's forced
+`-include` of the header source gives both passes the same declarations. A phase 3 medium test
+covers the second form and a phase 8 one the first.
+
+**Ruling: every device pass compiles at `-O3`, whatever the host's level, and `ptxas` runs with
+`-O3`.** nvcc does the same. A consumer's Debug build then runs the kernels its Release build runs,
+so its Debug tests exercise the code that ships. SushiSYCL offers no unoptimised device build for a
+device debugger.
+
+**Ruling: debug information becomes line tables on the device.** When the base line carries debug
+options, the device pass emits line tables only (`-debug-info-kind=line-tables-only`, in DWARF; the
+host's CodeView never reaches the device), and `ptxas` gets `-lineinfo`, as with nvcc's
+`-lineinfo`. A profiler maps each instruction to its source line, and the code stays optimised.
+
+**Ruling: the device fuses multiplies and adds across statements (`-ffp-contract=fast`) unless the
+user's line names `-ffp-contract`.** This is nvcc's default and clang's default for CUDA. A fused
+multiply-add rounds once where the separate pair rounds twice. The driver reads the user's choice
+from the user's own line, because clang's driver writes `-ffp-contract=on` into every base line.
+DPC++ compiles with `on`, so a SushiSYCL kernel can differ from its intel-llvm build in the last
+bits of a fused expression; the consumers' large tests on the RTX 3080 Ti (FIRST_RELEASE, criterion
+4) show whether any test depends on the unfused rounding.
+
+**Ruling: denormals, division and square root keep clang's defaults.** The pass adds no flag for
+them. A medium test of COMPILATION phase 3 checks that a `float` division compiles to `div.rn.f32`
+with no `.ftz`, which matches nvcc's defaults. A user's `-ffast-math` still reaches the device
+through the base line.
+
+**Ruling: the kernel body is inlined into its entry point at every level.** `direct/kernel_entry`
+calls the kernel object in a statement marked `[[clang::always_inline]]`, which the clang 23
+nightly accepts in both passes. The object's fields are then read from parameter space where they
+arrive, as DPC++ arranges with `-fsycl-force-inline-kernel-lambda`. A medium test of COMPILATION
+phase 3 compiles a kernel whose object holds 64 bytes of captures and finds no `.local` declaration
+in its PTX.
+
+**Ruling: a kernel makes no aliasing promise in v0.1.0.** The kernel object arrives as one
+parameter, so no pointer in it can carry `noalias`, and the optimiser cannot move a load past a
+store made through another pointer. DPC++ accepts `[[intel::kernel_args_restrict]]` on a kernel for
+that promise. A kernel property can add it later without breaking a caller, and its gain on the
+consumers' kernels is unmeasured (COMPILATION, Open question 10). Decided on 2026-12-19 under the
+owner's delegation.
+
+## Facts fixed at compile time
+
+The optimiser removes a load, a branch or a division only when the value is a constant in the
+kernel. SushiSYCL passes on every such fact the program states.
+
+**Ruling: a group size fixed by the program is a constant in the kernel and in the PTX.** A kernel
+gives it as `GroupSize<N...>` in the direct interface or as the `work_group_size<N...>` kernel
+property in SYCL. `local_range` then returns a constant and reads no register, group algorithms
+unroll for that size, and `ptxas` receives `.reqntid`, which lets it assume the block size. The
+clang 23 nightly ignores `reqd_work_group_size` on a function marked `sycl_kernel_entry_point`, with
+a warning, so the attribute cannot carry the size. `direct/kernel_entry` emits one inline PTX
+comment in the entry's body, `// sushisycl.required_group_size 32 4 1`, and the driver, which reads
+the `.entry` lines for the kernel names already, writes `.reqntid 32, 4, 1` after that entry's
+parameters. A probe showed the comment surviving `-O3` in C++17 and C++26 and `ptxas` accepting the
+result. A launch whose group size differs throws `errc::nd_range`.
+
+**Ruling: the target's properties are constants.** The architecture, the sub-group size where the
+hardware fixes it, and the parameter limit are `static constexpr` members of `CurrentTarget`, so
+`if constexpr` drops the code of other targets before the optimiser runs, in every language mode.
+
+**Ruling: SYCL ids are assumed to fit in `int`, in device code only.** The library states it with
+`__builtin_assume` where an id is read, as DPC++ does by default, so that division and remainder of
+an id can use 32-bit instructions; `-fno-sycl-id-queries-fit-in-int` removes the assumption. A
+device image belongs to one source, so sources with different flags cannot mix there. The linker
+merges a host pass's inline functions across sources, which could give one source the other's
+assumption, so host code makes none. The image records the assumption, and a launch whose range or
+its total exceeds `INT_MAX` then throws `errc::invalid` before it reaches the device.
+
+**Ruling: a check that can run at compile time does.** The parameter size, device copyability, the
+rank of a group size and the operators a reduction accepts are `static_assert`s with a message that
+names the limit, so a mistake costs a compile and never a launch.
