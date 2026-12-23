@@ -9,8 +9,6 @@
 | `queue_properties.hpp` | `property::queue::in_order` |
 | `queue_commands.hpp` | `QueueCommands`, which gives one command and returns its event |
 | `command_slot.hpp` | `CommandSlot`, where a command group keeps its command until it returns |
-| `item_shape.hpp`, `nd_item_shape.hpp`, `single_task_shape.hpp` | The shapes of the two forms of `parallel_for` and of `single_task` |
-| `work_size_of.hpp` | `work_size_of()`, a range of SYCL as the size of a launch |
 | `failure_handler.hpp` | `FailureHandler`, which hands a queue's failures to the program |
 | `queue_access.hpp` | The exported functions that make a queue and give it commands |
 
@@ -43,9 +41,13 @@ The handler holds a `LocalMemoryPlan`, in which each `local_accessor` takes its 
 over an `nd_range` gets that memory once per work-group; a kernel without work-groups is refused
 with `errc::kernel_argument` once the group has made an accessor with elements.
 
-Reductions, host tasks, the two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
+One or more objects of `sycl::reduction` may stand between the extent and the kernel
+(`modules/api/reduction/`). The exported `issue_launch` lends such a kernel memory of its lane, which
+the kernels of the lane use one after the other.
+
+Host tasks, the two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
 
 The module depends on `commands`, `devices`, `event_tickets`, `events`, `exceptions`, `index_space`,
-`launch`, `launch_options`, `memory_commands`, `memory_spaces`, `properties`, `status`,
-`target_contract` and `version`, and its sources on `backend_interface`, `device_info`,
-`library_boundary`, `logging`, `runtime_root`, `shared_queue` and `submission`.
+`item_shapes`, `launch`, `launch_options`, `memory_commands`, `memory_spaces`, `properties`,
+`reduction`, `status` and `version`, and its sources on `backend_interface`, `device_info`,
+`library_boundary`, `logging`, `runtime_root`, `shared_queue`, `submission` and `usm`.

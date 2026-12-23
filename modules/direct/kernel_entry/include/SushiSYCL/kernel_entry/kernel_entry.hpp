@@ -74,7 +74,7 @@ namespace SushiSYCL
         private:
             /// @brief Submits the kernel @p Name with @p argument; the front end calls it.
             template <typename Name, typename Argument>
-            void sycl_kernel_launch(const char* /*symbol*/, const Argument& argument)
+            void sycl_kernel_launch(const char* /*symbol*/, Argument&& argument)
             {
                 request_.kernel = &kernel_slot_of<Name, Argument>;
                 request_.argument = &argument;

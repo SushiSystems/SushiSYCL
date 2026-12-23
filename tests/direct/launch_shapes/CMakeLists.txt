@@ -7,5 +7,6 @@ sushisycl_add_module_tests(
     MODULE launch_shapes
     SOURCES
         compile_index64.cpp
+        compile_place_shape.cpp
         compile_range64.cpp
         compile_single_index.cpp)

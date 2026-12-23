@@ -40,13 +40,15 @@
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/item_shapes/item_shape.hpp>
+#include <SushiSYCL/item_shapes/nd_item_shape.hpp>
+#include <SushiSYCL/item_shapes/single_task_shape.hpp>
 #include <SushiSYCL/launch_options/dynamic_local.hpp>
 #include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 #include <SushiSYCL/queues/command_slot.hpp>
-#include <SushiSYCL/queues/item_shape.hpp>
-#include <SushiSYCL/queues/nd_item_shape.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
-#include <SushiSYCL/queues/single_task_shape.hpp>
+#include <SushiSYCL/reduction/launch_reductions.hpp>
+#include <SushiSYCL/reduction/reduction_arguments.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -132,6 +134,26 @@ namespace sycl
                         });
                 }
 
+                /// @brief Runs a kernel for each item of @p extent and reduces.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel, which
+                /// takes a `reducer&` for each of them behind the item.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                void parallel_for(range<Dimensions> extent, const Rest&... rest)
+                {
+                    refuse_local_memory();
+                    keep_reductions<KernelName>(extent, rest...);
+                }
+
+                /// @brief Runs a kernel for each work-item of @p extent, group by group, and reduces.
+                /// @param rest As for a `range`.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                void parallel_for(nd_range<Dimensions> extent, const Rest&... rest)
+                {
+                    keep_reductions<KernelName>(extent, rest...);
+                }
+
                 /// @brief Copies @p size bytes from @p source to @p destination.
                 void memcpy(void* destination, const void* source, std::size_t size)
                 {
@@ -176,16 +198,40 @@ namespace sycl
                 template <typename KernelName, typename Shape, typename Kernel>
                 void keep_kernel(const Shape& shape, const Kernel& kernel)
                 {
-                    if (local_memory_.size() != 0)
-                    {
-                        throw exception(make_error_code(errc::kernel_argument),
-                                        "a local_accessor needs a kernel over an nd_range");
-                    }
+                    refuse_local_memory();
                     command_.keep(
                         [shape, kernel](SushiSYCL::Api::QueueCommands& queue)
                         {
                             queue.template run_kernel<KernelName>(shape, kernel);
                         });
+                }
+
+                /// @brief Keeps the launch of a kernel over @p extent that finishes reductions.
+                template <typename KernelName, typename Extent, typename... Rest>
+                void keep_reductions(const Extent& extent, const Rest&... rest)
+                {
+                    const SushiSYCL::DynamicLocal<std::byte> local{local_memory_.size()};
+                    SushiSYCL::Api::with_kernel_and_terms(
+                        [this, &extent, &local](const auto& kernel, const auto& terms)
+                        {
+                            command_.keep(
+                                [extent, kernel, terms, local](SushiSYCL::Api::QueueCommands& queue)
+                                {
+                                    SushiSYCL::Api::launch_reductions<KernelName>(
+                                        queue, extent, kernel, terms, local);
+                                });
+                        },
+                        rest...);
+                }
+
+                /// @brief Throws when the group has made a `local_accessor` with elements.
+                void refuse_local_memory() const
+                {
+                    if (local_memory_.size() != 0)
+                    {
+                        throw exception(make_error_code(errc::kernel_argument),
+                                        "a local_accessor needs a kernel over an nd_range");
+                    }
                 }
 
                 std::vector<event> dependencies_;

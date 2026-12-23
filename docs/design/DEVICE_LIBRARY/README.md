@@ -1,6 +1,6 @@
 # Device library
 
-**Status:** Open — phases 1-6 to be verified
+**Status:** Open — phases 1, 3-6 to be verified
 **About:** The code a kernel runs: work-item queries, barriers, sub-groups, atomics, math, half and matrix fragments, written once per device target
 **Modules:** `modules/device/`
 
@@ -154,6 +154,7 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 | Synchronisation | `barrier(group, scope)`, `fence(order, scope)` |
 | Group algorithms | `select(group, x, source)`, `reduce(group, x, op)`, `inclusive_scan(group, x, op)`, `exclusive_scan(group, x, first, op)` |
 | Atomics | `atomic_load`, `atomic_store`, `atomic_exchange`, `atomic_compare_exchange`, `atomic_add`, `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or`, `atomic_xor`, each with an `AtomicAccess`: order, scope and memory |
+| Range groups | `K_RANGE_GROUP_SIZE`, the work-items of a group that serves a plain range: 1 on the host, whose compiler then vectorises the loop over a part |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
 | Math | the scalar primitives the builtins expand from, for `float`, `double` and `half` |
 | Matrix | load, store, fill and multiply-add of the fragments of each supported combination |
@@ -249,7 +250,7 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | planned |
-| 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | built |
+| 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | verified |
 | 3 | Matrix fragments on NVPTX for half by half into float | planned |
 | 4 | Compiler-based barrier lowering for the host target | planned |
 | 5 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | planned |

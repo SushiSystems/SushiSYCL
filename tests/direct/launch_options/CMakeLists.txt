@@ -5,5 +5,10 @@
 
 sushisycl_add_module_tests(
     MODULE launch_options
+    LINK
+        sushisycl_module_launch
+        sushisycl_module_launch_shapes
     SOURCES
-        compile_dynamic_local.cpp)
+        compile_dynamic_local.cpp
+    KERNEL_SOURCES
+        test_kernel_scratch.cpp)

@@ -43,10 +43,12 @@
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/target_host/group_context.hpp>
+#include <SushiSYCL/target_host/host_target.hpp>
 #include <SushiSYCL/version/version.hpp>
 
 #include "host_context.hpp"
 #include "host_log_category.hpp"
+#include "range_chunks.hpp"
 
 namespace SushiSYCL::HostBackend
 {
@@ -94,6 +96,9 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_MAX_SUB_GROUPS, K_LARGEST_GROUP / TargetHost::K_SUB_GROUP_SIZE)
                 .set(Runtime::K_SUB_GROUP_SIZES,
                      std::vector<std::uint64_t>{TargetHost::K_SUB_GROUP_SIZE})
+                .set(Runtime::K_RANGE_GROUP_SIZE,
+                     std::uint64_t{TargetHost::HostTarget::K_RANGE_GROUP_SIZE})
+                .set(Runtime::K_RANGE_GROUP_COUNT, range_chunks_for(cpu.hardware_threads))
                 .set(Runtime::K_LOCAL_MEMORY_SIZE, K_LOCAL_MEMORY_BYTES)
                 .set(Runtime::K_ASPECT_FP16, true)
                 .set(Runtime::K_ASPECT_FP64, true)

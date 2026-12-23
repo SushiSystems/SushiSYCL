@@ -87,7 +87,7 @@ namespace
 TEST_F(Medium_QueueAccess, LaunchesAKernelTheHostHasCodeFor)
 {
     std::array<int, 100> numbers{};
-    const AddOne kernel{numbers.data()};
+    AddOne kernel{numbers.data()};
     SushiSYCL::Runtime::KernelSlot slot{
         "add one", &slot, &SushiSYCL::TargetHost::K_RANGE_KERNEL<AddOne>, {}};
     LaunchRequest request;

@@ -80,6 +80,13 @@ namespace SushiSYCL::Runtime
     /// @brief Asks which sizes a sub-group may have.
     inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_SUB_GROUP_SIZES{"sub_group_sizes"};
 
+    /// @brief Asks how many work-items a group has that serves a plain range: `K_RANGE_GROUP_SIZE` of
+    /// the target the kernels of the device are compiled for.
+    inline constexpr DeviceQuery<std::uint64_t> K_RANGE_GROUP_SIZE{"range_group_size"};
+
+    /// @brief Asks how many such groups keep the device busy.
+    inline constexpr DeviceQuery<std::uint64_t> K_RANGE_GROUP_COUNT{"range_group_count"};
+
     /// @brief Asks for the size of a work-group's local memory, in bytes.
     inline constexpr DeviceQuery<std::uint64_t> K_LOCAL_MEMORY_SIZE{"local_mem_size"};
 

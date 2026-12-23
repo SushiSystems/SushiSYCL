@@ -46,9 +46,10 @@ set(SUSHISYCL_MODULE_TIERS
     host_target         compiler
     commands            direct
     launch_shapes       direct
-    launch_options      direct
     work_groups         direct
+    combining_tree      direct
     kernel_entry        direct
+    launch_options      direct
     launch              direct
     memory_commands     direct
     feature_macros      api
@@ -58,6 +59,8 @@ set(SUSHISYCL_MODULE_TIERS
     atomics             api
     index_space         api
     group_algorithms    api
+    item_shapes         api
+    reduction           api
     memory_spaces       api
     event_tickets       api
     devices             api
@@ -91,7 +94,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     host                work_group_runner
     host_target         driver
     launch_shapes       commands
+    combining_tree      commands
     launch_options      commands
+    launch_options      kernel_entry
     kernel_entry        commands
     launch              commands
     launch              kernel_entry
@@ -101,6 +106,12 @@ set(SUSHISYCL_SAME_TIER_EDGES
     index_space         atomics
     group_algorithms    atomics
     group_algorithms    index_space
+    item_shapes         index_space
+    reduction           exceptions
+    reduction           group_algorithms
+    reduction           index_space
+    reduction           item_shapes
+    reduction           properties
     memory_spaces       atomics
     memory_spaces       index_space
     memory_spaces       properties
@@ -119,9 +130,11 @@ set(SUSHISYCL_SAME_TIER_EDGES
     queues              events
     queues              exceptions
     queues              index_space
+    queues              item_shapes
     queues              library_boundary
     queues              memory_spaces
     queues              properties
+    queues              reduction
     queues              shared_queue
     usm_allocation      devices
     usm_allocation      exceptions
@@ -138,6 +151,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     spec_headers        memory_spaces
     spec_headers        properties
     spec_headers        queues
+    spec_headers        reduction
     spec_headers        usm_allocation)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.

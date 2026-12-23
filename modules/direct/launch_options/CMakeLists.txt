@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME launch_options TIER direct HEADER_ONLY
-    DEPENDS commands)
+    DEPENDS commands kernel_entry)

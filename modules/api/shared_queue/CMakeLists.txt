@@ -9,5 +9,5 @@ sushisycl_add_module(
         queue_lane.cpp
         retired_queues.cpp
         shared_queue.cpp
-    DEPENDS backend_interface event_tickets status submission
+    DEPENDS backend_interface commands event_tickets status submission usm
     PRIVATE_DEPENDS logging)

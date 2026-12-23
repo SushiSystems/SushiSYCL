@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* work_size_of.hpp                                                       */
+/* place_shape.hpp                                                        */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,28 +22,54 @@
 /**************************************************************************/
 
 /**
- * @file work_size_of.hpp
- * @brief Declares the size of a launch over a range of SYCL.
+ * @file place_shape.hpp
+ * @brief Declares the shape of a launch whose kernel takes the bare place of a work-item.
  * @author Mustafa Garip
- * @see modules/api/queues/README.md
+ * @see modules/direct/launch_shapes/README.md
  */
 
 #pragma once
 
-#include <SushiSYCL/commands/work_size.hpp>
-#include <SushiSYCL/index_space/range.hpp>
+#include <type_traits>
 
-namespace SushiSYCL::Api
+#include <SushiSYCL/commands/declared_value.hpp>
+#include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/target_contract/work_item_place.hpp>
+
+namespace SushiSYCL
 {
-    /// @brief Returns @p extent in three dimensions; those it lacks come first and count 1.
-    template <int Dimensions>
-    [[nodiscard]] constexpr WorkSize work_size_of(const sycl::range<Dimensions>& extent) noexcept
+    /// @brief Calls a kernel with the `WorkItemPlace` of each work-item of its groups.
+    class PlaceShape final
     {
-        WorkSize size;
-        for (int dimension = 0; dimension < Dimensions; ++dimension)
-        {
-            size.counts[3 - Dimensions + dimension] = extent[dimension];
-        }
-        return size;
-    }
-} // namespace SushiSYCL::Api
+        public:
+            /// @brief Cuts @p global work-items into groups of @p local.
+            constexpr PlaceShape(const WorkSize& global, const WorkSize& local) noexcept
+                : global_(global), local_(local)
+            {
+            }
+
+            /// @brief Returns the number of work-items per dimension.
+            [[nodiscard]] constexpr WorkSize global_size() const noexcept
+            {
+                return global_;
+            }
+
+            /// @brief Returns the number of work-items of a group per dimension.
+            [[nodiscard]] constexpr WorkSize local_size() const noexcept
+            {
+                return local_;
+            }
+
+            /// @brief Calls @p kernel with @p place.
+            template <typename Kernel>
+            constexpr auto run_item(const Kernel& kernel, const WorkItemPlace& place) const
+                -> std::void_t<decltype(kernel(declared_value<const WorkItemPlace&>()))>
+            {
+                kernel(place);
+            }
+
+        private:
+            WorkSize global_;
+            WorkSize local_;
+    };
+} // namespace SushiSYCL

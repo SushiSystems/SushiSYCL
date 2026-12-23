@@ -36,6 +36,7 @@
 #include <SushiSYCL/shared_queue/retired_queues.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
+#include <SushiSYCL/usm/usm_heap.hpp>
 
 /// @brief Is a copy of 4 bytes between places nobody reads.
 inline constexpr SushiSYCL::Runtime::CopyCommand K_SHARED_COPY{nullptr, nullptr, 4};
@@ -47,7 +48,7 @@ class RecordedSharedQueue final
         /// @brief Holds an empty queue that runs its commands in @p order.
         explicit RecordedSharedQueue(SushiSYCL::Api::QueueOrder order)
             : queue_(SushiSYCL::Api::SharedQueue::create(
-                         {&context_, 1, 0, {}}, order,
+                         {&context_, &heap_, 1, 0, {}, {}}, order,
                          {&ends_, &RecordedSharedQueue::count_end, nullptr}, retired_)
                          .value())
         {
@@ -122,6 +123,7 @@ class RecordedSharedQueue final
         }
 
         SushiSYCL::RecordingBackend::RecordingContext context_;
+        SushiSYCL::Runtime::UsmHeap heap_{context_};
         int ends_ = 0;
         SushiSYCL::Api::RetiredQueues retired_;
         SushiSYCL::Api::SharedQueue* queue_;

@@ -46,7 +46,10 @@
 #include <SushiSYCL/shared_queue/retired_queues.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
+#include <SushiSYCL/submission/in_order_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
+#include <SushiSYCL/usm/queue_scratch.hpp>
+#include <SushiSYCL/usm/usm_heap.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -78,62 +81,109 @@ namespace SushiSYCL::Api
             }
             return limits;
         }
+
+        /// @brief Returns how @p device wants a range to be cut, as far as it says so.
+        RangeDivision range_division_of(const Runtime::Device& device)
+        {
+            RangeDivision division;
+            const Result<std::uint64_t> size = Runtime::ask(device, Runtime::K_RANGE_GROUP_SIZE);
+            const Result<std::uint64_t> count = Runtime::ask(device, Runtime::K_RANGE_GROUP_COUNT);
+            if (size && count)
+            {
+                division = {size.value(), count.value()};
+            }
+            return division;
+        }
+
+        /// @brief Gives the kernel object of @p request the memory it asks for.
+        Status lend_scratch(const LaunchRequest& request, Runtime::QueueScratch& scratch)
+        {
+            if (request.scratch.place == nullptr)
+            {
+                return Status::Ok;
+            }
+            const Result<Runtime::ScratchBlock> block =
+                scratch.reserve(request.scratch.size.counters, request.scratch.size.bytes);
+            if (block)
+            {
+                request.scratch.place(request.argument,
+                                      {block.value().counters, block.value().bytes});
+            }
+            return block.status();
+        }
     } // namespace
 
     Status create_queue(DeviceHandle device, bool is_in_order, const QueueCallbacks& callbacks,
                         SharedQueue*& queue) noexcept
     {
-        return at_boundary("a new queue",
-                           [&]
-                           {
-                               const Result<Runtime::Context*> context = device->context();
-                               if (!context)
-                               {
-                                   return context.status();
-                               }
-                               RetiredQueues& retired = retired_queues();
-                               retired.collect();
-                               const Result<SharedQueue*> created = SharedQueue::create(
-                                   {context.value(), device->backend().number(), device->position(),
-                                    group_limits_of(device->device())},
-                                   is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder,
-                                   callbacks, retired);
-                               queue = created ? created.value() : nullptr;
-                               return created.status();
-                           });
+        return at_boundary(
+            "a new queue",
+            [&]
+            {
+                const Result<Runtime::Context*> context = device->context();
+                if (!context)
+                {
+                    return context.status();
+                }
+                const Result<Runtime::UsmHeap*> heap = device->memory();
+                if (!heap)
+                {
+                    return heap.status();
+                }
+                RetiredQueues& retired = retired_queues();
+                retired.collect();
+                const Result<SharedQueue*> created = SharedQueue::create(
+                    {context.value(), heap.value(), device->backend().number(), device->position(),
+                     group_limits_of(device->device()), range_division_of(device->device())},
+                    is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder, callbacks, retired);
+                queue = created ? created.value() : nullptr;
+                return created.status();
+            });
+    }
+
+    RangeDivision range_division_of(const SharedQueue& queue) noexcept
+    {
+        return queue.device().division;
     }
 
     Status issue_launch(SharedQueue& queue, const LaunchRequest& request,
                         const Dependencies& dependencies, EventTicket& ticket) noexcept
     {
-        return at_boundary("a launch",
-                           [&]
-                           {
-                               const QueueDevice& device = queue.device();
-                               const Result<Runtime::KernelHandle> kernel =
-                                   Runtime::process_runtime().kernels().find(
-                                       *request.kernel, device.position, *device.context);
-                               if (!kernel)
-                               {
-                                   return kernel.status();
-                               }
-                               const auto& global = request.global_size.counts;
-                               const auto& local = request.local_size.counts;
-                               Runtime::KernelLaunch launch;
-                               launch.kernel = kernel.value();
-                               launch.argument = request.argument;
-                               launch.argument_size = request.argument_size;
-                               launch.argument_alignment = request.argument_alignment;
-                               launch.global_range = {global[0], global[1], global[2]};
-                               launch.local_range = {local[0], local[1], local[2]};
-                               launch.dynamic_local_size = request.dynamic_local_size;
-                               if (!Runtime::has_fitting_groups(launch, device.groups))
-                               {
-                                   return Status::InvalidGroupSize;
-                               }
-                               return queue.issue(Runtime::LaunchCommand{launch}, dependencies,
-                                                  ticket);
-                           });
+        return at_boundary(
+            "a launch",
+            [&]
+            {
+                const QueueDevice& device = queue.device();
+                const Result<Runtime::KernelHandle> kernel =
+                    Runtime::process_runtime().kernels().find(*request.kernel, device.position,
+                                                              *device.context);
+                if (!kernel)
+                {
+                    return kernel.status();
+                }
+                const auto& global = request.global_size.counts;
+                const auto& local = request.local_size.counts;
+                Runtime::KernelLaunch launch;
+                launch.kernel = kernel.value();
+                launch.argument = request.argument;
+                launch.argument_size = request.argument_size;
+                launch.argument_alignment = request.argument_alignment;
+                launch.global_range = {global[0], global[1], global[2]};
+                launch.local_range = {local[0], local[1], local[2]};
+                launch.dynamic_local_size = request.dynamic_local_size;
+                if (!Runtime::has_fitting_groups(launch, device.groups))
+                {
+                    return Status::InvalidGroupSize;
+                }
+                return queue.issue_through(
+                    [&request, &launch](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
+                    {
+                        const Status lent = lend_scratch(request, scratch);
+                        return lent == Status::Ok ? lane.issue(Runtime::LaunchCommand{launch})
+                                                  : lent;
+                    },
+                    dependencies, ticket);
+            });
     }
 
     Status issue_copy(SharedQueue& queue, void* destination, const void* source, std::size_t size,

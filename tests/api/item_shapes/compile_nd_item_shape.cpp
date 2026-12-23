@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* compile_single_task_shape.cpp                                          */
+/* compile_nd_item_shape.cpp                                              */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,35 +22,56 @@
 /**************************************************************************/
 
 /**
- * @file compile_single_task_shape.cpp
- * @brief Checks at compile time that a single task is one work-item without an argument.
+ * @file compile_nd_item_shape.cpp
+ * @brief Checks what the shape of a launch with work-groups gives a kernel.
  * @author Mustafa Garip
- * @see tests/api/queues/README.md
+ * @see tests/api/item_shapes/README.md
  */
 
-#include <SushiSYCL/queues/single_task_shape.hpp>
+#include <SushiSYCL/item_shapes/nd_item_shape.hpp>
+
+#include <cstddef>
 
 #include <SushiSYCL/commands/is_launch_shape.hpp>
+#include <SushiSYCL/index_space/item.hpp>
 
 using SushiSYCL::is_launch_shape_v;
-using SushiSYCL::Api::SingleTaskShape;
+using SushiSYCL::Api::NdItemShape;
 
-namespace
+namespace NdItemShapeChecks
 {
-    /// @brief Takes nothing.
-    struct Task
+    /// @brief Takes a work-item and keeps its number in the launch.
+    struct KeepGlobalLinearId
     {
-            void operator()() const;
+            constexpr void operator()(sycl::nd_item<2> item) const
+            {
+                *linear = item.get_global_linear_id();
+            }
+
+            std::size_t* linear;
     };
 
-    /// @brief Takes a number.
-    struct NoTask
+    /// @brief Takes an item without work-groups.
+    struct TakesAnItem
     {
-            void operator()(int index) const;
+            void operator()(sycl::item<2> item) const;
     };
-} // namespace
 
-static_assert(SingleTaskShape{}.global_size().counts[2] == 1);
-static_assert(SingleTaskShape{}.local_size().is_empty());
-static_assert(is_launch_shape_v<SingleTaskShape, Task>);
-static_assert(!is_launch_shape_v<SingleTaskShape, NoTask>);
+    inline constexpr NdItemShape<2> K_SHAPE({{4, 10}, {2, 5}});
+
+    /// @brief Returns whether the kernel gets the work-item at the last two of the three indices.
+    constexpr bool gives_the_work_item_at_the_place()
+    {
+        std::size_t linear = 0;
+        K_SHAPE.run_item(KeepGlobalLinearId{&linear}, {{0, 1, 1}, {0, 1, 2}});
+        return linear == 37;
+    }
+} // namespace NdItemShapeChecks
+
+using NdItemShapeChecks::K_SHAPE;
+
+static_assert(NdItemShapeChecks::gives_the_work_item_at_the_place());
+static_assert(K_SHAPE.global_size().counts[0] == 1 && K_SHAPE.global_size().counts[2] == 10);
+static_assert(K_SHAPE.local_size().counts[0] == 1 && K_SHAPE.local_size().counts[1] == 2);
+static_assert(is_launch_shape_v<NdItemShape<2>, NdItemShapeChecks::KeepGlobalLinearId>);
+static_assert(!is_launch_shape_v<NdItemShape<2>, NdItemShapeChecks::TakesAnItem>);

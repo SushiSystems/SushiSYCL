@@ -10,4 +10,5 @@ sushisycl_add_module_tests(
         sushisycl_module_recording_backend
     SOURCES
         compile_ordered_memory.cpp
+        test_queue_scratch.cpp
         test_usm_heap.cpp)

@@ -33,13 +33,12 @@
 #include <algorithm>
 #include <cstring>
 
+#include "range_chunks.hpp"
+
 namespace SushiSYCL::HostBackend
 {
     namespace
     {
-        /// @brief Counts the chunks of a range each worker gets on average.
-        constexpr std::uint64_t K_CHUNKS_PER_WORKER = 4;
-
         /// @brief Writes the element @p bits @p count times.
         template <typename Element>
         void fill(void* destination, std::uint32_t bits, std::size_t count)
@@ -52,7 +51,7 @@ namespace SushiSYCL::HostBackend
     {
         const std::uint64_t items = command.range[0] * command.range[1] * command.range[2];
         const std::uint64_t chunks =
-            std::min<std::uint64_t>(items, K_CHUNKS_PER_WORKER * worker.thread.thread_count());
+            std::min(items, range_chunks_for(worker.thread.thread_count()));
         if (chunks == 0)
         {
             return;

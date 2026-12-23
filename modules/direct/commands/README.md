@@ -6,6 +6,8 @@ to take commands or to shape a launch.
 | Header | Holds |
 | --- | --- |
 | `launch_request.hpp` | `LaunchRequest`, one launch: its kernel slot, its argument and its sizes |
+| `scratch_request.hpp` | `ScratchRequest`, the memory a kernel borrows from its queue, and `ScratchMemory`, where it is |
+| `range_division.hpp` | `RangeDivision`, how a device wants a range to be cut into work-groups |
 | `work_size.hpp` | `WorkSize`, the work-items in each of three dimensions, the slowest first |
 | `is_commands.hpp` | `is_commands_v<T>`, which holds for an object that takes commands |
 | `is_launch_shape.hpp` | `is_launch_shape_v<T, Kernel>`, which holds for the index space of a launch |
@@ -20,6 +22,10 @@ change in `modules/direct/launch/`:
   `run_item(kernel, slice, row, column)` without work-groups, or `run_item(kernel, place)` with a
   `WorkItemPlace` for work-groups. The form decides how the kernel is compiled for the host.
 - An option has `apply_to(LaunchRequest&)`.
+
+A kernel that borrows memory learns where it is before its object is copied: the receiver of the
+launch calls `ScratchRequest::place` with the object. The counters are 0 when the kernel begins, and it
+leaves them at 0; the bytes hold anything.
 
 The contracts are C++17 traits, so a header states them with a `static_assert` in every language
 mode. A kernel's device pass reads these headers, so they include only the four standard headers of

@@ -2,5 +2,6 @@
 
 - `test_sycl.cpp`: programs that include `<sycl/sycl.hpp>` alone and run on the default device: a
   vector sum in device memory, a transpose block by block in local memory, a matrix product in shared
-  memory, and a histogram counted with atomics and scanned by a group. `sushisycl++` compiles them in C++17 and in C++26, and they link the built
-  `sushisycl` library as a user's program does.
+  memory, a histogram counted with atomics and scanned by a group, and a dot product by reduction.
+  `sushisycl++` compiles them in C++17 and in C++26, and they link the built `sushisycl` library as a
+  user's program does.

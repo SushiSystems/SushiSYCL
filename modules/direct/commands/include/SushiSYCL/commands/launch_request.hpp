@@ -32,6 +32,7 @@
 
 #include <cstddef>
 
+#include <SushiSYCL/commands/scratch_request.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
 
@@ -41,7 +42,7 @@ namespace SushiSYCL
     struct LaunchRequest
     {
             Runtime::KernelSlot* kernel = nullptr; /**< Names the kernel. */
-            const void* argument = nullptr;        /**< Points to the kernel object. */
+            void* argument = nullptr;              /**< Points to the kernel object. */
             std::size_t argument_size = 0;         /**< Counts the bytes of the kernel object. */
             std::size_t argument_alignment = 1;    /**< Aligns the kernel object. */
             WorkSize global_size;                  /**< Counts the work-items. */
@@ -49,5 +50,6 @@ namespace SushiSYCL
                                                       the backend choose and allow no barrier. */
             std::size_t dynamic_local_size = 0;    /**< Counts a group's bytes of local memory that
                                                       the launch sizes. */
+            ScratchRequest scratch;                /**< Asks for memory of the queue. */
     };
 } // namespace SushiSYCL

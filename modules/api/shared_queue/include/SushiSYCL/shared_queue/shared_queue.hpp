@@ -35,10 +35,12 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
+#include <type_traits>
 #include <vector>
 
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/backend_interface/group_limits.hpp>
+#include <SushiSYCL/commands/range_division.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
 #include <SushiSYCL/shared_queue/queue_lane.hpp>
@@ -47,6 +49,7 @@
 #include <SushiSYCL/submission/command.hpp>
 #include <SushiSYCL/submission/in_order_queue.hpp>
 #include <SushiSYCL/submission/mark.hpp>
+#include <SushiSYCL/usm/queue_scratch.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -56,9 +59,11 @@ namespace SushiSYCL::Api
     struct QueueDevice
     {
             Runtime::Context* context = nullptr; /**< Opens streams of the device. */
+            Runtime::UsmHeap* heap = nullptr;    /**< Allocates memory of the device. */
             std::uint32_t backend = 0;           /**< Holds the backend's number. */
             std::size_t position = 0;            /**< Numbers the device in the runtime's list. */
             Runtime::GroupLimits groups;         /**< Says how large its work-groups may be. */
+            RangeDivision division;              /**< Says how it wants a range to be cut. */
     };
 
     /// @brief Says in which order a queue runs its commands.
@@ -83,7 +88,7 @@ namespace SushiSYCL::Api
             /**
              * @brief Creates a queue with no commands.
              *
-             * @param device The device, whose context outlives the queue.
+             * @param device The device, whose context and heap outlive the queue.
              * @param callbacks Belong to the queue once it has been created.
              * @param retired Takes the queue over at its end and outlives it.
              */
@@ -125,12 +130,31 @@ namespace SushiSYCL::Api
             [[nodiscard]] Status issue(const Issued& command, const Dependencies& dependencies,
                                        EventTicket& ticket)
             {
+                return issue_through(
+                    [&command](Runtime::InOrderQueue& queue, Runtime::QueueScratch& /*scratch*/)
+                    {
+                        return queue.issue(command);
+                    },
+                    dependencies, ticket);
+            }
+
+            /**
+             * @brief Lets @p give issue a command, as `issue` does.
+             *
+             * @param give Gets a lane's queue and the memory the kernels of that lane share, and
+             *        returns the failure of the command.
+             */
+            template <typename Give>
+            requires std::is_invocable_r_v<Status, const Give&, Runtime::InOrderQueue&,
+                                           Runtime::QueueScratch&> [[nodiscard]] Status
+            issue_through(const Give& give, const Dependencies& dependencies, EventTicket& ticket)
+            {
                 const std::vector<Runtime::Mark> foreign = marks_of_others(dependencies);
                 const std::scoped_lock lock(mutex_);
                 const std::uint32_t position = lane_behind(dependencies, foreign);
                 Runtime::InOrderQueue& queue = lanes_[position].queue();
                 const bool is_skipped = queue.status() != Status::Ok;
-                const Status given = queue.issue(command);
+                const Status given = give(queue, scratches_[position]);
                 ticket = {++submissions_, queue.issued(), position};
                 if (is_skipped || given == Status::Ok)
                 {
@@ -159,7 +183,7 @@ namespace SushiSYCL::Api
 
         private:
             SharedQueue(const QueueDevice& device, const QueueCallbacks& callbacks,
-                        RetiredQueues& retired, std::vector<QueueLane> lanes) noexcept;
+                        RetiredQueues& retired, std::vector<QueueLane> lanes);
 
             /// @brief Returns marks behind the commands of @p dependencies in other queues; it takes
             /// their locks one at a time and must hold none.
@@ -186,6 +210,8 @@ namespace SushiSYCL::Api
             std::atomic<std::uint32_t> shares_{1};
             std::mutex mutex_;
             std::vector<QueueLane> lanes_;
+            // It frees through the lanes, so it ends before them.
+            std::vector<Runtime::QueueScratch> scratches_;
             std::vector<Status> failures_;
             std::uint64_t submissions_ = 0;
             std::uint32_t next_lane_ = 0;

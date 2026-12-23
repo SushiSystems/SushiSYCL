@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* single_task_shape.hpp                                                  */
+/* work_size_of.hpp                                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,43 +22,28 @@
 /**************************************************************************/
 
 /**
- * @file single_task_shape.hpp
- * @brief Declares the shape of a launch that runs its kernel once.
+ * @file work_size_of.hpp
+ * @brief Declares the size of a launch over a range of SYCL.
  * @author Mustafa Garip
- * @see modules/api/queues/README.md
+ * @see modules/api/item_shapes/README.md
  */
 
 #pragma once
 
-#include <cstdint>
-#include <type_traits>
-
 #include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/index_space/range.hpp>
 
 namespace SushiSYCL::Api
 {
-    /// @brief Calls a kernel without an argument, once.
-    struct SingleTaskShape
+    /// @brief Returns @p extent in three dimensions; those it lacks come first and count 1.
+    template <int Dimensions>
+    [[nodiscard]] constexpr WorkSize work_size_of(const sycl::range<Dimensions>& extent) noexcept
     {
-            /// @brief Returns one work-item.
-            [[nodiscard]] constexpr WorkSize global_size() const noexcept
-            {
-                return {};
-            }
-
-            /// @brief Returns zeros, since there is no group.
-            [[nodiscard]] constexpr WorkSize local_size() const noexcept
-            {
-                return WorkSize{{0, 0, 0}};
-            }
-
-            /// @brief Calls @p kernel.
-            template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, std::uint64_t /*slice*/,
-                                    std::uint64_t /*row*/, std::uint64_t /*column*/) const
-                -> std::void_t<decltype(kernel())>
-            {
-                kernel();
-            }
-    };
+        WorkSize size;
+        for (int dimension = 0; dimension < Dimensions; ++dimension)
+        {
+            size.counts[3 - Dimensions + dimension] = extent[dimension];
+        }
+        return size;
+    }
 } // namespace SushiSYCL::Api

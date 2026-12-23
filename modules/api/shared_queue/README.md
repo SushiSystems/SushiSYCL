@@ -15,6 +15,10 @@ An in-order queue has one lane, an out-of-order queue four. A command without de
 next lane. A command with dependencies takes the lane of the newest one in its queue and starts
 behind marks of the others, so a chain of commands stays in one lane and needs no marker.
 
+Each lane has a `QueueScratch`, memory its kernels use one after the other. `issue_through` hands it
+to the caller together with the lane's queue, under the lock of the queue, so no other thread can put
+a kernel or a larger memory between the two.
+
 ## Events
 
 A command's name is its lane and its number there. No marker is recorded for it until somebody waits
@@ -41,7 +45,7 @@ at once; another one is destroyed when a later queue is made or ends. Letting go
 nobody. The list of the process is never destroyed, so the end of the program waits for no queue: a
 program that needs its last commands waits for them itself.
 
-The module depends on `backend_interface`, `event_tickets`, `status` and `submission`, and its
-sources on `logging`.
+The module depends on `backend_interface`, `commands`, `event_tickets`, `status`, `submission` and
+`usm`, and its sources on `logging`.
 
 The tests run on `modules/runtime/recording_backend/` and are in `tests/api/shared_queue/`.

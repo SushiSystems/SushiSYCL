@@ -30,10 +30,12 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
@@ -46,9 +48,10 @@
 struct LoopedCommands
 {
         SushiSYCL::Status answer = SushiSYCL::Status::Ok; /**< Answers each command. */
-        SushiSYCL::LaunchRequest last; /**< Holds the last launch; its argument is gone. */
-        int launches = 0;              /**< Counts the launches. */
-        int sets = 0;                  /**< Counts the sets. */
+        SushiSYCL::LaunchRequest last;       /**< Holds the last launch; its argument is gone. */
+        std::vector<std::uint32_t> counters; /**< Lends each kernel its counters. */
+        int launches = 0;                    /**< Counts the launches. */
+        int sets = 0;                        /**< Counts the sets. */
 
         /// @brief Runs the kernel for each item, the last dimension fastest, group by group when it has
         /// work-groups; its work-items cannot wait for each other.
@@ -56,6 +59,7 @@ struct LoopedCommands
         {
             ++launches;
             last = request;
+            lend_scratch(request);
             const auto& global = request.global_size.counts;
             const auto& local = request.local_size.counts;
             if (request.kernel->host_kernel->run_group == nullptr)
@@ -84,6 +88,18 @@ struct LoopedCommands
             return answer;
         }
 
+        /// @brief Gives the kernel object the memory it asks for, with new counters at 0.
+        void lend_scratch(const SushiSYCL::LaunchRequest& request)
+        {
+            if (request.scratch.place != nullptr)
+            {
+                const auto& [counter_count, byte_count] = request.scratch.size;
+                counters.resize(std::max<std::size_t>(counters.size(), counter_count), 0);
+                lines_.resize(byte_count / sizeof(Line) + 1);
+                request.scratch.place(request.argument, {counters.data(), lines_.data()});
+            }
+        }
+
         /// @brief Writes the element over and over.
         SushiSYCL::Status set(void* destination, SushiSYCL::SetElement element, std::size_t count)
         {
@@ -95,4 +111,13 @@ struct LoopedCommands
             }
             return answer;
         }
+
+    private:
+        /// @brief Is a piece of memory with the alignment a kernel may count on.
+        struct alignas(SushiSYCL::ScratchMemory::K_ALIGNMENT) Line
+        {
+                unsigned char bytes[SushiSYCL::ScratchMemory::K_ALIGNMENT]; /**< Holds anything. */
+        };
+
+        std::vector<Line> lines_;
 };

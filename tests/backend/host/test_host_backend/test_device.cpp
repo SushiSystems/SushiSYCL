@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/target_host/host_target.hpp>
 
 #include "host_launch.hpp"
 
@@ -66,6 +67,9 @@ TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
     EXPECT_EQ(ask(device, K_SUB_GROUP_SIZES).value(), std::vector<std::uint64_t>{32});
     EXPECT_EQ(ask(device, K_MAX_SUB_GROUPS).value() * 32,
               ask(device, K_MAX_WORK_GROUP_SIZE).value());
+    EXPECT_EQ(ask(device, K_RANGE_GROUP_SIZE).value(),
+              SushiSYCL::TargetHost::HostTarget::K_RANGE_GROUP_SIZE);
+    EXPECT_EQ(ask(device, K_RANGE_GROUP_COUNT).value(), 24U);
     EXPECT_TRUE(ask(device, K_ASPECT_USM_SHARED).value());
 }
 

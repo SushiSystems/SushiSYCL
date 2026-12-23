@@ -34,6 +34,7 @@
 
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
+#include <SushiSYCL/commands/range_division.hpp>
 #include <SushiSYCL/devices/device_access.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
@@ -50,6 +51,9 @@ namespace SushiSYCL::Api
     [[nodiscard]] SUSHISYCL_API Status create_queue(DeviceHandle device, bool is_in_order,
                                                     const QueueCallbacks& callbacks,
                                                     SharedQueue*& queue) noexcept;
+
+    /// @brief Returns how the device of @p queue wants a range to be cut into groups.
+    [[nodiscard]] SUSHISYCL_API RangeDivision range_division_of(const SharedQueue& queue) noexcept;
 
     /// @brief Launches a kernel behind @p dependencies; the kernel object is copied.
     /// @return `Status::Unsupported` for a kernel that was not compiled for the device.

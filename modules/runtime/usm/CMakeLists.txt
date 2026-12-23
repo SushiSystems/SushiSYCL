@@ -6,6 +6,7 @@
 sushisycl_add_module(
     NAME usm TIER runtime INTERNAL
     SOURCES
+        queue_scratch.cpp
         usm_heap.cpp
     DEPENDS backend_interface status submission
     PRIVATE_DEPENDS logging)

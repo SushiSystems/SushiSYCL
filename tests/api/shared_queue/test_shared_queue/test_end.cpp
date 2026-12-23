@@ -66,6 +66,7 @@ TEST(Small_SharedQueueEnd, LeavesTheCallbacksToACallerWhoGetsNoQueue)
 {
     SushiSYCL::RecordingBackend::RecordingContext context;
     context.recording().stream_creation = Status::OutOfDeviceMemory;
+    SushiSYCL::Runtime::UsmHeap heap(context);
     RetiredQueues retired;
     int ends = 0;
     const QueueCallbacks callbacks{&ends,
@@ -74,8 +75,9 @@ TEST(Small_SharedQueueEnd, LeavesTheCallbacksToACallerWhoGetsNoQueue)
                                        ++*static_cast<int*>(data);
                                    },
                                    nullptr};
-    EXPECT_EQ(
-        SharedQueue::create({&context, 1, 0, {}}, QueueOrder::InOrder, callbacks, retired).status(),
-        Status::OutOfDeviceMemory);
+    EXPECT_EQ(SharedQueue::create({&context, &heap, 1, 0, {}, {}}, QueueOrder::InOrder, callbacks,
+                                  retired)
+                  .status(),
+              Status::OutOfDeviceMemory);
     EXPECT_EQ(ends, 0);
 }

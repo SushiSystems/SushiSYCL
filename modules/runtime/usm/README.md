@@ -6,6 +6,9 @@ order of a queue.
 - `SushiSYCL/usm/usm_heap.hpp`: `UsmHeap`. `allocate()` and `release()` act at once.
   `allocate_on()` and `release_on()` act as commands of a queue. `describe()` tells which allocation
   a pointer lies in.
+- `SushiSYCL/usm/queue_scratch.hpp`: `QueueScratch`, device memory that the kernels of one queue use
+  one after the other. It grows as commands of the queue and at least doubles, so a steady loop
+  allocates nothing. Its counters are 0 when a kernel begins, and each kernel leaves them so.
 - `SushiSYCL/usm/ordered_memory.hpp`: `OrderedMemoryCapability`, for backends whose streams
   allocate and free device memory in their own order.
 

@@ -34,6 +34,7 @@
 
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
+#include <SushiSYCL/commands/range_division.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
@@ -69,6 +70,12 @@ namespace SushiSYCL::Api
                 return count == 0 ? Status::Ok
                                   : note(issue_set(*queue_.get(), destination, element, count,
                                                    dependencies_, ticket_));
+            }
+
+            /// @brief Returns how the device wants a range to be cut into groups.
+            [[nodiscard]] RangeDivision range_division() const noexcept
+            {
+                return range_division_of(*queue_.get());
             }
 
             /// @brief Runs @p kernel over @p shape, with the options of a launch.

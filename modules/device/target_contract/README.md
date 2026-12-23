@@ -19,6 +19,8 @@ A target is a type with static functions:
 
 - `K_DEFAULT_SUB_GROUP_SIZE`, `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()` and
   `sub_group_size()`.
+- `K_RANGE_GROUP_SIZE`, how many work-items a group has that serves a plain range. The backend of the
+  target reports the same number.
 - `barrier(group, visibility)` and `fence(order, visibility)`.
 - `select`, `reduce`, `inclusive_scan` and `exclusive_scan` over a `GroupScope`. A reduction
   combines from the first work-item to the last.

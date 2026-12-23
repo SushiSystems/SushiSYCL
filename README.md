@@ -57,15 +57,15 @@ Built so far:
   command groups, events, `parallel_for` over a `range` and an `nd_range`, `single_task`, copies,
   fills, the USM functions and `usm_allocator`, exceptions and asynchronous handlers. It compiles
   from C++17 to C++26;
-  [`tests/api/spec_headers/test_sycl.cpp`](tests/api/spec_headers/test_sycl.cpp) holds three whole
-  programs.
+  [`tests/api/spec_headers/test_sycl.cpp`](tests/api/spec_headers/test_sycl.cpp) holds whole programs.
 - A kernel with work-groups has barriers, sub-groups of 32, broadcasts, shifts, reductions and scans
-  over a group, `local_accessor` and `group_local_memory`.
+  over a group or an array, asynchronous copies, `local_accessor` and `group_local_memory`.
+- `atomic_ref` works on integers, floating-point numbers and pointers, and a `parallel_for` takes any
+  number of `sycl::reduction` objects.
 - The runtime loads its backends as plugins; the one for the CPU exists.
 
-Not built: `sycl::reduction`, `atomic_ref`, the `joint_` algorithms, `vec` and the math functions,
-host tasks, buffers and accessors, kernel bundles, every GPU target and backend, graphs, and the
-extensions with Vulkan sharing among them. The install does not carry `sushisycl++` yet, so only the
+Not built: `vec` and the math functions, host tasks, buffers and accessors, kernel bundles, every GPU
+target and backend, graphs, and the extensions with Vulkan sharing among them. The install does not carry `sushisycl++` yet, so only the
 build tree compiles kernels.
 
 `sy design list` prints the open phases of each part. The open defects and tasks are in

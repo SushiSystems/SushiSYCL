@@ -317,13 +317,11 @@ The name and the order of the arguments are those of `std::transform_reduce`. `s
 carry their identities. Another operator takes its identity after the operator:
 `transform_reduce(queue, range, into, op, identity, kernel)`.
 
-The command writes the identity into `into` first. Each group combines its values with the group
-`reduce`, then adds its result to `into`: with one atomic when the type and operator have a native
-atomic, and otherwise by writing it to a scratch slot that a second kernel combines. The choice is
-made at compile time. The scratch slots, one per group, come from a buffer the queue keeps and
-grows when a launch needs more, so a steady loop allocates nothing. An atomic add of floating-point
-values combines the groups in the order they finish, which changes between runs, so a test of a
-floating-point reduction compares with a tolerance derived from the operation and the count.
+The command is one kernel. Each group combines its values with the group `reduce`, and the groups meet
+in the tree of `direct/combining_tree`, as those of a SYCL reduction do (API, "Reductions"). The tree's
+memory comes from a buffer the queue keeps and grows when a launch needs more, so a steady loop
+allocates nothing. The groups combine in their order, so a floating-point result repeats on one device;
+a test that compares devices takes a tolerance derived from the operation and the count.
 
 ## Host commands
 

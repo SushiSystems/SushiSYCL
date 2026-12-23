@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME launch_shapes TIER direct HEADER_ONLY
-    DEPENDS commands)
+    DEPENDS commands target_contract)

@@ -8,7 +8,7 @@ sushisycl_add_module(
     SOURCES
         failure_end.cpp
         queue_access.cpp
-    DEPENDS commands devices event_tickets events exceptions index_space launch launch_options
-        memory_commands memory_spaces properties status target_contract version
+    DEPENDS commands devices event_tickets events exceptions index_space item_shapes launch
+        launch_options memory_commands memory_spaces properties reduction status version
     PRIVATE_DEPENDS backend_interface device_info library_boundary logging runtime_root shared_queue
-        submission)
+        submission usm)

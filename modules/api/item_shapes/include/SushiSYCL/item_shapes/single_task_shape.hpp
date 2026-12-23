@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* nd_item_shape.hpp                                                      */
+/* single_task_shape.hpp                                                  */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,67 +22,43 @@
 /**************************************************************************/
 
 /**
- * @file nd_item_shape.hpp
- * @brief Declares the shape of a launch with work-groups.
+ * @file single_task_shape.hpp
+ * @brief Declares the shape of a launch that runs its kernel once.
  * @author Mustafa Garip
- * @see modules/api/queues/README.md
+ * @see modules/api/item_shapes/README.md
  */
 
 #pragma once
 
-#include <cstddef>
+#include <cstdint>
 #include <type_traits>
 
-#include <SushiSYCL/commands/declared_value.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
-#include <SushiSYCL/index_space/id.hpp>
-#include <SushiSYCL/index_space/nd_item.hpp>
-#include <SushiSYCL/index_space/nd_range.hpp>
-#include <SushiSYCL/queues/work_size_of.hpp>
-#include <SushiSYCL/target_contract/work_item_place.hpp>
 
 namespace SushiSYCL::Api
 {
-    /// @brief Calls a kernel with the `sycl::nd_item` of each work-item of a launch.
-    template <int Dimensions>
-    class NdItemShape final
+    /// @brief Calls a kernel without an argument, once.
+    struct SingleTaskShape
     {
-        public:
-            /// @brief Spans @p extent.
-            explicit constexpr NdItemShape(const sycl::nd_range<Dimensions>& extent) noexcept
-                : extent_(extent)
-            {
-            }
-
-            /// @brief Returns the number of work-items per dimension.
+            /// @brief Returns one work-item.
             [[nodiscard]] constexpr WorkSize global_size() const noexcept
             {
-                return work_size_of(extent_.get_global_range());
+                return {};
             }
 
-            /// @brief Returns the number of work-items of a group per dimension.
+            /// @brief Returns zeros, since there is no group.
             [[nodiscard]] constexpr WorkSize local_size() const noexcept
             {
-                return work_size_of(extent_.get_local_range());
+                return WorkSize{{0, 0, 0}};
             }
 
-            /// @brief Calls @p kernel with the work-item at @p place.
+            /// @brief Calls @p kernel.
             template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, const WorkItemPlace& place) const
-                -> std::void_t<decltype(kernel(declared_value<sycl::nd_item<Dimensions>>()))>
+            constexpr auto run_item(const Kernel& kernel, std::uint64_t /*slice*/,
+                                    std::uint64_t /*row*/, std::uint64_t /*column*/) const
+                -> std::void_t<decltype(kernel())>
             {
-                sycl::id<Dimensions> group;
-                sycl::id<Dimensions> local;
-                for (int dimension = 0; dimension < Dimensions; ++dimension)
-                {
-                    const int position = 3 - Dimensions + dimension;
-                    group[dimension] = static_cast<std::size_t>(place.group[position]);
-                    local[dimension] = static_cast<std::size_t>(place.local[position]);
-                }
-                kernel(sycl::nd_item<Dimensions>(extent_, group, local));
+                kernel();
             }
-
-        private:
-            sycl::nd_range<Dimensions> extent_;
     };
 } // namespace SushiSYCL::Api

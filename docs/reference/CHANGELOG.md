@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-23 — reduction: Added `sycl::reduction` over a `range` and an `nd_range`, with any number of reducers in one launch (`modules/api/reduction/`, `modules/direct/combining_tree/`).
+- 2026-12-23 — usm: Added `QueueScratch`, memory a queue lends to its kernels one after the other (`modules/runtime/usm/`, `modules/api/shared_queue/`).
+- 2026-12-23 — item_shapes: Moved the shapes of the SYCL launches out of `queues`, so that reductions use them too (`modules/api/item_shapes/`).
 - 2026-12-23 — group_algorithms: Added the `joint_` algorithms over arrays and the asynchronous copies of a group (`modules/api/group_algorithms/`, `modules/api/index_space/`).
 - 2026-12-23 — atomics: Added `sycl::atomic_ref` for integers, floating-point numbers and pointers of 4 and 8 bytes (`modules/api/atomics/`, `modules/device/target_host/`).
 - 2026-12-23 — fiber: Fixed the switch on AArch64 Linux, which let one fiber's rounding mode reach the next (`modules/foundation/fiber/`).

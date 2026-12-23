@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* compile_item_shape.cpp                                                 */
+/* compile_place_shape.cpp                                                */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,60 +22,45 @@
 /**************************************************************************/
 
 /**
- * @file compile_item_shape.cpp
- * @brief Checks at compile time how a range of SYCL fills a launch.
+ * @file compile_place_shape.cpp
+ * @brief Checks that a kernel gets the place of its work-item as it is.
  * @author Mustafa Garip
- * @see tests/api/queues/README.md
+ * @see tests/direct/launch_shapes/README.md
  */
 
-#include <SushiSYCL/queues/item_shape.hpp>
+#include <SushiSYCL/launch_shapes/place_shape.hpp>
 
-#include <cstddef>
+#include <cstdint>
 
 #include <SushiSYCL/commands/is_launch_shape.hpp>
 
-using SushiSYCL::is_launch_shape_v;
-using SushiSYCL::Api::ItemShape;
+using SushiSYCL::PlaceShape;
 
-namespace
+namespace PlaceShapeChecks
 {
-    /// @brief Takes an item and keeps its linear index.
-    struct KeepLinearId
+    /// @brief Keeps the last index of the group and of the work-item.
+    struct KeepPlace
     {
-            constexpr void operator()(sycl::item<2> item) const
+            std::uint64_t* sum; /**< Gets 100 times the group and the work-item. */
+
+            constexpr void operator()(const SushiSYCL::WorkItemPlace& place) const
             {
-                *linear = item.get_linear_id();
+                *sum = place.group[2] * 100 + place.local[2];
             }
-
-            std::size_t* linear;
     };
 
-    /// @brief Takes an id.
-    struct TakesAnId
-    {
-            void operator()(sycl::id<2> index) const;
-    };
+    inline constexpr PlaceShape K_SHAPE({{1, 1, 12}}, {{1, 1, 4}});
 
-    /// @brief Takes a number.
-    struct TakesANumber
+    /// @brief Returns what the kernel keeps for a work-item.
+    constexpr std::uint64_t kept()
     {
-            void operator()(int index) const;
-    };
-
-    /// @brief Returns whether the kernel gets the item at the last two of the three indices.
-    constexpr bool gives_the_item_at_the_indices()
-    {
-        std::size_t linear = 0;
-        ItemShape<2>({4, 10}).run_item(KeepLinearId{&linear}, 0, 3, 7);
-        return linear == 37;
+        std::uint64_t sum = 0;
+        K_SHAPE.run_item(KeepPlace{&sum}, {{0, 0, 2}, {0, 0, 3}});
+        return sum;
     }
-} // namespace
+} // namespace PlaceShapeChecks
 
-static_assert(gives_the_item_at_the_indices());
-static_assert(ItemShape<2>({4, 10}).global_size().counts[0] == 1);
-static_assert(ItemShape<2>({4, 10}).global_size().counts[1] == 4);
-static_assert(ItemShape<2>({4, 10}).global_size().counts[2] == 10);
-static_assert(is_launch_shape_v<ItemShape<2>, KeepLinearId>);
-static_assert(is_launch_shape_v<ItemShape<2>, TakesAnId>);
-static_assert(is_launch_shape_v<ItemShape<1>, TakesANumber>);
-static_assert(!is_launch_shape_v<ItemShape<2>, TakesANumber>);
+static_assert(PlaceShapeChecks::kept() == 203);
+static_assert(PlaceShapeChecks::K_SHAPE.global_size().counts[2] == 12);
+static_assert(PlaceShapeChecks::K_SHAPE.local_size().counts[2] == 4);
+static_assert(SushiSYCL::is_launch_shape_v<PlaceShape, PlaceShapeChecks::KeepPlace>);

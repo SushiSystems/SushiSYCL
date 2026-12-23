@@ -73,6 +73,7 @@
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/queue.hpp>
+#include <SushiSYCL/reduction/reduction.hpp>
 #include <SushiSYCL/queues/queue_properties.hpp>
 #include <SushiSYCL/usm_allocation/alloc.hpp>
 #include <SushiSYCL/usm_allocation/device_allocation.hpp>

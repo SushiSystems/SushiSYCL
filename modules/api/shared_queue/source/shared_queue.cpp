@@ -75,9 +75,14 @@ namespace SushiSYCL::Api
     }
 
     SharedQueue::SharedQueue(const QueueDevice& device, const QueueCallbacks& callbacks,
-                             RetiredQueues& retired, std::vector<QueueLane> lanes) noexcept
+                             RetiredQueues& retired, std::vector<QueueLane> lanes)
         : device_(device), callbacks_(callbacks), retired_(retired), lanes_(std::move(lanes))
     {
+        scratches_.reserve(lanes_.size());
+        for (QueueLane& lane : lanes_)
+        {
+            scratches_.emplace_back(*device.heap, lane.queue());
+        }
     }
 
     SharedQueue::~SharedQueue()

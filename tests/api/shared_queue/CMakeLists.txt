@@ -14,4 +14,5 @@ sushisycl_add_module_tests(
         test_retired_queues.cpp
         test_shared_queue/test_dependencies.cpp
         test_shared_queue/test_end.cpp
-        test_shared_queue/test_failures.cpp)
+        test_shared_queue/test_failures.cpp
+        test_shared_queue/test_scratch.cpp)

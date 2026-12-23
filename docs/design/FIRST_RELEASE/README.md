@@ -79,7 +79,7 @@ BACKENDS phases 3 and 4 (COMPILATION, pages AMD_TOOLS and INTEL_TOOLS).
 **What v0.1.0 leaves out.** Images and samplers, non-executable kernel bundles (`input`/`object`,
 `compile`, `link`, `build`, `use_kernel_bundle`), specialization constants, native handles
 (`get_native`, `make_*`, `interop_handle`), `sycl::stream`, `ext::oneapi::bfloat16`,
-`group_barrier(root_group)`, multi-reducer `sycl::reduction`, `host_task` and accessors inside
+`group_barrier(root_group)`, array reductions over `sycl::span`, `host_task` and accessors inside
 graphs, the public ergonomic direct API (`API` phases 6–7), backends other than `cuda` and `host`,
 SPIR-V, compiler-based barrier lowering on the host, an upstream clang front end, macOS, and any
 claim of SYCL conformance.
@@ -133,7 +133,7 @@ that measures the reasons for the work before the work starts:
 | Spike | FIRST_RELEASE 8 | One USM kernel, compiled by the two `-cc1` passes and `ptxas` and launched with `cuLaunchKernel` on the RTX 3080 Ti under Windows. It reports the launch time and the compile time beside intel-llvm's, and compares the field offsets of a captured lambda between the MSVC host pass and the NVPTX pass |
 | A (Host end-to-end) | COMPILATION 1–2, RUNTIME 1–3, DEVICE_LIBRARY 2 (range loop), BACKENDS 1, API 1–2 | First USM range kernel compiles and runs on the host device in C++17, C++26 and C++17-to-C++26 link mode |
 | B (NVPTX and CUDA end-to-end) | COMPILATION 3–5 and 8, DEVICE_LIBRARY 1, BACKENDS 2, API 5 | First USM kernel runs on RTX 3080 Ti (Windows), verifying Windows MSVC ABI field offsets and `_Float16` link early; the launch benchmark and the compile speed measurements run here, before the wider surface is built on them |
-| C (Full kernel-side and host tasks) | DEVICE_LIBRARY 2 (fibers, barriers, sub-groups, static local), RUNTIME 4, API 3–4, EXTENSIONS 1 | `nd_range`, single-reducer reductions, barriers, host tasks and failure propagation pass on CPU and GPU |
+| C (Full kernel-side and host tasks) | DEVICE_LIBRARY 2 (fibers, barriers, sub-groups, static local), RUNTIME 4, API 3–4, EXTENSIONS 1 | `nd_range`, reductions, barriers, host tasks and failure propagation pass on CPU and GPU |
 | D (Buffers, graphs and extensions) | RUNTIME 5, API 8, GRAPH 1–2, EXTENSIONS 2–4, DEVICE_LIBRARY 3 | Buffers pass the SYCL-CTS tests of criterion 1; CUDA graphs with in-place update, `use_root_sync` with executable `kernel_bundle` and `max_num_work_groups`, `joint_matrix`, memory and semaphores shared with Vulkan, and `peer_access` pass |
 
 The spike comes first because the project rests on two claims: that a launch costs no more than

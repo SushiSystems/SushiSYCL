@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* compile_work_size_of.cpp                                               */
+/* largest_place.hpp                                                      */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,17 +22,30 @@
 /**************************************************************************/
 
 /**
- * @file compile_work_size_of.cpp
- * @brief Checks the size of a launch over a range.
+ * @file largest_place.hpp
+ * @brief Declares a value and an operator whose identity nobody knows.
  * @author Mustafa Garip
- * @see tests/api/queues/README.md
+ * @see tests/api/reduction/README.md
  */
 
-#include <SushiSYCL/queues/work_size_of.hpp>
+#pragma once
 
-using SushiSYCL::Api::work_size_of;
+#include <cstddef>
 
-static_assert(work_size_of(sycl::range<1>(5)).counts[0] == 1);
-static_assert(work_size_of(sycl::range<1>(5)).counts[2] == 5);
-static_assert(work_size_of(sycl::range<3>(2, 3, 4)).counts[0] == 2);
-static_assert(work_size_of(sycl::range<3>(2, 3, 4)).counts[1] == 3);
+/// @brief Holds a number and where it was found.
+struct LargestPlace
+{
+        int number;        /**< Holds the number. */
+        std::size_t place; /**< Says where it is. */
+};
+
+/// @brief Keeps the larger number, and the earlier one of two equal ones.
+struct KeepLargest
+{
+        /// @brief Returns @p earlier or @p later.
+        constexpr LargestPlace operator()(const LargestPlace& earlier,
+                                          const LargestPlace& later) const
+        {
+            return earlier.number < later.number ? later : earlier;
+        }
+};

@@ -25,7 +25,7 @@
  * @file item_shape.hpp
  * @brief Declares the shape of a launch over a `sycl::range`.
  * @author Mustafa Garip
- * @see modules/api/queues/README.md
+ * @see modules/api/item_shapes/README.md
  */
 
 #pragma once
@@ -39,7 +39,7 @@
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/item.hpp>
 #include <SushiSYCL/index_space/range.hpp>
-#include <SushiSYCL/queues/work_size_of.hpp>
+#include <SushiSYCL/item_shapes/work_size_of.hpp>
 
 namespace SushiSYCL::Api
 {

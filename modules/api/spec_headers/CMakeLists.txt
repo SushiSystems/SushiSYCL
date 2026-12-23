@@ -6,4 +6,4 @@
 sushisycl_add_module(
     NAME spec_headers TIER api HEADER_ONLY
     DEPENDS atomics devices events exceptions feature_macros group_algorithms index_space
-        memory_spaces properties queues usm_allocation)
+        memory_spaces properties queues reduction usm_allocation)

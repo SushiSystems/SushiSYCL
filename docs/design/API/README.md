@@ -1,6 +1,6 @@
 # API
 
-**Status:** Open — phases 1-8 to be verified
+**Status:** Open — phases 1-9 to be verified
 **About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** `modules/direct/`, `modules/api/`
 
@@ -276,17 +276,19 @@ to the runtime queue, so the commands after it run, as the specification has it.
 
 ### Reductions
 
-`parallel_for(range_or_nd_range, reduction(ptr, op), kernel)` supports one reducer object per kernel
-across both `range` and `nd_range` execution in v0.1.0, sharing the two-level group-and-global
-combine primitives of `direct/work_groups`; multi-reducer variadic packs are deferred after v0.1.0,
-since the four consumers contain only one single-reducer test. Each work-group combines inside the
-group (placing reducer local memory after any user `local_accessor` offsets so they never collide),
-then combines work-group results with one atomic per group when the type and operator have a native
-atomic, and with a second kernel over scratch slots otherwise. The choice is made at compile time
-from the type and operator. `property::reduction::initialize_to_identity` writes the identity before
-the first kernel (and still writes it for a zero-size range, skipping the kernel launch). Inside a
-recorded graph (GRAPH), `ExecutableGraph` owns any non-atomic scratch storage instead of borrowing
-from a queue.
+`parallel_for(range_or_nd_range, reduction(ptr, op), ..., kernel)` is one launch for every type and
+operator. The work-items of a group combine through the group's `reduce`, and the groups meet in the
+tree of `direct/combining_tree`: up to 32 groups count themselves at a node, and the last of them goes
+on with the node's values, so none waits. The last group of all writes the variables. This replaces a
+choice between one atomic per group and a second kernel over scratch slots. The tree compiles and
+launches one kernel, needs no atomic operation on the variable, which a GPU lacks for host memory,
+and combines in the order of the groups, so a floating-point sum repeats bit for bit.
+
+Over a `range`, the device's facts `range_group_size` and `range_group_count` cut the range; the host
+takes groups of one work-item that loops over its part. The tree's memory belongs to the queue's lane
+(`QueueScratch`) or, in a recorded graph, to the `ExecutableGraph` (GRAPH). An empty range still
+launches one group, which writes the identity when `initialize_to_identity` asks for it. Array
+reductions wait for `sycl::span`, and those over buffers for phase 8.
 
 ### Modules
 
@@ -303,18 +305,19 @@ from a queue.
 | `api/event_tickets` | api | The plain structs in which a program and the library name queues and commands |
 | `api/shared_queue` | api | Internal: the queue behind `sycl::queue`, its lanes, lazy markers, failures and end |
 | `api/events` | api | `event` values |
-| `api/queues` | api | `queue`, `handler`, the queue properties, the SYCL launch templates over `direct/launch` |
+| `api/queues` | api | `queue`, `handler`, the queue properties, the calls that give commands to the library |
 | `api/direct_lease` | api | `lease` and `QueueLease`: a direct queue under a SYCL queue's lock, with no way to move it out |
 | `api/usm_allocation` | api | The USM functions and `usm_allocator` |
 | `api/buffers` | api | `buffer`, sub-buffers, `buffer_allocator` and the buffer properties |
 | `api/accessors` | api | `accessor`, `host_accessor`, the access modes and targets, `no_init` |
+| `api/item_shapes` | api | The launch shapes of `range`, `nd_range` and `single_task` |
 | `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` over `direct/work_groups` |
 | `api/vector_types` | api | `half`, `vec`, `marray`, `bit_cast` |
 | `api/memory_spaces` | api | `multi_ptr`, `address_space_cast`, `local_accessor`, `group_local_memory` |
 | `api/atomics` | api | `atomic_ref`, `atomic_fence`, memory orders, scopes and address spaces |
 | `api/group_algorithms` | api | Barriers, broadcast, reductions, scans, shifts, permutes, predicates |
 | `api/math` | api | The math builtins over `device/device_math` |
-| `api/reduction` | api | `reduction` and its kernel strategy |
+| `api/reduction` | api | `reduction`, `reducer` and the kernels that run a kernel with its reducers |
 
 `direct/kernel_entry` holds the `sycl_kernel_entry_point` function and the `sycl_kernel_launch`
 template of COMPILATION, the one place where the front end's contract meets the runtime;
@@ -328,28 +331,30 @@ The direct interface's modules, in the `direct` tier between `compiler` and `api
 
 | Module | Tier | Owns |
 | --- | --- | --- |
-| `direct/commands` | direct | The `Commands`, `LaunchShape` and launch option concepts |
+| `direct/commands` | direct | The `Commands`, `LaunchShape` and launch option concepts, `LaunchRequest`, `ScratchRequest`, `RangeDivision` |
 | `direct/device_list` | direct | `Device`, `DeviceKind`, `devices`, `find_device` and typed queries |
 | `direct/command_queue` | direct | `Queue`, `QueueOptions`, `Mark` and `elapsed` |
 | `direct/arrays` | direct | `Array`, the `MemorySpace` concept, the three spaces and their aliases, `DeviceSpan` and `as_mdspan` |
 | `direct/memory_commands` | direct | `copy` and `fill` |
 | `direct/work_groups` | direct | `WorkGroup`, `SubGroup`, `LocalSpan`, `barrier`, `local_memory`, `dynamic_local` and the group algorithms |
-| `direct/launch_shapes` | direct | `Range`, `Range64`, `Index`, `Index64`, `GroupSize`, `GroupItem`, `in_groups`, and the conversion of a one-dimensional index to a number |
-| `direct/launch_options` | direct | `DynamicLocal` and `Cooperative` |
+| `direct/launch_shapes` | direct | `Range`, `Range64`, `Index`, `Index64`, `GroupSize`, `GroupItem`, `in_groups`, `PlaceShape`, and the conversion of a one-dimensional index to a number |
+| `direct/combining_tree` | direct | The tree in which the groups of a kernel combine a value each |
+| `direct/launch_options` | direct | `DynamicLocal`, `KernelScratch` and `Cooperative` |
 | `direct/kernel_entry` | direct | `LaunchArgument`, the `sycl_kernel_entry_point` function and `sycl_kernel_launch` |
 | `direct/launch` | direct | `launch` |
-| `direct/transform_reduce` | direct | `transform_reduce`, `Minimum`, `Maximum` and the two-level combine |
+| `direct/transform_reduce` | direct | `transform_reduce`, `Minimum` and `Maximum` |
 | `direct/host_commands` | direct | `run_on_host` |
 | `direct/recording` | direct | `Recorder`, `Graph`, `Executable` and `run` |
 
 The same-tier edges, which join the tier's list with the modules: `command_queue` on `device_list`;
 `arrays` on `command_queue`; `memory_commands` on `commands`, `launch_shapes`, `launch` and, in
 phase 6, `arrays`; `launch_shapes` on `commands` and, with `GroupItem`, `work_groups`;
-`launch_options` and `kernel_entry` on `commands`; `launch` on `commands`, whose trait stands for an
-option, and `kernel_entry`; `transform_reduce` on `launch`, `launch_shapes`, `work_groups` and
-`arrays`; `host_commands` on `commands`; `recording` on `commands`, `device_list` and
-`command_queue`. `api/group_algorithms` and `api/reduction` build on `direct/work_groups`, and
-`api/queues` forwards launches and fills to `direct/launch` and `direct/memory_commands`.
+`combining_tree` and `kernel_entry` on `commands`; `launch_options` on `commands` and
+`kernel_entry`; `launch` on `commands`, whose trait stands for an option, and `kernel_entry`;
+`transform_reduce` on `launch`, `launch_shapes`, `combining_tree`, `work_groups` and `arrays`;
+`host_commands` on `commands`; `recording` on `commands`, `device_list` and `command_queue`.
+`api/group_algorithms` and `api/reduction` build on `direct/work_groups`, and `api/queues` forwards
+launches and fills to `direct/launch` and `direct/memory_commands`.
 
 ## Phases
 
@@ -358,11 +363,12 @@ option, and `kernel_entry`; `transform_reduce` on `launch`, `launch_shapes`, `wo
 | 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | building |
 | 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | building |
 | 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | building |
-| 4 | SYCL single-reducer reductions across `range` and `nd_range`, zero-size ranges and graph recording | planned |
+| 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | built |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |
 | 6 | Public ergonomic direct interface in C++17 to C++26 (after v0.1.0): `Device`, `Queue`, `Mark`, `Array`, `as_mdspan` from C++23, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease` | planned |
 | 7 | Public direct interface measured (after v0.1.0): launch path, 32-bit index width, static group size and compile time | planned |
 | 8 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | planned |
+| 9 | `sycl::span`, and reductions over an array of variables | planned |
 
 ## Open questions
 

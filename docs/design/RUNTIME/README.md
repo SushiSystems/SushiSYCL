@@ -315,7 +315,7 @@ is.
 | `runtime/kernel_slots` | runtime | `KernelSlot`, the record a binary keeps per kernel; installed, since the launch templates fill it |
 | `runtime/kernel_registry` | runtime | Images by binary, and resolution through the context's loader |
 | `runtime/submission` | runtime | Commands, the in-order queue, marks, failure tracking and the host-task FIFO |
-| `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability` and the deferred frees |
+| `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability`, the deferred frees and a queue's scratch memory |
 | `runtime/buffers` | runtime | Buffer records, the region map, copies per memory and their release (page BUFFERS) |
 | `runtime/recording_backend` | runtime | A context that runs nothing, writes down its calls and answers as a test says; only tests link it |
 | `runtime/device_info` | runtime | The key and value types of device queries, and the keys of SYCL 2020's own queries |

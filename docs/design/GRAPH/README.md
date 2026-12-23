@@ -101,8 +101,8 @@ copies the kernel object into the graph's arena, and returns an event that wraps
 On an in-order queue each node depends on the previous node; on an out-of-order queue each node
 depends only on the events named in `depends_on`. An event of a recorded node can be a dependency
 of another recorded node and of nothing else. `end_recording()` restores normal submission. When a
-recorded reduction needs non-atomic scratch storage (API), `ExecutableGraph` owns that allocation
-instead of borrowing from a queue.
+recorded kernel asks for scratch memory, as a reduction does (API), `ExecutableGraph` owns that
+allocation instead of borrowing from a queue.
 
 ### Building on CUDA
 

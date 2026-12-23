@@ -204,3 +204,32 @@ TEST(Medium_Sycl, SY_IN_MODE(CountsWithAtomicsAndScansTheCounts))
     sycl::free(counts, queue);
     sycl::free(starts, queue);
 }
+
+TEST(Medium_Sycl, SY_IN_MODE(ReducesTwoVectorsToTheirProductAndMaximum))
+{
+    constexpr std::size_t K_COUNT = 3000;
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    long long* const product = sycl::malloc_shared<long long>(1, queue);
+    int* const largest = sycl::malloc_shared<int>(1, queue);
+    int* const numbers = sycl::malloc_device<int>(K_COUNT, queue);
+    *product = 1;
+    queue.parallel_for(sycl::range<1>(K_COUNT),
+                       [=](sycl::id<1> index)
+                       {
+                           numbers[index] = 7 - static_cast<int>(index[0] % 5);
+                       });
+    queue.parallel_for(sycl::range<1>(K_COUNT), sycl::reduction(product, sycl::plus<>()),
+                       sycl::reduction(largest, sycl::maximum<>(),
+                                       sycl::property::reduction::initialize_to_identity{}),
+                       [=](sycl::id<1> index, auto& sum, auto& most)
+                       {
+                           sum += numbers[index] * 2LL;
+                           most.combine(numbers[index]);
+                       });
+    queue.wait_and_throw();
+    EXPECT_EQ(*product, 1 + 2LL * 600 * (7 + 6 + 5 + 4 + 3));
+    EXPECT_EQ(*largest, 7);
+    sycl::free(product, queue);
+    sycl::free(largest, queue);
+    sycl::free(numbers, queue);
+}

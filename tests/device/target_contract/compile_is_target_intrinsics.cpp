@@ -48,6 +48,7 @@ namespace TargetIntrinsicsChecks
     struct WithoutLocalMemory
     {
             static constexpr std::uint32_t K_DEFAULT_SUB_GROUP_SIZE = 8;
+            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = 64;
 
             static std::uint32_t sub_group_id();
             static std::uint32_t sub_group_count();

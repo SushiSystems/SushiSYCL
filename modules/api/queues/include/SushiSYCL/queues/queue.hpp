@@ -51,15 +51,17 @@
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/item_shapes/item_shape.hpp>
+#include <SushiSYCL/item_shapes/nd_item_shape.hpp>
+#include <SushiSYCL/item_shapes/single_task_shape.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/queues/failure_handler.hpp>
 #include <SushiSYCL/queues/handler.hpp>
-#include <SushiSYCL/queues/item_shape.hpp>
-#include <SushiSYCL/queues/nd_item_shape.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
 #include <SushiSYCL/queues/queue_properties.hpp>
-#include <SushiSYCL/queues/single_task_shape.hpp>
+#include <SushiSYCL/reduction/launch_reductions.hpp>
+#include <SushiSYCL/reduction/reduction_arguments.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -380,6 +382,62 @@ namespace sycl
                                            SushiSYCL::Api::NdItemShape<Dimensions>(extent), kernel);
                 }
 
+                /// @brief Runs a kernel for each item of @p extent and reduces.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                event parallel_for(range<Dimensions> extent, const Rest&... rest)
+                {
+                    return reduce<KernelName>({}, extent, rest...);
+                }
+
+                /// @brief Runs a kernel for each item of @p extent and reduces, behind @p earlier.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                event parallel_for(range<Dimensions> extent, event earlier, const Rest&... rest)
+                {
+                    return reduce<KernelName>(List(earlier), extent, rest...);
+                }
+
+                /// @brief Runs a kernel for each item of @p extent and reduces, behind @p earlier.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                event parallel_for(range<Dimensions> extent, const std::vector<event>& earlier,
+                                   const Rest&... rest)
+                {
+                    return reduce<KernelName>(List(earlier), extent, rest...);
+                }
+
+                /// @brief Runs a kernel for each work-item of @p extent and reduces.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                event parallel_for(nd_range<Dimensions> extent, const Rest&... rest)
+                {
+                    return reduce<KernelName>({}, extent, rest...);
+                }
+
+                /// @brief Runs a kernel for each work-item of @p extent and reduces, behind @p earlier.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                event parallel_for(nd_range<Dimensions> extent, event earlier, const Rest&... rest)
+                {
+                    return reduce<KernelName>(List(earlier), extent, rest...);
+                }
+
+                /// @brief Runs a kernel for each work-item of @p extent and reduces, behind @p earlier.
+                /// @param rest One or more objects of `sycl::reduction`, and then the kernel.
+                template <typename KernelName = void, int Dimensions, typename... Rest,
+                          std::enable_if_t<SushiSYCL::Api::takes_reductions_v<Rest...>, int> = 0>
+                event parallel_for(nd_range<Dimensions> extent, const std::vector<event>& earlier,
+                                   const Rest&... rest)
+                {
+                    return reduce<KernelName>(List(earlier), extent, rest...);
+                }
+
                 /// @brief Copies @p size bytes from @p source to @p destination.
                 event memcpy(void* destination, const void* source, std::size_t size)
                 {
@@ -496,6 +554,21 @@ namespace sycl
                 {
                     SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
                     commands.template run_kernel<KernelName>(shape, kernel);
+                    return commands.finish();
+                }
+
+                /// @brief Runs a kernel over @p extent that finishes reductions, behind @p earlier.
+                template <typename KernelName, typename Extent, typename... Rest>
+                event reduce(const List& earlier, const Extent& extent, const Rest&... rest)
+                {
+                    SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
+                    SushiSYCL::Api::with_kernel_and_terms(
+                        [&commands, &extent](const auto& kernel, const auto& terms)
+                        {
+                            SushiSYCL::Api::launch_reductions<KernelName>(commands, extent, kernel,
+                                                                          terms);
+                        },
+                        rest...);
                     return commands.finish();
                 }
 

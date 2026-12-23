@@ -63,6 +63,16 @@ namespace SushiSYCL
         std::is_same_v<decltype(Target::sub_group_size()), std::uint32_t> &&
         std::is_same_v<decltype(Target::K_DEFAULT_SUB_GROUP_SIZE), const std::uint32_t>;
 
+    /// @brief Is true for a type that says how large the groups are that serve a plain range.
+    template <typename Target, typename = void>
+    inline constexpr bool has_range_groups_v = false;
+
+    /// @brief Asks for a count of 32 bits, which the backend of the target reports too.
+    template <typename Target>
+    inline constexpr bool
+        has_range_groups_v<Target, std::void_t<decltype(Target::K_RANGE_GROUP_SIZE)>> =
+            std::is_same_v<decltype(Target::K_RANGE_GROUP_SIZE), const std::uint32_t>;
+
     /// @brief Is true for a type that lets the work-items of a group wait for each other.
     template <typename Target, typename = void>
     inline constexpr bool has_synchronisation_v = false;
@@ -132,6 +142,7 @@ namespace SushiSYCL
     /// @brief Says whether @p Target supplies all the code of a kernel asks of its device.
     template <typename Target>
     inline constexpr bool is_target_intrinsics_v =
-        has_sub_group_place_v<Target> && has_synchronisation_v<Target> &&
-        has_group_algorithms_v<Target> && has_local_memory_v<Target> && has_atomics_v<Target>;
+        has_sub_group_place_v<Target> && has_range_groups_v<Target> &&
+        has_synchronisation_v<Target> && has_group_algorithms_v<Target> &&
+        has_local_memory_v<Target> && has_atomics_v<Target>;
 } // namespace SushiSYCL
