@@ -61,10 +61,10 @@ include(SushiTestSupport)
 enable_testing()
 
 # The installed GoogleTest is the one of the vcpkg tree the CLI names, or the distribution's. A
-# copy that only lies beside a program on PATH, such as a conda one, is never taken. A checkout
-# with neither builds the pinned release with the tests.
+# copy that only lies beside a program on PATH, such as a conda one, is never taken, nor one older
+# than the pinned release. A checkout with neither builds the pinned release with the tests.
 if(NOT TARGET GTest::gtest)
-    find_package(GTest CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
+    find_package(GTest 1.14 CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
     if(GTest_FOUND)
         message(STATUS "GoogleTest ${GTest_VERSION}: ${GTest_DIR}")
     endif()
@@ -269,16 +269,21 @@ function(sushisycl_add_application_tests application)
 endfunction()
 
 # sushisycl_add_module_tests(MODULE <module> SOURCES <file>... [BENCHMARKS <file>...])
-#   Builds the test program of a module, called from tests/<tier>/<module>/, against the module and
-#   SushiSYCL::SushiSYCL. LINK adds a library only its tests use. With SY_BUILD_BENCHMARKS on, each
-#   BENCHMARKS file becomes a benchmark program.
+#   Builds the test program of a module, called from tests/<tier>/<module>/, against the module, and
+#   against SushiSYCL::SushiSYCL when that library compiles the module's sources. LINK adds a library
+#   only its tests use. With SY_BUILD_BENCHMARKS on, each BENCHMARKS file becomes a benchmark program.
 function(sushisycl_add_module_tests)
     cmake_parse_arguments(ARG "" "MODULE" "SOURCES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
     if("${ARG_MODULE}" STREQUAL "" OR NOT ARG_SOURCES)
         message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE and SOURCES are required.")
     endif()
+    set(runtime_library "")
+    get_target_property(is_in_library sushisycl_module_${ARG_MODULE} SUSHISYCL_IN_RUNTIME_LIBRARY)
+    if(is_in_library)
+        set(runtime_library SushiSYCL::SushiSYCL)
+    endif()
     sushisycl_add_test_program(${ARG_MODULE}
-        LINK sushisycl_module_${ARG_MODULE} SushiSYCL::SushiSYCL ${ARG_LINK}
+        LINK sushisycl_module_${ARG_MODULE} ${runtime_library} ${ARG_LINK}
         SOURCES ${ARG_SOURCES}
         UNITY_SKIP ${ARG_UNITY_SKIP})
 
