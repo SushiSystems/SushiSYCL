@@ -36,6 +36,7 @@
 
 #include <SushiSYCL/atomics/address_space.hpp>
 #include <SushiSYCL/memory_spaces/decorated.hpp>
+#include <SushiSYCL/memory_spaces/multi_ptr_declaration.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -142,8 +143,7 @@ namespace sycl
          *
          * @tparam Element Any type, or `void`.
          */
-        template <typename Element, access::address_space Space,
-                  access::decorated IsDecorated = access::decorated::legacy>
+        template <typename Element, access::address_space Space, access::decorated IsDecorated>
         class multi_ptr
             : public SushiSYCL::Api::PointerOperators<multi_ptr<Element, Space, IsDecorated>,
                                                       Element>

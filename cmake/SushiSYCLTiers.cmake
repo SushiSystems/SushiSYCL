@@ -63,6 +63,7 @@ set(SUSHISYCL_MODULE_TIERS
     group_algorithms    api
     item_shapes         api
     memory_spaces       api
+    vector_types        api
     device_copyable     api
     event_tickets       api
     devices             api
@@ -149,6 +150,8 @@ set(SUSHISYCL_SAME_TIER_EDGES
     memory_spaces       atomics
     memory_spaces       index_space
     memory_spaces       properties
+    vector_types        atomics
+    vector_types        memory_spaces
     devices             exceptions
     devices             index_space
     devices             library_boundary
@@ -193,7 +196,8 @@ set(SUSHISYCL_SAME_TIER_EDGES
     spec_headers        properties
     spec_headers        queues
     spec_headers        reduction
-    spec_headers        usm_allocation)
+    spec_headers        usm_allocation
+    spec_headers        vector_types)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

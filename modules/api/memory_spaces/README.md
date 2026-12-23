@@ -7,6 +7,7 @@ Local memory in SYCL kernels, and the pointers that say which memory they point 
 | `local_accessor.hpp` | `sycl::local_accessor`, local memory a command group asks for |
 | `group_local_memory.hpp` | `group_local_memory` and `group_local_memory_for_overwrite`, from the oneAPI extension for local memory |
 | `multi_ptr.hpp` | `sycl::multi_ptr`, its shorter names such as `local_ptr`, and `address_space_cast` |
+| `multi_ptr_declaration.hpp` | The declaration alone, for headers that only name the pointer |
 | `decorated.hpp` | `access::decorated` |
 | `element_slice.hpp` | `ElementSlice`, which gives an accessor of several dimensions one index at a time |
 | `local_memory_plan.hpp` | `LocalMemoryPlan`, which gives each accessor of a command its place in local memory |

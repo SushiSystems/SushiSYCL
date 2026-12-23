@@ -85,6 +85,8 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("memory_spaces", "atomics"),
     ("memory_spaces", "index_space"),
     ("memory_spaces", "properties"),
+    ("vector_types", "atomics"),
+    ("vector_types", "memory_spaces"),
     ("devices", "exceptions"),
     ("devices", "index_space"),
     ("devices", "library_boundary"),
@@ -130,6 +132,7 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("spec_headers", "queues"),
     ("spec_headers", "reduction"),
     ("spec_headers", "usm_allocation"),
+    ("spec_headers", "vector_types"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"

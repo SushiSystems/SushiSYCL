@@ -113,7 +113,7 @@ namespace SushiSYCL::Api
                                           std::size_t count, const sycl::device& device,
                                           const sycl::context& context)
     {
-        if (count > std::numeric_limits<std::size_t>::max() / sizeof(Element))
+        if (count > (std::numeric_limits<std::size_t>::max)() / sizeof(Element))
         {
             return nullptr;
         }

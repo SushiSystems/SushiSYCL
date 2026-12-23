@@ -93,3 +93,13 @@
 #include <SushiSYCL/usm_allocation/shared_allocation.hpp>
 #include <SushiSYCL/usm_allocation/usm_allocator.hpp>
 #include <SushiSYCL/usm_allocation/usm_pointers.hpp>
+#include <SushiSYCL/vector_types/bit_cast.hpp>
+#include <SushiSYCL/vector_types/byte.hpp>
+#include <SushiSYCL/vector_types/elem.hpp>
+#include <SushiSYCL/vector_types/half.hpp>
+#include <SushiSYCL/vector_types/half_limits.hpp>
+#include <SushiSYCL/vector_types/marray.hpp>
+#include <SushiSYCL/vector_types/marray_aliases.hpp>
+#include <SushiSYCL/vector_types/rounding_mode.hpp>
+#include <SushiSYCL/vector_types/vec.hpp>
+#include <SushiSYCL/vector_types/vec_aliases.hpp>
