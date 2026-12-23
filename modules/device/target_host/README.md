@@ -15,6 +15,8 @@ it. Its headers compile from C++17 on.
 - `SushiSYCL/target_host/group_context.hpp`: `GroupContext`, the group a thread runs, and
   `GroupServices`, the three functions by which a work-item waits and gets memory.
 - `SushiSYCL/target_host/host_target.hpp`: `HostTarget`, the host's side of `target_contract`.
+- `SushiSYCL/target_host/host_atomics.hpp`: `HostAtomics`, its atomic operations, and
+  `native_order.hpp`, the compiler's numbers for the orders.
 - `SushiSYCL/target_host/current_target.hpp`: makes `HostTarget` the `CurrentTarget` of a pass.
 
 The host backend calls `run_range` once per chunk and `run_group` once per group while no work-item

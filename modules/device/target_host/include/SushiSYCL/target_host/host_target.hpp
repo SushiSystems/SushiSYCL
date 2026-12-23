@@ -36,16 +36,18 @@
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_host/group_context.hpp>
+#include <SushiSYCL/target_host/host_atomics.hpp>
+#include <SushiSYCL/target_host/native_order.hpp>
 
 namespace SushiSYCL::TargetHost
 {
     /**
      * @brief Serves the work-items of the group the calling thread runs.
      *
-     * The members beside `fence` are for kernels with work-groups. Every work-item of the scope makes
-     * the same calls in the same order.
+     * The members beside `fence` and the atomic operations are for kernels with work-groups. Every
+     * work-item of the scope makes the same calls in the same order.
      */
-    struct HostTarget
+    struct HostTarget : HostAtomics
     {
             /// @brief Counts the work-items of a full sub-group.
             static constexpr std::uint32_t K_DEFAULT_SUB_GROUP_SIZE = K_SUB_GROUP_SIZE;
@@ -85,24 +87,18 @@ namespace SushiSYCL::TargetHost
             /// @brief Orders the accesses around the call for @p visibility.
             static void fence(MemoryOrder order, MemoryScope visibility) noexcept
             {
-                // One thread runs a group, so a narrower scope only holds the compiler back.
-                const bool leaves_the_thread =
-                    visibility == MemoryScope::Device || visibility == MemoryScope::System;
-                switch (order)
+                if (order == MemoryOrder::Relaxed)
                 {
-                    case MemoryOrder::Relaxed: break;
-                    case MemoryOrder::Acquire:
-                        issue_fence<__ATOMIC_ACQUIRE>(leaves_the_thread);
-                        break;
-                    case MemoryOrder::Release:
-                        issue_fence<__ATOMIC_RELEASE>(leaves_the_thread);
-                        break;
-                    case MemoryOrder::AcquireRelease:
-                        issue_fence<__ATOMIC_ACQ_REL>(leaves_the_thread);
-                        break;
-                    case MemoryOrder::Sequential:
-                        issue_fence<__ATOMIC_SEQ_CST>(leaves_the_thread);
-                        break;
+                    return;
+                }
+                // One thread runs a group, so a narrower scope only holds the compiler back.
+                if (visibility == MemoryScope::Device || visibility == MemoryScope::System)
+                {
+                    __atomic_thread_fence(native_order(order));
+                }
+                else
+                {
+                    __atomic_signal_fence(native_order(order));
                 }
             }
 
@@ -240,20 +236,6 @@ namespace SushiSYCL::TargetHost
                     lead(slots, count);
                 }
                 return slots;
-            }
-
-            /// @brief Fences for all threads, or for the compiler alone.
-            template <int Order>
-            static void issue_fence(bool leaves_the_thread) noexcept
-            {
-                if (leaves_the_thread)
-                {
-                    __atomic_thread_fence(Order);
-                }
-                else
-                {
-                    __atomic_signal_fence(Order);
-                }
             }
     };
 } // namespace SushiSYCL::TargetHost

@@ -33,8 +33,11 @@
 // It defines the version of the specification, so it comes first.
 #include <SushiSYCL/feature_macros/feature_macros.hpp>
 
+#include <SushiSYCL/atomics/address_space.hpp>
 #include <SushiSYCL/atomics/atomic_fence.hpp>
+#include <SushiSYCL/atomics/atomic_ref.hpp>
 #include <SushiSYCL/atomics/memory_order.hpp>
+#include <SushiSYCL/atomics/memory_order_traits.hpp>
 #include <SushiSYCL/atomics/memory_scope.hpp>
 #include <SushiSYCL/devices/aspect.hpp>
 #include <SushiSYCL/devices/backend.hpp>
@@ -60,7 +63,7 @@
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/index_space/sub_group.hpp>
-#include <SushiSYCL/memory_spaces/address_space.hpp>
+#include <SushiSYCL/memory_spaces/decorated.hpp>
 #include <SushiSYCL/memory_spaces/group_local_memory.hpp>
 #include <SushiSYCL/memory_spaces/local_accessor.hpp>
 #include <SushiSYCL/memory_spaces/multi_ptr.hpp>

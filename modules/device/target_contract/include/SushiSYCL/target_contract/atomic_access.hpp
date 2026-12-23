@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* address_space.hpp                                                      */
+/* atomic_access.hpp                                                      */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,39 +22,24 @@
 /**************************************************************************/
 
 /**
- * @file address_space.hpp
- * @brief Declares the names of the memory a pointer points to.
+ * @file atomic_access.hpp
+ * @brief Declares how an atomic operation reaches memory.
  * @author Mustafa Garip
- * @see modules/api/memory_spaces/README.md
+ * @see modules/device/target_contract/README.md
  */
 
 #pragma once
 
-#include <cstdint>
+#include <SushiSYCL/target_contract/memory_order.hpp>
+#include <SushiSYCL/target_contract/memory_space.hpp>
 
-namespace sycl
+namespace SushiSYCL
 {
-    inline namespace sushisycl_v0
+    /// @brief Says how one atomic operation relates to the accesses around it.
+    struct AtomicAccess
     {
-        namespace access
-        {
-            /// @brief Names the memory a pointer points to.
-            enum class address_space : std::uint32_t
-            {
-                global_space,  /**< The memory of the device. */
-                local_space,   /**< The memory a work-group shares. */
-                private_space, /**< The memory of one work-item. */
-                generic_space, /**< Any of the above. */
-            };
-
-            /// @brief Says whether a pointer's type names the memory; on every target here the type is
-            /// a plain pointer.
-            enum class decorated : std::uint32_t
-            {
-                no,     /**< It does not. */
-                yes,    /**< It may. */
-                legacy, /**< It may, as in SYCL 1.2.1. */
-            };
-        } // namespace access
-    } // namespace sushisycl_v0
-} // namespace sycl
+            MemoryOrder order; /**< Says which of them stay on their side of it. */
+            MemoryScope scope; /**< Says which work-items see them so. */
+            MemorySpace space; /**< Names the memory the object is in. */
+    };
+} // namespace SushiSYCL

@@ -9,7 +9,7 @@ sushisycl_add_module_tests(
         sushisycl_module_target_host
         sushisycl_module_work_group_runner
     SOURCES
-        compile_address_space.cpp
+        compile_decorated.cpp
         compile_element_slice.cpp
         compile_local_memory_plan.cpp
         compile_multi_ptr.cpp

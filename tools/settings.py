@@ -48,6 +48,7 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("index_space", "atomics"),
     ("group_algorithms", "atomics"),
     ("group_algorithms", "index_space"),
+    ("memory_spaces", "atomics"),
     ("memory_spaces", "index_space"),
     ("memory_spaces", "properties"),
     ("devices", "exceptions"),

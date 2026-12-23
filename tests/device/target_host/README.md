@@ -6,6 +6,8 @@
   ends after one that leaves others waiting.
 - `test_host_target.cpp`: the place in a full sub-group and in a last one of 6. Barriers and
   exchanges need a backend; `tests/backend/work_group_runner/` tests them.
+- `test_host_atomics.cpp`: four threads lose no sum and no extreme, and a pointer moves by bytes.
+- `compile_native_order.cpp`: the compiler's number for each order.
 - `compile_current_target.cpp`, `compile_group_context.cpp`: the host is the target of a pass that
   takes its header, and a new context has no started work-item.
 - `compile_host_kernel.cpp`: the structs a plugin reads are plain.

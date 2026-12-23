@@ -33,11 +33,13 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <SushiSYCL/target_contract/atomic_access.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 
 namespace TargetIntrinsicsChecks
 {
+    using SushiSYCL::AtomicAccess;
     using SushiSYCL::GroupScope;
     using SushiSYCL::MemoryOrder;
     using SushiSYCL::MemoryScope;
@@ -68,16 +70,33 @@ namespace TargetIntrinsicsChecks
                                         Combine combine);
     };
 
-    /// @brief Supplies everything.
-    struct Complete : WithoutLocalMemory
+    /// @brief Supplies everything but atomic operations.
+    struct WithoutAtomics : WithoutLocalMemory
     {
             static void* dynamic_local_base();
 
             template <std::size_t Size, std::size_t Alignment>
             static void* static_local();
     };
+
+    /// @brief Supplies everything.
+    struct Complete : WithoutAtomics
+    {
+            static int atomic_load(const int* address, AtomicAccess how);
+            static void atomic_store(int* address, int value, AtomicAccess how);
+            static int atomic_exchange(int* address, int value, AtomicAccess how);
+            static bool atomic_compare_exchange(int* address, int& expected, int desired,
+                                                AtomicAccess how, MemoryOrder failure);
+            static int atomic_add(int* address, int addend, AtomicAccess how);
+            static int atomic_min(int* address, int other, AtomicAccess how);
+            static int atomic_max(int* address, int other, AtomicAccess how);
+            static int atomic_and(int* address, int other, AtomicAccess how);
+            static int atomic_or(int* address, int other, AtomicAccess how);
+            static int atomic_xor(int* address, int other, AtomicAccess how);
+    };
 } // namespace TargetIntrinsicsChecks
 
 static_assert(SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::Complete>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutLocalMemory>);
+static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutAtomics>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<int>);

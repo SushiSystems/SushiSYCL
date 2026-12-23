@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — atomics: Added `sycl::atomic_ref` for integers, floating-point numbers and pointers of 4 and 8 bytes (`modules/api/atomics/`, `modules/device/target_host/`).
 - 2026-12-23 — fiber: Fixed the switch on AArch64 Linux, which let one fiber's rounding mode reach the next (`modules/foundation/fiber/`).
 - 2026-12-23 — ci: Added AArch64 to the Linux job, so the ARM register switch of fibers is built and tested (`.github/workflows/ci.yml`).
 - 2026-12-23 — memory_spaces: Replaced the function a handler had to define with `LocalMemoryPlan`, which it converts to (`modules/api/memory_spaces/`).

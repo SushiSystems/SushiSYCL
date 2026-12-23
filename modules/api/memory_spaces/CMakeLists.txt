@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME memory_spaces TIER api HEADER_ONLY
-    DEPENDS current_target index_space properties target_contract work_groups)
+    DEPENDS atomics current_target index_space properties target_contract work_groups)

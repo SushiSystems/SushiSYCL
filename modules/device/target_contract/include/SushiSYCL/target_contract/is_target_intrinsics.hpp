@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include <SushiSYCL/target_contract/atomic_access.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 
@@ -102,9 +103,35 @@ namespace SushiSYCL
             std::is_same_v<decltype(Target::dynamic_local_base()), void*> &&
             std::is_same_v<decltype(Target::template static_local<4, 4>()), void*>;
 
+    /// @brief Is true for a type whose operations on one object no other work-item can split.
+    template <typename Target, typename = void>
+    inline constexpr bool has_atomics_v = false;
+
+    /// @brief Asks for each operation on an integer; it returns the value the object had.
+    template <typename Target>
+    inline constexpr bool has_atomics_v<
+        Target,
+        std::void_t<decltype(Target::atomic_load(static_cast<const int*>(nullptr), AtomicAccess{})),
+                    decltype(Target::atomic_store(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                    decltype(Target::atomic_exchange(static_cast<int*>(nullptr), 0,
+                                                     AtomicAccess{})),
+                    decltype(Target::atomic_compare_exchange(static_cast<int*>(nullptr),
+                                                             *static_cast<int*>(nullptr), 0,
+                                                             AtomicAccess{}, MemoryOrder{})),
+                    decltype(Target::atomic_add(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                    decltype(Target::atomic_min(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                    decltype(Target::atomic_max(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                    decltype(Target::atomic_and(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                    decltype(Target::atomic_or(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                    decltype(Target::atomic_xor(static_cast<int*>(nullptr), 0, AtomicAccess{}))>> =
+        std::is_same_v<
+            decltype(Target::atomic_load(static_cast<const int*>(nullptr), AtomicAccess{})), int> &&
+        std::is_same_v<decltype(Target::atomic_add(static_cast<int*>(nullptr), 0, AtomicAccess{})),
+                       int>;
+
     /// @brief Says whether @p Target supplies all the code of a kernel asks of its device.
     template <typename Target>
     inline constexpr bool is_target_intrinsics_v =
         has_sub_group_place_v<Target> && has_synchronisation_v<Target> &&
-        has_group_algorithms_v<Target> && has_local_memory_v<Target>;
+        has_group_algorithms_v<Target> && has_local_memory_v<Target> && has_atomics_v<Target>;
 } // namespace SushiSYCL

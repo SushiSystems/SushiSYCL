@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* compile_address_space.cpp                                              */
+/* test_atomic_pointer.cpp                                                */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,18 +22,30 @@
 /**************************************************************************/
 
 /**
- * @file compile_address_space.cpp
- * @brief Checks that every memory has a name of its own.
+ * @file test_atomic_pointer.cpp
+ * @brief Tests the steps of atomic pointers.
  * @author Mustafa Garip
- * @see tests/api/memory_spaces/README.md
+ * @see modules/api/atomics/README.md
  */
 
-#include <SushiSYCL/memory_spaces/address_space.hpp>
+#include <SushiSYCL/atomics/atomic_pointer.hpp>
 
-using sycl::access::address_space;
-using sycl::access::decorated;
+#include <gtest/gtest.h>
 
-static_assert(address_space::global_space != address_space::local_space);
-static_assert(address_space::local_space != address_space::private_space);
-static_assert(address_space::private_space != address_space::generic_space);
-static_assert(decorated::no != decorated::yes && decorated::yes != decorated::legacy);
+#include "plain_atomic.hpp"
+
+TEST(Small_AtomicPointer, MovesByElements)
+{
+    double numbers[8] = {};
+    double* object = numbers;
+    const PlainAtomic<double*> atomic(object);
+    EXPECT_EQ(atomic.fetch_add(5), &numbers[0]);
+    EXPECT_EQ(atomic.fetch_sub(2), &numbers[5]);
+    EXPECT_EQ(atomic += 4, &numbers[7]);
+    EXPECT_EQ(atomic -= 6, &numbers[1]);
+    EXPECT_EQ(++atomic, &numbers[2]);
+    EXPECT_EQ(atomic++, &numbers[2]);
+    EXPECT_EQ(--atomic, &numbers[2]);
+    EXPECT_EQ(atomic--, &numbers[2]);
+    EXPECT_EQ(object, &numbers[1]);
+}

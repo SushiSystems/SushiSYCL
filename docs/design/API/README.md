@@ -311,7 +311,7 @@ from a queue.
 | `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` over `direct/work_groups` |
 | `api/vector_types` | api | `half`, `vec`, `marray`, `bit_cast` |
 | `api/memory_spaces` | api | `multi_ptr`, `address_space_cast`, `local_accessor`, `group_local_memory` |
-| `api/atomics` | api | `atomic_ref`, `atomic_fence`, memory orders and scopes |
+| `api/atomics` | api | `atomic_ref`, `atomic_fence`, memory orders, scopes and address spaces |
 | `api/group_algorithms` | api | Barriers, broadcast, reductions, scans, shifts, permutes, predicates |
 | `api/math` | api | The math builtins over `device/device_math` |
 | `api/reduction` | api | `reduction` and its kernel strategy |

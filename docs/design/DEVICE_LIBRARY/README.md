@@ -153,13 +153,14 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 | Sub-group | `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()` |
 | Synchronisation | `barrier(group, scope)`, `fence(order, scope)` |
 | Group algorithms | `select(group, x, source)`, `reduce(group, x, op)`, `inclusive_scan(group, x, op)`, `exclusive_scan(group, x, first, op)` |
-| Atomics | `load`, `store`, `exchange`, `compare_exchange`, `fetch_add`, `fetch_min`, `fetch_max`, `fetch_and`, `fetch_or`, `fetch_xor`, each by order, scope and address space |
+| Atomics | `atomic_load`, `atomic_store`, `atomic_exchange`, `atomic_compare_exchange`, `atomic_add`, `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or`, `atomic_xor`, each with an `AtomicAccess`: order, scope and memory |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
 | Math | the scalar primitives the builtins expand from, for `float`, `double` and `half` |
 | Matrix | load, store, fill and multiply-add of the fragments of each supported combination |
 
-`group` is a `GroupScope`, the work-group or the sub-group. The trait asks today for the groups that
-are built; atomics, math and matrix join it with their phases.
+`group` is a `GroupScope`, the work-group or the sub-group. The trait asks today for the rows that
+are built; math and matrix join it with their phases. A subtraction adds the negated operand, so it
+is no primitive.
 
 The place of a work-item in its group is no primitive. The target's invoker passes it to the kernel
 as a `WorkItemPlace`, the indices of the group and of the work-item within it, and the shape of the
@@ -231,7 +232,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/fiber` | foundation | User-mode execution contexts, one adapter per platform |
-| `device/target_contract` | device | The contract `TargetIntrinsics` as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `WorkItemPlace` |
+| `device/target_contract` | device | The contract `TargetIntrinsics` as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `MemorySpace`, `AtomicAccess`, `WorkItemPlace` |
 | `device/current_target` | device | `CurrentTarget`, the computed include of the target the driver names |
 | `device/target_nvptx` | device | The NVPTX primitives |
 | `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |

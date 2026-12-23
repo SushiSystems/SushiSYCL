@@ -9,6 +9,8 @@ sushisycl_add_module_tests(
         compile_current_target.cpp
         compile_group_context.cpp
         compile_host_kernel.cpp
+        compile_native_order.cpp
         test_group_items.cpp
+        test_host_atomics.cpp
         test_host_target.cpp
         test_range_chunk.cpp)

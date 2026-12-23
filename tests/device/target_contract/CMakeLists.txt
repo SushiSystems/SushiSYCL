@@ -6,8 +6,10 @@
 sushisycl_add_module_tests(
     MODULE target_contract
     SOURCES
+        compile_atomic_access.cpp
         compile_group_scope.cpp
         compile_is_target_intrinsics.cpp
         compile_local_alignment.cpp
         compile_memory_order.cpp
+        compile_memory_space.cpp
         compile_work_item_place.cpp)

@@ -34,7 +34,8 @@
 #include <iterator>
 #include <type_traits>
 
-#include <SushiSYCL/memory_spaces/address_space.hpp>
+#include <SushiSYCL/atomics/address_space.hpp>
+#include <SushiSYCL/memory_spaces/decorated.hpp>
 
 namespace SushiSYCL::Api
 {
