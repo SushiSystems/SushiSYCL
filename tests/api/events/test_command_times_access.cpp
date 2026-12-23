@@ -66,4 +66,5 @@ TEST(Medium_CommandTimesAccess, GivesNoTimesForAQueueThatNotesNone)
     CommandTimes* times = nullptr;
     ASSERT_EQ(issue_nothing(*queue.get(), {}, ticket, times), Status::Ok);
     EXPECT_EQ(times, nullptr);
+    EXPECT_EQ(wait_for_event(*queue.get(), ticket), Status::Ok);
 }

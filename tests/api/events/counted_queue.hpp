@@ -42,6 +42,7 @@
 
 /// @brief Returns the first share of an in-order queue that adds one to @p ends when it ends, and
 /// notes when its commands ran if @p is_timed.
+/// @pre The test waits for every command it gives, since a later end would write to @p ends.
 inline SushiSYCL::Api::QueueShare queue_counting(int& ends, bool is_timed = false)
 {
     using namespace SushiSYCL::Api;
