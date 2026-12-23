@@ -62,9 +62,10 @@ namespace SushiSYCL::RecordingBackend
             /// @brief Holds one allocation.
             struct Allocation
             {
-                    std::unique_ptr<std::byte[]> bytes; /**< Holds the memory. */
-                    std::size_t size;                   /**< Counts the bytes. */
-                    Runtime::MemoryKind kind;           /**< Says who reaches it. */
+                    std::unique_ptr<std::byte[]> room; /**< Holds the memory. */
+                    std::byte* bytes;                  /**< Points to the first aligned byte. */
+                    std::size_t size;                  /**< Counts the bytes from there on. */
+                    Runtime::MemoryKind kind;          /**< Says who reaches it. */
             };
 
             const Recording& recording_;

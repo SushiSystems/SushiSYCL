@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 
 using namespace SushiSYCL::RecordingBackend;
 using SushiSYCL::Status;
@@ -49,6 +50,18 @@ TEST(Small_RecordingMemory, KnowsTheAllocationAPointerLiesIn)
     EXPECT_EQ(found->size, 8U);
     EXPECT_EQ(found->kind, MemoryKind::Shared);
     EXPECT_FALSE(memory.describe(bytes + 8));
+}
+
+TEST(Small_RecordingMemory, AlignsWhatItAllocates)
+{
+    const Recording recording;
+    RecordingMemory memory(recording);
+    for (int allocation = 0; allocation < 8; ++allocation)
+    {
+        void* const pointer = memory.allocate(MemoryKind::Device, 8, 4096).value();
+        EXPECT_EQ(reinterpret_cast<std::uintptr_t>(pointer) % 4096, 0U);
+        EXPECT_EQ(memory.describe(pointer)->base, pointer);
+    }
 }
 
 TEST(Small_RecordingMemory, RunsOutWhereTheRecordingSays)

@@ -31,7 +31,9 @@
 #include <SushiSYCL/recording_backend/recording_memory.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
+#include <memory>
 #include <utility>
 
 namespace SushiSYCL::RecordingBackend
@@ -41,16 +43,19 @@ namespace SushiSYCL::RecordingBackend
     }
 
     Result<void*> RecordingMemory::allocate(Runtime::MemoryKind kind, std::size_t size,
-                                            std::size_t /*alignment*/)
+                                            std::size_t alignment)
     {
         if (allocations_.size() >= recording_.most_allocations)
         {
             return Status::OutOfDeviceMemory;
         }
-        auto bytes = std::make_unique<std::byte[]>(size);
-        void* const pointer = bytes.get();
-        allocations_.push_back({std::move(bytes), size, kind});
-        return pointer;
+        const std::size_t boundary = std::max(alignment, alignof(std::max_align_t));
+        std::size_t space = size + boundary;
+        auto room = std::make_unique<std::byte[]>(space);
+        void* first = room.get();
+        std::align(boundary, size, first, space);
+        allocations_.push_back({std::move(room), static_cast<std::byte*>(first), size, kind});
+        return first;
     }
 
     Status RecordingMemory::release(void* pointer)
@@ -58,7 +63,7 @@ namespace SushiSYCL::RecordingBackend
         const std::size_t released = std::erase_if(allocations_,
                                                    [pointer](const Allocation& allocation)
                                                    {
-                                                       return allocation.bytes.get() == pointer;
+                                                       return allocation.bytes == pointer;
                                                    });
         return released == 1 ? Status::Ok : Status::BackendFailure;
     }
@@ -68,16 +73,15 @@ namespace SushiSYCL::RecordingBackend
         const auto* const byte = static_cast<const std::byte*>(pointer);
         const auto holds = [byte](const Allocation& allocation)
         {
-            const std::byte* const first = allocation.bytes.get();
-            return std::greater_equal<>{}(byte, first) &&
-                   std::less<>{}(byte, first + allocation.size);
+            return std::greater_equal<>{}(byte, allocation.bytes) &&
+                   std::less<>{}(byte, allocation.bytes + allocation.size);
         };
         const auto found = std::ranges::find_if(allocations_, holds);
         if (found == allocations_.end())
         {
             return std::nullopt;
         }
-        return Runtime::PointerInfo{found->kind, found->bytes.get(), found->size};
+        return Runtime::PointerInfo{found->kind, found->bytes, found->size};
     }
 
     std::size_t RecordingMemory::live() const noexcept
