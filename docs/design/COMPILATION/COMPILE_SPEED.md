@@ -84,6 +84,12 @@ C++17 and 2,344 ms in C++26 in a new session (processor time, medians of five). 
 standard headers it reads and nothing else takes 1,359 ms and 1,750 ms there, so SushiSYCL's 175
 headers cost 0.27 s and 0.59 s.
 
+The vector types, the math functions and `is_device_copyable` add little to that. In one session
+(processor time, medians of five) the header takes 1,891 ms in C++17 and 2,594 ms in C++26, and the
+same header without them 1,859 ms and 2,516 ms. `math_functions.hpp` alone takes 234 ms and 281 ms,
+of which its four standard headers are 172 ms and 203 ms. A math function of one number is a
+template for this: a program compiles the ones it calls and only parses the others.
+
 The headers of a kernel with work-groups stay inside the budget below. Alone, in C++17 on Windows
 (elapsed time, medians of 15), `item.hpp` takes 122 ms, `nd_item.hpp` with every group algorithm
 156 ms, and the two with `api/memory_spaces` 1,275 ms, because a `local_accessor` has reverse
@@ -128,12 +134,14 @@ processor time, and each source then saves 800 ms, so it pays from the second so
 The file is 9 MB per GPU target (15 MB with the full `<intrin.h>`) and 14 MB for the host.
 
 **A header budget, held by a test.** The headers a kernel needs (`device/`, the core `direct`
-modules, `api/index_space`, `api/atomics`, `api/group_algorithms`, `api/math`) include `<cstdint>`,
-`<cstddef>`, `<type_traits>` and `<cmath>` and no other standard header. `<limits>`, `<string>`,
-`<vector>` and `<functional>` appear only in the headers whose interface names them. The split
+modules, `api/index_space`, `api/atomics`, `api/group_algorithms`, `api/item_shapes`, `api/math` and
+`api/vector_types`) include `<cstdint>`, `<cstddef>`, `<type_traits>` and `<cmath>` and no other
+standard header. `<limits>`, `<string>`, `<vector>` and `<functional>` appear only in the headers
+whose interface names them, so the limits of `half` have a header of their own. The split
 headers of revision 13 follow the same line, so a source that includes the areas it uses parses less
-than one that includes `<sycl/sycl.hpp>`. A small test compiles each kernel-side header with `-H`
-and fails when the list grows. It compares names, so a busy CI runner cannot make it flaky.
+than one that includes `<sycl/sycl.hpp>`. `tools/tests/test_header_budget.py` follows
+the includes of each kernel-side header and fails when the list grows. It reads names and starts no
+compiler, so a busy CI runner cannot make it flaky.
 
 **Little host code per kernel.** `sycl_kernel_launch<K>` fills one record (slot, address, size) and
 calls the runtime. Everything after that call is compiled once, in the runtime. Every kernel of a

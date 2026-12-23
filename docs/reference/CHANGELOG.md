@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — tools: Added the test that keeps costly standard headers out of what a kernel includes (`tools/tests/test_header_budget.py`).
 - 2026-12-24 — math: Added SYCL's math functions for numbers, vectors, views and math arrays (`modules/api/math/`).
 - 2026-12-24 — vector_types: Added `sycl::vec` with swizzles, `sycl::marray`, `sycl::half` and `sycl::bit_cast` (`modules/api/vector_types/`).
 - 2026-12-24 — group_algorithms: Added the known identities of `sycl::half` (`modules/api/group_algorithms/`).
