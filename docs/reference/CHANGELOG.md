@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — ci: Set the test steps to the tree their job builds, so CI runs the release build's tests; they ran in a second, debug tree (`.github/workflows/ci.yml`).
 - 2026-12-23 — runtime: Added the in-order queue with its marks and failure tracking, and USM freed at once or behind a queue (`modules/runtime/submission/`, `modules/runtime/usm/`).
 - 2026-12-23 — tests: Stopped linking the runtime library into tests of modules it does not hold, and set GoogleTest 1.14 as the oldest one taken (`cmake/SushiSYCLTests.cmake`).
 - 2026-12-23 — host: Added the host backend as a plugin: in-order streams on a worker pool, range kernels, copies, sets, markers and USM; work-groups wait for fibers (`modules/backend/host/`).

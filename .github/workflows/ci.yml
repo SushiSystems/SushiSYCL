@@ -66,10 +66,10 @@ jobs:
       - uses: ./.github/actions/setup-sy
       - name: sy build --type release
         run: sushisycl build --type release
-      - name: sy test --label small
-        run: sushisycl test --label small
-      - name: sy test --label medium --package
-        run: sushisycl test --label medium --package
+      - name: sy test --type release --label small
+        run: sushisycl test --type release --label small
+      - name: sy test --type release --label medium --package
+        run: sushisycl test --type release --label medium --package
 
   windows:
     name: Windows (small, medium, package)
@@ -83,10 +83,10 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - name: sy build --type release
         run: sushisycl build --type release
-      - name: sy test --label small
-        run: sushisycl test --label small
-      - name: sy test --label medium --package
-        run: sushisycl test --label medium --package
+      - name: sy test --type release --label small
+        run: sushisycl test --type release --label small
+      - name: sy test --type release --label medium --package
+        run: sushisycl test --type release --label medium --package
 
   sanitizers:
     name: ASan and UBSan (small, medium)
@@ -114,8 +114,8 @@ jobs:
       - uses: ./.github/actions/setup-sy
       - name: sy build --sanitize thread --type relwithdebinfo
         run: sushisycl build --sanitize thread --type relwithdebinfo
-      - name: sy test --sanitize thread --label small --label medium
-        run: sushisycl test --sanitize thread --label small --label medium
+      - name: sy test --sanitize thread --type relwithdebinfo --label small --label medium
+        run: sushisycl test --sanitize thread --type relwithdebinfo --label small --label medium
 
   gate:
     name: gate
