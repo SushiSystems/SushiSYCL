@@ -34,17 +34,38 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/target_contract/work_item_place.hpp>
+#include <SushiSYCL/target_host/group_context.hpp>
+
 #include "language_mode.hpp"
 
 /// @brief Names a kernel.
 class SlotKernel;
+
+/// @brief Names a kernel with work-groups.
+class GroupSlotKernel;
 
 namespace
 {
     /// @brief Counts the items it runs for.
     struct CountItems
     {
+            static constexpr bool K_HAS_WORK_GROUPS = false;
+
             void operator()(std::uint64_t, std::uint64_t, std::uint64_t) const
+            {
+                ++*count;
+            }
+
+            int* count;
+    };
+
+    /// @brief Counts the work-items it runs for.
+    struct CountGroupItems
+    {
+            static constexpr bool K_HAS_WORK_GROUPS = true;
+
+            void operator()(const SushiSYCL::WorkItemPlace&) const
             {
                 ++*count;
             }
@@ -65,6 +86,22 @@ TEST(Small_KernelSlotOf, SY_IN_MODE(HoldsTheHostsCodeOfTheKernel))
     const auto& slot = SushiSYCL::kernel_slot_of<SlotKernel, CountItems>;
     ASSERT_NE(slot.host_kernel, nullptr);
     slot.host_kernel->run_range(&kernel, {{1, 2, 3}, 0, 6});
+    EXPECT_EQ(count, 6);
+}
+
+TEST(Small_KernelSlotOf, SY_IN_MODE(HoldsTheHostsCodeOfAKernelWithWorkGroups))
+{
+    int count = 0;
+    const CountGroupItems kernel{&count};
+    const auto& slot = SushiSYCL::kernel_slot_of<GroupSlotKernel, CountGroupItems>;
+    ASSERT_NE(slot.host_kernel, nullptr);
+    ASSERT_EQ(slot.host_kernel->run_range, nullptr);
+    SushiSYCL::TargetHost::GroupContext context;
+    context.local_range[0] = 1;
+    context.local_range[1] = 2;
+    context.local_range[2] = 3;
+    context.item_count = 6;
+    slot.host_kernel->run_group(&kernel, context);
     EXPECT_EQ(count, 6);
 }
 

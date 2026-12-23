@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — direct: Added `work_groups`, with barriers, group algorithms and local memory, and the launch option `DynamicLocal` (`modules/direct/`).
 - 2026-12-23 — host: Added work-groups to the host backend; work-items that wait run on fibers, the others in a plain loop (`modules/backend/`, `modules/foundation/fiber/`).
 - 2026-12-23 — device: Added the contract a compiler target meets and the host's side of it (`modules/device/`).
 - 2026-12-23 — cmake: Linked a module's benchmark against what its tests link, so an internal module can have one (`cmake/SushiSYCLTests.cmake`).

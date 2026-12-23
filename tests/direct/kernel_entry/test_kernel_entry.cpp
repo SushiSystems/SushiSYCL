@@ -47,6 +47,8 @@ namespace
     /// @brief Writes its number, aligned as no other type is.
     struct alignas(32) WriteNumber
     {
+            static constexpr bool K_HAS_WORK_GROUPS = false;
+
             void operator()(std::uint64_t, std::uint64_t, std::uint64_t) const
             {
                 *destination = number;

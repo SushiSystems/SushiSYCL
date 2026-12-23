@@ -34,6 +34,8 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/target_contract/work_item_place.hpp>
+
 namespace
 {
     /// @brief Gives the kernel the three indices as one number.
@@ -44,6 +46,17 @@ namespace
                           std::uint64_t column) const
             {
                 kernel(slice * 100 + row * 10 + column);
+            }
+    };
+
+    /// @brief Gives the kernel its place in the group and the group in the last dimension.
+    struct AsPlaceInGroup
+    {
+            template <typename Kernel>
+            auto run_item(const Kernel& kernel, const SushiSYCL::WorkItemPlace& place) const
+                -> decltype(kernel(place.local[2]))
+            {
+                kernel(place.group[2] * 10 + place.local[2]);
             }
     };
 } // namespace
@@ -58,4 +71,16 @@ TEST(Small_LaunchArgument, RunsItsKernelForTheItemAtTheIndices)
     const SushiSYCL::LaunchArgument<AsOneNumber, decltype(kernel)> argument{{}, kernel};
     argument(1, 2, 3);
     EXPECT_EQ(got, 123U);
+}
+
+TEST(Small_LaunchArgument, RunsItsKernelForTheWorkItemAtAPlace)
+{
+    std::uint64_t got = 0;
+    const auto kernel = [&got](std::uint64_t number)
+    {
+        got = number;
+    };
+    const SushiSYCL::LaunchArgument<AsPlaceInGroup, decltype(kernel)> argument{{}, kernel};
+    argument(SushiSYCL::WorkItemPlace{{0, 0, 4}, {0, 0, 2}});
+    EXPECT_EQ(got, 42U);
 }

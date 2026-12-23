@@ -32,12 +32,18 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/commands/is_launch_shape.hpp>
+#include <SushiSYCL/target_contract/work_item_place.hpp>
+
 namespace SushiSYCL
 {
     /// @brief Holds the shape of a launch and its kernel, and runs one work-item of it.
     template <typename Shape, typename Kernel>
     struct LaunchArgument
     {
+            /// @brief Says whether the work-items stand in work-groups the launch sizes.
+            static constexpr bool K_HAS_WORK_GROUPS = runs_group_items_v<Shape, Kernel>;
+
             Shape shape;   /**< Turns indices into what the kernel receives. */
             Kernel kernel; /**< Holds the kernel with its captures. */
 
@@ -45,6 +51,12 @@ namespace SushiSYCL
             void operator()(std::uint64_t slice, std::uint64_t row, std::uint64_t column) const
             {
                 shape.run_item(kernel, slice, row, column);
+            }
+
+            /// @brief Runs the work-item at @p place.
+            void operator()(const WorkItemPlace& place) const
+            {
+                shape.run_item(kernel, place);
             }
     };
 } // namespace SushiSYCL

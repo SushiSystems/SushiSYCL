@@ -31,13 +31,16 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <string>
 
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
 #include <SushiSYCL/status/status.hpp>
+#include <SushiSYCL/target_host/group_context.hpp>
 #include <SushiSYCL/target_host/host_kernel.hpp>
+#include <SushiSYCL/target_host/range_chunk.hpp>
 
 /// @brief Runs a kernel through the code the host pass made of it, and counts what it was given.
 struct LoopedCommands
@@ -47,15 +50,37 @@ struct LoopedCommands
         int launches = 0;              /**< Counts the launches. */
         int sets = 0;                  /**< Counts the sets. */
 
-        /// @brief Runs the kernel for each item, the last dimension fastest.
+        /// @brief Runs the kernel for each item, the last dimension fastest, group by group when it has
+        /// work-groups; its work-items cannot wait for each other.
         SushiSYCL::Status launch(const SushiSYCL::LaunchRequest& request)
         {
             ++launches;
             last = request;
-            const auto& counts = request.global_size.counts;
-            request.kernel->host_kernel->run_range(
-                request.argument,
-                {{counts[0], counts[1], counts[2]}, 0, counts[0] * counts[1] * counts[2]});
+            const auto& global = request.global_size.counts;
+            const auto& local = request.local_size.counts;
+            if (request.kernel->host_kernel->run_group == nullptr)
+            {
+                request.kernel->host_kernel->run_range(
+                    request.argument,
+                    {{global[0], global[1], global[2]}, 0, global[0] * global[1] * global[2]});
+                return answer;
+            }
+            SushiSYCL::TargetHost::visit_chunk(
+                {{global[0] / local[0], global[1] / local[1], global[2] / local[2]},
+                 0,
+                 global[0] / local[0] * (global[1] / local[1]) * (global[2] / local[2])},
+                [&request, &local](std::uint64_t slice, std::uint64_t row, std::uint64_t column)
+                {
+                    SushiSYCL::TargetHost::GroupContext context;
+                    const std::uint64_t group[3] = {slice, row, column};
+                    for (int dimension = 0; dimension < 3; ++dimension)
+                    {
+                        context.group[dimension] = group[dimension];
+                        context.local_range[dimension] = local[dimension];
+                    }
+                    context.item_count = local[0] * local[1] * local[2];
+                    request.kernel->host_kernel->run_group(request.argument, context);
+                });
             return answer;
         }
 

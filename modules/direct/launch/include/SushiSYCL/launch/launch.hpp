@@ -33,6 +33,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/commands/is_commands.hpp>
+#include <SushiSYCL/commands/is_launch_option.hpp>
 #include <SushiSYCL/commands/is_launch_shape.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
 #include <SushiSYCL/kernel_entry/front_end.hpp>
@@ -45,21 +46,31 @@ namespace SushiSYCL
     /**
      * @brief Runs @p kernel once for each work-item of @p shape, as a command of @p commands.
      *
-     * A shape without one gives no command. The kernel object is copied before the call returns.
-     *
+     * A shape without one gives no command, and a work-group size of 0 returns
+     * `Status::InvalidGroupSize`. The kernel object is copied before the call returns.
      * @tparam Name The kernel's name, or `void` to name it by its type.
+     * @tparam Options Types that model `is_launch_option_v`, applied from left to right.
      */
-    template <typename Name = void, typename Commands, typename Shape, typename Kernel>
-    Status launch(Commands& commands, const Shape& shape, const Kernel& kernel)
+    template <typename Name = void, typename Commands, typename Shape, typename Kernel,
+              typename... Options>
+    Status launch(Commands& commands, const Shape& shape, const Kernel& kernel,
+                  const Options&... options)
     {
         static_assert(is_commands_v<Commands>, "The first argument of a launch takes commands.");
         static_assert(is_launch_shape_v<Shape, Kernel>,
                       "A kernel is a const callable that takes the index of its launch.");
         static_assert(std::is_trivially_copyable_v<Kernel>,
                       "A kernel captures values whose bytes can be copied to the device.");
+        static_assert((is_launch_option_v<Options> && ...),
+                      "What follows the kernel of a launch is an option, such as DynamicLocal.");
         LaunchRequest request;
         request.global_size = shape.global_size();
         request.local_size = shape.local_size();
+        (options.apply_to(request), ...);
+        if (runs_group_items_v<Shape, Kernel> && request.local_size.is_empty())
+        {
+            return Status::InvalidGroupSize;
+        }
         if (request.global_size.is_empty())
         {
             return Status::Ok;

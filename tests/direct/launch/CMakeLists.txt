@@ -5,5 +5,7 @@
 
 sushisycl_add_module_tests(
     MODULE launch
-    LINK sushisycl_module_launch_shapes
+    LINK
+        sushisycl_module_launch_options
+        sushisycl_module_launch_shapes
     KERNEL_SOURCES test_launch.cpp)

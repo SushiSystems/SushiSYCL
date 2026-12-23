@@ -36,7 +36,10 @@
 #include <string_view>
 #include <vector>
 
+#include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/launch_options/dynamic_local.hpp>
 #include <SushiSYCL/launch_shapes/range64.hpp>
+#include <SushiSYCL/target_contract/work_item_place.hpp>
 
 #include "../looped_commands.hpp"
 #include "language_mode.hpp"
@@ -50,6 +53,30 @@ class NamedLaunch;
 
 namespace
 {
+    /// @brief Spans @p global work-items in groups of @p local, and gives a kernel both indices.
+    struct TestGroups
+    {
+            std::uint64_t global; /**< Counts the work-items. */
+            std::uint64_t local;  /**< Counts those of a group. */
+
+            constexpr SushiSYCL::WorkSize global_size() const
+            {
+                return {{1, 1, global}};
+            }
+
+            constexpr SushiSYCL::WorkSize local_size() const
+            {
+                return {{1, 1, local}};
+            }
+
+            template <typename Kernel>
+            auto run_item(const Kernel& kernel, const SushiSYCL::WorkItemPlace& place) const
+                -> decltype(kernel(place.group[2], place.local[2]))
+            {
+                return kernel(place.group[2], place.local[2]);
+            }
+    };
+
     /// @brief Takes the same commands as `LoopedCommands` and is another type.
     struct OtherCommands : LoopedCommands
     {
@@ -122,6 +149,44 @@ TEST(Small_Launch, SY_IN_MODE(GivesNoCommandForAnEmptyShape))
                                 }),
               Status::Ok);
     EXPECT_EQ(commands.launches, 0);
+}
+
+TEST(Small_Launch, SY_IN_MODE(RunsTheWorkItemsOfItsGroups))
+{
+    LoopedCommands commands;
+    std::vector<int> runs(12, 0);
+    const Status status =
+        SushiSYCL::launch(commands, TestGroups{12, 4},
+                          [run = runs.data()](std::uint64_t group, std::uint64_t item)
+                          {
+                              ++run[group * 4 + item];
+                          });
+    EXPECT_EQ(status, Status::Ok);
+    EXPECT_EQ(runs, std::vector<int>(12, 1));
+}
+
+TEST(Small_Launch, SY_IN_MODE(RefusesAGroupWithoutWorkItems))
+{
+    LoopedCommands commands;
+    EXPECT_EQ(SushiSYCL::launch(commands, TestGroups{12, 0},
+                                [](std::uint64_t, std::uint64_t)
+                                {
+                                }),
+              Status::InvalidGroupSize);
+    EXPECT_EQ(commands.launches, 0);
+}
+
+TEST(Small_Launch, SY_IN_MODE(PassesItsOptionsOn))
+{
+    LoopedCommands commands;
+    ASSERT_EQ(SushiSYCL::launch(
+                  commands, TestGroups{4, 4},
+                  [](std::uint64_t, std::uint64_t)
+                  {
+                  },
+                  SushiSYCL::DynamicLocal<double>{3}),
+              Status::Ok);
+    EXPECT_EQ(commands.last.dynamic_local_size, 3 * sizeof(double));
 }
 
 TEST(Small_Launch, SY_IN_MODE(ReturnsWhatTheReceiverAnswered))

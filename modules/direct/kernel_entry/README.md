@@ -21,7 +21,7 @@ the same kernel keep a slot each.
 A source compiled by any other compiler sees `LaunchArgument` alone. The device pass is refused with
 one line, since kernels are compiled for the host target only.
 
-The module depends on `commands`, `kernel_slots`, `status` and `target_host`.
+The module depends on `commands`, `kernel_slots`, `status`, `target_contract` and `target_host`.
 
 `docs/design/COMPILATION/README.md` holds the contract with the front end. The tests are in
 `tests/direct/kernel_entry/`.

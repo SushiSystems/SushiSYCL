@@ -38,6 +38,7 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("host", "work_group_runner"),
     ("host_target", "driver"),
     ("launch_shapes", "commands"),
+    ("launch_options", "commands"),
     ("kernel_entry", "commands"),
     ("launch", "commands"),
     ("launch", "kernel_entry"),

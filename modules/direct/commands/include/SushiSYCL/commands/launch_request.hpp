@@ -47,5 +47,7 @@ namespace SushiSYCL
             WorkSize global_size;                  /**< Counts the work-items. */
             WorkSize local_size{{0, 0, 0}};        /**< Counts the work-items of a group; zeros let
                                                       the backend choose and allow no barrier. */
+            std::size_t dynamic_local_size = 0;    /**< Counts a group's bytes of local memory that
+                                                      the launch sizes. */
     };
 } // namespace SushiSYCL

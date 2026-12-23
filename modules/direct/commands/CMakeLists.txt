@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME commands TIER direct HEADER_ONLY
-    DEPENDS kernel_slots status)
+    DEPENDS kernel_slots status target_contract)

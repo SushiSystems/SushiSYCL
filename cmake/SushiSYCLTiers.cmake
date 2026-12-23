@@ -46,6 +46,8 @@ set(SUSHISYCL_MODULE_TIERS
     host_target         compiler
     commands            direct
     launch_shapes       direct
+    launch_options      direct
+    work_groups         direct
     kernel_entry        direct
     launch              direct
     memory_commands     direct
@@ -86,6 +88,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     host                work_group_runner
     host_target         driver
     launch_shapes       commands
+    launch_options      commands
     kernel_entry        commands
     launch              commands
     launch              kernel_entry

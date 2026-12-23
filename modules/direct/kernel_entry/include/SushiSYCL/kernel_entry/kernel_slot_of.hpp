@@ -41,19 +41,32 @@ namespace SushiSYCL
     [[gnu::visibility("hidden")]] inline constexpr char K_BINARY_ANCHOR = 0;
 
 #if defined(__SUSHISYCL_HOST_TARGET__)
-    /// @brief Points to the host's code of the kernel whose object is an @p Argument.
+    /// @brief Returns the host's code of the kernel whose object is an @p Argument, compiled for the
+    /// one way it is launched.
     template <typename Argument>
-    inline constexpr const TargetHost::HostKernel* K_HOST_KERNEL_OF =
-        &TargetHost::K_RANGE_KERNEL<Argument>;
+    [[nodiscard]] constexpr const TargetHost::HostKernel* host_kernel_of() noexcept
+    {
+        if constexpr (Argument::K_HAS_WORK_GROUPS)
+        {
+            return &TargetHost::K_GROUP_KERNEL<Argument>;
+        }
+        else
+        {
+            return &TargetHost::K_RANGE_KERNEL<Argument>;
+        }
+    }
 #else
-    /// @brief Is null, since this source is not compiled for the host.
+    /// @brief Returns null, since this source is not compiled for the host.
     template <typename Argument>
-    inline constexpr const TargetHost::HostKernel* K_HOST_KERNEL_OF = nullptr;
+    [[nodiscard]] constexpr const TargetHost::HostKernel* host_kernel_of() noexcept
+    {
+        return nullptr;
+    }
 #endif
 
     /// @brief Holds the slot of the kernel @p Name, whose object is an @p Argument.
     template <typename Name, typename Argument>
     [[gnu::visibility("hidden")]] inline Runtime::KernelSlot kernel_slot_of{
-        __builtin_sycl_unique_stable_name(Name), &K_BINARY_ANCHOR, K_HOST_KERNEL_OF<Argument>, {}};
+        __builtin_sycl_unique_stable_name(Name), &K_BINARY_ANCHOR, host_kernel_of<Argument>(), {}};
 } // namespace SushiSYCL
 #endif

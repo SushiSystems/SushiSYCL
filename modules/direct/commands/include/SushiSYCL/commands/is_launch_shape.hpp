@@ -35,37 +35,54 @@
 
 #include <SushiSYCL/commands/declared_value.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/target_contract/work_item_place.hpp>
 
 namespace SushiSYCL
 {
-    /// @brief Is false for a type that spans no index space for the kernel.
+    /// @brief Says whether @p Candidate holds the sizes of a launch as bytes that can be copied.
+    template <typename Candidate, typename = void>
+    inline constexpr bool has_launch_sizes_v = false;
+
+    /// @brief Asks for `global_size()` and `local_size()`, both a `WorkSize`.
+    template <typename Candidate>
+    inline constexpr bool has_launch_sizes_v<
+        Candidate, std::void_t<decltype(declared_value<const Candidate&>().global_size()),
+                               decltype(declared_value<const Candidate&>().local_size())>> =
+        std::is_same_v<decltype(declared_value<const Candidate&>().global_size()), WorkSize> &&
+        std::is_same_v<decltype(declared_value<const Candidate&>().local_size()), WorkSize> &&
+        std::is_trivially_copyable_v<Candidate>;
+
+    /// @brief Says whether @p Candidate calls @p Kernel for an item without a work-group.
     template <typename Candidate, typename Kernel, typename = void>
-    struct IsLaunchShape : std::false_type
-    {
-    };
+    inline constexpr bool runs_range_items_v = false;
+
+    /// @brief Asks for `run_item(kernel, slice, row, column)`.
+    template <typename Candidate, typename Kernel>
+    inline constexpr bool runs_range_items_v<
+        Candidate, Kernel,
+        std::void_t<decltype(declared_value<const Candidate&>().run_item(
+            declared_value<const Kernel&>(), std::uint64_t{}, std::uint64_t{}, std::uint64_t{}))>> =
+        true;
+
+    /// @brief Says whether @p Candidate calls @p Kernel for a work-item of a work-group.
+    template <typename Candidate, typename Kernel, typename = void>
+    inline constexpr bool runs_group_items_v = false;
+
+    /// @brief Asks for `run_item(kernel, place)` with a `WorkItemPlace`.
+    template <typename Candidate, typename Kernel>
+    inline constexpr bool runs_group_items_v<
+        Candidate, Kernel,
+        std::void_t<decltype(declared_value<const Candidate&>().run_item(
+            declared_value<const Kernel&>(), declared_value<const WorkItemPlace&>()))>> = true;
 
     /**
-     * @brief Is true for a type that sizes a launch and calls the kernel for one of its items.
+     * @brief Says whether @p Candidate is the index space of a launch of @p Kernel.
      *
-     * It has `global_size()` and `local_size()`, both a `WorkSize`, and
-     * `run_item(kernel, slice, row, column)` for the item at these three indices.
+     * It sizes the launch and calls the kernel for one of its items, either without a work-group or
+     * with one.
      */
     template <typename Candidate, typename Kernel>
-    struct IsLaunchShape<Candidate, Kernel,
-                         std::void_t<decltype(declared_value<const Candidate&>().global_size()),
-                                     decltype(declared_value<const Candidate&>().local_size()),
-                                     decltype(declared_value<const Candidate&>().run_item(
-                                         declared_value<const Kernel&>(), std::uint64_t{},
-                                         std::uint64_t{}, std::uint64_t{}))>>
-        : std::bool_constant<
-              std::is_same_v<decltype(declared_value<const Candidate&>().global_size()),
-                             WorkSize> &&
-              std::is_same_v<decltype(declared_value<const Candidate&>().local_size()), WorkSize> &&
-              std::is_trivially_copyable_v<Candidate>>
-    {
-    };
-
-    /// @brief Says whether @p Candidate is the index space of a launch of @p Kernel.
-    template <typename Candidate, typename Kernel>
-    inline constexpr bool is_launch_shape_v = IsLaunchShape<Candidate, Kernel>::value;
+    inline constexpr bool is_launch_shape_v =
+        has_launch_sizes_v<Candidate> &&
+        (runs_range_items_v<Candidate, Kernel> != runs_group_items_v<Candidate, Kernel>);
 } // namespace SushiSYCL

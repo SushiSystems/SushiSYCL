@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_declared_value.cpp
         compile_is_commands.cpp
+        compile_is_launch_option.cpp
         compile_is_launch_shape.cpp
         compile_launch_request.cpp
         compile_work_size.cpp)

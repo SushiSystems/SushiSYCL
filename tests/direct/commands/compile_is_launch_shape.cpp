@@ -33,6 +33,7 @@
 #include <cstdint>
 
 #include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/target_contract/work_item_place.hpp>
 
 namespace LaunchShapeChecks
 {
@@ -59,6 +60,18 @@ namespace LaunchShapeChecks
             auto run_item(const Kernel& kernel, std::uint64_t slice, std::uint64_t row,
                           std::uint64_t column) const -> decltype(kernel(column));
     };
+
+    /// @brief Gives a kernel its column in a group.
+    struct Groups
+    {
+            SushiSYCL::WorkSize global_size() const;
+            SushiSYCL::WorkSize local_size() const;
+
+            /// @brief Exists for the kernels that take a column.
+            template <typename Kernel>
+            auto run_item(const Kernel& kernel, const SushiSYCL::WorkItemPlace& place) const
+                -> decltype(kernel(place.local[2]));
+    };
 } // namespace LaunchShapeChecks
 
 using namespace LaunchShapeChecks;
@@ -66,3 +79,7 @@ using namespace LaunchShapeChecks;
 static_assert(SushiSYCL::is_launch_shape_v<Columns, TakesAColumn>);
 static_assert(!SushiSYCL::is_launch_shape_v<Columns, TakesNothing>);
 static_assert(!SushiSYCL::is_launch_shape_v<SushiSYCL::WorkSize, TakesAColumn>);
+static_assert(SushiSYCL::is_launch_shape_v<Groups, TakesAColumn>);
+static_assert(!SushiSYCL::is_launch_shape_v<Groups, TakesNothing>);
+static_assert(SushiSYCL::runs_group_items_v<Groups, TakesAColumn>);
+static_assert(!SushiSYCL::runs_group_items_v<Columns, TakesAColumn>);

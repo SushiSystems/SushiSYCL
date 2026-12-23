@@ -55,9 +55,11 @@ USM work on the CPU today; the root [`README.md`](../README.md) lists what is mi
   [`host_target`](../modules/compiler/host_target/README.md)
 - direct: [`commands`](../modules/direct/commands/README.md),
   [`launch_shapes`](../modules/direct/launch_shapes/README.md),
+  [`launch_options`](../modules/direct/launch_options/README.md),
   [`kernel_entry`](../modules/direct/kernel_entry/README.md),
   [`launch`](../modules/direct/launch/README.md),
-  [`memory_commands`](../modules/direct/memory_commands/README.md)
+  [`memory_commands`](../modules/direct/memory_commands/README.md),
+  [`work_groups`](../modules/direct/work_groups/README.md)
 - api: [`spec_headers`](../modules/api/spec_headers/README.md),
   [`feature_macros`](../modules/api/feature_macros/README.md),
   [`properties`](../modules/api/properties/README.md),
