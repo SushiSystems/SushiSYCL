@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Fixed `sy` reading `SP_*` environment variables where the documentation and CI set `SY_*`, such as `SY_CXX` (`cli/sushisycl/config.py`).
 - 2026-12-23 — version: Added `runtime_version()`, so the shared library has a source and configures again (`modules/foundation/version/source/version.cpp`).
 - 2026-12-23 — cli: Raised sushicore to 0.26.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-22 — cli: Listed `backlog`, `design` and `map` under a Records panel on the help screen (`cli/sushisycl/cli.py`).

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from sushisycl.config import Config
+from sushisycl.config import PROFILE, Config
 from sushisycl.host_memory import MemoryHost
 
 pytestmark = pytest.mark.small
@@ -49,3 +49,9 @@ def test_a_found_compiler_and_ninja_choose_ninja():
 
 def test_a_visual_studio_generator_is_multi_config():
     assert Config(generator="Visual Studio 17 2022").is_multi_config(K_NONE_FOUND)
+
+
+def test_the_compiler_and_generator_variables_carry_the_program_name():
+    overrides = PROFILE.env_overrides()
+
+    assert (overrides["cxx"], overrides["generator"]) == ("SY_CXX", "SY_CMAKE_GENERATOR")

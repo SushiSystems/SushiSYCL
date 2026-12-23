@@ -21,7 +21,7 @@ from .host_system import SystemHost
 PROFILE = ModuleProfile(
     name="SushiSYCL",
     program="sy",
-    env_prefix="SP",
+    env_prefix="SY",
     root_marker="CMakeLists.txt",
     env_fields=("cxx", "generator", "cmake_exe", "ctest_exe", "ninja_exe", "vs_vcvars"),
 )
