@@ -31,7 +31,6 @@ git clone https://github.com/SushiSystems/SushiSYCL.git
 cd SushiSYCL
 pip install -e ./cli                                    # puts sy on the path
 sy setup                                                # fetches SushiLog, the one library it links
-python -m pip install ~/.sushisystems/sources/*/*/cli   # the command that builds SushiLog
 sy build                                                # a debug build, in build/default-debug/
 sy test --package                                       # the tests and the installed package
 ```

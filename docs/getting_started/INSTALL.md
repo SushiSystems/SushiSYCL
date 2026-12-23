@@ -26,15 +26,13 @@ git clone https://github.com/SushiSystems/SushiSYCL.git
 cd SushiSYCL
 pip install -e ./cli
 sy setup
-python -m pip install ~/.sushisystems/sources/*/*/cli
 sy build
 sy test --package
 ```
 
-The first `pip install` also installs `sushicore`, the command-line layer `sy` shares with the other
-Sushi modules, from PyPI at the version `cli/pyproject.toml` pins. The second installs `sl`, the
-command of SushiLog, which `sy build` runs to build it. PowerShell expands no `*` there, so name the
-folder `sy setup` made under `~/.sushisystems/sources/sushilog/`.
+`pip install` also installs `sushicore`, the command-line layer `sy` shares with the other Sushi
+modules, from PyPI at the version `cli/pyproject.toml` pins. `sy build` builds SushiLog with `sl`,
+SushiLog's own command, which it runs from the SushiLog checkout and which needs no install.
 
 `sy setup` also writes the tools it finds to `cli/config.local.toml`, and `sy doctor` says what is
 missing. A SushiLog checkout beside this one is taken before the fetched one.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Raised sushicore to 0.27.1, whose build starts SushiLog's CLI from its checkout, so a clean machine needs no second `pip install` (`cli/pyproject.toml`).
 - 2026-12-23 — submission: Freed marks from their queue, which now has one owner; a mark answers after the queue is gone (`modules/runtime/submission/`).
 - 2026-12-23 — runtime: Added `recording_backend`, one context for the tests of all runtime modules in place of three (`modules/runtime/recording_backend/`).
 - 2026-12-23 — ci: Set the test steps to the tree their job builds, so CI runs the release build's tests; they ran in a second, debug tree (`.github/workflows/ci.yml`).
