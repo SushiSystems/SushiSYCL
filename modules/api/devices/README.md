@@ -1,0 +1,38 @@
+# devices
+
+Platforms, devices, contexts and selectors.
+
+| Header | Holds |
+| --- | --- |
+| `device.hpp`, `platform.hpp`, `context.hpp` | The three classes of SYCL |
+| `device_queries.hpp` | The questions `device::get_info` answers |
+| `aspect.hpp`, `device_type.hpp`, `backend.hpp` | The enumerations a program names features, kinds and backends with |
+| `device_selector.hpp` | `default_selector_v`, `gpu_selector_v`, `cpu_selector_v`, `accelerator_selector_v` and `aspect_selector` |
+| `device_access.hpp` | The exported functions behind them |
+| `text_reading.hpp` | `read_text`, which takes a text of any length from the library |
+| `context_access.hpp` | `ContextAccess`, what the queues read from a context |
+
+A `sycl::device` is a handle of the runtime's device, which lives as long as the process. A
+`sycl::platform` is the number of a platform. Copies of a `sycl::context` share its devices and its
+handler, and only copies are equal.
+
+## Adding a question
+
+A question to a device is a type of its own in `device_queries.hpp`, with the name the backend answers
+to:
+
+```cpp
+struct name : TextQuestion<name>
+{
+    static constexpr const char* K_QUERY = "name";
+};
+```
+
+`TextQuestion`, `NumberQuestion` and `FlagQuestion` read the answer. `device::get_info` takes any such
+type and stays as it is. A question the backend has no answer to throws `errc::invalid`.
+
+The questions about vendor ids, device versions and work-group limits are not declared, because the
+runtime has no answer to them yet. Neither is the partition of a device.
+
+The module depends on `exceptions`, `properties`, `status` and `version`, and its source on
+`backend_interface`, `device_info`, `library_boundary` and `runtime_root`.

@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-8 to be verified
 **About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and language modes from C++17 to C++26
-**Modules:** none
+**Modules:** `modules/direct/`, `modules/api/`
 
 ## Problem
 
@@ -224,7 +224,8 @@ value: the queue's handle and the command's sequence number, with no pooled obje
 `event.seq <= queue.completed()`, waits and queries return immediately without touching the
 ring or stream. Otherwise, the backend marker is recorded the first time the event is waited on,
 queried or named as a dependency, through the queue's `mark()`, and kept in a fixed ring keyed by
-sequence number. The ring has its own lock, apart from the queue's: recording a marker takes both,
+sequence number. Until phase 6 brings the lease, the queue's one lock guards the ring too. From then
+on the ring has its own lock: recording a marker takes both,
 and reading one takes only the ring's, so a lease (page DIRECT), which records one marker for every
 event given out before it, leaves every wait able to proceed. If an uncompleted event's entry was
 evicted from the ring, lookup falls back to the oldest surviving marker with sequence at least
@@ -243,6 +244,10 @@ one queue's lock at a time, so two threads whose queues depend on each other can
 other. A profiling queue is a timed queue that records a marker before and after every command
 (BACKENDS).
 
+**Letting go of a queue blocks nobody.** A SYCL queue lives as long as a copy or an event of it. The
+last one hands it to the process's list of retired queues, which destroys it once its commands have
+ended, at once or when another queue is made or let go. The end of the program waits for no queue.
+
 ### Out-of-order queues
 
 An out-of-order `sycl::queue` owns four `InOrderQueue` lanes plus a `last_barrier_mark` epoch. A
@@ -259,13 +264,15 @@ falsely inherit a `SelfWait` dependency from it.
 
 ### Failures
 
-A synchronous failure becomes a `sycl::exception` with its `errc` where the SYCL function returns.
+A synchronous failure becomes a `sycl::exception` with its `errc` where the SYCL function returns,
+and the queue takes the next command as if the refused one had never been given.
 An asynchronous one, a kernel fault the runtime queue reports or an exception a host task threw,
 joins the list of the queue's context: `wait` calls `finish()` on the queue (or every lane of an
 out-of-order queue) and moves the failure it returns into that list, so clearing the runtime
 queue's failure loses nothing. A device-fatal failure stays with every queue of the device
 (RUNTIME). The list reaches the context's `async_handler` at `wait_and_throw` or
-`throw_asynchronous`; without a handler the default one logs FATAL and ends the program. A SYCL
+`throw_asynchronous`; without a handler the default one logs FATAL and ends the program. A failure nobody asked for by the
+time the queue ends is one ERROR line. A SYCL
 host task runs inside a wrapper that catches what it throws and returns success to the runtime
 queue, so the commands after it run, as the specification has it.
 
@@ -290,13 +297,17 @@ from a queue.
 | `api/spec_headers` | api | The `sycl/` tree: forwarding headers only |
 | `api/feature_macros` | api | The language and implementation macros |
 | `foundation/diagnostics` | foundation | `SUSHISYCL_DELETE`, the reason a deleted function gives from C++26 on |
+| `api/library_boundary` | api | Internal: what keeps an exception from leaving an exported function |
 | `api/exceptions` | api | `exception`, `errc`, `exception_list`, `async_handler`, the status-to-exception boundary |
+| `api/properties` | api | `property_list` and the property traits |
 | `api/devices` | api | `platform`, `device`, `context`, selectors, info descriptors, aspects, `backend` |
 | `api/kernel_bundles` | api | `kernel_id`, `get_kernel_id`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle`, `kernel` |
-| `api/queues` | api | `queue`, `handler`, `property_list`, the out-of-order queue, the SYCL launch templates over `direct/launch` |
-| `api/events` | api | `event` values and their lazy markers |
+| `api/event_tickets` | api | The plain structs in which a program and the library name queues and commands |
+| `api/shared_queue` | api | Internal: the queue behind `sycl::queue`, its lanes, lazy markers, failures and end |
+| `api/events` | api | `event` values |
+| `api/queues` | api | `queue`, `handler`, the queue properties, the SYCL launch templates over `direct/launch` |
 | `api/direct_lease` | api | `lease` and `QueueLease`: a direct queue under a SYCL queue's lock, with no way to move it out |
-| `api/usm` | api | The USM functions and `usm_allocator` |
+| `api/usm_allocation` | api | The USM functions and `usm_allocator` |
 | `api/buffers` | api | `buffer`, sub-buffers, `buffer_allocator` and the buffer properties |
 | `api/accessors` | api | `accessor`, `host_accessor`, the access modes and targets, `no_init` |
 | `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` |
@@ -325,7 +336,7 @@ The direct interface's modules, in the `direct` tier between `compiler` and `api
 | `direct/arrays` | direct | `Array`, the `MemorySpace` concept, the three spaces and their aliases, `DeviceSpan` and `as_mdspan` |
 | `direct/memory_commands` | direct | `copy` and `fill` |
 | `direct/work_groups` | direct | `WorkGroup`, `SubGroup`, `LocalSpan`, `barrier`, `local_memory`, `dynamic_local` and the group algorithms |
-| `direct/launch_shapes` | direct | `Range`, `Range64`, `Index`, `Index64`, `GroupSize`, `GroupItem` and `in_groups` |
+| `direct/launch_shapes` | direct | `Range`, `Range64`, `Index`, `Index64`, `GroupSize`, `GroupItem`, `in_groups`, and the conversion of a one-dimensional index to a number |
 | `direct/launch_options` | direct | `DynamicLocal` and `Cooperative` |
 | `direct/kernel_entry` | direct | `LaunchArgument`, the `sycl_kernel_entry_point` function and `sycl_kernel_launch` |
 | `direct/launch` | direct | `launch` |
@@ -334,9 +345,9 @@ The direct interface's modules, in the `direct` tier between `compiler` and `api
 | `direct/recording` | direct | `Recorder`, `Graph`, `Executable` and `run` |
 
 The same-tier edges, which join the tier's list with the modules: `command_queue` on `device_list`;
-`arrays` on `command_queue`; `memory_commands` on `commands`, `arrays` (phase 6) and `launch`;
-`launch_shapes` on `commands` and `work_groups`; `launch_options` and `kernel_entry` on `commands`;
-`launch` on `commands`, `launch_shapes`, `launch_options` and `kernel_entry`; `transform_reduce` on
+`arrays` on `command_queue`; `memory_commands` on `commands`, `launch_shapes`, `launch` and, in
+phase 6, `arrays`; `launch_shapes` on `commands` and `work_groups`; `launch_options` and `kernel_entry` on `commands`;
+`launch` on `commands`, `launch_options` and `kernel_entry`; `transform_reduce` on
 `launch`, `launch_shapes`, `work_groups` and `arrays`; `host_commands` on `commands`; `recording`
 on `commands`, `device_list` and `command_queue`. `api/group_algorithms` and `api/reduction` build
 on `direct/work_groups`, and `api/queues` forwards launches and fills to `direct/launch` and
@@ -346,9 +357,9 @@ on `direct/work_groups`, and `api/queues` forwards launches and fills to `direct
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | planned |
-| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | planned |
-| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | planned |
+| 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | building |
+| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | building |
+| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | building |
 | 4 | SYCL single-reducer reductions across `range` and `nd_range`, zero-size ranges and graph recording | planned |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |
 | 6 | Public ergonomic direct interface in C++17 to C++26 (after v0.1.0): `Device`, `Queue`, `Mark`, `Array`, `as_mdspan` from C++23, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease` | planned |

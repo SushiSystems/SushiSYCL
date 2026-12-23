@@ -1,0 +1,537 @@
+/**************************************************************************/
+/* queue.hpp                                                              */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file queue.hpp
+ * @brief Declares the queue a program gives its commands to.
+ * @author Mustafa Garip
+ * @see modules/api/queues/README.md
+ */
+
+#pragma once
+
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+#include <SushiSYCL/devices/backend.hpp>
+#include <SushiSYCL/devices/context.hpp>
+#include <SushiSYCL/devices/context_access.hpp>
+#include <SushiSYCL/devices/device.hpp>
+#include <SushiSYCL/devices/device_selector.hpp>
+#include <SushiSYCL/events/dependency_list.hpp>
+#include <SushiSYCL/events/event.hpp>
+#include <SushiSYCL/events/queue_share.hpp>
+#include <SushiSYCL/events/shared_queue_access.hpp>
+#include <SushiSYCL/exceptions/exception.hpp>
+#include <SushiSYCL/exceptions/exception_list.hpp>
+#include <SushiSYCL/exceptions/failure.hpp>
+#include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/properties/property_list.hpp>
+#include <SushiSYCL/queues/failure_handler.hpp>
+#include <SushiSYCL/queues/handler.hpp>
+#include <SushiSYCL/queues/item_shape.hpp>
+#include <SushiSYCL/queues/queue_access.hpp>
+#include <SushiSYCL/queues/queue_commands.hpp>
+#include <SushiSYCL/queues/queue_properties.hpp>
+#include <SushiSYCL/queues/single_task_shape.hpp>
+
+namespace SushiSYCL::Api
+{
+    /// @brief Marks a question to a queue: a type with `return_type` and `read(queue)`.
+    struct QueueQuestion
+    {
+    };
+
+    /// @brief Is true for a callable that rates devices.
+    template <typename Candidate>
+    inline constexpr bool is_device_selector_v =
+        std::is_invocable_r_v<int, const Candidate&, const sycl::device&>;
+} // namespace SushiSYCL::Api
+
+namespace sycl
+{
+    inline namespace sushisycl_v0
+    {
+        /// @brief Gives commands to one device; copies share the queue, and any thread may use it.
+        class queue
+        {
+            public:
+                /// @brief Is a queue of the default device.
+                explicit queue(const property_list& properties = {})
+                    : queue(device(), async_handler(), properties)
+                {
+                }
+
+                /// @brief Is a queue of the default device; @p handler takes its failures.
+                explicit queue(const async_handler& handler, const property_list& properties = {})
+                    : queue(device(), handler, properties)
+                {
+                }
+
+                /// @brief Is a queue of the device @p selector rates highest.
+                template <
+                    typename DeviceSelector,
+                    std::enable_if_t<SushiSYCL::Api::is_device_selector_v<DeviceSelector>, int> = 0>
+                explicit queue(const DeviceSelector& selector, const property_list& properties = {})
+                    : queue(device(selector), async_handler(), properties)
+                {
+                }
+
+                /// @brief Is a queue of the device @p selector rates highest; @p handler takes its
+                /// failures.
+                template <
+                    typename DeviceSelector,
+                    std::enable_if_t<SushiSYCL::Api::is_device_selector_v<DeviceSelector>, int> = 0>
+                explicit queue(const DeviceSelector& selector, const async_handler& handler,
+                               const property_list& properties = {})
+                    : queue(device(selector), handler, properties)
+                {
+                }
+
+                /// @brief Is a queue of @p target.
+                explicit queue(const device& target, const property_list& properties = {})
+                    : queue(target, async_handler(), properties)
+                {
+                }
+
+                /// @brief Is a queue of @p target; @p handler takes its failures.
+                explicit queue(const device& target, const async_handler& handler,
+                               const property_list& properties = {})
+                    : queue(context(target), target, handler, properties)
+                {
+                }
+
+                /// @brief Is a queue of the device of @p owner that @p selector rates highest.
+                template <
+                    typename DeviceSelector,
+                    std::enable_if_t<SushiSYCL::Api::is_device_selector_v<DeviceSelector>, int> = 0>
+                explicit queue(const context& owner, const DeviceSelector& selector,
+                               const property_list& properties = {})
+                    : queue(owner, device(selector), async_handler(), properties)
+                {
+                }
+
+                /// @brief Is a queue of the device of @p owner that @p selector rates highest;
+                /// @p handler takes its failures.
+                template <
+                    typename DeviceSelector,
+                    std::enable_if_t<SushiSYCL::Api::is_device_selector_v<DeviceSelector>, int> = 0>
+                explicit queue(const context& owner, const DeviceSelector& selector,
+                               const async_handler& handler, const property_list& properties = {})
+                    : queue(owner, device(selector), handler, properties)
+                {
+                }
+
+                /// @brief Is a queue of @p target, a device of @p owner.
+                explicit queue(const context& owner, const device& target,
+                               const property_list& properties = {})
+                    : queue(owner, target, async_handler(), properties)
+                {
+                }
+
+                /// @brief Is a queue of @p target, a device of @p owner; @p handler takes its
+                /// failures.
+                /// @throws sycl::exception with `errc::invalid` for a device of another context.
+                explicit queue(const context& owner, const device& target,
+                               const async_handler& handler, const property_list& properties = {})
+                {
+                    if (!SushiSYCL::Api::ContextAccess::holds(owner, target))
+                    {
+                        throw exception(make_error_code(errc::invalid),
+                                        "the device of a queue belongs to its context");
+                    }
+                    auto failures =
+                        std::make_unique<SushiSYCL::Api::FailureHandler>(owner, handler);
+                    SushiSYCL::Api::SharedQueue* shared = nullptr;
+                    SushiSYCL::Api::require(
+                        SushiSYCL::Api::create_queue(
+                            SushiSYCL::Api::DeviceAccess::handle_of(target),
+                            properties.has_property<property::queue::in_order>(),
+                            SushiSYCL::Api::FailureHandler::callbacks_of(failures.get()), shared),
+                        "a new queue");
+                    static_cast<void>(failures.release());
+                    record_ = std::make_shared<const Record>(
+                        Record{owner, target, properties, SushiSYCL::Api::QueueShare(shared)});
+                }
+
+                /// @brief Returns the backend of the device.
+                [[nodiscard]] backend get_backend() const noexcept
+                {
+                    return record_->target.get_backend();
+                }
+
+                /// @brief Returns the context of the queue.
+                [[nodiscard]] context get_context() const
+                {
+                    return record_->owner;
+                }
+
+                /// @brief Returns the device of the queue.
+                [[nodiscard]] device get_device() const
+                {
+                    return record_->target;
+                }
+
+                /// @brief Returns whether the commands run one after the other.
+                [[nodiscard]] bool is_in_order() const noexcept
+                {
+                    return has_property<property::queue::in_order>();
+                }
+
+                /// @brief Answers @p Param.
+                template <typename Param>
+                [[nodiscard]] typename Param::return_type get_info() const
+                {
+                    static_assert(std::is_base_of_v<SushiSYCL::Api::QueueQuestion, Param>,
+                                  "A queue answers the descriptors of info::queue.");
+                    return Param::read(*this);
+                }
+
+                /// @brief Returns whether the queue was made with a @p Property.
+                template <typename Property>
+                [[nodiscard]] bool has_property() const noexcept
+                {
+                    return record_->properties.template has_property<Property>();
+                }
+
+                /// @brief Returns the @p Property the queue was made with.
+                /// @throws sycl::exception with `errc::invalid` without one.
+                template <typename Property>
+                [[nodiscard]] Property get_property() const
+                {
+                    if (!has_property<Property>())
+                    {
+                        throw exception(make_error_code(errc::invalid),
+                                        "the queue has no such property");
+                    }
+                    return record_->properties.template get_property<Property>();
+                }
+
+                /// @brief Calls @p group with a handler and gives the queue the command it names.
+                template <typename CommandGroup>
+                event submit(CommandGroup&& group)
+                {
+                    return SushiSYCL::Api::HandlerAccess::submit(record_->share, group);
+                }
+
+                /// @brief Blocks the calling thread until every command of the queue has ended.
+                void wait()
+                {
+                    SushiSYCL::Api::require(SushiSYCL::Api::wait_for_queue(*record_->share.get()),
+                                            "the wait for a queue");
+                }
+
+                /// @brief Waits as `wait` does, then hands the failures to the handler.
+                void wait_and_throw()
+                {
+                    wait();
+                    throw_asynchronous();
+                }
+
+                /// @brief Hands the failures known by now to the handler.
+                void throw_asynchronous()
+                {
+                    SushiSYCL::Api::report_failures(*record_->share.get());
+                }
+
+                /// @brief Runs @p kernel once.
+                template <typename KernelName = void, typename Kernel>
+                event single_task(const Kernel& kernel)
+                {
+                    return run<KernelName>({}, SushiSYCL::Api::SingleTaskShape{}, kernel);
+                }
+
+                /// @brief Runs @p kernel once, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event single_task(event earlier, const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::SingleTaskShape{},
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel once, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event single_task(const std::vector<event>& earlier, const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::SingleTaskShape{},
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<1> extent, const Kernel& kernel)
+                {
+                    return run<KernelName>({}, SushiSYCL::Api::ItemShape<1>(extent), kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<2> extent, const Kernel& kernel)
+                {
+                    return run<KernelName>({}, SushiSYCL::Api::ItemShape<2>(extent), kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<3> extent, const Kernel& kernel)
+                {
+                    return run<KernelName>({}, SushiSYCL::Api::ItemShape<3>(extent), kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<1> extent, event earlier, const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<1>(extent),
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<2> extent, event earlier, const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<2>(extent),
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<3> extent, event earlier, const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<3>(extent),
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<1> extent, const std::vector<event>& earlier,
+                                   const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<1>(extent),
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<2> extent, const std::vector<event>& earlier,
+                                   const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<2>(extent),
+                                           kernel);
+                }
+
+                /// @brief Runs @p kernel for each item of @p extent, behind @p earlier.
+                template <typename KernelName = void, typename Kernel>
+                event parallel_for(range<3> extent, const std::vector<event>& earlier,
+                                   const Kernel& kernel)
+                {
+                    return run<KernelName>(List(earlier), SushiSYCL::Api::ItemShape<3>(extent),
+                                           kernel);
+                }
+
+                /// @brief Copies @p size bytes from @p source to @p destination.
+                event memcpy(void* destination, const void* source, std::size_t size)
+                {
+                    return copy_bytes({}, destination, source, size);
+                }
+
+                /// @brief Copies @p size bytes, behind @p earlier.
+                event memcpy(void* destination, const void* source, std::size_t size, event earlier)
+                {
+                    return copy_bytes(List(earlier), destination, source, size);
+                }
+
+                /// @brief Copies @p size bytes, behind @p earlier.
+                event memcpy(void* destination, const void* source, std::size_t size,
+                             const std::vector<event>& earlier)
+                {
+                    return copy_bytes(List(earlier), destination, source, size);
+                }
+
+                /// @brief Copies @p count elements from @p source to @p destination.
+                template <typename Element>
+                event copy(const Element* source, Element* destination, std::size_t count)
+                {
+                    return copy_bytes({}, destination, source, count * sizeof(Element));
+                }
+
+                /// @brief Copies @p count elements, behind @p earlier.
+                template <typename Element>
+                event copy(const Element* source, Element* destination, std::size_t count,
+                           event earlier)
+                {
+                    return copy_bytes(List(earlier), destination, source, count * sizeof(Element));
+                }
+
+                /// @brief Copies @p count elements, behind @p earlier.
+                template <typename Element>
+                event copy(const Element* source, Element* destination, std::size_t count,
+                           const std::vector<event>& earlier)
+                {
+                    return copy_bytes(List(earlier), destination, source, count * sizeof(Element));
+                }
+
+                /// @brief Writes the byte @p value to @p size bytes from @p destination on.
+                event memset(void* destination, int value, std::size_t size)
+                {
+                    return write({}, destination, static_cast<unsigned char>(value), size);
+                }
+
+                /// @brief Writes a byte over and over, behind @p earlier.
+                event memset(void* destination, int value, std::size_t size, event earlier)
+                {
+                    return write(List(earlier), destination, static_cast<unsigned char>(value),
+                                 size);
+                }
+
+                /// @brief Writes a byte over and over, behind @p earlier.
+                event memset(void* destination, int value, std::size_t size,
+                             const std::vector<event>& earlier)
+                {
+                    return write(List(earlier), destination, static_cast<unsigned char>(value),
+                                 size);
+                }
+
+                /// @brief Writes @p pattern to @p count elements from @p destination on.
+                template <typename Pattern>
+                event fill(void* destination, const Pattern& pattern, std::size_t count)
+                {
+                    return write({}, destination, pattern, count);
+                }
+
+                /// @brief Writes @p pattern over and over, behind @p earlier.
+                template <typename Pattern>
+                event fill(void* destination, const Pattern& pattern, std::size_t count,
+                           event earlier)
+                {
+                    return write(List(earlier), destination, pattern, count);
+                }
+
+                /// @brief Writes @p pattern over and over, behind @p earlier.
+                template <typename Pattern>
+                event fill(void* destination, const Pattern& pattern, std::size_t count,
+                           const std::vector<event>& earlier)
+                {
+                    return write(List(earlier), destination, pattern, count);
+                }
+
+                friend bool operator==(const queue& left, const queue& right) noexcept
+                {
+                    return left.record_ == right.record_;
+                }
+
+                friend bool operator!=(const queue& left, const queue& right) noexcept
+                {
+                    return !(left == right);
+                }
+
+            private:
+                friend struct std::hash<queue>;
+
+                using List = SushiSYCL::Api::DependencyList;
+
+                /// @brief Holds what the copies of a queue share.
+                struct Record
+                {
+                        context owner;                    /**< Holds the device. */
+                        device target;                    /**< Runs the commands. */
+                        property_list properties;         /**< Holds the properties. */
+                        SushiSYCL::Api::QueueShare share; /**< Holds the library's queue. */
+                };
+
+                /// @brief Runs @p kernel over @p shape, behind @p earlier.
+                template <typename KernelName, typename Shape, typename Kernel>
+                event run(const List& earlier, const Shape& shape, const Kernel& kernel)
+                {
+                    SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
+                    commands.template run_kernel<KernelName>(shape, kernel);
+                    return commands.finish();
+                }
+
+                /// @brief Copies @p size bytes, behind @p earlier.
+                event copy_bytes(const List& earlier, void* destination, const void* source,
+                                 std::size_t size)
+                {
+                    SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
+                    commands.copy(destination, source, size);
+                    return commands.finish();
+                }
+
+                /// @brief Writes @p pattern over and over, behind @p earlier.
+                template <typename Pattern>
+                event write(const List& earlier, void* destination, const Pattern& pattern,
+                            std::size_t count)
+                {
+                    SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
+                    commands.fill(static_cast<Pattern*>(destination), pattern, count);
+                    return commands.finish();
+                }
+
+                std::shared_ptr<const Record> record_;
+        };
+
+        namespace info
+        {
+            namespace queue
+            {
+                /// @brief Asks for the context of the queue.
+                struct context : SushiSYCL::Api::QueueQuestion
+                {
+                        using return_type = sycl::context;
+
+                        /// @brief Returns the answer of @p asked.
+                        static return_type read(const sycl::queue& asked)
+                        {
+                            return asked.get_context();
+                        }
+                };
+
+                /// @brief Asks for the device of the queue.
+                struct device : SushiSYCL::Api::QueueQuestion
+                {
+                        using return_type = sycl::device;
+
+                        /// @brief Returns the answer of @p asked.
+                        static return_type read(const sycl::queue& asked)
+                        {
+                            return asked.get_device();
+                        }
+                };
+            } // namespace queue
+        } // namespace info
+    } // namespace sushisycl_v0
+} // namespace sycl
+
+/// @brief Hashes a queue; equal ones have equal hashes.
+template <>
+struct std::hash<sycl::queue>
+{
+        std::size_t operator()(const sycl::queue& queue) const noexcept
+        {
+            return std::hash<const void*>()(queue.record_.get());
+        }
+};

@@ -1,0 +1,21 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+sushisycl_add_module_tests(
+    MODULE queues
+    SOURCES
+        compile_item_shape.cpp
+        compile_queue_properties.cpp
+        compile_single_task_shape.cpp
+        test_command_slot.cpp
+        test_failure_handler.cpp
+        test_queue/test_identity.cpp
+        test_queue/test_memory.cpp
+        test_queue/test_threads.cpp
+        test_queue_access.cpp
+        test_queue_commands.cpp
+    KERNEL_SOURCES
+        test_handler.cpp
+        test_queue/test_kernels.cpp)

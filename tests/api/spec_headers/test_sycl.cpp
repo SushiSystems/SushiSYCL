@@ -1,0 +1,107 @@
+/**************************************************************************/
+/* test_sycl.cpp                                                          */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_sycl.cpp
+ * @brief Tests programs that include `sycl/sycl.hpp` alone, as a user's do.
+ * @author Mustafa Garip
+ * @see tests/api/spec_headers/README.md
+ */
+
+#include <sycl/sycl.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstddef>
+
+#include "language_mode.hpp"
+
+static_assert(SYCL_LANGUAGE_VERSION == 202012L);
+
+/// @brief Names the kernel that adds.
+class AddVectors;
+
+TEST(Medium_Sycl, SY_IN_MODE(AddsTwoVectorsInDeviceMemory))
+{
+    constexpr std::size_t K_COUNT = 10000;
+    sycl::queue queue;
+    int* const left = sycl::malloc_device<int>(K_COUNT, queue);
+    int* const right = sycl::malloc_device<int>(K_COUNT, queue);
+    int* const sums = sycl::malloc_host<int>(K_COUNT, queue);
+    const sycl::event counted = queue.parallel_for(K_COUNT,
+                                                   [=](sycl::id<1> index)
+                                                   {
+                                                       left[index] = static_cast<int>(index[0]);
+                                                   });
+    const sycl::event filled = queue.fill(right, 5, K_COUNT);
+    queue
+        .submit(
+            [&](sycl::handler& group)
+            {
+                group.depends_on({counted, filled});
+                group.parallel_for<AddVectors>(sycl::range<1>(K_COUNT),
+                                               [=](sycl::item<1> item)
+                                               {
+                                                   sums[item] = left[item] + right[item];
+                                               });
+            })
+        .wait_and_throw();
+    EXPECT_EQ(sums[0], 5);
+    EXPECT_EQ(sums[K_COUNT - 1], static_cast<int>(K_COUNT) + 4);
+    sycl::free(left, queue);
+    sycl::free(right, queue);
+    sycl::free(sums, queue);
+}
+
+TEST(Medium_Sycl, SY_IN_MODE(MultipliesTwoMatrices))
+{
+    constexpr std::size_t K_SIZE = 32;
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    float* const left = sycl::malloc_shared<float>(K_SIZE * K_SIZE, queue);
+    float* const right = sycl::malloc_shared<float>(K_SIZE * K_SIZE, queue);
+    float* const product = sycl::malloc_shared<float>(K_SIZE * K_SIZE, queue);
+    const sycl::range<2> extent(K_SIZE, K_SIZE);
+    queue.parallel_for(extent,
+                       [=](sycl::item<2> item)
+                       {
+                           left[item.get_linear_id()] = static_cast<float>(item[0]);
+                           right[item.get_linear_id()] = static_cast<float>(item[1]);
+                       });
+    queue.parallel_for(extent,
+                       [=](sycl::id<2> place)
+                       {
+                           float sum = 0.0F;
+                           for (std::size_t middle = 0; middle < K_SIZE; ++middle)
+                           {
+                               sum += left[place[0] * K_SIZE + middle] *
+                                      right[middle * K_SIZE + place[1]];
+                           }
+                           product[place[0] * K_SIZE + place[1]] = sum;
+                       });
+    queue.wait_and_throw();
+    EXPECT_EQ(product[1 * K_SIZE + 1], 32.0F);
+    EXPECT_EQ(product[3 * K_SIZE + 5], 3.0F * 5.0F * 32.0F);
+    sycl::free(left, queue);
+    sycl::free(right, queue);
+    sycl::free(product, queue);
+}

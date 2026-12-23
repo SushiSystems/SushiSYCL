@@ -60,7 +60,7 @@ The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>
 into them by the names of the cases, `<suite>.<case>`. `tests/README.md` describes the shards.
 
 `--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
-and runs its program, compiled once as C++17 and once as C++26.
+and runs its programs, each compiled once as C++17 and once as C++26.
 
 ## sy run
 

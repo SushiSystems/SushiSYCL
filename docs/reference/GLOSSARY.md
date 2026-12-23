@@ -1,7 +1,6 @@
 # Glossary
 
-The words this repository's documents use. No word names code yet; each gives the meaning the
-design intends, and the design topic that defines it.
+The words this repository's documents use, each with the design topic that defines it.
 
 | Word | Meaning |
 | --- | --- |
@@ -22,6 +21,7 @@ design intends, and the design topic that defines it.
 | Capability | An interface a backend implements only when it supports the feature, such as graphs (RUNTIME) |
 | Stream | One in-order lane of a backend's work; a CUDA stream on `cuda` (RUNTIME) |
 | Marker | A point in a stream the runtime waits on or times; a CUDA event on `cuda` (RUNTIME) |
+| Lane | One of the in-order queues a SYCL queue spreads its commands over (API) |
 | Lazy marker | A marker recorded the first time its SYCL event is used rather than at submission (API) |
 | Mark | A point in a queue's order, recorded when the program asks, that another queue or the host waits for (RUNTIME) |
 | Direct interface | SushiSYCL's own interface, in the house style, on which the SYCL surface is built (API) |

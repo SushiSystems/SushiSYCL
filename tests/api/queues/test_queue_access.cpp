@@ -1,0 +1,126 @@
+/**************************************************************************/
+/* test_queue_access.cpp                                                  */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_queue_access.cpp
+ * @brief Tests the calls through which a program gives commands to the library.
+ * @author Mustafa Garip
+ * @see tests/api/queues/README.md
+ */
+
+#include <SushiSYCL/queues/queue_access.hpp>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstdint>
+
+#include <SushiSYCL/events/shared_queue_access.hpp>
+#include <SushiSYCL/kernel_slots/kernel_slot.hpp>
+#include <SushiSYCL/target_host/host_kernel.hpp>
+
+using SushiSYCL::LaunchRequest;
+using SushiSYCL::Status;
+using namespace SushiSYCL::Api;
+
+namespace
+{
+    /// @brief Holds a queue of the default device for the length of a test.
+    class Medium_QueueAccess : public ::testing::Test
+    {
+        protected:
+            void SetUp() override
+            {
+                DeviceHandle device = nullptr;
+                ASSERT_EQ(find_default_device(device), Status::Ok);
+                ASSERT_EQ(create_queue(device, true,
+                                       {nullptr,
+                                        [](void*)
+                                        {
+                                        },
+                                        nullptr},
+                                       queue_),
+                          Status::Ok);
+            }
+
+            void TearDown() override
+            {
+                release_queue(*queue_);
+            }
+
+            SharedQueue* queue_ = nullptr;
+            EventTicket ticket_;
+    };
+
+    /// @brief Adds one to the number it points to.
+    struct AddOne
+    {
+            void operator()(std::uint64_t, std::uint64_t, std::uint64_t column) const
+            {
+                ++numbers[column];
+            }
+
+            int* numbers;
+    };
+} // namespace
+
+TEST_F(Medium_QueueAccess, LaunchesAKernelTheHostHasCodeFor)
+{
+    std::array<int, 100> numbers{};
+    const AddOne kernel{numbers.data()};
+    SushiSYCL::Runtime::KernelSlot slot{
+        "add one", &slot, &SushiSYCL::TargetHost::K_RANGE_KERNEL<AddOne>, {}};
+    LaunchRequest request;
+    request.kernel = &slot;
+    request.argument = &kernel;
+    request.argument_size = sizeof(kernel);
+    request.argument_alignment = alignof(AddOne);
+    request.global_size = {{1, 1, numbers.size()}};
+    ASSERT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::Ok);
+    ASSERT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
+    EXPECT_EQ(numbers.front(), 1);
+    EXPECT_EQ(numbers.back(), 1);
+}
+
+TEST_F(Medium_QueueAccess, RefusesAKernelWithoutCodeForTheDevice)
+{
+    SushiSYCL::Runtime::KernelSlot slot{"no code", &slot, nullptr, {}};
+    LaunchRequest request;
+    request.kernel = &slot;
+    EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::Unsupported);
+}
+
+TEST_F(Medium_QueueAccess, WritesAnElementOverAndOver)
+{
+    std::array<std::uint16_t, 5> numbers{};
+    ASSERT_EQ(issue_set(*queue_, numbers.data(), {0x1234, 2}, 4, {}, ticket_), Status::Ok);
+    ASSERT_EQ(wait_for_queue(*queue_), Status::Ok);
+    EXPECT_EQ(numbers, (std::array<std::uint16_t, 5>{0x1234, 0x1234, 0x1234, 0x1234, 0}));
+}
+
+TEST_F(Medium_QueueAccess, NamesACommandWithoutWork)
+{
+    ASSERT_EQ(issue_nothing(*queue_, {}, ticket_), Status::Ok);
+    EXPECT_EQ(ticket_.submission, 1U);
+    EXPECT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
+}

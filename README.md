@@ -5,9 +5,10 @@
 SushiSYCL is a SYCL 2020 implementation for Windows and Linux, written in C++26 for the Sushi
 libraries that run on a GPU through SYCL: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
 
-It is under construction. The runtime runs kernels on the CPU in its own tests, but there is no
-SYCL header yet, so a SYCL program cannot use it. Version 0.1.0 will be the release on which those
-four libraries build and pass their tests, on the CPU and on an NVIDIA GPU. It is designed for
+It is under construction. A program that includes `<sycl/sycl.hpp>` and uses queues, kernels over a
+range and USM runs on the CPU; everything else a SYCL program may use is still missing. Version 0.1.0
+will be the release on which those four libraries build and pass their tests, on the CPU and on an
+NVIDIA GPU. It is designed for
 programs in C++17 to C++26, with buffers beside USM and with memory and semaphores shared with
 Vulkan. [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) lists the runs that
 accept it.
@@ -53,12 +54,17 @@ Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
 Built so far:
 
 - `sushisycl++` compiles C++ sources with kernels for the host CPU.
-- The runtime loads its backends as plugins and lists their devices. On the CPU it runs kernels over
-  a range, copies and sets, through an in-order queue with marks, and allocates USM.
+- `<sycl/sycl.hpp>` has platforms, devices, selectors, contexts, in-order and out-of-order queues,
+  command groups, events, `parallel_for` over a `range`, `single_task`, copies, fills, the USM
+  functions and `usm_allocator`, exceptions and asynchronous handlers. It compiles from C++17 to
+  C++26; [`tests/api/spec_headers/test_sycl.cpp`](tests/api/spec_headers/test_sycl.cpp) holds two
+  whole programs.
+- The runtime loads its backends as plugins; the one for the CPU exists.
 
-Not built: the SYCL headers, work-groups and barriers, host tasks, buffers, every GPU target and
-backend, graphs, and the extensions with Vulkan sharing among them. The installed library exports
-only its version so far.
+Not built: `nd_range` with work-groups and barriers, reductions, atomics, `vec` and the math
+functions, host tasks, buffers and accessors, kernel bundles, every GPU target and backend, graphs,
+and the extensions with Vulkan sharing among them. The install does not carry `sushisycl++` yet, so
+only the build tree compiles kernels.
 
 `sy design list` prints the open phases of each part. The open defects and tasks are in
 [`docs/backlog/README.md`](docs/backlog/README.md).

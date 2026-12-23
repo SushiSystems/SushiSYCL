@@ -44,7 +44,19 @@ set(SUSHISYCL_MODULE_TIERS
     launch_shapes       direct
     kernel_entry        direct
     launch              direct
-    memory_commands     direct)
+    memory_commands     direct
+    feature_macros      api
+    library_boundary    api
+    exceptions          api
+    properties          api
+    index_space         api
+    event_tickets       api
+    devices             api
+    shared_queue        api
+    events              api
+    queues              api
+    usm_allocation      api
+    spec_headers        api)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
@@ -71,7 +83,37 @@ set(SUSHISYCL_SAME_TIER_EDGES
     launch              kernel_entry
     memory_commands     commands
     memory_commands     launch
-    memory_commands     launch_shapes)
+    memory_commands     launch_shapes
+    devices             exceptions
+    devices             library_boundary
+    devices             properties
+    shared_queue        event_tickets
+    events              devices
+    events              event_tickets
+    events              exceptions
+    events              library_boundary
+    events              shared_queue
+    queues              devices
+    queues              event_tickets
+    queues              events
+    queues              exceptions
+    queues              index_space
+    queues              library_boundary
+    queues              properties
+    queues              shared_queue
+    usm_allocation      devices
+    usm_allocation      exceptions
+    usm_allocation      library_boundary
+    usm_allocation      properties
+    usm_allocation      queues
+    spec_headers        devices
+    spec_headers        events
+    spec_headers        exceptions
+    spec_headers        feature_macros
+    spec_headers        index_space
+    spec_headers        properties
+    spec_headers        queues
+    spec_headers        usm_allocation)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

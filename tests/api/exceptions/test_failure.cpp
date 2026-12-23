@@ -1,0 +1,64 @@
+/**************************************************************************/
+/* test_failure.cpp                                                       */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_failure.cpp
+ * @brief Tests which exception a failed status becomes.
+ * @author Mustafa Garip
+ * @see tests/api/exceptions/README.md
+ */
+
+#include <SushiSYCL/exceptions/failure.hpp>
+
+#include <gtest/gtest.h>
+
+#include <string>
+
+using SushiSYCL::Status;
+using SushiSYCL::Api::errc_of;
+
+TEST(Small_Failure, HasTheCodeSyclGivesTheStatus)
+{
+    EXPECT_EQ(errc_of(Status::Ok), sycl::errc::success);
+    EXPECT_EQ(errc_of(Status::OutOfDeviceMemory), sycl::errc::memory_allocation);
+    EXPECT_EQ(errc_of(Status::OutOfHostMemory), sycl::errc::memory_allocation);
+    EXPECT_EQ(errc_of(Status::SelfWait), sycl::errc::invalid);
+    EXPECT_EQ(errc_of(Status::Unsupported), sycl::errc::feature_not_supported);
+    EXPECT_EQ(errc_of(Status::NoDevice), sycl::errc::runtime);
+    EXPECT_EQ(errc_of(Status::DeviceLost), sycl::errc::runtime);
+}
+
+TEST(Small_Failure, IsThrownWithWhatFailedAndWhy)
+{
+    EXPECT_NO_THROW(SushiSYCL::Api::require(Status::Ok, "a copy"));
+    try
+    {
+        SushiSYCL::Api::require(Status::NoDevice, "a copy");
+        FAIL() << "a failure was not thrown";
+    }
+    catch (const sycl::exception& error)
+    {
+        EXPECT_EQ(error.code(), sycl::errc::runtime);
+        EXPECT_EQ(std::string(error.what()), "a copy failed: NoDevice");
+    }
+}

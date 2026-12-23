@@ -43,21 +43,30 @@ endforeach()
 
 enable_testing()
 
-# The program loads the library, which Windows looks for beside it.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/SushiSYCLRuntimeFiles.cmake")
+# add_consumer(<program> <mode> <source> <test>)
+#   Builds <source> in the language mode C++<mode> and registers <test>, which runs it. The program
+#   loads the library from the install, as a program of a user does, so the runtime finds the plugins
+#   and SushiLog beside the library; Windows needs that folder on PATH.
+function(add_consumer program mode source test)
+    add_executable(${program} ${source})
+    set_target_properties(${program} PROPERTIES CXX_STANDARD ${mode})
+    target_link_libraries(${program} PRIVATE SushiSYCL::SushiSYCL)
+    target_compile_definitions(${program} PRIVATE CONSUMER_LANGUAGE_MODE=${mode})
+    # It loads the installed library file, which a small test may not, so it is medium.
+    add_test(NAME ${test} COMMAND ${program})
+    set_tests_properties(${test} PROPERTIES LABELS medium TIMEOUT 300)
+    if(WIN32)
+        set_tests_properties(${test} PROPERTIES ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:SushiSYCL::SushiSYCL>")
+    endif()
+endfunction()
 
 # The library is C++26 inside. The lowest and the highest mode of a consumer both link it.
 foreach(mode IN ITEMS 17 26)
-    set(program "sushisycl_consumer_cxx${mode}")
-    add_executable(${program} consumer.cpp)
-    set_target_properties(${program} PROPERTIES CXX_STANDARD ${mode})
-    target_link_libraries(${program} PRIVATE SushiSYCL::SushiSYCL)
-    sushisycl_copy_runtime_files(${program})
-    target_compile_definitions(${program} PRIVATE
-        CONSUMER_LANGUAGE_MODE=${mode}
+    add_consumer(sushisycl_consumer_cxx${mode} ${mode}
+        consumer.cpp "Medium_Package.ReadsTheVersionFromCxx${mode}")
+    target_compile_definitions(sushisycl_consumer_cxx${mode} PRIVATE
         CONSUMER_EXPECTED_VERSION="${expected_version}")
-    # It loads the installed library file, which a small test may not, so it is medium.
-    set(test "Medium_Package.ReadsTheVersionFromCxx${mode}")
-    add_test(NAME ${test} COMMAND ${program})
-    set_tests_properties(${test} PROPERTIES LABELS medium TIMEOUT 300)
+    add_consumer(sushisycl_sycl_consumer_cxx${mode} ${mode}
+        sycl_consumer.cpp "Medium_Package.UsesTheSyclInterfaceFromCxx${mode}")
 endforeach()

@@ -2,10 +2,12 @@
 
 ## Unreleased
 
+- 2026-12-23 — api: Added `<sycl/sycl.hpp>`: devices, contexts, queues, command groups, events, range kernels, copies, fills, USM and exceptions, from C++17 to C++26, on the CPU (`modules/api/`).
 - 2026-12-23 — direct: Added the launch layer under the SYCL surface: the command and shape contracts, the kernel entry point, `launch` and `fill` (`modules/direct/`).
 - 2026-12-23 — kernel_registry: Added the table that finds a kernel's code for a device and keeps it in the kernel's slot (`modules/runtime/kernel_registry/`, `modules/runtime/kernel_slots/`).
 - 2026-12-23 — build: Added kernel sources to a module's tests and put the plugins into the install (`cmake/`, `tests/package/`).
 - 2026-12-23 — status: Moved `status_name()` into a header of its own, `status_name.hpp` (`modules/foundation/status/`).
+- 2026-12-23 — design: Recorded what the SYCL header costs the host pass, about half of it MSVC's vector intrinsics (`docs/design/COMPILATION/COMPILE_SPEED.md`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.1, whose build starts SushiLog's CLI from its checkout, so a clean machine needs no second `pip install` (`cli/pyproject.toml`).
 - 2026-12-23 — submission: Freed marks from their queue, which now has one owner; a mark answers after the queue is gone (`modules/runtime/submission/`).
 - 2026-12-23 — runtime: Added `recording_backend`, one context for the tests of all runtime modules in place of three (`modules/runtime/recording_backend/`).

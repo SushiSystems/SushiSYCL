@@ -1,0 +1,13 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+sushisycl_add_module(
+    NAME queues TIER api
+    SOURCES
+        failure_end.cpp
+        queue_access.cpp
+    DEPENDS commands devices event_tickets events exceptions index_space launch memory_commands
+        properties status version
+    PRIVATE_DEPENDS backend_interface library_boundary logging runtime_root shared_queue submission)

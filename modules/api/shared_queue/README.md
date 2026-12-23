@@ -1,0 +1,47 @@
+# shared_queue
+
+An internal module: the queue behind `sycl::queue`, shared by the threads and the events of a program.
+
+| Header | Holds |
+| --- | --- |
+| `shared_queue.hpp` | `SharedQueue`, which counts its shares and spreads commands over its lanes |
+| `queue_lane.hpp` | `QueueLane`, an in-order queue with the marks made for its events |
+| `retired_queues.hpp` | `RetiredQueues`, where a queue nobody holds finishes its commands |
+| `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
+
+## Lanes
+
+An in-order queue has one lane, an out-of-order queue four. A command without dependencies takes the
+next lane. A command with dependencies takes the lane of the newest one in its queue and starts
+behind marks of the others, so a chain of commands stays in one lane and needs no marker.
+
+## Events
+
+A command's name is its lane and its number there. No marker is recorded for it until somebody waits
+for the command, asks for its state or puts a command of another lane or queue behind it. A lane keeps
+its last 16 marks and uses the one at or behind the command that is asked for.
+
+## Threads
+
+One mutex guards a queue. Marks of other queues are taken before the queue's own lock, one lock at a
+time, so two threads whose queues wait for each other's commands do not block each other. Waiting for
+a mark holds no lock.
+
+## Failures
+
+`issue` returns the failure of the very command it was given, and the queue goes on. A failure found
+later is kept: the commands behind it in its lane are skipped until somebody waits, and
+`take_failures` then hands it over once. A failure nobody has taken when the queue ends is logged as
+one `ERROR` line.
+
+## End
+
+The last share of a queue hands it to `RetiredQueues`. A queue whose commands have ended is destroyed
+at once; another one is destroyed when a later queue is made or ends. Letting go of a queue blocks
+nobody. The list of the process is never destroyed, so the end of the program waits for no queue: a
+program that needs its last commands waits for them itself.
+
+The module depends on `backend_interface`, `event_tickets`, `status` and `submission`, and its
+sources on `logging`.
+
+The tests run on `modules/runtime/recording_backend/` and are in `tests/api/shared_queue/`.
