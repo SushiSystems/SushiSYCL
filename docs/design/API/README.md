@@ -1,6 +1,6 @@
 # API
 
-**Status:** Open — phases 1-3, 5-9 to be verified
+**Status:** Open — phases 1-3, 5-7, 9 to be verified
 **About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** `modules/direct/`, `modules/api/`
 
@@ -185,7 +185,7 @@ links a program whose sources use different modes against the C++26 runtime.
 | USM | `malloc_*`, `aligned_alloc_*`, `free`, `get_pointer_type`, `get_pointer_device`, `usm_allocator`, `memcpy`, `memset`, `fill`, `prefetch`, `mem_advise` | |
 | Index space | `range`, `id`, `item`, `nd_range` (validating divisibility, throwing `errc::nd_range` on mismatch), `nd_item`, `group`, `sub_group`; zero-size ranges return as no-ops without launching a zero grid | Hierarchical `parallel_for_work_group`, the offset of `nd_range`, which SYCL 2020 deprecated |
 | Kernel-side | `local_accessor`, `atomic_ref`, `atomic_fence`, group algorithms, `reduction`, `multi_ptr`, `address_space_cast`, `is_device_copyable` | |
-| Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins | `ext::oneapi::bfloat16`, `SYCL_DEVICE_COPYABLE` (clang 23 cannot look into a lambda's captures) |
+| Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins and `native::` | `ext::oneapi::bfloat16`, `half_precision::`, `SYCL_DEVICE_COPYABLE` (clang 23 cannot look into a lambda's captures) |
 | Errors | `exception`, `errc`, `exception_list`, `async_handler` | |
 | Memory objects | `buffer` and sub-buffers, `accessor` for `target::device` and `target::host_task`, `host_accessor`, placeholders, `no_init`, `use_host_ptr`, `context_bound`, `handler::copy`, `fill` and `update_host` on accessors | Images, samplers, `property::buffer::use_mutex`, the targets and modes SYCL 2020 deprecated (`constant_buffer`, `local`, `atomic`, `discard_*`) |
 | Kernel bundles | `kernel_id`, `get_kernel_id<KernelName>()`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle<bundle_state::executable>()`, `kernel` (for occupancy queries such as `max_num_work_groups` in `sushiblas`'s `ticketed_launch.hpp`) | `bundle_state::input`, `bundle_state::object`, `compile`, `link`, `build`, `use_kernel_bundle`, online compilation, specialization constants |
@@ -321,7 +321,7 @@ reductions wait for `sycl::span`.
 | `api/memory_spaces` | api | `multi_ptr`, `address_space_cast`, `local_accessor`, `group_local_memory` |
 | `api/atomics` | api | `atomic_ref`, `atomic_fence`, memory orders, scopes and address spaces |
 | `api/group_algorithms` | api | Barriers, broadcast, reductions, scans, shifts, permutes, predicates |
-| `api/math` | api | The math builtins over `device/device_math` |
+| `api/math` | api | The math builtins of numbers, vectors and math arrays over `device/device_math` |
 | `api/device_copyable` | api | `is_device_copyable` |
 | `api/reduction` | api | `reduction`, `reducer` and the kernels that run a kernel with its reducers |
 
@@ -368,12 +368,12 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | --- | --- | --- |
 | 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | building |
 | 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | building |
-| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | building |
+| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | built |
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |
 | 6 | Public ergonomic direct interface in C++17 to C++26 (after v0.1.0): `Device`, `Queue`, `Mark`, `Array`, `as_mdspan` from C++23, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease` | planned |
 | 7 | Public direct interface measured (after v0.1.0): launch path, 32-bit index width, static group size and compile time | planned |
-| 8 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | built |
+| 8 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | verified |
 | 9 | `sycl::span`, and reductions over an array of variables | planned |
 
 ## Open questions

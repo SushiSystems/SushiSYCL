@@ -76,6 +76,12 @@
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/index_space/sub_group.hpp>
+#include <SushiSYCL/math/common_functions.hpp>
+#include <SushiSYCL/math/fast_functions.hpp>
+#include <SushiSYCL/math/geometric_functions.hpp>
+#include <SushiSYCL/math/integer_functions.hpp>
+#include <SushiSYCL/math/math_functions.hpp>
+#include <SushiSYCL/math/relational_functions.hpp>
 #include <SushiSYCL/memory_spaces/decorated.hpp>
 #include <SushiSYCL/memory_spaces/group_local_memory.hpp>
 #include <SushiSYCL/memory_spaces/local_accessor.hpp>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — math: Added SYCL's math functions for numbers, vectors, views and math arrays (`modules/api/math/`).
 - 2026-12-24 — vector_types: Added `sycl::vec` with swizzles, `sycl::marray`, `sycl::half` and `sycl::bit_cast` (`modules/api/vector_types/`).
 - 2026-12-24 — group_algorithms: Added the known identities of `sycl::half` (`modules/api/group_algorithms/`).
 - 2026-12-24 — device_copyable: Added `sycl::is_device_copyable`; a `std::tuple` may now be an element of a buffer and a reduction (`modules/api/device_copyable/`).

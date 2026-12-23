@@ -64,6 +64,7 @@ set(SUSHISYCL_MODULE_TIERS
     item_shapes         api
     memory_spaces       api
     vector_types        api
+    math                api
     device_copyable     api
     event_tickets       api
     devices             api
@@ -152,6 +153,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     memory_spaces       properties
     vector_types        atomics
     vector_types        memory_spaces
+    math                atomics
+    math                memory_spaces
+    math                vector_types
     devices             exceptions
     devices             index_space
     devices             library_boundary
@@ -192,6 +196,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     spec_headers        feature_macros
     spec_headers        group_algorithms
     spec_headers        index_space
+    spec_headers        math
     spec_headers        memory_spaces
     spec_headers        properties
     spec_headers        queues
