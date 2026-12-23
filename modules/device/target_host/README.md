@@ -8,6 +8,8 @@ Its headers compile from C++17 on.
   the last dimension alone.
 - `SushiSYCL/target_host/host_kernel.hpp`: `HostKernel`, the table of one kernel type. Its address is
   the kernel's handle on the host device, and `run_range` runs the kernel over a chunk.
+  `K_RANGE_KERNEL<Kernel>` is the table of a kernel over a range; naming it compiles the kernel's body
+  into `run_range_chunk<Kernel>`.
 
 The host backend calls `run_range` once per chunk and never per item, so the compiler sees the
 kernel's body inside the loop.

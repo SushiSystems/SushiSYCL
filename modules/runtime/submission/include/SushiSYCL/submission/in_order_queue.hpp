@@ -118,6 +118,15 @@ namespace SushiSYCL::Runtime
             /// @brief Returns the failure known so far, or `Status::Ok`.
             Status status() const noexcept;
 
+            /**
+             * @brief Takes over the failures the queues it was put behind have shown by now.
+             *
+             * It waits for nothing, so a failure that shows later is taken by a later call.
+             *
+             * @return What `status` returns afterwards.
+             */
+            Status settle() noexcept;
+
             /// @brief Blocks the calling thread until every command issued so far has ended.
             Status wait_until_idle();
 
@@ -150,7 +159,7 @@ namespace SushiSYCL::Runtime
             /// @return False when there is no memory for it.
             [[nodiscard]] bool remember(const MarkRecord& point);
 
-            /// @brief Takes over what the queue of @p upstream failed with before its point.
+            /// @brief Takes over what the queue of @p upstream has failed with before its point.
             void take_failure(const Upstream& upstream) noexcept;
 
             /// @brief Starts a run after one that ended with @p failure.

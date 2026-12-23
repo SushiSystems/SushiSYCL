@@ -32,6 +32,9 @@ A mark knows the pool its marker came from and the pool's count of ended command
 the queue. A queue ends only after its commands have, so a mark that is left then answers at once,
 also with a failure the queue found at its end. The context outlives both.
 
+`settle()` reports whether every command has ended, without waiting, and keeps a failure it finds for
+the next `finish()`.
+
 `after(mark)` puts the stream behind a mark of another queue and returns at once. The calling thread
 waits itself for a mark of another backend, and when the stream refuses, which logs one `WARN` line.
 

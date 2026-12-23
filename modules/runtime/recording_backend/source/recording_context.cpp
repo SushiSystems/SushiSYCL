@@ -30,14 +30,12 @@
 
 #include <SushiSYCL/recording_backend/recording_context.hpp>
 
-#include <exception>
-
 #include <SushiSYCL/recording_backend/recording_marker.hpp>
 #include <SushiSYCL/recording_backend/recording_stream.hpp>
 
 namespace SushiSYCL::RecordingBackend
 {
-    RecordingContext::RecordingContext() noexcept : memory_(recording_)
+    RecordingContext::RecordingContext() noexcept : memory_(recording_), modules_(recording_)
     {
     }
 
@@ -66,9 +64,9 @@ namespace SushiSYCL::RecordingBackend
         return memory_;
     }
 
-    Runtime::ModuleCache& RecordingContext::modules() noexcept
+    RecordingModuleCache& RecordingContext::modules() noexcept
     {
-        std::terminate();
+        return modules_;
     }
 
     Recording& RecordingContext::recording() noexcept

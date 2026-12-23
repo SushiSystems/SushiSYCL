@@ -251,8 +251,9 @@ release list (handling a dynamically reloaded binary that reuses an earlier virt
 loads the matching payload through `ModuleCache`: the cubin whose architecture matches, else the
 PTX, which the driver compiles for a newer GPU. Resolution serves both the launch path's
 `KernelSlot` and `api/kernel_bundles`'s executable bundle lookup and `max_num_work_groups` occupancy
-query (API, EXTENSIONS). The registry also owns overflow handle arrays for `KernelSlot` on machines
-with more than 16 devices and frees them when the anchor unregisters. Unregistering drops the
+query (API, EXTENSIONS). A slot has room for 16 devices; a kernel on a device behind them is looked
+up at each launch, which costs a lock and a search and leaves no array to free. A context that offers
+`HostKernelCapability` runs the code the slot points to, and no image is read. Unregistering drops the
 image's records and hands its modules to the release list (Solution). Registration and resolution
 take the registry's lock, never across a backend call, and the launch path takes neither, since it
 reads the inline slot.
@@ -304,7 +305,8 @@ is.
 | `foundation/status` | foundation | `Status`, the codes every layer returns, which of them are device-fatal, and `Result<T>` |
 | `runtime/backend_interface` | runtime | The plugin interfaces and the entry point's ABI version |
 | `runtime/plugin_loader` | runtime | Finding and loading the plugins |
-| `runtime/kernel_registry` | runtime | Images by binary, kernel slots, resolution |
+| `runtime/kernel_slots` | runtime | `KernelSlot`, the record a binary keeps per kernel; installed, since the launch templates fill it |
+| `runtime/kernel_registry` | runtime | Images by binary, resolution and the capability of a backend that runs the program's own code |
 | `runtime/submission` | runtime | Commands, the in-order queue, marks, failure tracking and the host-task FIFO |
 | `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability` and the deferred frees |
 | `runtime/buffers` | runtime | Buffer records, the region map, copies per memory and their release (page BUFFERS) |
@@ -318,7 +320,7 @@ is.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The plugin interfaces, plugin loading, device discovery and selection | verified |
-| 2 | The kernel registry: images per binary and kernel slots | planned |
+| 2 | The kernel registry: images per binary and kernel slots | built |
 | 3 | The in-order queue, marks, failure tracking, USM and memory commands | verified |
 | 4 | Host tasks: the hold, its FIFO and failures passed on through held marks | planned |
 | 5 | Buffers: the region map, copies per memory, host access and release (page BUFFERS) | planned |

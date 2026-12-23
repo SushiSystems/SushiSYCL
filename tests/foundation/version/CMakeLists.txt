@@ -3,8 +3,6 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# CMakeLists.txt
-
 sushisycl_add_module_tests(
     MODULE version
     SOURCES

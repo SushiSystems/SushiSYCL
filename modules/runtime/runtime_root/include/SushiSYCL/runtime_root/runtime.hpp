@@ -36,6 +36,7 @@
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/kernel_registry/kernel_registry.hpp>
 #include <SushiSYCL/plugin_loader/backend_source.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
 #include <SushiSYCL/status/result.hpp>
@@ -78,6 +79,9 @@ namespace SushiSYCL::Runtime
             /// @brief Returns the device a program gets when it names none, or `Status::NoDevice`.
             [[nodiscard]] Result<RuntimeDevice*> default_device();
 
+            /// @brief Returns the table that finds the code of a kernel; it loads no backend.
+            [[nodiscard]] KernelRegistry& kernels() noexcept;
+
         private:
             /// @brief Loads the backends and lists the devices once.
             void load_once();
@@ -92,5 +96,6 @@ namespace SushiSYCL::Runtime
             std::vector<LoadedBackend> backends_;
             std::vector<RuntimePlatform> platforms_;
             std::vector<std::unique_ptr<RuntimeDevice>> devices_;
+            KernelRegistry kernels_;
     };
 } // namespace SushiSYCL::Runtime

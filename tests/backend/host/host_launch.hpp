@@ -60,20 +60,12 @@ inline std::unique_ptr<SushiSYCL::Runtime::Context> open_host(std::uint32_t thre
     return backend.find_platforms().at(0).devices.at(0)->open_context().value();
 }
 
-/// @brief Holds the table of the kernel type @p Kernel, called with an item's three indices.
-template <typename Kernel>
-inline constexpr SushiSYCL::TargetHost::HostKernel K_HOST_KERNEL{
-    [](const void* argument, const SushiSYCL::TargetHost::RangeChunk& chunk)
-    {
-        SushiSYCL::TargetHost::visit_chunk(chunk, *static_cast<const Kernel*>(argument));
-    }};
-
 /// @brief Returns the launch of @p kernel over @p range; the kernel outlives the launch's use.
 template <typename Kernel>
 SushiSYCL::Runtime::KernelLaunch launch_of(const Kernel& kernel, std::array<std::uint64_t, 3> range)
 {
     SushiSYCL::Runtime::KernelLaunch launch;
-    launch.kernel = &K_HOST_KERNEL<Kernel>;
+    launch.kernel = &SushiSYCL::TargetHost::K_RANGE_KERNEL<Kernel>;
     launch.argument = &kernel;
     launch.argument_size = sizeof(Kernel);
     launch.argument_alignment = alignof(Kernel);

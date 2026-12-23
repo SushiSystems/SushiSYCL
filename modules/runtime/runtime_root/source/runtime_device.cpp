@@ -33,6 +33,7 @@
 #include <utility>
 
 #include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/status/status_name.hpp>
 
 #include "runtime_root_log_category.hpp"
 

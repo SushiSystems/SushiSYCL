@@ -35,6 +35,7 @@
 #include <utility>
 
 #include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/status/status_name.hpp>
 
 #include "mark_pool.hpp"
 #include "mark_record.hpp"
@@ -139,6 +140,15 @@ namespace SushiSYCL::Runtime
         return run_->status();
     }
 
+    Status InOrderQueue::settle() noexcept
+    {
+        for (const Upstream& upstream : upstream_)
+        {
+            take_failure(upstream);
+        }
+        return run_->status();
+    }
+
     Status InOrderQueue::wait_until_idle()
     {
         const Status ended = stream_->synchronise();
@@ -154,12 +164,9 @@ namespace SushiSYCL::Runtime
     Status InOrderQueue::finish()
     {
         const Status ended = wait_until_idle();
-        for (const Upstream& upstream : upstream_)
-        {
-            take_failure(upstream);
-        }
+        const Status first = settle();
         upstream_.clear();
-        const Status failure = is_device_fatal(ended) ? ended : run_->status();
+        const Status failure = is_device_fatal(ended) ? ended : first;
         start_run(failure);
         return failure;
     }

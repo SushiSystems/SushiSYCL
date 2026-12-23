@@ -23,14 +23,15 @@ A context owns one `WorkerPool` with a thread per hardware thread, and its strea
   allocation larger than the machine's memory is refused.
 
 A launch with work-groups returns `Status::Unsupported` and logs one `ERROR` line; it needs the fibers of
-`docs/design/DEVICE_LIBRARY/README.md`. The module cache finds no kernel, because a host kernel is
-code of the program and not of a device image.
+`docs/design/DEVICE_LIBRARY/README.md`. The context offers
+`HostKernelCapability` of `kernel_registry`, because a host kernel is code of the program and not of a
+device image; its module cache finds no kernel.
 
 A call that finds no memory for its command returns `Status::OutOfHostMemory` and leaves the stream
 as it was. A worker that finds none while it hands a lane on ends the program, since nobody is left
 to report to.
 
-The module depends on `backend_interface`, `device_info`, `target_host`, `cpu_info`, `worker_pool`,
-`logging` and `version`.
+The module depends on `backend_interface`, `device_info`, `kernel_registry`, `target_host`, `cpu_info`,
+`worker_pool`, `logging` and `version`.
 
 The tests are in `tests/backend/host/`.

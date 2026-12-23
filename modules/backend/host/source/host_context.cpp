@@ -77,8 +77,12 @@ namespace SushiSYCL::HostBackend
         return modules_;
     }
 
-    void* HostContext::find_capability(std::string_view /*name*/) noexcept
+    void* HostContext::find_capability(std::string_view name) noexcept
     {
+        if (name == Runtime::HostKernelCapability::K_CAPABILITY_NAME)
+        {
+            return static_cast<Runtime::HostKernelCapability*>(&kernels_);
+        }
         return nullptr;
     }
 } // namespace SushiSYCL::HostBackend

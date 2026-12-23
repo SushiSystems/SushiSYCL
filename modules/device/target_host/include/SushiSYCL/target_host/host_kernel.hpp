@@ -46,4 +46,16 @@ namespace SushiSYCL::TargetHost
     {
             RangeInvoker run_range; /**< Runs a part of a range kernel; null without one. */
     };
+
+    /// @brief Calls the kernel object @p argument points to with the indices of each item.
+    /// @tparam Kernel A type called with three `std::uint64_t`, the slowest dimension first.
+    template <typename Kernel>
+    void run_range_chunk(const void* argument, const RangeChunk& chunk)
+    {
+        visit_chunk(chunk, *static_cast<const Kernel*>(argument));
+    }
+
+    /// @brief Holds the table of the range kernel @p Kernel, as `run_range_chunk` calls it.
+    template <typename Kernel>
+    inline constexpr HostKernel K_RANGE_KERNEL{&run_range_chunk<Kernel>};
 } // namespace SushiSYCL::TargetHost

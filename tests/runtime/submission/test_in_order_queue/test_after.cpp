@@ -201,3 +201,18 @@ TEST(Small_InOrderQueueAfter, WaitsItselfWhenTheStreamCannot)
     EXPECT_EQ(queue->status(), Status::Ok);
     EXPECT_EQ(capture.records().size(), 1U);
 }
+
+TEST(Small_InOrderQueueAfter, SettlesForTheFailuresKnownByNowWithoutWaiting)
+{
+    RecordingContext first;
+    RecordingContext second;
+    const auto upstream = queue_of(first);
+    const auto queue = queue_of(second);
+    queue->after(mark_behind_a_command(*upstream));
+    EXPECT_EQ(queue->settle(), Status::Ok);
+    first.recording().end = Status::OutOfDeviceMemory;
+    ASSERT_EQ(upstream->finish(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(queue->settle(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(queue->status(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(second.recording().synchronisations, 0);
+}

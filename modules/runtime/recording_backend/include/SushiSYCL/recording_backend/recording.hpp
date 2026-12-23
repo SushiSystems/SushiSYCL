@@ -48,12 +48,13 @@ namespace SushiSYCL::RecordingBackend
             Status stream_creation = Status::Ok; /**< Answers a request for a stream. */
             Status marker_creation = Status::Ok; /**< Answers a request for a marker. */
             Status marker = Status::Ok;          /**< Answers a question to a marker. */
-            Status end = Status::Ok;             /**< Answers `synchronise`. */
-            bool is_reached = false;             /**< Says whether the markers are reached. */
-            int markers = 0;                     /**< Counts the markers created. */
-            int questions = 0;                   /**< Counts the calls of `Marker::is_reached`. */
-            int waits = 0;                       /**< Counts the calls of `Marker::wait`. */
-            int synchronisations = 0;            /**< Counts the calls of `synchronise`. */
+            std::deque<Status> kernels; /**< Answers the next requests for a kernel; then `Ok`. */
+            Status end = Status::Ok;    /**< Answers `synchronise`. */
+            bool is_reached = false;    /**< Says whether the markers are reached. */
+            int markers = 0;            /**< Counts the markers created. */
+            int questions = 0;          /**< Counts the calls of `Marker::is_reached`. */
+            int waits = 0;              /**< Counts the calls of `Marker::wait`. */
+            int synchronisations = 0;   /**< Counts the calls of `synchronise`. */
             /** Bounds the allocations alive at once; one more finds no memory. */
             std::size_t most_allocations = std::numeric_limits<std::size_t>::max();
     };

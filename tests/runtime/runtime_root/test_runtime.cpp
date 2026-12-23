@@ -107,6 +107,16 @@ TEST(Small_Runtime, LoadsItsBackendsAtTheFirstRequestAndOnce)
     EXPECT_EQ(loads, 1);
 }
 
+TEST(Small_Runtime, TakesDeviceImagesWithoutLoadingABackend)
+{
+    int loads = 0;
+    const auto runtime = runtime_with("", loads);
+    constexpr std::byte K_SOMEWHERE{};
+    runtime->kernels().remove(&K_SOMEWHERE);
+    EXPECT_EQ(&runtime->kernels(), &runtime->kernels());
+    EXPECT_EQ(loads, 0);
+}
+
 TEST(Small_Runtime, ListsDevicesAndPlatformsInTheOrderOfTheBackends)
 {
     int loads = 0;

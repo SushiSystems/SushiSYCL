@@ -10,4 +10,5 @@ sushisycl_add_module_tests(
         test_recording_context.cpp
         test_recording_marker.cpp
         test_recording_memory.cpp
+        test_recording_module_cache.cpp
         test_recording_stream.cpp)

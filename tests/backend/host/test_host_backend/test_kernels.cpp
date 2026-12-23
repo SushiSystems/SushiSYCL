@@ -36,9 +36,12 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <type_traits>
 #include <vector>
 
 #include <SushiLog/log/log_capture.hpp>
+
+#include <SushiSYCL/kernel_registry/host_kernels.hpp>
 
 #include "host_launch.hpp"
 
@@ -58,6 +61,25 @@ TEST(Medium_HostKernels, RunOncePerItemWithItsIndices)
     ASSERT_EQ(stream->launch(launch_of(kernel, {7, 11, 13})), Status::Ok);
     ASSERT_EQ(stream->synchronise(), Status::Ok);
     EXPECT_EQ(std::ranges::count(runs, 1), 7 * 11 * 13);
+}
+
+TEST(Medium_HostKernels, AreLaunchedByTheHandleTheContextGivesThem)
+{
+    const std::unique_ptr<Context> context = open_host(1);
+    const std::unique_ptr<Stream> stream = context->create_stream().value();
+    int runs = 0;
+    const auto kernel = [&runs](std::uint64_t, std::uint64_t, std::uint64_t)
+    {
+        ++runs;
+    };
+    const auto* const kernels = context->capability<SushiSYCL::Runtime::HostKernelCapability>();
+    ASSERT_NE(kernels, nullptr);
+    SushiSYCL::Runtime::KernelLaunch launch = launch_of(kernel, K_ONE_ITEM);
+    launch.kernel = kernels->handle_of(
+        SushiSYCL::TargetHost::K_RANGE_KERNEL<std::remove_const_t<decltype(kernel)>>);
+    ASSERT_EQ(stream->launch(launch), Status::Ok);
+    ASSERT_EQ(stream->synchronise(), Status::Ok);
+    EXPECT_EQ(runs, 1);
 }
 
 TEST(Medium_HostKernels, RunNothingOverAnEmptyRange)

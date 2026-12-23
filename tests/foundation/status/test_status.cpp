@@ -23,7 +23,7 @@
 
 /**
  * @file test_status.cpp
- * @brief Tests the names of the statuses and which of them end a device.
+ * @brief Tests which statuses end a device.
  * @author Mustafa Garip
  * @see tests/foundation/status/README.md
  */
@@ -34,7 +34,6 @@
 
 #include <array>
 #include <set>
-#include <string_view>
 
 using SushiSYCL::Status;
 
@@ -53,17 +52,6 @@ namespace
                                     Status::KernelFault,
                                     Status::DeviceLost};
 } // namespace
-
-TEST(Small_Status, NamesEveryStatusDifferently)
-{
-    std::set<std::string_view> names;
-    for (const Status status : K_STATUSES)
-    {
-        names.insert(SushiSYCL::status_name(status));
-    }
-    EXPECT_EQ(names.size(), K_STATUSES.size());
-    EXPECT_FALSE(names.contains("Unknown"));
-}
 
 TEST(Small_Status, OnlyAFaultAndALostDeviceAreFatalToTheDevice)
 {

@@ -38,6 +38,7 @@
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/recording_backend/recording.hpp>
 #include <SushiSYCL/recording_backend/recording_memory.hpp>
+#include <SushiSYCL/recording_backend/recording_module_cache.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::RecordingBackend
@@ -53,8 +54,7 @@ namespace SushiSYCL::RecordingBackend
             create_marker(Runtime::MarkerTiming timing) override;
             RecordingMemory& memory() noexcept override;
 
-            /// @brief Ends the program; the context has no module cache.
-            Runtime::ModuleCache& modules() noexcept override;
+            RecordingModuleCache& modules() noexcept override;
 
             /// @brief Returns the answers and the calls of the context.
             [[nodiscard]] Recording& recording() noexcept;
@@ -72,6 +72,7 @@ namespace SushiSYCL::RecordingBackend
 
             Recording recording_;
             RecordingMemory memory_;
+            RecordingModuleCache modules_;
             std::map<std::string_view, void*> capabilities_;
     };
 } // namespace SushiSYCL::RecordingBackend

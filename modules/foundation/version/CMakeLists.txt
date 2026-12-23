@@ -3,8 +3,6 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# CMakeLists.txt
-
 # The version header holds the number the library reports; project() holds the one CMake
 # packages. The two must agree, so a release that moves one without the other stops here.
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/SushiSYCL/version/version.hpp"

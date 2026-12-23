@@ -31,7 +31,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string_view>
 
 namespace SushiSYCL
 {
@@ -55,25 +54,5 @@ namespace SushiSYCL
     [[nodiscard]] constexpr bool is_device_fatal(Status status) noexcept
     {
         return status == Status::KernelFault || status == Status::DeviceLost;
-    }
-
-    /// @brief Returns the name of @p status as the source spells it.
-    [[nodiscard]] constexpr std::string_view status_name(Status status) noexcept
-    {
-        switch (status)
-        {
-            case Status::Ok: return "Ok";
-            case Status::NoDevice: return "NoDevice";
-            case Status::OutOfDeviceMemory: return "OutOfDeviceMemory";
-            case Status::OutOfHostMemory: return "OutOfHostMemory";
-            case Status::HostTaskFailed: return "HostTaskFailed";
-            case Status::SelfWait: return "SelfWait";
-            case Status::TopologyMismatch: return "TopologyMismatch";
-            case Status::Unsupported: return "Unsupported";
-            case Status::BackendFailure: return "BackendFailure";
-            case Status::KernelFault: return "KernelFault";
-            case Status::DeviceLost: return "DeviceLost";
-        }
-        return "Unknown";
     }
 } // namespace SushiSYCL

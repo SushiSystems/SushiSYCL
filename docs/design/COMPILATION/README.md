@@ -213,8 +213,8 @@ then passes the arguments through a file of its own in the temporary folder, as 
 ### Finding a kernel
 
 `sycl_kernel_launch<K>(name, object)` runs in the host pass, in the consumer's binary. For the
-`host` target it instantiates the host invoker of `K` right there, so the host device calls the
-kernel through a function pointer and looks nothing up. For a GPU it hands the runtime the kernel
+`host` target it instantiates the host invoker of `K` right there and stores its address in the
+kernel's slot, so the host device calls the kernel through a function pointer and reads no image. For a GPU it hands the runtime the kernel
 name and the binary's anchor: a hidden variable, one per binary, whose address identifies the
 binary that registered the image. The registry key is the pair (anchor, kernel name). Two shared
 libraries that both instantiate one kernel template keep separate images and separate cached
@@ -225,10 +225,9 @@ own. A backend handle belongs to one device's context, so the slot holds one han
 indexed by the device's position in the runtime's device list, which is fixed when the runtime
 starts. The slot embeds an inline array of 16 atomic handles, avoiding heap allocation, CAS races
 and destructor leaks when a binary unloads, and eliminating one pointer indirection on the launch
-path; only when a machine exposes more than 16 devices does the runtime attach an overflow array
-owned by the binary's anchor and freed when the anchor unregisters. The first launch on a device
-resolves the name and stores that device's handle, and every later launch on it reads the handle
-with one atomic load. When two translation units in one binary instantiate the same template kernel
+path; a kernel on a device behind the sixteenth is looked up at each launch. The first launch on a
+device resolves the name and stores that device's handle, and every later launch on it reads the
+handle with one atomic load. When two translation units in one binary instantiate the same template kernel
 with external linkage, both register the same `(anchor, kernel name)` pair; `kernel_registry`
 stores per-unit image records idempotently so resolution picks the first active image and
 unregistration removes only the departing unit's records (RUNTIME). Unregistering a binary drops

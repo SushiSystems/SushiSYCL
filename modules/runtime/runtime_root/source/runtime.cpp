@@ -39,6 +39,7 @@
 #include <SushiSYCL/device_selection/default_device.hpp>
 #include <SushiSYCL/device_selection/device_filter.hpp>
 #include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/status/status_name.hpp>
 
 #include "runtime_root_log_category.hpp"
 
@@ -76,6 +77,11 @@ namespace SushiSYCL::Runtime
             return Status::NoDevice;
         }
         return devices_[*chosen].get();
+    }
+
+    KernelRegistry& Runtime::kernels() noexcept
+    {
+        return kernels_;
     }
 
     void Runtime::load_once()

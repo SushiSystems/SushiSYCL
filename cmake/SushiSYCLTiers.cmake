@@ -28,7 +28,9 @@ set(SUSHISYCL_MODULE_TIERS
     device_image        foundation
     target_host         device
     device_info         runtime
+    kernel_slots        runtime
     backend_interface   runtime
+    kernel_registry     runtime
     plugin_loader       runtime
     device_selection    runtime
     submission          runtime
@@ -48,9 +50,12 @@ set(SUSHISYCL_SAME_TIER_EDGES
     recording_backend   backend_interface
     usm                 backend_interface
     usm                 submission
+    kernel_registry     backend_interface
+    kernel_registry     kernel_slots
     runtime_root        backend_interface
     runtime_root        device_info
     runtime_root        device_selection
+    runtime_root        kernel_registry
     runtime_root        plugin_loader
     runtime_root        submission
     runtime_root        usm

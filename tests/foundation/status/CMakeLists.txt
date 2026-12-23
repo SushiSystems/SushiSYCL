@@ -7,4 +7,5 @@ sushisycl_add_module_tests(
     MODULE status
     SOURCES
         test_result.cpp
-        test_status.cpp)
+        test_status.cpp
+        test_status_name.cpp)
