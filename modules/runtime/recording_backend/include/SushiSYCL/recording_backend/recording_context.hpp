@@ -36,6 +36,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/backend_interface/context.hpp>
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 #include <SushiSYCL/recording_backend/recording.hpp>
 #include <SushiSYCL/recording_backend/recording_memory.hpp>
 #include <SushiSYCL/recording_backend/recording_module_cache.hpp>
@@ -54,7 +55,7 @@ namespace SushiSYCL::RecordingBackend
             create_marker(Runtime::MarkerTiming timing) override;
             RecordingMemory& memory() noexcept override;
 
-            RecordingModuleCache& modules() noexcept override;
+            Runtime::KernelLoader& kernels() noexcept override;
 
             /// @brief Returns the answers and the calls of the context.
             [[nodiscard]] Recording& recording() noexcept;
@@ -67,12 +68,16 @@ namespace SushiSYCL::RecordingBackend
                 capabilities_.insert_or_assign(Capability::K_CAPABILITY_NAME, &capability);
             }
 
+            /// @brief Finds kernels through @p loader, which outlives the context, from now on.
+            void load_with(Runtime::KernelLoader& loader) noexcept;
+
         private:
             void* find_capability(std::string_view name) noexcept override;
 
             Recording recording_;
             RecordingMemory memory_;
             RecordingModuleCache modules_;
+            Runtime::KernelLoader* kernels_ = &modules_;
             std::map<std::string_view, void*> capabilities_;
     };
 } // namespace SushiSYCL::RecordingBackend

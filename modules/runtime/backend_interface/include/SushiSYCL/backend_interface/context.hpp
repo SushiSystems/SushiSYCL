@@ -33,9 +33,9 @@
 #include <memory>
 #include <string_view>
 
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 #include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/backend_interface/memory.hpp>
-#include <SushiSYCL/backend_interface/module_cache.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/status/result.hpp>
 
@@ -61,8 +61,8 @@ namespace SushiSYCL::Runtime
             /// @brief Returns the allocator of the device.
             [[nodiscard]] virtual Memory& memory() noexcept = 0;
 
-            /// @brief Returns the loader of the device's code.
-            [[nodiscard]] virtual ModuleCache& modules() noexcept = 0;
+            /// @brief Returns what makes a program's kernels ready for the device.
+            [[nodiscard]] virtual KernelLoader& kernels() noexcept = 0;
 
             /**
              * @brief Returns the interface of a feature only some backends have, or null without it.

@@ -9,11 +9,12 @@ sushisycl_add_module_tests(
         compile_backend.cpp
         compile_group_limits.cpp
         compile_kernel_launch.cpp
+        compile_kernel_loader.cpp
         compile_marker.cpp
         compile_memory.cpp
-        compile_module_cache.cpp
         compile_plugin_entry.cpp
         compile_stream.cpp
         compile_strided_copy.cpp
         test_context.cpp
-        test_device.cpp)
+        test_device.cpp
+        test_module_cache.cpp)

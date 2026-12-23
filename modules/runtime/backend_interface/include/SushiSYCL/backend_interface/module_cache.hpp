@@ -33,29 +33,37 @@
 #include <string_view>
 
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 #include <SushiSYCL/device_image/image.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::Runtime
 {
-    /// @brief Loads the code of device images for one device; any thread may call it.
-    class ModuleCache
+    /// @brief Loads the code of device images, for a backend whose device runs no other form.
+    class ModuleCache : public KernelLoader
     {
         public:
-            virtual ~ModuleCache() = default;
+            /// @brief Returns the kernel of the first image whose code the device accepts.
+            [[nodiscard]] Result<KernelHandle> load(const KernelCode& code) final
+            {
+                for (const DeviceImage::Image* const image : code.images)
+                {
+                    Result<KernelHandle> handle = find_kernel(*image, code.name);
+                    if (handle.status() != Status::Unsupported)
+                    {
+                        return handle;
+                    }
+                }
+                return Status::Unsupported;
+            }
 
             /**
              * @brief Returns the handle of the kernel @p name of @p image, loading its code at the
              *        first call.
              *
-             * @p image is known by its address, so it stays where it is until it is released.
-             *
              * @return `Status::Unsupported` when no payload of the image runs on the device.
              */
             [[nodiscard]] virtual Result<KernelHandle> find_kernel(const DeviceImage::Image& image,
                                                                    std::string_view name) = 0;
-
-            /// @brief Unloads what @p image loaded, if anything; its handles are no longer valid.
-            virtual void release(const DeviceImage::Image& image) noexcept = 0;
     };
 } // namespace SushiSYCL::Runtime

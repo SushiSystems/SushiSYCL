@@ -40,8 +40,10 @@
 
 #include <SushiLog/log/log_capture.hpp>
 
+#include <SushiSYCL/backend_interface/plugin_entry.hpp>
 #include <SushiSYCL/dynamic_library/library_location.hpp>
 
+using SushiSYCL::Runtime::K_PLUGIN_ABI_VERSION;
 using SushiSYCL::Runtime::LoadedBackend;
 using SushiSYCL::Runtime::PluginFolder;
 
@@ -97,7 +99,8 @@ TEST(Medium_PluginFolder, LoadsItsPluginsInTheOrderOfTheirFileNames)
 
 TEST(Medium_PluginFolder, NamesBothVersionsOfAnOutdatedPlugin)
 {
-    expect_left_out(load_built("outdated"), {"sushisycl_backend_old", "990077", "for 1"});
+    const std::string expected = "for " + std::to_string(K_PLUGIN_ABI_VERSION);
+    expect_left_out(load_built("outdated"), {"sushisycl_backend_old", "990077", expected});
 }
 
 TEST(Medium_PluginFolder, NamesTheEntryPointALibraryLacks)

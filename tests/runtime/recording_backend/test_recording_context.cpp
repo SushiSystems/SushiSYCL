@@ -77,3 +77,18 @@ TEST(Small_RecordingContext, HasACapabilityOnceItIsOffered)
     context.offer<SomeCapability>(some);
     EXPECT_EQ(context.capability<SomeCapability>(), &some);
 }
+
+TEST(Small_RecordingContext, FindsKernelsThroughTheLoaderItIsGiven)
+{
+    RecordingContext context;
+    const SushiSYCL::DeviceImage::Image image;
+    const SushiSYCL::DeviceImage::Image* const images[] = {&image};
+    EXPECT_EQ(context.kernels().load({"fill", nullptr, images}).value(), &image);
+    SushiSYCL::RecordingBackend::Recording other;
+    other.kernels = {Status::OutOfDeviceMemory};
+    SushiSYCL::RecordingBackend::RecordingModuleCache loader(other);
+    context.load_with(loader);
+    EXPECT_EQ(context.kernels().load({"fill", nullptr, images}).status(),
+              Status::OutOfDeviceMemory);
+    EXPECT_EQ(other.calls.size(), 1U);
+}

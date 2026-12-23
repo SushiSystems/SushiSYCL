@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* host_kernels.hpp                                                       */
+/* host_kernel_loader.cpp                                                 */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,31 +22,26 @@
 /**************************************************************************/
 
 /**
- * @file host_kernels.hpp
- * @brief Declares the capability of a backend that runs the code of the program itself.
+ * @file host_kernel_loader.cpp
+ * @brief Defines the loader of kernels that are code of the program.
  * @author Mustafa Garip
- * @see modules/runtime/kernel_registry/README.md
+ * @see modules/backend/host/README.md
  */
 
-#pragma once
+#include "host_kernel_loader.hpp"
 
-#include <string_view>
-
-#include <SushiSYCL/backend_interface/kernel_launch.hpp>
-#include <SushiSYCL/target_host/host_kernel.hpp>
-
-namespace SushiSYCL::Runtime
+namespace SushiSYCL::HostBackend
 {
-    /// @brief Runs kernels the host pass compiled into the program; any thread may call it.
-    class HostKernelCapability
+    Result<Runtime::KernelHandle> HostKernelLoader::load(const Runtime::KernelCode& code)
     {
-        public:
-            static constexpr std::string_view K_CAPABILITY_NAME = "host_kernels";
+        if (code.host_kernel == nullptr)
+        {
+            return Status::Unsupported;
+        }
+        return static_cast<Runtime::KernelHandle>(code.host_kernel);
+    }
 
-            virtual ~HostKernelCapability() = default;
-
-            /// @brief Returns the handle that launches @p kernel.
-            [[nodiscard]] virtual KernelHandle
-            handle_of(const TargetHost::HostKernel& kernel) const noexcept = 0;
-    };
-} // namespace SushiSYCL::Runtime
+    void HostKernelLoader::release(const DeviceImage::Image& /*image*/) noexcept
+    {
+    }
+} // namespace SushiSYCL::HostBackend

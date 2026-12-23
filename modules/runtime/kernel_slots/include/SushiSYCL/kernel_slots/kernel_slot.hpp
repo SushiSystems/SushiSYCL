@@ -32,7 +32,10 @@
 
 #include <cstddef>
 
-#include <SushiSYCL/target_host/host_kernel.hpp>
+namespace SushiSYCL::TargetHost
+{
+    struct HostKernel;
+} // namespace SushiSYCL::TargetHost
 
 namespace SushiSYCL::Runtime
 {

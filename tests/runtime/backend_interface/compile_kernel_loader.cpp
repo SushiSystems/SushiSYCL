@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* host_kernels.hpp                                                       */
+/* compile_kernel_loader.cpp                                              */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,22 +22,18 @@
 /**************************************************************************/
 
 /**
- * @file host_kernels.hpp
- * @brief Declares how the host device launches kernels of the program.
+ * @file compile_kernel_loader.cpp
+ * @brief Checks what a backend is given to load a kernel.
  * @author Mustafa Garip
+ * @see modules/runtime/backend_interface/README.md
  */
 
-#pragma once
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 
-#include <SushiSYCL/kernel_registry/host_kernels.hpp>
+#include <type_traits>
 
-namespace SushiSYCL::HostBackend
-{
-    /// @brief Hands the table of a kernel back as its handle, since a stream calls it directly.
-    class HostKernels final : public Runtime::HostKernelCapability
-    {
-        public:
-            [[nodiscard]] Runtime::KernelHandle
-            handle_of(const TargetHost::HostKernel& kernel) const noexcept override;
-    };
-} // namespace SushiSYCL::HostBackend
+using SushiSYCL::Runtime::KernelCode;
+using SushiSYCL::Runtime::KernelLoader;
+
+static_assert(std::is_abstract_v<KernelLoader> && std::has_virtual_destructor_v<KernelLoader>);
+static_assert(KernelCode{}.host_kernel == nullptr && KernelCode{}.images.empty());

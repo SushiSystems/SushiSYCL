@@ -37,7 +37,7 @@
 namespace SushiSYCL::Runtime
 {
     /// @brief Holds the version of the interfaces in this module; every change to one raises it.
-    inline constexpr std::uint32_t K_PLUGIN_ABI_VERSION = 1;
+    inline constexpr std::uint32_t K_PLUGIN_ABI_VERSION = 2;
 
     /// @brief Holds the name of the function a plugin exports.
     inline constexpr const char* K_PLUGIN_ENTRY_NAME = "sushisycl_backend_entry";

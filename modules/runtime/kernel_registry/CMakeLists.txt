@@ -7,5 +7,5 @@ sushisycl_add_module(
     NAME kernel_registry TIER runtime INTERNAL
     SOURCES
         kernel_registry.cpp
-    DEPENDS backend_interface kernel_slots status target_host
+    DEPENDS backend_interface kernel_slots status
     PRIVATE_DEPENDS device_image logging)

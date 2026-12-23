@@ -28,14 +28,12 @@ A context owns one `WorkerPool` with a thread per hardware thread, and its strea
 The device reports groups of at most 1,024 work-items, sub-groups of 32 and 256 KiB of local memory,
 and the caller of `launch` gives only groups that fit. A kernel compiled for a range and launched
 with work-groups, or the other way round, returns `Status::Unsupported` and logs one `ERROR` line.
-The context offers `HostKernelCapability` of `kernel_registry`, because a host kernel is code of the
-program and not of a device image; its module cache finds no kernel.
+Of a kernel's forms, `HostKernelLoader` takes the code in the program itself and reads no device image.
 
 A call that finds no memory for its command returns `Status::OutOfHostMemory` and leaves the stream
 as it was. A worker that finds none while it hands a lane on ends the program, since nobody is left
 to report to.
 
-The module depends on `backend_interface`, `device_info`, `kernel_registry`, `target_host`,
-`work_group_runner`, `cpu_info`, `worker_pool`, `logging` and `version`.
+The module depends on `backend_interface`, `device_info`, `target_host`, `work_group_runner`, `cpu_info`, `worker_pool`, `logging` and `version`.
 
 The tests are in `tests/backend/host/`.

@@ -64,9 +64,14 @@ namespace SushiSYCL::RecordingBackend
         return memory_;
     }
 
-    RecordingModuleCache& RecordingContext::modules() noexcept
+    Runtime::KernelLoader& RecordingContext::kernels() noexcept
     {
-        return modules_;
+        return *kernels_;
+    }
+
+    void RecordingContext::load_with(Runtime::KernelLoader& loader) noexcept
+    {
+        kernels_ = &loader;
     }
 
     Recording& RecordingContext::recording() noexcept

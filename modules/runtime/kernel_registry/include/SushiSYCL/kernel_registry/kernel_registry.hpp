@@ -40,6 +40,7 @@
 
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
@@ -106,13 +107,13 @@ namespace SushiSYCL::Runtime
             /// @brief Finds the handle of @p slot without the slot's own copy, and stores it there.
             Result<KernelHandle> look_up(KernelSlot& slot, std::size_t position, Context& context);
 
-            /// @brief Returns the handle from the first image that has code for the device.
-            Result<KernelHandle> find_in_images(const KernelSlot& slot, ModuleCache& modules);
+            /// @brief Gives @p loader every form of the kernel of @p slot and returns its answer.
+            Result<KernelHandle> load(const KernelSlot& slot, KernelLoader& loader);
 
-            /// @brief Returns the images of @p binary that hold @p name, and notes that @p modules
+            /// @brief Returns the images of @p binary that hold @p name, and notes that @p loader
             /// may load them.
             std::vector<std::shared_ptr<Unit>> units_with(const void* binary, std::string_view name,
-                                                          ModuleCache& modules);
+                                                          KernelLoader& loader);
 
             /// @brief Unloads the code of the images removed since the last call.
             void unload_removed();

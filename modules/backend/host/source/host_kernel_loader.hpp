@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* host_kernels.cpp                                                       */
+/* host_kernel_loader.hpp                                                 */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,18 +22,26 @@
 /**************************************************************************/
 
 /**
- * @file host_kernels.cpp
- * @brief Launches kernels of the program on the host device.
+ * @file host_kernel_loader.hpp
+ * @brief Declares the loader of kernels that are code of the program.
  * @author Mustafa Garip
+ * @see modules/backend/host/README.md
  */
 
-#include "host_kernels.hpp"
+#pragma once
+
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 
 namespace SushiSYCL::HostBackend
 {
-    Runtime::KernelHandle
-    HostKernels::handle_of(const TargetHost::HostKernel& kernel) const noexcept
+    /// @brief Hands the table of a kernel back as its handle, since a stream calls it directly.
+    class HostKernelLoader final : public Runtime::KernelLoader
     {
-        return &kernel;
-    }
+        public:
+            [[nodiscard]] Result<Runtime::KernelHandle>
+            load(const Runtime::KernelCode& code) override;
+
+            /// @brief Does nothing: no kernel of the host comes from an image.
+            void release(const DeviceImage::Image& image) noexcept override;
+    };
 } // namespace SushiSYCL::HostBackend

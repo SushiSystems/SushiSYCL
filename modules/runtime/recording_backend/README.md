@@ -21,7 +21,8 @@ context.recording().end = Status::OutOfDeviceMemory;
 
 Source: `tests/runtime/submission/test_mark.cpp`
 
-`context.offer<T>(feature)` gives the context a capability.
+`context.offer<T>(feature)` gives the context a capability, and `context.load_with(loader)` another
+source of kernels.
 
 One thread at a time uses a context with its streams and markers. Tests with several threads run on
 the host backend, in `tests/backend/host/`.

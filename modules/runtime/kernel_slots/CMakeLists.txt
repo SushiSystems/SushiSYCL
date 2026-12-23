@@ -3,6 +3,4 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-sushisycl_add_module(
-    NAME kernel_slots TIER runtime HEADER_ONLY
-    DEPENDS target_host)
+sushisycl_add_module(NAME kernel_slots TIER runtime HEADER_ONLY)

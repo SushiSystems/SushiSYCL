@@ -15,4 +15,5 @@ device behind the sixteenth is looked up at each launch.
 The layout of `KernelSlot` is part of the binary interface: a program and the library it runs with
 agree on it, and `tests/runtime/kernel_slots/` checks the field offsets.
 
-The module depends on `target_host`, for the type of the host's code.
+The module depends on no other one: it names the type of the host's code and leaves it to
+`modules/device/target_host/`.

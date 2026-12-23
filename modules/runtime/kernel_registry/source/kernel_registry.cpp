@@ -34,7 +34,6 @@
 #include <utility>
 
 #include <SushiSYCL/device_image/image_reader.hpp>
-#include <SushiSYCL/kernel_registry/host_kernels.hpp>
 #include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/status/status_name.hpp>
 
@@ -42,13 +41,13 @@
 
 namespace SushiSYCL::Runtime
 {
-    /// @brief Holds the image of one source and the caches that may have loaded it.
+    /// @brief Holds the image of one source and the loaders that may have loaded it.
     struct KernelRegistry::Unit
     {
-            const void* binary;                /**< Names the binary the source is part of. */
-            const std::byte* bytes;            /**< Points to the image. */
-            DeviceImage::Image image;          /**< Views the image. */
-            std::vector<ModuleCache*> modules; /**< Lists the caches asked for a kernel of it. */
+            const void* binary;                 /**< Names the binary the source is part of. */
+            const std::byte* bytes;             /**< Points to the image. */
+            DeviceImage::Image image;           /**< Views the image. */
+            std::vector<KernelLoader*> loaders; /**< Lists the loaders asked for a kernel of it. */
     };
 
     namespace
@@ -83,7 +82,7 @@ namespace SushiSYCL::Runtime
                 return Status::Unsupported;
             }
             auto unit = std::make_shared<Unit>(
-                Unit{binary, bytes.data(), std::move(read.image), std::vector<ModuleCache*>()});
+                Unit{binary, bytes.data(), std::move(read.image), std::vector<KernelLoader*>()});
             const std::scoped_lock lock(mutex_);
             removed_.reserve(removed_.size() + units_.size() + 1);
             units_.push_back(std::move(unit));
@@ -117,18 +116,7 @@ namespace SushiSYCL::Runtime
         try
         {
             unload_removed();
-            Result<KernelHandle> handle = Status::Unsupported;
-            if (const auto* const host_kernels = context.capability<HostKernelCapability>())
-            {
-                if (slot.host_kernel != nullptr)
-                {
-                    handle = host_kernels->handle_of(*slot.host_kernel);
-                }
-            }
-            else
-            {
-                handle = find_in_images(slot, context.modules());
-            }
+            const Result<KernelHandle> handle = load(slot, context.kernels());
             if (!handle)
             {
                 SY_LOG_ERROR(K_KERNEL_REGISTRY_LOG_CATEGORY,
@@ -148,22 +136,20 @@ namespace SushiSYCL::Runtime
         }
     }
 
-    Result<KernelHandle> KernelRegistry::find_in_images(const KernelSlot& slot,
-                                                        ModuleCache& modules)
+    Result<KernelHandle> KernelRegistry::load(const KernelSlot& slot, KernelLoader& loader)
     {
-        for (const std::shared_ptr<Unit>& unit : units_with(slot.binary, slot.name, modules))
+        const std::vector<std::shared_ptr<Unit>> units = units_with(slot.binary, slot.name, loader);
+        std::vector<const DeviceImage::Image*> images;
+        images.reserve(units.size());
+        for (const std::shared_ptr<Unit>& unit : units)
         {
-            Result<KernelHandle> handle = modules.find_kernel(unit->image, slot.name);
-            if (handle.status() != Status::Unsupported)
-            {
-                return handle;
-            }
+            images.push_back(&unit->image);
         }
-        return Status::Unsupported;
+        return loader.load({slot.name, slot.host_kernel, images});
     }
 
     std::vector<std::shared_ptr<KernelRegistry::Unit>>
-    KernelRegistry::units_with(const void* binary, std::string_view name, ModuleCache& modules)
+    KernelRegistry::units_with(const void* binary, std::string_view name, KernelLoader& loader)
     {
         std::vector<std::shared_ptr<Unit>> found;
         const std::scoped_lock lock(mutex_);
@@ -174,9 +160,9 @@ namespace SushiSYCL::Runtime
                 continue;
             }
             found.push_back(unit);
-            if (std::ranges::find(unit->modules, &modules) == unit->modules.end())
+            if (std::ranges::find(unit->loaders, &loader) == unit->loaders.end())
             {
-                unit->modules.push_back(&modules);
+                unit->loaders.push_back(&loader);
             }
         }
         return found;
@@ -196,9 +182,9 @@ namespace SushiSYCL::Runtime
         }
         for (const std::shared_ptr<Unit>& unit : removed)
         {
-            for (ModuleCache* const modules : unit->modules)
+            for (KernelLoader* const loader : unit->loaders)
             {
-                modules->release(unit->image);
+                loader->release(unit->image);
             }
         }
     }

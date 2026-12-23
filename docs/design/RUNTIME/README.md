@@ -165,11 +165,11 @@ first device query loads the plugins there, so a DLL builds its queues after it 
 | --- | --- |
 | `Backend` | Names the backend, gives its `sycl::backend` number and finds its platforms with their devices |
 | `Device` | Answers the info queries and aspects of one device, by the keys of `runtime/device_info`, and opens its context |
-| `Context` | Creates the device's streams and markers, holds its memory and its module cache, and outlives them all |
+| `Context` | Creates the device's streams and markers, holds its memory and its kernel loader, and outlives them all |
 | `Stream` | One in-order lane: launch, copy, strided copy, 1/2/4-byte set, wait for a marker, record a marker, synchronise |
 | `Marker` | A point in a stream: query, wait, elapsed time when timed |
 | `Memory` | Allocate and free device, shared and host USM; answer what a pointer is |
-| `ModuleCache` | Load an image payload for the device and return a kernel handle by name; release an image |
+| `KernelLoader` | Take the form of a kernel the device runs, out of all its program carries, and return a handle; release an image |
 
 `Stream` is one role: every user of a lane enqueues to it and waits for its end. A feature only some
 backends have is a capability interface, asked for by type: `context.capability<GraphCapability>()`
@@ -248,12 +248,15 @@ fallback).
 template kernel register idempotently under `(anchor, name)`, and unregistration removes only the
 departing unit's records. Before resolving `(anchor, name, device)`, the registry empties the
 release list (handling a dynamically reloaded binary that reuses an earlier virtual address), then
-loads the matching payload through `ModuleCache`: the cubin whose architecture matches, else the
-PTX, which the driver compiles for a newer GPU. Resolution serves both the launch path's
+gives the context's `KernelLoader` a `KernelCode`: the symbol, the host's code when the program has
+it, and the images that hold the kernel. The backend decides which form it runs, so the registry
+knows no kind of backend. `host` takes the code in the program and reads no image. A GPU backend
+derives its loader from `ModuleCache`, which goes through the images and asks for one kernel of one
+image: the cubin whose architecture matches, else the PTX, which the driver compiles for a newer
+GPU. Resolution serves both the launch path's
 `KernelSlot` and `api/kernel_bundles`'s executable bundle lookup and `max_num_work_groups` occupancy
 query (API, EXTENSIONS). A slot has room for 16 devices; a kernel on a device behind them is looked
-up at each launch, which costs a lock and a search and leaves no array to free. A context that offers
-`HostKernelCapability` runs the code the slot points to, and no image is read. Unregistering drops the
+up at each launch, which costs a lock and a search and leaves no array to free. Unregistering drops the
 image's records and hands its modules to the release list (Solution). Registration and resolution
 take the registry's lock, never across a backend call, and the launch path takes neither, since it
 reads the inline slot.
@@ -310,7 +313,7 @@ is.
 | `runtime/backend_interface` | runtime | The plugin interfaces and the entry point's ABI version |
 | `runtime/plugin_loader` | runtime | Finding and loading the plugins |
 | `runtime/kernel_slots` | runtime | `KernelSlot`, the record a binary keeps per kernel; installed, since the launch templates fill it |
-| `runtime/kernel_registry` | runtime | Images by binary, resolution and the capability of a backend that runs the program's own code |
+| `runtime/kernel_registry` | runtime | Images by binary, and resolution through the context's loader |
 | `runtime/submission` | runtime | Commands, the in-order queue, marks, failure tracking and the host-task FIFO |
 | `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability` and the deferred frees |
 | `runtime/buffers` | runtime | Buffer records, the region map, copies per memory and their release (page BUFFERS) |

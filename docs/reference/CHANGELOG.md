@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — backend_interface: Added `KernelLoader`; a backend picks the form of a kernel it runs, and the registry knows no kind of backend (`modules/runtime/backend_interface/`).
 - 2026-12-23 — api: Added `nd_range` kernels: barriers, sub-groups, group algorithms over a value, `local_accessor`, `multi_ptr` and `atomic_fence` (`modules/api/`).
 - 2026-12-23 — devices: Added the questions for work-group sizes, sub-groups and local memory, and `errc::nd_range` for a size that does not fit (`modules/api/devices/`, `modules/api/queues/`).
 - 2026-12-23 — direct: Added `work_groups`, with barriers, group algorithms and local memory, and the launch option `DynamicLocal` (`modules/direct/`).

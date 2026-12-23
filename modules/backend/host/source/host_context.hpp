@@ -36,9 +36,8 @@
 
 #include <SushiSYCL/backend_interface/context.hpp>
 
-#include "host_kernels.hpp"
+#include "host_kernel_loader.hpp"
 #include "host_memory.hpp"
-#include "host_module_cache.hpp"
 #include "host_workers.hpp"
 
 namespace SushiSYCL::HostBackend
@@ -59,14 +58,13 @@ namespace SushiSYCL::HostBackend
             [[nodiscard]] Result<std::unique_ptr<Runtime::Marker>>
             create_marker(Runtime::MarkerTiming timing) override;
             [[nodiscard]] Runtime::Memory& memory() noexcept override;
-            [[nodiscard]] Runtime::ModuleCache& modules() noexcept override;
+            [[nodiscard]] Runtime::KernelLoader& kernels() noexcept override;
 
         private:
             [[nodiscard]] void* find_capability(std::string_view name) noexcept override;
 
             HostMemory memory_;
-            HostModuleCache modules_;
-            HostKernels kernels_;
+            HostKernelLoader kernels_;
             HostWorkers workers_;
     };
 } // namespace SushiSYCL::HostBackend

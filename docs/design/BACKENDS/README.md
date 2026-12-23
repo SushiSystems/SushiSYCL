@@ -175,9 +175,8 @@ its own against `cuda.h`.
 The pool has one thread per hardware thread. The host invoker is a template instantiated in the
 consumer's binary, so the compiler sees the kernel body inside the chunk loop and can vectorise it;
 the backend reaches it through one function pointer per chunk, and for an `nd_range` kernel through
-the worker's `WorkGroupRunner` (DEVICE_LIBRARY, The host work-group). The context offers
-`HostKernelCapability`, by which the kernel registry takes the code from the program and reads no
-device image.
+the worker's `WorkGroupRunner` (DEVICE_LIBRARY, The host work-group). Its loader takes that function
+from the program and reads no device image (RUNTIME, Device images).
 
 ### Modules
 

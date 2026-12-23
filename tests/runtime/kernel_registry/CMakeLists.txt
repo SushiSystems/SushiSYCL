@@ -9,6 +9,6 @@ sushisycl_add_module_tests(
         sushisycl_module_device_image
         sushisycl_module_logging
         sushisycl_module_recording_backend
+        sushisycl_module_target_host
     SOURCES
-        compile_host_kernels.cpp
         test_kernel_registry.cpp)

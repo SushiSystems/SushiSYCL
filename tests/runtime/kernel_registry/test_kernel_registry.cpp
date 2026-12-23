@@ -41,10 +41,12 @@
 #include <SushiLog/log/log_capture.hpp>
 
 #include <SushiSYCL/device_image/image_writer.hpp>
-#include <SushiSYCL/kernel_registry/host_kernels.hpp>
 #include <SushiSYCL/recording_backend/recording_context.hpp>
+#include <SushiSYCL/target_host/host_kernel.hpp>
 
+using SushiSYCL::Result;
 using SushiSYCL::Status;
+using SushiSYCL::DeviceImage::Image;
 using SushiSYCL::RecordingBackend::RecordingContext;
 using namespace SushiSYCL::Runtime;
 
@@ -64,15 +66,33 @@ namespace
             .bytes;
     }
 
-    /// @brief Hands out the address of a kernel's table, as the host backend does.
-    class AddressesOfHostKernels final : public HostKernelCapability
+    /// @brief Launches the code in the program itself, as the host backend does, and counts the
+    /// images it is given.
+    class ProgramCodeLoader final : public KernelLoader
     {
         public:
-            KernelHandle
-            handle_of(const SushiSYCL::TargetHost::HostKernel& kernel) const noexcept override
+            Result<KernelHandle> load(const KernelCode& code) override
             {
-                return &kernel;
+                images_ += code.images.size();
+                if (code.host_kernel == nullptr)
+                {
+                    return Status::Unsupported;
+                }
+                return static_cast<KernelHandle>(code.host_kernel);
             }
+
+            void release(const Image& /*image*/) noexcept override
+            {
+            }
+
+            /// @brief Returns how many images it was given.
+            [[nodiscard]] std::size_t images() const noexcept
+            {
+                return images_;
+            }
+
+        private:
+            std::size_t images_ = 0;
     };
 } // namespace
 
@@ -114,24 +134,26 @@ TEST(Small_KernelRegistry, LooksADeviceBeyondTheSlotUpAtEachLaunch)
     EXPECT_EQ(context.recording().calls.size(), 2U);
 }
 
-TEST(Small_KernelRegistry, UsesTheHostsCodeWhereTheDeviceRunsIt)
+TEST(Small_KernelRegistry, GivesTheBackendTheProgramsOwnCodeAndTheImages)
 {
     RecordingContext context;
-    AddressesOfHostKernels host_kernels;
-    context.offer<HostKernelCapability>(host_kernels);
+    ProgramCodeLoader loader;
+    context.load_with(loader);
     KernelRegistry registry;
+    const std::vector<std::byte> image = image_with("fill");
+    ASSERT_EQ(registry.add(&K_BINARIES[0], image), Status::Ok);
     constexpr SushiSYCL::TargetHost::HostKernel K_KERNEL{nullptr, nullptr};
     KernelSlot slot{"fill", &K_BINARIES[0], &K_KERNEL, {}};
     EXPECT_EQ(registry.find(slot, 0, context).value(), &K_KERNEL);
-    EXPECT_TRUE(context.recording().calls.empty());
+    EXPECT_EQ(loader.images(), 1U);
 }
 
 TEST(Small_KernelRegistry, RefusesAKernelWithoutCodeForTheDeviceAndSaysSo)
 {
     const SushiLog::LogCapture capture;
     RecordingContext context;
-    AddressesOfHostKernels host_kernels;
-    context.offer<HostKernelCapability>(host_kernels);
+    ProgramCodeLoader loader;
+    context.load_with(loader);
     KernelRegistry registry;
     KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
     EXPECT_EQ(registry.find(slot, 0, context).status(), Status::Unsupported);

@@ -5,6 +5,7 @@
 
 sushisycl_add_module_tests(
     MODULE commands
+    LINK sushisycl_module_target_host
     SOURCES
         compile_declared_value.cpp
         compile_is_commands.cpp

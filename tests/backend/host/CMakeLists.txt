@@ -7,7 +7,6 @@ sushisycl_add_module_tests(
     MODULE host
     LINK
         sushisycl_module_device_info
-        sushisycl_module_kernel_registry
         sushisycl_module_logging
         sushisycl_module_runtime_root
         sushisycl_module_submission

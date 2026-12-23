@@ -81,7 +81,7 @@ namespace
                 std::terminate();
             }
 
-            ModuleCache& modules() noexcept override
+            KernelLoader& kernels() noexcept override
             {
                 std::terminate();
             }

@@ -41,7 +41,7 @@
 
 #include <SushiLog/log/log_capture.hpp>
 
-#include <SushiSYCL/kernel_registry/host_kernels.hpp>
+#include <SushiSYCL/backend_interface/kernel_loader.hpp>
 
 #include "host_launch.hpp"
 
@@ -72,11 +72,10 @@ TEST(Medium_HostKernels, AreLaunchedByTheHandleTheContextGivesThem)
     {
         ++runs;
     };
-    const auto* const kernels = context->capability<SushiSYCL::Runtime::HostKernelCapability>();
-    ASSERT_NE(kernels, nullptr);
     SushiSYCL::Runtime::KernelLaunch launch = launch_of(kernel, K_ONE_ITEM);
-    launch.kernel = kernels->handle_of(
-        SushiSYCL::TargetHost::K_RANGE_KERNEL<std::remove_const_t<decltype(kernel)>>);
+    const SushiSYCL::Runtime::KernelCode code{
+        "count", &SushiSYCL::TargetHost::K_RANGE_KERNEL<std::remove_const_t<decltype(kernel)>>, {}};
+    launch.kernel = context->kernels().load(code).value();
     ASSERT_EQ(stream->launch(launch), Status::Ok);
     ASSERT_EQ(stream->synchronise(), Status::Ok);
     EXPECT_EQ(runs, 1);
