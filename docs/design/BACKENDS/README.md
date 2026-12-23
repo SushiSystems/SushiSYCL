@@ -167,7 +167,7 @@ its own against `cuda.h`.
 | `nd_range` kernel | Work-groups claimed from one atomic counter, one worker for each group, and a fiber for each work-item that waits; cooperative (`use_root_sync`) launches run each work-group on its own dedicated OS worker thread to completion (so atomic spin loops such as `sushiblas`'s `ticketed_launch.hpp` never deadlock on a shared thread), reporting the worker count from `max_active_work_groups` and refusing larger grids with `Status::Unsupported` |
 | Copy, set | `std::memcpy`, row by row for a strided copy, and a fill of 1-, 2- or 4-byte elements, run in stream order (larger fills launch `FillKernel<T>` from `direct/memory_commands`) |
 | USM | Aligned allocation for all three kinds, 64-byte aligned unless more is asked; a size above the `max_mem_alloc_size` the device reports is refused |
-| Buffers | The host's copy, so a buffer over a host pointer runs in place without a transfer (RUNTIME, page BUFFERS) |
+| Buffers | The host's copy, so a buffer over a host pointer runs in place without a transfer (API, page BUFFERS) |
 | Profiling | `std::chrono::steady_clock` readings in nanoseconds |
 | Sub-group sizes | `{32}`, as on the GPU, so a kernel tuned for warps behaves the same |
 | Aspects | `cpu`, `fp16`, `fp64`, `atomic64`, the USM aspects, `host_unified_memory`, `ext_oneapi_graph` |

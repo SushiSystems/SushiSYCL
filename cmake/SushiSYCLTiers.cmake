@@ -67,6 +67,8 @@ set(SUSHISYCL_MODULE_TIERS
     devices             api
     shared_queue        api
     events              api
+    buffer_requests     api
+    shared_buffer       api
     queues              api
     usm_allocation      api
     spec_headers        api)
@@ -110,6 +112,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     group_algorithms    atomics
     group_algorithms    index_space
     item_shapes         index_space
+    shared_buffer       buffer_requests
+    shared_buffer       event_tickets
+    shared_buffer       shared_queue
     reduction           exceptions
     reduction           group_algorithms
     reduction           index_space

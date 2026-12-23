@@ -134,7 +134,7 @@ that measures the reasons for the work before the work starts:
 | A (Host end-to-end) | COMPILATION 1–2, RUNTIME 1–3, DEVICE_LIBRARY 2 (range loop), BACKENDS 1, API 1–2 | First USM range kernel compiles and runs on the host device in C++17, C++26 and C++17-to-C++26 link mode |
 | B (NVPTX and CUDA end-to-end) | COMPILATION 3–5 and 8, DEVICE_LIBRARY 1, BACKENDS 2, API 5 | First USM kernel runs on RTX 3080 Ti (Windows), verifying Windows MSVC ABI field offsets and `_Float16` link early; the launch benchmark and the compile speed measurements run here, before the wider surface is built on them |
 | C (Full kernel-side and host tasks) | DEVICE_LIBRARY 2 (fibers, barriers, sub-groups, static local), RUNTIME 4, API 3–4, EXTENSIONS 1 | `nd_range`, reductions, barriers, host tasks and failure propagation pass on CPU and GPU |
-| D (Buffers, graphs and extensions) | RUNTIME 5, API 8, GRAPH 1–2, EXTENSIONS 2–4, DEVICE_LIBRARY 3 | Buffers pass the SYCL-CTS tests of criterion 1; CUDA graphs with in-place update, `use_root_sync` with executable `kernel_bundle` and `max_num_work_groups`, `joint_matrix`, memory and semaphores shared with Vulkan, and `peer_access` pass |
+| D (Buffers, graphs and extensions) | API 8, GRAPH 1–2, EXTENSIONS 2–4, DEVICE_LIBRARY 3 | Buffers pass the SYCL-CTS tests of criterion 1; CUDA graphs with in-place update, `use_root_sync` with executable `kernel_bundle` and `max_num_work_groups`, `joint_matrix`, memory and semaphores shared with Vulkan, and `peer_access` pass |
 
 The spike comes first because the project rests on two claims: that a launch costs no more than
 intel-llvm's, and that a source compiles faster. The owner reads its numbers before slice A starts.

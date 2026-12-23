@@ -1,7 +1,7 @@
 # Runtime
 
-**Status:** Open — phases 2, 4, 5 to be verified
-**About:** The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, buffers, device selection and failure tracking
+**Status:** Open — phases 2 to be verified
+**About:** The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, device selection and failure tracking
 **Modules:** `modules/foundation/dynamic_library/`, `modules/foundation/worker_pool/`, `modules/foundation/logging/`, `modules/foundation/status/`, `modules/runtime/`
 
 ## Problem
@@ -84,10 +84,11 @@ precondition. The walk costs nothing outside a host task, where a set of host ta
 mark, the first design, would have cost each mark a merge. A cycle through two tasks that wait for
 each other is not found.
 
-**Buffers sit beside the queue, never on the USM path.** `runtime/buffers` keeps, per buffer, which
-memory holds current data and which command last wrote and read each region. A command with
-accessors locks its buffers, turns those entries into marks and transfers, and is then issued like
-any other. Page [BUFFERS](BUFFERS.md) holds the rules, the order of the locks and the costs.
+**Buffers sit above the queue, never on the USM path.** A buffer knows which command last wrote and
+read each of its regions, and names it by queue and ticket. Those names belong to the SYCL surface,
+so the region map is in `api/shared_buffer` (API, page [BUFFERS](../API/BUFFERS.md)). It turns its
+entries into marks, points of the host and copies, which this topic owns, and knows no more of the
+runtime than that.
 
 **Ruling: one runtime object per process.** `sycl::device::get_devices()` and `sycl::queue{}` take
 no argument that could carry a runtime, so the SYCL interface needs a root it reaches without one.
@@ -220,8 +221,8 @@ long as the queue or one of its marks, so a mark depends on the pool and never o
 may outlive the queue. A queue has one owner and ends on that owner's thread once its commands have
 ended. A queue told to run after another's mark remembers that run's cell and the sequence number,
 never the mark. Waiting on a held mark waits for its issue, then for its marker. Draining a queue
-synchronises the stream directly. The owner of a `HostPoint` is a host task or a host accessor (page
-BUFFERS).
+synchronises the stream directly. The owner of a `HostPoint` is a host task or a host accessor (API,
+page BUFFERS).
 
 ### USM and memory commands
 
@@ -318,7 +319,6 @@ is.
 | `runtime/submission` | runtime | Commands, the in-order queue and what it holds back, marks, points the host reaches, failure tracking |
 | `runtime/host_tasks` | runtime | Work on threads of the host between marks |
 | `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability`, the deferred frees and a queue's scratch memory |
-| `runtime/buffers` | runtime | Buffer records, the region map, copies per memory and their release (page BUFFERS) |
 | `runtime/recording_backend` | runtime | A context that runs nothing, writes down its calls and answers as a test says; only tests link it |
 | `runtime/device_info` | runtime | The key and value types of device queries, and the keys of SYCL 2020's own queries |
 | `runtime/device_selection` | runtime | The device filter and the default scoring |
@@ -331,8 +331,8 @@ is.
 | 1 | The plugin interfaces, plugin loading, device discovery and selection | verified |
 | 2 | The kernel registry: images per binary and kernel slots | built |
 | 3 | The in-order queue, marks, failure tracking, USM and memory commands | verified |
-| 4 | Host tasks: held queues, points the host reaches, threads and failures passed on through held marks | built |
-| 5 | Buffers: the region map, copies per memory, host access and release (page BUFFERS) | planned |
+| 4 | Host tasks: held queues, points the host reaches, threads and failures passed on through held marks | verified |
+| 5 | Buffers in the runtime tier, taken over by API phase 8 | withdrawn |
 
 ## Open questions
 

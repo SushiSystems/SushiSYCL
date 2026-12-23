@@ -43,7 +43,7 @@ records a `host_task`. Recording a `host_task` into a graph is refused with `Sta
 when `build` returns. Open question 3 asks about host tasks in graphs, by partitioning the graph.
 
 **No accessor and no external semaphore inside graphs in v0.1.0.** A graph launches many times,
-while a buffer's order and transfers are worked out per submission (RUNTIME, page BUFFERS), and a
+while a buffer's order and transfers are worked out per submission (API, page BUFFERS), and a
 semaphore's value changes at every launch (EXTENSIONS, page EXTERNAL_RESOURCES). Recording either
 throws `errc::invalid`. The program submits the semaphore wait and signal around the graph on the
 same in-order queue, as sushiruntime plans to.

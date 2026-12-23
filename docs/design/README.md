@@ -21,5 +21,5 @@ edges it needs, in the commit that creates it; a module that no table names need
 | [EXTENSIONS](EXTENSIONS/README.md) | Open | The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability |
 | [FIRST_RELEASE](FIRST_RELEASE/README.md) | Open | What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL |
 | [GRAPH](GRAPH/README.md) | Open | sycl_ext_oneapi_graph: recording and building command graphs and executing them as native backend graphs |
-| [RUNTIME](RUNTIME/README.md) | Open | The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, buffers, device selection and failure tracking |
+| [RUNTIME](RUNTIME/README.md) | Open | The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, device selection and failure tracking |
 <!-- topics:end -->

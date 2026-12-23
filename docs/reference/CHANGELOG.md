@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — shared_buffer: Added the region map that orders commands by their buffers and moves only the bytes a memory lacks (`modules/api/shared_buffer/`).
 - 2026-12-23 — devices: Added the question `mem_base_addr_align` (`modules/api/devices/`).
 - 2026-12-23 — shared_queue: Added commands beside the order of an in-order queue, and marks among the dependencies (`modules/api/shared_queue/`).
 - 2026-12-23 — queues: Added `handler::host_task`, whose exceptions go to the `async_handler` (`modules/api/queues/`, `modules/api/shared_queue/`).

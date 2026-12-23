@@ -27,9 +27,9 @@ The words this repository's documents use, each with the design topic that defin
 | Direct interface | SushiSYCL's own interface, in the house style, on which the SYCL surface is built (API) |
 | Runtime root | The one runtime object of a process, built on first use (RUNTIME) |
 | USM | Unified shared memory: device, shared and host allocations addressed by pointer (API) |
-| Buffer | Data the runtime places and copies itself, named by commands through accessors (RUNTIME) |
+| Buffer | Data the library places and copies itself, named by commands through accessors (API) |
 | Accessor | A command's declared use of a buffer: which part, and whether it reads or writes (API) |
-| Region map | A buffer's record of which memory holds current data and which command last used each part (RUNTIME) |
+| Region map | A buffer's record of which memory holds current data and which command last used each part (API) |
 | Held mark | A mark no stream has yet, because a host task or a host accessor comes before its point (RUNTIME) |
 | External semaphore | A semaphore Vulkan made and SushiSYCL imported, waited on and signalled in a queue's order (EXTENSIONS) |
 | Device precompiled header | A precompiled header one device pass writes and reads, beside the host's (COMPILATION) |

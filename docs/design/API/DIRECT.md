@@ -351,7 +351,7 @@ Before `lease` returns, it records one marker after everything the SYCL queue ha
 marker serves every event the queue gave out, so while the lease holds the lock no event of the
 queue needs one recorded, and a wait on such an event, from the lease's thread or another, takes
 only the lock of the ring of markers (API). The thread that holds a lease uses no `sycl::buffer`
-until the lease ends (RUNTIME, page BUFFERS). USM is shared as well: `DeviceSpan<T>{pointer, size}`
+until the lease ends (page BUFFERS). USM is shared as well: `DeviceSpan<T>{pointer, size}`
 wraps a SYCL USM pointer, and `span().data()` of an array is a pointer SYCL accepts.
 
 ## What a launch costs
