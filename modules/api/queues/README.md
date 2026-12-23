@@ -6,7 +6,7 @@
 | --- | --- |
 | `queue.hpp` | `sycl::queue`, with its shortcuts for kernels, copies and fills |
 | `handler.hpp` | `sycl::handler`, which takes the one command of a command group |
-| `queue_properties.hpp` | `property::queue::in_order` |
+| `queue_properties.hpp` | `property::queue::in_order` and `property::queue::enable_profiling` |
 | `queue_commands.hpp` | `QueueCommands`, which gives one command and returns its event |
 | `command_slot.hpp` | `CommandSlot`, where a command group keeps its command until it returns |
 | `host_task_request.hpp` | `HostTaskRequest`, a host task as the program hands it over |
@@ -16,6 +16,7 @@
 | `byte_rows.hpp` | `ByteRows`, how the bytes of a block lie inside a larger one |
 | `region_fill.hpp` | `RegionFill`, the kernel that fills a block with gaps |
 | `failure_handler.hpp` | `FailureHandler`, which hands a queue's failures to the program |
+| `queue_request.hpp` | `QueueRequest`, what a program asks of a new queue |
 | `queue_access.hpp` | The exported functions that make a queue and give it commands |
 
 ## The path of a command
@@ -28,6 +29,13 @@ kernel object.
 
 A command without work, such as a copy of zero bytes or an empty range, still gets an event, which
 ends after its dependencies.
+
+## Times
+
+In a queue with `enable_profiling` the exported functions also return the times of the command
+(`source/timed_commands.hpp`), and the event takes them. Such a queue makes two markers and one
+small allocation for each command; another queue makes none. A device without
+`aspect::queue_profiling` refuses the property with `errc::feature_not_supported`.
 
 ## Buffers
 

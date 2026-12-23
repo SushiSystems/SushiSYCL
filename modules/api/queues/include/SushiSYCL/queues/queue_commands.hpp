@@ -40,6 +40,7 @@
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/events/shared_queue_access.hpp>
+#include <SushiSYCL/events/times_share.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/launch/launch.hpp>
@@ -78,7 +79,8 @@ namespace SushiSYCL::Api
             /// @brief Launches a kernel; `SushiSYCL::launch` calls it.
             [[nodiscard]] Status launch(const LaunchRequest& request) noexcept
             {
-                return note(issue_launch(*queue_.get(), request, dependencies_, ticket_));
+                return note(
+                    issue_launch(*queue_.get(), request, dependencies_, ticket_, times_.receive()));
             }
 
             /// @brief Writes an element over and over; `SushiSYCL::fill` calls it.
@@ -87,7 +89,7 @@ namespace SushiSYCL::Api
             {
                 return count == 0 ? Status::Ok
                                   : note(issue_set(*queue_.get(), destination, element, count,
-                                                   dependencies_, ticket_));
+                                                   dependencies_, ticket_, times_.receive()));
             }
 
             /// @brief Returns how the device wants a range to be cut into groups.
@@ -125,7 +127,7 @@ namespace SushiSYCL::Api
                 if (size != 0)
                 {
                     require(note(issue_copy(*queue_.get(), destination, source, size, dependencies_,
-                                            ticket_)),
+                                            ticket_, times_.receive())),
                             "a copy");
                 }
             }
@@ -137,9 +139,10 @@ namespace SushiSYCL::Api
             {
                 if (source_rows.row_size * source_rows.row_count * source_rows.slice_count != 0)
                 {
-                    require(note(issue_row_copy(*queue_.get(), destination, destination_rows,
-                                                source, source_rows, dependencies_, ticket_)),
-                            "a copy");
+                    require(
+                        note(issue_row_copy(*queue_.get(), destination, destination_rows, source,
+                                            source_rows, dependencies_, ticket_, times_.receive())),
+                        "a copy");
                 }
             }
 
@@ -152,9 +155,10 @@ namespace SushiSYCL::Api
                     SharedQueue& queue = *queue_.get();
                     const EventReference command{&queue, ticket_};
                     EventTicket released;
+                    TimesShare unread;
                     const Status kept =
                         issue_host_task(queue, KeptHostTask<Keep<Owner>>::request_of({owner}, {}),
-                                        {&command, 1}, released);
+                                        {&command, 1}, released, unread.receive());
                     if (kept != Status::Ok)
                     {
                         static_cast<void>(wait_for_event(queue, ticket_));
@@ -171,7 +175,7 @@ namespace SushiSYCL::Api
                 require(note(issue_host_task(queue,
                                              KeptHostTask<Task>::request_of(
                                                  std::move(task), callbacks_of_queue(queue)),
-                                             dependencies_, ticket_)),
+                                             dependencies_, ticket_, times_.receive())),
                         "a host task");
             }
 
@@ -186,10 +190,11 @@ namespace SushiSYCL::Api
             {
                 if (!has_command_)
                 {
-                    require(note(issue_nothing(*queue_.get(), dependencies_, ticket_)),
+                    require(note(issue_nothing(*queue_.get(), dependencies_, ticket_,
+                                               times_.receive())),
                             "a command without work");
                 }
-                return EventAccess::make(queue_, ticket_);
+                return EventAccess::make(queue_, ticket_, times_);
             }
 
         private:
@@ -215,6 +220,7 @@ namespace SushiSYCL::Api
             const QueueShare& queue_;
             Dependencies dependencies_;
             EventTicket ticket_;
+            TimesShare times_;
             bool has_command_ = false;
     };
 } // namespace SushiSYCL::Api

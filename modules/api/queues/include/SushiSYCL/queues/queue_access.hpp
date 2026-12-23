@@ -38,8 +38,10 @@
 #include <SushiSYCL/devices/device_access.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
+#include <SushiSYCL/events/command_times_access.hpp>
 #include <SushiSYCL/queues/byte_rows.hpp>
 #include <SushiSYCL/queues/host_task_request.hpp>
+#include <SushiSYCL/queues/queue_request.hpp>
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/version/export.hpp>
 
@@ -50,53 +52,62 @@ namespace SushiSYCL::Api
      *
      * @param callbacks Belong to the queue when the call succeeds, and to the caller otherwise.
      */
-    [[nodiscard]] SUSHISYCL_API Status create_queue(DeviceHandle device, bool is_in_order,
+    [[nodiscard]] SUSHISYCL_API Status create_queue(DeviceHandle device,
+                                                    const QueueRequest& request,
                                                     const QueueCallbacks& callbacks,
                                                     SharedQueue*& queue) noexcept;
 
     /// @brief Returns how the device of @p queue wants a range to be cut into groups.
     [[nodiscard]] SUSHISYCL_API RangeDivision range_division_of(const SharedQueue& queue) noexcept;
 
-    /// @brief Launches a kernel behind @p dependencies; the kernel object is copied.
-    /// @return `Status::Unsupported` for a kernel that was not compiled for the device.
+    /**
+     * @brief Launches a kernel behind @p dependencies; the kernel object is copied.
+     *
+     * @param times Gets the first share of the command's times, or null when the queue is not timed
+     *        or fails; the other commands do the same.
+     * @return `Status::Unsupported` for a kernel that was not compiled for the device.
+     */
     [[nodiscard]] SUSHISYCL_API Status issue_launch(SharedQueue& queue,
                                                     const LaunchRequest& request,
                                                     const Dependencies& dependencies,
-                                                    EventTicket& ticket) noexcept;
+                                                    EventTicket& ticket,
+                                                    CommandTimes*& times) noexcept;
 
     /// @brief Copies @p size bytes, at least one, between two places that do not overlap.
     [[nodiscard]] SUSHISYCL_API Status issue_copy(SharedQueue& queue, void* destination,
                                                   const void* source, std::size_t size,
                                                   const Dependencies& dependencies,
-                                                  EventTicket& ticket) noexcept;
+                                                  EventTicket& ticket,
+                                                  CommandTimes*& times) noexcept;
 
     /// @brief Copies the bytes of @p source_rows, at least one, in their order to those of
     /// @p destination_rows, which have at least as many; the two do not overlap.
-    [[nodiscard]] SUSHISYCL_API Status issue_row_copy(SharedQueue& queue, void* destination,
-                                                      const ByteRows& destination_rows,
-                                                      const void* source,
-                                                      const ByteRows& source_rows,
-                                                      const Dependencies& dependencies,
-                                                      EventTicket& ticket) noexcept;
+    [[nodiscard]] SUSHISYCL_API Status issue_row_copy(
+        SharedQueue& queue, void* destination, const ByteRows& destination_rows, const void* source,
+        const ByteRows& source_rows, const Dependencies& dependencies, EventTicket& ticket,
+        CommandTimes*& times) noexcept;
 
     /// @brief Writes @p element @p count times, at least once.
     /// @pre @p destination is aligned to the size of the element.
     [[nodiscard]] SUSHISYCL_API Status issue_set(SharedQueue& queue, void* destination,
                                                  SetElement element, std::size_t count,
                                                  const Dependencies& dependencies,
-                                                 EventTicket& ticket) noexcept;
+                                                 EventTicket& ticket,
+                                                 CommandTimes*& times) noexcept;
 
     /// @brief Gives a command that does nothing, whose event ends after @p dependencies.
     [[nodiscard]] SUSHISYCL_API Status issue_nothing(SharedQueue& queue,
                                                      const Dependencies& dependencies,
-                                                     EventTicket& ticket) noexcept;
+                                                     EventTicket& ticket,
+                                                     CommandTimes*& times) noexcept;
 
     /// @brief Runs the work of @p request on a thread of the host, behind @p dependencies.
     /// @param request Belongs to the library from the call on, whatever it returns.
     [[nodiscard]] SUSHISYCL_API Status issue_host_task(SharedQueue& queue,
                                                        const HostTaskRequest& request,
                                                        const Dependencies& dependencies,
-                                                       EventTicket& ticket) noexcept;
+                                                       EventTicket& ticket,
+                                                       CommandTimes*& times) noexcept;
 
     /// @brief Logs that a host task threw an exception with @p text nobody asked for.
     SUSHISYCL_API void log_lost_exception(const char* text) noexcept;

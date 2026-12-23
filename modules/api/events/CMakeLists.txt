@@ -6,6 +6,7 @@
 sushisycl_add_module(
     NAME events TIER api
     SOURCES
+        command_times_access.cpp
         shared_queue_access.cpp
     DEPENDS devices event_tickets exceptions status version
     PRIVATE_DEPENDS library_boundary shared_queue)

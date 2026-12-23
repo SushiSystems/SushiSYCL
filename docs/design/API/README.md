@@ -241,8 +241,12 @@ later marker waits for at least the target command and cannot form a cycle, thou
 double-buffering it can serialize prefetch behind compute (Open question 4). A submission records
 the markers of the other queues' events it depends on before it takes its own queue's lock, holding
 one queue's lock at a time, so two threads whose queues depend on each other cannot block each
-other. A profiling queue is a timed queue that records a marker before and after every command
-(BACKENDS).
+other.
+
+**The event owns the times of its command.** A queue with `enable_profiling` marks each command
+before and after it, and a host task reads the clock around its work (BACKENDS). The event holds a
+share of these notes, so they are freed with the last copy of the event, and the queue keeps no list
+that grows. A queue without the property tests one flag for each command and pays nothing else.
 
 **Letting go of a queue blocks nobody.** A SYCL queue lives as long as a copy or an event of it. The
 last one hands it to the process's list of retired queues, which destroys it once its commands have

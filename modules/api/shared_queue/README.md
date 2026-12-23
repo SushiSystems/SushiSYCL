@@ -9,6 +9,7 @@ An internal module: the queue behind `sycl::queue`, shared by the threads and th
 | `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
 | `retired_queues.hpp` | `RetiredQueues`, where a queue nobody holds finishes its commands |
 | `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
+| `command_times.hpp` | `CommandTimes`, when one command was given, began and ended |
 | `mark_list.hpp` | `MarkList`, marks a command waits for beside the events it names |
 
 ## Lanes
@@ -50,6 +51,13 @@ a kernel or a larger memory between the two.
 A command's name is its lane and its number there. No marker is recorded for it until somebody waits
 for the command, asks for its state or puts a command of another lane or queue behind it. A lane keeps
 its last 16 marks and uses the one at or behind the command that is asked for.
+
+## Times
+
+The marks of a queue created with `MarkerTiming::Timed` keep the time. Whoever gives it a command
+creates a `CommandTimes`, which counts its shares, and notes two marks in it, one before the command
+and one behind. A host task notes the clock before and after its work. The queue keeps no list of
+them.
 
 ## Threads
 

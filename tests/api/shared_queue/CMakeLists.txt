@@ -11,6 +11,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_empty_command.cpp
         compile_mark_list.cpp
+        test_command_times.cpp
         test_host_task_marks.cpp
         test_queue_lane.cpp
         test_retired_queues.cpp

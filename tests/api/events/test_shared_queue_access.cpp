@@ -59,7 +59,8 @@ TEST(Medium_SharedQueueAccess, WaitsForACommandAndThenForAll)
     const std::uint64_t source = 42;
     std::uint64_t destination = 0;
     EventTicket ticket;
-    ASSERT_EQ(issue_copy(*queue.get(), &destination, &source, sizeof(source), {}, ticket),
+    CommandTimes* times = nullptr;
+    ASSERT_EQ(issue_copy(*queue.get(), &destination, &source, sizeof(source), {}, ticket, times),
               Status::Ok);
     EXPECT_EQ(wait_for_event(*queue.get(), ticket), Status::Ok);
     EXPECT_EQ(destination, 42U);

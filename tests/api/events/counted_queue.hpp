@@ -40,8 +40,9 @@
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 
-/// @brief Returns the first share of an in-order queue that adds one to @p ends when it ends.
-inline SushiSYCL::Api::QueueShare queue_counting(int& ends)
+/// @brief Returns the first share of an in-order queue that adds one to @p ends when it ends, and
+/// notes when its commands ran if @p is_timed.
+inline SushiSYCL::Api::QueueShare queue_counting(int& ends, bool is_timed = false)
 {
     using namespace SushiSYCL::Api;
     DeviceHandle device = nullptr;
@@ -57,6 +58,6 @@ inline SushiSYCL::Api::QueueShare queue_counting(int& ends)
                                    },
                                    nullptr};
     SharedQueue* queue = nullptr;
-    require(create_queue(device, true, callbacks, queue), "a new queue");
+    require(create_queue(device, {true, is_timed}, callbacks, queue), "a new queue");
     return QueueShare(queue);
 }

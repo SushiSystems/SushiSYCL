@@ -121,3 +121,12 @@ TEST(Small_SharedQueue, WaitsForEachLaneThatHasACommand)
     EXPECT_EQ(queue->wait_for_all(), Status::Ok);
     EXPECT_EQ(queue.recording().waits, 2);
 }
+
+TEST(Small_SharedQueue, KeepsTheTimeOfItsMarksOnlyWhenItIsAskedTo)
+{
+    const RecordedSharedQueue untimed(QueueOrder::OutOfOrder);
+    const RecordedSharedQueue timed(
+        QueueSettings{QueueOrder::OutOfOrder, SushiSYCL::Runtime::MarkerTiming::Timed});
+    EXPECT_FALSE(untimed->is_timed());
+    EXPECT_TRUE(timed->is_timed());
+}

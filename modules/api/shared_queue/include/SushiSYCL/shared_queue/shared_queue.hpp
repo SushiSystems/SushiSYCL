@@ -40,6 +40,7 @@
 
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/backend_interface/group_limits.hpp>
+#include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/commands/range_division.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
@@ -77,6 +78,14 @@ namespace SushiSYCL::Api
         OutOfOrder, /**< As their dependencies allow. */
     };
 
+    /// @brief Says how a queue treats its commands.
+    struct QueueSettings
+    {
+            QueueOrder order; /**< Is the order it runs them in. */
+            Runtime::MarkerTiming timing =
+                Runtime::MarkerTiming::Untimed; /**< Says whether its marks keep the time. */
+    };
+
     /**
      * @brief Shares one or more in-order lanes between the threads and events of a program.
      *
@@ -97,7 +106,7 @@ namespace SushiSYCL::Api
              * @param retired Takes the queue over at its end and outlives it.
              */
             [[nodiscard]] static Result<SharedQueue*> create(const QueueDevice& device,
-                                                             QueueOrder order,
+                                                             QueueSettings settings,
                                                              const QueueCallbacks& callbacks,
                                                              RetiredQueues& retired);
 
@@ -121,6 +130,9 @@ namespace SushiSYCL::Api
 
             /// @brief Returns what the program hung on the queue.
             [[nodiscard]] const QueueCallbacks& callbacks() const noexcept;
+
+            /// @brief Returns whether the marks of the queue keep the time.
+            [[nodiscard]] bool is_timed() const noexcept;
 
             /**
              * @brief Gives @p command to the device, behind @p dependencies.
@@ -168,7 +180,7 @@ namespace SushiSYCL::Api
                                            Runtime::QueueScratch&> [[nodiscard]] Status
             issue_through(const Give& give, const Dependencies& dependencies, EventTicket& ticket)
             {
-                return issue_in(order_, give, dependencies, ticket);
+                return issue_in(settings_.order, give, dependencies, ticket);
             }
 
             /**
@@ -205,7 +217,7 @@ namespace SushiSYCL::Api
             [[nodiscard]] std::size_t take_failures(Status* failures, std::size_t capacity);
 
         private:
-            SharedQueue(const QueueDevice& device, QueueOrder order,
+            SharedQueue(const QueueDevice& device, QueueSettings settings,
                         const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept;
 
             /// @brief Issues what @p give gives in a lane for commands of the order @p order.
@@ -278,7 +290,7 @@ namespace SushiSYCL::Api
             void gather();
 
             QueueDevice device_;
-            QueueOrder order_;
+            QueueSettings settings_;
             QueueCallbacks callbacks_;
             RetiredQueues& retired_;
             std::atomic<std::uint32_t> shares_{1};

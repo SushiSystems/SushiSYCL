@@ -13,6 +13,8 @@
   placeholders and four threads that share buffers, compiled in both modes.
 - `test_queue/test_buffer_copies.cpp`: 300 copies between random blocks against a loop over their
   elements, copies with pointers and `std::shared_ptr`, fills and `update_host`, in both modes.
+- `test_queue/test_profiling.cpp`: the times of kernels, copies, fills and host tasks, a wait that
+  does not count as work, and events without times, compiled in both modes.
 - `test_queue/test_memory.cpp`: copies, fills and their order, in a source without `-fsycl`.
 - `test_queue/test_threads.cpp`: four threads on one queue, and two queues that wait for each other.
 - `test_queue/test_identity.cpp`: the device, the context and the properties of a queue.
@@ -28,5 +30,5 @@
 - `test_failure_handler.cpp`: which handler gets a failure and what a host task threw; without a
   handler the program ends.
 - `compile_byte_rows.cpp`, `compile_region_fill.cpp`: the rows of a block; the kernel of a fill.
-- `compile_host_task_request.cpp`: a request is plain data.
+- `compile_host_task_request.cpp`, `compile_queue_request.cpp`: a request is plain data.
 - `compile_queue_properties.cpp`: the properties of a queue.

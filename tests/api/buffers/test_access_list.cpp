@@ -51,7 +51,7 @@ namespace
     QueueShare queue_of(const sycl::device& device)
     {
         SharedQueue* queue = nullptr;
-        const Status created = create_queue(DeviceAccess::handle_of(device), true,
+        const Status created = create_queue(DeviceAccess::handle_of(device), {true, false},
                                             {nullptr,
                                              [](void* /*data*/)
                                              {

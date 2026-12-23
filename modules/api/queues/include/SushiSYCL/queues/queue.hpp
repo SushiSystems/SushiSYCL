@@ -163,7 +163,8 @@ namespace sycl
 
                 /// @brief Is a queue of @p target, a device of @p owner; @p handler takes its
                 /// failures.
-                /// @throws sycl::exception with `errc::invalid` for a device of another context.
+                /// @throws sycl::exception with `errc::invalid` for a device of another context, and
+                /// with `errc::feature_not_supported` for profiling on a device without a clock.
                 explicit queue(const context& owner, const device& target,
                                const async_handler& handler, const property_list& properties = {})
                 {
@@ -172,13 +173,20 @@ namespace sycl
                         throw exception(make_error_code(errc::invalid),
                                         "the device of a queue belongs to its context");
                     }
+                    if (properties.has_property<property::queue::enable_profiling>() &&
+                        !target.has(aspect::queue_profiling))
+                    {
+                        throw exception(make_error_code(errc::feature_not_supported),
+                                        "the device cannot tell when a command ran");
+                    }
                     auto failures =
                         std::make_unique<SushiSYCL::Api::FailureHandler>(owner, handler);
                     SushiSYCL::Api::SharedQueue* shared = nullptr;
                     SushiSYCL::Api::require(
                         SushiSYCL::Api::create_queue(
                             SushiSYCL::Api::DeviceAccess::handle_of(target),
-                            properties.has_property<property::queue::in_order>(),
+                            {properties.has_property<property::queue::in_order>(),
+                             properties.has_property<property::queue::enable_profiling>()},
                             SushiSYCL::Api::FailureHandler::callbacks_of(failures.get()), shared),
                         "a new queue");
                     static_cast<void>(failures.release());

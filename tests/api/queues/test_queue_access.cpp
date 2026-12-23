@@ -53,7 +53,7 @@ namespace
             {
                 DeviceHandle device = nullptr;
                 ASSERT_EQ(find_default_device(device), Status::Ok);
-                ASSERT_EQ(create_queue(device, true,
+                ASSERT_EQ(create_queue(device, {true, false},
                                        {nullptr,
                                         [](void*)
                                         {
@@ -70,6 +70,7 @@ namespace
 
             SharedQueue* queue_ = nullptr;
             EventTicket ticket_;
+            CommandTimes* times_ = nullptr;
     };
 
     /// @brief Adds one to the number it points to.
@@ -96,7 +97,7 @@ TEST_F(Medium_QueueAccess, LaunchesAKernelTheHostHasCodeFor)
     request.argument_size = sizeof(kernel);
     request.argument_alignment = alignof(AddOne);
     request.global_size = {{1, 1, numbers.size()}};
-    ASSERT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::Ok);
+    ASSERT_EQ(issue_launch(*queue_, request, {}, ticket_, times_), Status::Ok);
     ASSERT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
     EXPECT_EQ(numbers.front(), 1);
     EXPECT_EQ(numbers.back(), 1);
@@ -107,7 +108,7 @@ TEST_F(Medium_QueueAccess, RefusesAKernelWithoutCodeForTheDevice)
     SushiSYCL::Runtime::KernelSlot slot{"no code", &slot, nullptr, {}};
     LaunchRequest request;
     request.kernel = &slot;
-    EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::Unsupported);
+    EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_, times_), Status::Unsupported);
 }
 
 TEST_F(Medium_QueueAccess, RefusesWorkGroupsThatDoNotDivideTheRange)
@@ -118,13 +119,13 @@ TEST_F(Medium_QueueAccess, RefusesWorkGroupsThatDoNotDivideTheRange)
     request.kernel = &slot;
     request.global_size = {{1, 1, 10}};
     request.local_size = {{1, 1, 4}};
-    EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_), Status::InvalidGroupSize);
+    EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_, times_), Status::InvalidGroupSize);
 }
 
 TEST_F(Medium_QueueAccess, WritesAnElementOverAndOver)
 {
     std::array<std::uint16_t, 5> numbers{};
-    ASSERT_EQ(issue_set(*queue_, numbers.data(), {0x1234, 2}, 4, {}, ticket_), Status::Ok);
+    ASSERT_EQ(issue_set(*queue_, numbers.data(), {0x1234, 2}, 4, {}, ticket_, times_), Status::Ok);
     ASSERT_EQ(wait_for_queue(*queue_), Status::Ok);
     EXPECT_EQ(numbers, (std::array<std::uint16_t, 5>{0x1234, 0x1234, 0x1234, 0x1234, 0}));
 }
@@ -145,7 +146,7 @@ TEST_F(Medium_QueueAccess, RunsAndDestroysTheTaskOfARequest)
                                   {
                                       ++static_cast<Counts*>(data)->ends;
                                   }};
-    ASSERT_EQ(issue_host_task(*queue_, request, {}, ticket_), Status::Ok);
+    ASSERT_EQ(issue_host_task(*queue_, request, {}, ticket_, times_), Status::Ok);
     ASSERT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
     EXPECT_EQ(counts.runs, 1);
     EXPECT_EQ(counts.ends, 1);
@@ -153,7 +154,7 @@ TEST_F(Medium_QueueAccess, RunsAndDestroysTheTaskOfARequest)
 
 TEST_F(Medium_QueueAccess, NamesACommandWithoutWork)
 {
-    ASSERT_EQ(issue_nothing(*queue_, {}, ticket_), Status::Ok);
+    ASSERT_EQ(issue_nothing(*queue_, {}, ticket_, times_), Status::Ok);
     EXPECT_EQ(ticket_.submission, 1U);
     EXPECT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
 }

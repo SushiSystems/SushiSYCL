@@ -39,10 +39,17 @@
 
 #include <SushiSYCL/devices/backend.hpp>
 #include <SushiSYCL/devices/device.hpp>
+#include <SushiSYCL/event_tickets/command_period.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
+#include <SushiSYCL/events/command_times_access.hpp>
+#include <SushiSYCL/events/profiling_queries.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/events/shared_queue_access.hpp>
+#include <SushiSYCL/events/times_share.hpp>
+#include <SushiSYCL/exceptions/errc.hpp>
+#include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
+#include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -124,6 +131,21 @@ namespace sycl
                     return Param::read(*this);
                 }
 
+                /**
+                 * @brief Answers @p Param, once the command has ended.
+                 *
+                 * @throws sycl::exception with `errc::invalid` when the queue was made without
+                 *         `property::queue::enable_profiling`, and with `errc::profiling` for a host
+                 *         task that never ran.
+                 */
+                template <typename Param>
+                [[nodiscard]] typename Param::return_type get_profiling_info() const
+                {
+                    static_assert(std::is_base_of_v<SushiSYCL::Api::ProfilingQuestion, Param>,
+                                  "Times answer the descriptors of info::event_profiling.");
+                    return Param::read(period());
+                }
+
                 friend bool operator==(const event& left, const event& right) noexcept
                 {
                     return left.queue_.get() == right.queue_.get() &&
@@ -139,15 +161,39 @@ namespace sycl
                 friend struct SushiSYCL::Api::EventAccess;
                 friend struct std::hash<event>;
 
-                /// @brief Names the command @p ticket of @p queue.
-                event(SushiSYCL::Api::QueueShare queue,
-                      const SushiSYCL::Api::EventTicket& ticket) noexcept
-                    : queue_(std::move(queue)), ticket_(ticket)
+                /// @brief Names the command @p ticket of @p queue, which ran at @p times.
+                event(SushiSYCL::Api::QueueShare queue, const SushiSYCL::Api::EventTicket& ticket,
+                      SushiSYCL::Api::TimesShare times) noexcept
+                    : queue_(std::move(queue)), ticket_(ticket), times_(std::move(times))
                 {
+                }
+
+                /// @brief Returns when the command ran, once it has ended.
+                [[nodiscard]] SushiSYCL::Api::CommandPeriod period() const
+                {
+                    if (times_.get() == nullptr)
+                    {
+                        throw exception(make_error_code(errc::invalid),
+                                        "the event has no times; make its queue with "
+                                        "property::queue::enable_profiling");
+                    }
+                    SushiSYCL::Api::require(SushiSYCL::Api::wait_for_event(*queue_.get(), ticket_),
+                                            "the wait for the times of a command");
+                    SushiSYCL::Api::CommandPeriod read;
+                    const SushiSYCL::Status status =
+                        SushiSYCL::Api::read_times(*times_.get(), read);
+                    if (status == SushiSYCL::Status::Unsupported)
+                    {
+                        throw exception(make_error_code(errc::profiling),
+                                        "the command has no times, as it never ran");
+                    }
+                    SushiSYCL::Api::require(status, "the times of a command");
+                    return read;
                 }
 
                 SushiSYCL::Api::QueueShare queue_;
                 SushiSYCL::Api::EventTicket ticket_;
+                SushiSYCL::Api::TimesShare times_;
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -157,11 +203,13 @@ namespace SushiSYCL::Api
     /// @brief Joins `sycl::event` with the commands of the library.
     struct EventAccess
     {
-            /// @brief Returns the event of the command @p ticket of @p queue.
+            /// @brief Returns the event of the command @p ticket of @p queue, with its times if the
+            /// queue is timed.
             [[nodiscard]] static sycl::event make(const QueueShare& queue,
-                                                  const EventTicket& ticket) noexcept
+                                                  const EventTicket& ticket,
+                                                  const TimesShare& times) noexcept
             {
-                return {queue, ticket};
+                return {queue, ticket, times};
             }
 
             /// @brief Returns the name the library has for @p event, valid while the event lives.

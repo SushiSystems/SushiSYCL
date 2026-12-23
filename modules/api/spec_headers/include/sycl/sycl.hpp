@@ -57,6 +57,7 @@
 #include <SushiSYCL/devices/memory_queries.hpp>
 #include <SushiSYCL/devices/platform.hpp>
 #include <SushiSYCL/events/event.hpp>
+#include <SushiSYCL/events/profiling_queries.hpp>
 #include <SushiSYCL/exceptions/errc.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/exception_list.hpp>

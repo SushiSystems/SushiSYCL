@@ -17,6 +17,8 @@ a command fail after it was given; no command of the host backend does.
   before a point of the host.
 - `test_host_task_marks.cpp`: a host task beside the lanes is found by its number until it has
   ended.
+- `test_command_times.cpp`: what the marks, the work of the host, a failed mark and a command that
+  never ran say about the times.
 - `test_retired_queues.cpp`: a queue nobody holds ends after its commands, and blocks nobody.
 - `compile_empty_command.cpp`: the empty command is a command.
 - `compile_mark_list.cpp`: the list of marks is the one dependencies point to.

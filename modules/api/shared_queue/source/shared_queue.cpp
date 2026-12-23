@@ -54,7 +54,7 @@ namespace SushiSYCL::Api
         }
     } // namespace
 
-    Result<SharedQueue*> SharedQueue::create(const QueueDevice& device, QueueOrder order,
+    Result<SharedQueue*> SharedQueue::create(const QueueDevice& device, QueueSettings settings,
                                              const QueueCallbacks& callbacks,
                                              RetiredQueues& retired)
     {
@@ -65,8 +65,8 @@ namespace SushiSYCL::Api
 
                                   },
                                   nullptr};
-        std::unique_ptr<SharedQueue> queue(new SharedQueue(device, order, none, retired));
-        const std::size_t count = order == QueueOrder::InOrder ? 1 : K_LANES;
+        std::unique_ptr<SharedQueue> queue(new SharedQueue(device, settings, none, retired));
+        const std::size_t count = settings.order == QueueOrder::InOrder ? 1 : K_LANES;
         while (queue->lanes_.size() < count)
         {
             if (const Status added = queue->add_lane(); added != Status::Ok)
@@ -78,9 +78,9 @@ namespace SushiSYCL::Api
         return queue.release();
     }
 
-    SharedQueue::SharedQueue(const QueueDevice& device, QueueOrder order,
+    SharedQueue::SharedQueue(const QueueDevice& device, QueueSettings settings,
                              const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept
-        : device_(device), order_(order), callbacks_(callbacks), retired_(retired)
+        : device_(device), settings_(settings), callbacks_(callbacks), retired_(retired)
     {
     }
 
@@ -133,6 +133,11 @@ namespace SushiSYCL::Api
         return callbacks_;
     }
 
+    bool SharedQueue::is_timed() const noexcept
+    {
+        return settings_.timing == Runtime::MarkerTiming::Timed;
+    }
+
     Status SharedQueue::run_on_host(Runtime::HostTasks& tasks, Runtime::HostWork work,
                                     const Dependencies& dependencies, EventTicket& ticket)
     {
@@ -142,7 +147,7 @@ namespace SushiSYCL::Api
             return listed;
         }
         const std::scoped_lock lock(mutex_);
-        const bool is_in_order = order_ == QueueOrder::InOrder;
+        const bool is_in_order = settings_.order == QueueOrder::InOrder;
         // Everything an in-order queue has is a dependency, so its events need no marks.
         const Status listed =
             is_in_order ? list_all(behind) : list_own(dependencies, std::nullopt, behind);
@@ -240,8 +245,8 @@ namespace SushiSYCL::Api
 
     Status SharedQueue::add_lane()
     {
-        Result<std::unique_ptr<Runtime::InOrderQueue>> queue = Runtime::InOrderQueue::create(
-            *device_.context, device_.backend, Runtime::MarkerTiming::Untimed);
+        Result<std::unique_ptr<Runtime::InOrderQueue>> queue =
+            Runtime::InOrderQueue::create(*device_.context, device_.backend, settings_.timing);
         if (!queue)
         {
             return queue.status();
@@ -332,7 +337,7 @@ namespace SushiSYCL::Api
 
     std::uint32_t SharedQueue::first_loose_lane() const noexcept
     {
-        return order_ == QueueOrder::InOrder ? 1 : 0;
+        return settings_.order == QueueOrder::InOrder ? 1 : 0;
     }
 
     Result<std::uint32_t> SharedQueue::loose_lane_for(const Dependencies& dependencies)
@@ -360,7 +365,7 @@ namespace SushiSYCL::Api
 
     Result<std::uint32_t> SharedQueue::free_lane()
     {
-        const std::size_t in_turn = order_ == QueueOrder::InOrder ? 0 : K_LANES;
+        const std::size_t in_turn = settings_.order == QueueOrder::InOrder ? 0 : K_LANES;
         for (std::size_t tried = 0; tried < in_turn; ++tried)
         {
             const std::uint32_t position = next_lane_;

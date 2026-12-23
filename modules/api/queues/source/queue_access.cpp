@@ -38,6 +38,7 @@
 #include <SushiSYCL/backend_interface/device.hpp>
 #include <SushiSYCL/backend_interface/group_limits.hpp>
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
+#include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
@@ -55,6 +56,7 @@
 
 #include "program_task.hpp"
 #include "row_copy.hpp"
+#include "timed_commands.hpp"
 
 namespace SushiSYCL::Api
 {
@@ -125,35 +127,43 @@ namespace SushiSYCL::Api
             }
             return block.status();
         }
+
+        /// @brief Returns how a queue made for @p request treats its commands.
+        QueueSettings settings_of(const QueueRequest& request) noexcept
+        {
+            return {request.is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder,
+                    request.is_timed ? Runtime::MarkerTiming::Timed
+                                     : Runtime::MarkerTiming::Untimed};
+        }
     } // namespace
 
-    Status create_queue(DeviceHandle device, bool is_in_order, const QueueCallbacks& callbacks,
-                        SharedQueue*& queue) noexcept
+    Status create_queue(DeviceHandle device, const QueueRequest& request,
+                        const QueueCallbacks& callbacks, SharedQueue*& queue) noexcept
     {
-        return at_boundary(
-            "a new queue",
-            [&]
-            {
-                const Result<Runtime::Context*> context = device->context();
-                if (!context)
-                {
-                    return context.status();
-                }
-                const Result<Runtime::UsmHeap*> heap = device->memory();
-                if (!heap)
-                {
-                    return heap.status();
-                }
-                RetiredQueues& retired = retired_queues();
-                retired.collect();
-                const Result<SharedQueue*> created = SharedQueue::create(
-                    {context.value(), heap.value(), device->backend().number(), device->position(),
-                     group_limits_of(device->device()), range_division_of(device->device()),
-                     shares_host_memory(device->device())},
-                    is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder, callbacks, retired);
-                queue = created ? created.value() : nullptr;
-                return created.status();
-            });
+        return at_boundary("a new queue",
+                           [&]
+                           {
+                               const Result<Runtime::Context*> context = device->context();
+                               if (!context)
+                               {
+                                   return context.status();
+                               }
+                               const Result<Runtime::UsmHeap*> heap = device->memory();
+                               if (!heap)
+                               {
+                                   return heap.status();
+                               }
+                               RetiredQueues& retired = retired_queues();
+                               retired.collect();
+                               const Result<SharedQueue*> created = SharedQueue::create(
+                                   {context.value(), heap.value(), device->backend().number(),
+                                    device->position(), group_limits_of(device->device()),
+                                    range_division_of(device->device()),
+                                    shares_host_memory(device->device())},
+                                   settings_of(request), callbacks, retired);
+                               queue = created ? created.value() : nullptr;
+                               return created.status();
+                           });
     }
 
     RangeDivision range_division_of(const SharedQueue& queue) noexcept
@@ -162,7 +172,8 @@ namespace SushiSYCL::Api
     }
 
     Status issue_launch(SharedQueue& queue, const LaunchRequest& request,
-                        const Dependencies& dependencies, EventTicket& ticket) noexcept
+                        const Dependencies& dependencies, EventTicket& ticket,
+                        CommandTimes*& times) noexcept
     {
         return at_boundary(
             "a launch",
@@ -190,78 +201,87 @@ namespace SushiSYCL::Api
                 {
                     return Status::InvalidGroupSize;
                 }
-                return queue.issue_through(
+                return issue_through(
+                    queue,
                     [&request, &launch](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
                     {
                         const Status lent = lend_scratch(request, scratch);
                         return lent == Status::Ok ? lane.issue(Runtime::LaunchCommand{launch})
                                                   : lent;
                     },
-                    dependencies, ticket);
+                    dependencies, ticket, times);
             });
     }
 
     Status issue_copy(SharedQueue& queue, void* destination, const void* source, std::size_t size,
-                      const Dependencies& dependencies, EventTicket& ticket) noexcept
+                      const Dependencies& dependencies, EventTicket& ticket,
+                      CommandTimes*& times) noexcept
     {
         return at_boundary("a copy",
                            [&]
                            {
-                               return queue.issue(Runtime::CopyCommand{destination, source, size},
-                                                  dependencies, ticket);
+                               return issue_command(queue,
+                                                    Runtime::CopyCommand{destination, source, size},
+                                                    dependencies, ticket, times);
                            });
     }
 
     Status issue_row_copy(SharedQueue& queue, void* destination, const ByteRows& destination_rows,
                           const void* source, const ByteRows& source_rows,
-                          const Dependencies& dependencies, EventTicket& ticket) noexcept
+                          const Dependencies& dependencies, EventTicket& ticket,
+                          CommandTimes*& times) noexcept
     {
         return at_boundary(
             "a copy of rows",
             [&]
             {
                 const RowCopy copy(destination, destination_rows, source, source_rows);
-                return queue.issue_through(
+                return issue_through(
+                    queue,
                     [&copy](Runtime::InOrderQueue& lane, Runtime::QueueScratch& /*scratch*/)
                     {
                         return copy.issue(lane);
                     },
-                    dependencies, ticket);
+                    dependencies, ticket, times);
             });
     }
 
     Status issue_set(SharedQueue& queue, void* destination, SetElement element, std::size_t count,
-                     const Dependencies& dependencies, EventTicket& ticket) noexcept
+                     const Dependencies& dependencies, EventTicket& ticket,
+                     CommandTimes*& times) noexcept
     {
-        return at_boundary("a fill",
-                           [&]
-                           {
-                               return queue.issue(Runtime::SetCommand{destination,
-                                                                      {element.bits, element.size},
-                                                                      count},
-                                                  dependencies, ticket);
-                           });
+        return at_boundary(
+            "a fill",
+            [&]
+            {
+                return issue_command(
+                    queue, Runtime::SetCommand{destination, {element.bits, element.size}, count},
+                    dependencies, ticket, times);
+            });
     }
 
     Status issue_host_task(SharedQueue& queue, const HostTaskRequest& request,
-                           const Dependencies& dependencies, EventTicket& ticket) noexcept
+                           const Dependencies& dependencies, EventTicket& ticket,
+                           CommandTimes*& times) noexcept
     {
         ProgramTask task(request);
         return at_boundary("a host task",
                            [&]
                            {
-                               return queue.run_on_host(Runtime::process_runtime().host_tasks(),
-                                                        std::move(task), dependencies, ticket);
+                               return issue_host_task(queue,
+                                                      Runtime::process_runtime().host_tasks(),
+                                                      std::move(task), dependencies, ticket, times);
                            });
     }
 
-    Status issue_nothing(SharedQueue& queue, const Dependencies& dependencies,
-                         EventTicket& ticket) noexcept
+    Status issue_nothing(SharedQueue& queue, const Dependencies& dependencies, EventTicket& ticket,
+                         CommandTimes*& times) noexcept
     {
         return at_boundary("an empty command",
                            [&]
                            {
-                               return queue.issue(EmptyCommand{}, dependencies, ticket);
+                               return issue_command(queue, EmptyCommand{}, dependencies, ticket,
+                                                    times);
                            });
     }
 } // namespace SushiSYCL::Api

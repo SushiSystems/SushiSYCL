@@ -48,6 +48,11 @@ namespace sycl
                 class in_order
                 {
                 };
+
+                /// @brief Lets the events of the queue answer when their commands ran.
+                class enable_profiling
+                {
+                };
             } // namespace queue
         } // namespace property
 
@@ -58,6 +63,16 @@ namespace sycl
 
         template <>
         struct is_property_of<property::queue::in_order, queue> : std::true_type
+        {
+        };
+
+        template <>
+        struct is_property<property::queue::enable_profiling> : std::true_type
+        {
+        };
+
+        template <>
+        struct is_property_of<property::queue::enable_profiling, queue> : std::true_type
         {
         };
     } // namespace sushisycl_v0

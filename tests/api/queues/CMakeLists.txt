@@ -10,6 +10,7 @@ sushisycl_add_module_tests(
         compile_byte_rows.cpp
         compile_host_task_request.cpp
         compile_queue_properties.cpp
+        compile_queue_request.cpp
         compile_region_fill.cpp
         test_command_slot.cpp
         test_copy_side.cpp
@@ -28,4 +29,5 @@ sushisycl_add_module_tests(
         test_queue/test_groups.cpp
         test_queue/test_host_tasks.cpp
         test_queue/test_kernels.cpp
+        test_queue/test_profiling.cpp
         test_queue/test_reductions.cpp)

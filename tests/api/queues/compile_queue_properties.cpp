@@ -35,3 +35,5 @@
 static_assert(sycl::is_property_v<sycl::property::queue::in_order>);
 static_assert(sycl::is_property_of_v<sycl::property::queue::in_order, sycl::queue>);
 static_assert(!sycl::is_property_of_v<sycl::property::queue::in_order, sycl::context>);
+static_assert(sycl::is_property_v<sycl::property::queue::enable_profiling>);
+static_assert(sycl::is_property_of_v<sycl::property::queue::enable_profiling, sycl::queue>);

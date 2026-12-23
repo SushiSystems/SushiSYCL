@@ -6,5 +6,7 @@
 sushisycl_add_module_tests(
     MODULE event_tickets
     SOURCES
+        compile_command_period.cpp
         compile_event_reference.cpp
-        compile_queue_callbacks.cpp)
+        compile_queue_callbacks.cpp
+        test_share.cpp)

@@ -50,9 +50,10 @@ class SeparateDevice final
             SushiSYCL::Api::QueueDevice device;
             device.context = context_.get();
             device.heap = &heap_;
-            queue_ = SushiSYCL::Api::SharedQueue::create(
-                         device, order, {nullptr, &SeparateDevice::end_nothing, nullptr}, retired_)
-                         .value();
+            queue_ =
+                SushiSYCL::Api::SharedQueue::create(
+                    device, {order}, {nullptr, &SeparateDevice::end_nothing, nullptr}, retired_)
+                    .value();
         }
 
         SeparateDevice(const SeparateDevice&) = delete;

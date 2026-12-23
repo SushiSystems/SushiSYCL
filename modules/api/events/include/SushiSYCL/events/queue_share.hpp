@@ -31,63 +31,33 @@
 #pragma once
 
 #include <cstddef>
-#include <utility>
-
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
+#include <SushiSYCL/event_tickets/share.hpp>
 #include <SushiSYCL/events/shared_queue_access.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::Api
 {
-    /// @brief Keeps a queue of the library alive, or holds none.
-    class QueueShare final
+    /// @brief Counts the shares of a queue.
+    struct QueueSharing
     {
-        public:
-            /// @brief Holds no queue.
-            QueueShare() noexcept = default;
-
-            /// @brief Takes over the share the caller has in @p queue.
-            explicit QueueShare(SharedQueue* queue) noexcept : queue_(queue)
+            /// @brief Takes a share of @p queue.
+            static void retain(SharedQueue& queue) noexcept
             {
+                retain_queue(queue);
             }
 
-            QueueShare(const QueueShare& other) noexcept : queue_(other.queue_)
+            /// @brief Gives a share of @p queue back.
+            static void release(SharedQueue& queue) noexcept
             {
-                if (queue_ != nullptr)
-                {
-                    retain_queue(*queue_);
-                }
+                release_queue(queue);
             }
-
-            QueueShare(QueueShare&& other) noexcept : queue_(std::exchange(other.queue_, nullptr))
-            {
-            }
-
-            QueueShare& operator=(QueueShare other) noexcept
-            {
-                std::swap(queue_, other.queue_);
-                return *this;
-            }
-
-            ~QueueShare()
-            {
-                if (queue_ != nullptr)
-                {
-                    release_queue(*queue_);
-                }
-            }
-
-            /// @brief Returns the queue, or null.
-            [[nodiscard]] SharedQueue* get() const noexcept
-            {
-                return queue_;
-            }
-
-        private:
-            SharedQueue* queue_ = nullptr;
     };
+
+    /// @brief Keeps a queue of the library alive, or holds none.
+    using QueueShare = Share<SharedQueue, QueueSharing>;
 
     /// @brief Hands the failures of @p queue known by now, and what its host tasks threw, to the
     /// handler of the program.

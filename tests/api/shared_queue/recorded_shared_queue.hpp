@@ -47,8 +47,14 @@ class RecordedSharedQueue final
     public:
         /// @brief Holds an empty queue that runs its commands in @p order.
         explicit RecordedSharedQueue(SushiSYCL::Api::QueueOrder order)
+            : RecordedSharedQueue(SushiSYCL::Api::QueueSettings{order})
+        {
+        }
+
+        /// @brief Holds an empty queue that treats its commands as @p settings say.
+        explicit RecordedSharedQueue(SushiSYCL::Api::QueueSettings settings)
             : queue_(SushiSYCL::Api::SharedQueue::create(
-                         {&context_, &heap_, 1, 0, {}, {}}, order,
+                         {&context_, &heap_, 1, 0, {}, {}}, settings,
                          {&ends_, &RecordedSharedQueue::count_end, nullptr}, retired_)
                          .value())
         {
