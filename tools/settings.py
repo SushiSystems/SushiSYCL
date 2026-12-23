@@ -20,6 +20,7 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("plugin_loader", "backend_interface"),
     ("device_selection", "device_info"),
     ("submission", "backend_interface"),
+    ("recording_backend", "backend_interface"),
     ("usm", "backend_interface"),
     ("usm", "submission"),
     ("runtime_root", "backend_interface"),

@@ -41,6 +41,7 @@ device discovery, in-order queue and host backend; no SYCL header exists yet.
   [`plugin_loader`](../modules/runtime/plugin_loader/README.md),
   [`device_selection`](../modules/runtime/device_selection/README.md),
   [`submission`](../modules/runtime/submission/README.md),
+  [`recording_backend`](../modules/runtime/recording_backend/README.md),
   [`usm`](../modules/runtime/usm/README.md),
   [`runtime_root`](../modules/runtime/runtime_root/README.md)
 - backend: [`host`](../modules/backend/host/README.md)

@@ -1,0 +1,8 @@
+# tests/runtime/recording_backend
+
+- `test_recording_context.cpp`: streams and markers share the recording, refusals and offered
+  capabilities.
+- `test_recording_stream.cpp`: the lines a stream writes down and the answers it gives.
+- `test_recording_marker.cpp`: what a marker answers.
+- `test_recording_memory.cpp`: pointer queries, running out and freeing twice.
+- `compile_recording.cpp`: a recording is an aggregate a test can fill.

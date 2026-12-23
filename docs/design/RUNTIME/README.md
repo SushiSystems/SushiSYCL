@@ -306,6 +306,7 @@ is.
 | `runtime/submission` | runtime | Commands, the in-order queue, marks, failure tracking and the host-task FIFO |
 | `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability` and the deferred frees |
 | `runtime/buffers` | runtime | Buffer records, the region map, copies per memory and their release (page BUFFERS) |
+| `runtime/recording_backend` | runtime | A context that runs nothing, writes down its calls and answers as a test says; only tests link it |
 | `runtime/device_info` | runtime | The key and value types of device queries, and the keys of SYCL 2020's own queries |
 | `runtime/device_selection` | runtime | The device filter and the default scoring |
 | `runtime/runtime_root` | runtime | The process root that composes the rest |
