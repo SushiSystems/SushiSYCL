@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Raised sushicore to 0.27.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-23 — design: Recorded the spike's launch times beside intel-llvm's on the RTX 3080 Ti and a field layout difference on Windows (`docs/design/FIRST_RELEASE/README.md`).
 - 2026-12-23 — cli: Fixed a second `sy test --package` on one tree refusing its own consumer build as another checkout (`cli/sushisycl/services/project.py`).
 - 2026-12-23 — design: Set the device pass to read a light `<intrin.h>` on Windows and to skip sources without a kernel, from a measured spike (`docs/design/COMPILATION/COMPILE_SPEED.md`).
