@@ -382,7 +382,7 @@ whole surface.
 - **An out-of-order direct queue.** In-order queues and marks express a dependency graph as wide as
   the number of queues the program makes, each edge written once. The out-of-order SYCL queue is
   built from four of them, so a wider graph of its commands runs partly serialised (API, Open
-  question 8).
+  question 5).
 - **An event for every command.** An event nobody reads still costs an atomic count and, in SYCL,
   the lazy-marker bookkeeping. The direct interface records a mark when the program asks for one.
 - **Commands as members**, such as `queue.launch(...)`, the form of SYCL's shortcuts. Every new
