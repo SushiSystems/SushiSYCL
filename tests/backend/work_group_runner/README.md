@@ -1,8 +1,8 @@
 # tests/backend/work_group_runner
 
 - `test_work_group_runner/test_barriers.cpp`: work-items run once with their places, wait for their
-  group or their sub-group, keep their stacks, and a barrier one of them never reaches ends the
-  program.
+  group or their sub-group, and keep their stacks. A barrier one of them never reaches ends the
+  program; that test is medium, since it starts a process.
 - `test_work_group_runner/test_exchanges.cpp`: reductions and scans combine from left to right,
   a selection gets another work-item's value, and exchanges of different sizes stay apart.
 - `test_work_group_runner/test_memory.cpp`: a group shares its dynamic memory, and every call for

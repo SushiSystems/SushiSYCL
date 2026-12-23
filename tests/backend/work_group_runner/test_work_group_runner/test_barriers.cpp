@@ -182,7 +182,7 @@ TEST(Small_GroupBarriers, KeepWhatAWorkItemHadOnItsStack)
     EXPECT_EQ(mistakes, 0);
 }
 
-TEST(Small_GroupBarriersDeathTest, EndTheProgramWhenAWorkItemNeverComes)
+TEST(Medium_GroupBarriersDeathTest, EndTheProgramWhenAWorkItemNeverComes)
 {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     WorkGroupRunner runner;
