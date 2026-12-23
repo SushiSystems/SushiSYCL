@@ -15,7 +15,9 @@ K_TIER_ORDER: tuple[str, ...] = (
     "foundation", "device", "runtime", "backend", "compiler", "direct", "api", "extension",
 )
 K_DOMAIN_TIERS: tuple[str, ...] = ()
-K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({("host_target", "driver")})
+K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
+    ("host_target", "driver"),
+})
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"
 K_PRIVATE_DEPENDS = "PRIVATE_DEPENDS"

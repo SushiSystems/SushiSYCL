@@ -19,8 +19,8 @@ lists the commands.
 
 - A module is a folder under `modules/<tier>/` and one line in `cmake/SushiSYCLTiers.cmake`.
   A change that needs an edit to another module has drawn the boundary in the wrong place.
-- A module depends on the C++26 standard library and Threads alone. A new dependency is the
-  owner's decision.
+- A module depends on the C++26 standard library and Threads, and one that logs on SushiLog through
+  `foundation/logging`. A new dependency is the owner's decision.
 - Every public header has its test at the mirrored path under `tests/`, and every test names its
   size in its suite: `Small_`, `Medium_` or `Large_`.
 - The module README, the pages under `docs/` that describe the change and a changelog line land

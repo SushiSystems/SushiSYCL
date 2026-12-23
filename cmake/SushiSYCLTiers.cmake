@@ -19,14 +19,19 @@ set(SUSHISYCL_TIER_ORDER
 
 # Module, then its tier. A dependency is listed before its consumer.
 set(SUSHISYCL_MODULE_TIERS
-    version         foundation
-    device_image    foundation
-    driver          compiler
-    host_target     compiler)
+    version             foundation
+    status              foundation
+    logging             foundation
+    dynamic_library     foundation
+    cpu_info            foundation
+    worker_pool         foundation
+    device_image        foundation
+    driver              compiler
+    host_target         compiler)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
-    host_target     driver)
+    host_target         driver)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

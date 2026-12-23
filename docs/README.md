@@ -29,6 +29,11 @@ SYCL header exists yet.
 ## Modules
 
 - foundation: [`version`](../modules/foundation/version/README.md),
+  [`status`](../modules/foundation/status/README.md),
+  [`logging`](../modules/foundation/logging/README.md),
+  [`dynamic_library`](../modules/foundation/dynamic_library/README.md),
+  [`cpu_info`](../modules/foundation/cpu_info/README.md),
+  [`worker_pool`](../modules/foundation/worker_pool/README.md),
   [`device_image`](../modules/foundation/device_image/README.md)
 - compiler: [`driver`](../modules/compiler/driver/README.md),
   [`host_target`](../modules/compiler/host_target/README.md)
