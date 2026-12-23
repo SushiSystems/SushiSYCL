@@ -92,6 +92,14 @@ namespace SushiSYCL::Runtime
              */
             [[nodiscard]] Result<std::chrono::nanoseconds> elapsed_since(const Mark& earlier) const;
 
+            /**
+             * @brief Returns when the point was reached, on the clock of the host.
+             *
+             * @pre It is reached.
+             * @return `Status::Unsupported` when the queue is untimed or the host reaches the point.
+             */
+            [[nodiscard]] Result<std::chrono::steady_clock::time_point> reached_at() const;
+
             /// @brief Returns the record of the point for the sources of the module.
             [[nodiscard]] MarkRecord& record() const noexcept;
 

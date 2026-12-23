@@ -121,6 +121,16 @@ namespace SushiSYCL::Runtime
         return end->elapsed_since(*start);
     }
 
+    Result<std::chrono::steady_clock::time_point> Mark::reached_at() const
+    {
+        const Marker* const marker = record_->marker();
+        if (marker == nullptr)
+        {
+            return Status::Unsupported;
+        }
+        return marker->reached_at();
+    }
+
     MarkRecord& Mark::record() const noexcept
     {
         return *record_;

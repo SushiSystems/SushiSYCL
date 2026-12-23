@@ -51,7 +51,7 @@ namespace SushiSYCL::RecordingBackend
     }
 
     Result<std::unique_ptr<Runtime::Marker>>
-    RecordingContext::create_marker(Runtime::MarkerTiming /*timing*/)
+    RecordingContext::create_marker(Runtime::MarkerTiming timing)
     {
         if (recording_.marker_creation != Status::Ok)
         {
@@ -59,7 +59,7 @@ namespace SushiSYCL::RecordingBackend
         }
         const std::scoped_lock lock(recording_.writing);
         return std::unique_ptr<Runtime::Marker>(
-            std::make_unique<RecordingMarker>(recording_, ++recording_.markers));
+            std::make_unique<RecordingMarker>(recording_, ++recording_.markers, timing));
     }
 
     RecordingMemory& RecordingContext::memory() noexcept

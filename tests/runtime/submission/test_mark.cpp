@@ -192,8 +192,18 @@ TEST(Small_Mark, LeavesNoMarkerToTheNextOneBeforeItsPointIsReached)
 TEST(Small_Mark, GivesTheTimeBetweenTheMarkers)
 {
     RecordingContext context;
-    const auto queue = queue_of(context);
+    const auto queue = queue_of(context, 1, MarkerTiming::Timed);
     const Mark first = queue->mark().value();
     const Mark second = queue->mark().value();
     EXPECT_EQ(second.elapsed_since(first).value(), std::chrono::nanoseconds(1));
+}
+
+TEST(Small_Mark, GivesTheTimeOfItsMarker)
+{
+    RecordingContext context;
+    const auto queue = queue_of(context, 1, MarkerTiming::Timed);
+    const Mark first = queue->mark().value();
+    const Mark second = queue->mark().value();
+    EXPECT_EQ(first.reached_at().value().time_since_epoch(), std::chrono::nanoseconds(1));
+    EXPECT_EQ(second.reached_at().value().time_since_epoch(), std::chrono::nanoseconds(2));
 }

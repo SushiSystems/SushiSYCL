@@ -54,6 +54,7 @@ namespace SushiSYCL::HostBackend
             Status wait() const override;
             [[nodiscard]] Result<std::chrono::nanoseconds>
             elapsed_since(const Runtime::Marker& earlier) const override;
+            [[nodiscard]] Result<std::chrono::steady_clock::time_point> reached_at() const override;
 
             /// @brief Returns a new place for a stream to write the time to, or null for an untimed
             /// marker.

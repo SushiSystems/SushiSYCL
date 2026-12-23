@@ -148,3 +148,18 @@ TEST(Medium_HostMarkers, GiveNoTimeWhenOneOfThemIsUntimed)
     ASSERT_EQ(end->wait(), Status::Ok);
     EXPECT_EQ(end->elapsed_since(*start).status(), Status::Unsupported);
 }
+
+TEST(Medium_HostMarkers, GiveTheTimeOnTheClockOfTheHost)
+{
+    const std::unique_ptr<Context> context = open_host(1);
+    const std::unique_ptr<Stream> stream = context->create_stream().value();
+    const auto timed = context->create_marker(MarkerTiming::Timed).value();
+    const auto untimed = context->create_marker(MarkerTiming::Untimed).value();
+    const auto before = std::chrono::steady_clock::now();
+    ASSERT_EQ(stream->record(*timed), Status::Ok);
+    ASSERT_EQ(stream->record(*untimed), Status::Ok);
+    ASSERT_EQ(untimed->wait(), Status::Ok);
+    EXPECT_GE(timed->reached_at().value(), before);
+    EXPECT_LE(timed->reached_at().value(), std::chrono::steady_clock::now());
+    EXPECT_EQ(untimed->reached_at().status(), Status::Unsupported);
+}

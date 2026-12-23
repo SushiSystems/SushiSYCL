@@ -62,6 +62,15 @@ namespace SushiSYCL::HostBackend
         return std::chrono::duration_cast<std::chrono::nanoseconds>(*time_ - *start.time_);
     }
 
+    Result<std::chrono::steady_clock::time_point> HostMarker::reached_at() const
+    {
+        if (time_ == nullptr)
+        {
+            return Status::Unsupported;
+        }
+        return *time_;
+    }
+
     std::shared_ptr<MarkerTime> HostMarker::create_time() const
     {
         return timing_ == Runtime::MarkerTiming::Timed ? std::make_shared<MarkerTime>() : nullptr;

@@ -44,7 +44,7 @@ TEST(Small_RecordingStream, WritesEachCommandDownInItsOrder)
 {
     Recording recording;
     RecordingStream stream(recording);
-    RecordingMarker marker(recording, 3);
+    RecordingMarker marker(recording, 3, SushiSYCL::Runtime::MarkerTiming::Untimed);
     EXPECT_EQ(stream.copy(nullptr, nullptr, 16), Status::Ok);
     EXPECT_EQ(stream.record(marker), Status::Ok);
     EXPECT_EQ(stream.wait_for(marker), Status::Ok);

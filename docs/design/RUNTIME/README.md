@@ -61,8 +61,9 @@ other mark, and also when the stream refuses. No command records a marker of its
 also keeps an atomic `completed()`, advanced on every drain and marker completion, so waits or
 queries on already completed commands return without touching the stream. A mark taken while the
 queue is held joins the held commands: it is recorded in its turn, and a queue told to run after it
-holds its own commands until then. A timed queue records a
-marker with timing at every mark. The SYCL surface builds its events on marks (API).
+holds its own commands until then. The markers of a timed queue keep the time: `elapsed_since` gives
+the time between two of them, and `reached_at` a time on the steady clock of the host. The SYCL
+surface builds its events on marks (API).
 
 **A host task is work between marks, and the queue knows nothing of it.** `runtime/host_tasks` takes
 work and the marks it runs behind, and returns the mark of its end, which is reached by the host and

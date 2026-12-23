@@ -71,5 +71,16 @@ namespace SushiSYCL::Runtime
              */
             [[nodiscard]] virtual Result<std::chrono::nanoseconds>
             elapsed_since(const Marker& earlier) const = 0;
+
+            /**
+             * @brief Returns when the marker was reached, on the clock of the host.
+             *
+             * `elapsed_since` is more exact for the time between two markers of a device.
+             *
+             * @pre The marker is recorded and reached.
+             * @return `Status::Unsupported` when the marker is untimed.
+             */
+            [[nodiscard]] virtual Result<std::chrono::steady_clock::time_point>
+            reached_at() const = 0;
     };
 } // namespace SushiSYCL::Runtime

@@ -39,17 +39,19 @@
 
 namespace SushiSYCL::RecordingBackend
 {
-    /// @brief Answers from a recording; its time is its number in nanoseconds.
+    /// @brief Answers from a recording; the time of a timed one is its number in nanoseconds.
     class RecordingMarker final : public Runtime::Marker
     {
         public:
             /// @brief Is the marker @p number of @p recording, which outlives it.
-            RecordingMarker(Recording& recording, int number) noexcept;
+            RecordingMarker(Recording& recording, int number,
+                            Runtime::MarkerTiming timing) noexcept;
 
             [[nodiscard]] Result<bool> is_reached() const override;
             Status wait() const override;
             [[nodiscard]] Result<std::chrono::nanoseconds>
             elapsed_since(const Runtime::Marker& earlier) const override;
+            [[nodiscard]] Result<std::chrono::steady_clock::time_point> reached_at() const override;
 
             /// @brief Returns the number of the marker, counted from 1.
             [[nodiscard]] int number() const noexcept;
@@ -57,5 +59,6 @@ namespace SushiSYCL::RecordingBackend
         private:
             Recording& recording_;
             int number_;
+            Runtime::MarkerTiming timing_;
     };
 } // namespace SushiSYCL::RecordingBackend

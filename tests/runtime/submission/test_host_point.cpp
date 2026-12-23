@@ -111,6 +111,7 @@ TEST(Small_HostPoint, HasNoTime)
     const Mark of_stream = queue->mark().value();
     EXPECT_EQ(of_stream.elapsed_since(point.mark()).status(), Status::Unsupported);
     EXPECT_EQ(point.mark().elapsed_since(of_stream).status(), Status::Unsupported);
+    EXPECT_EQ(point.mark().reached_at().status(), Status::Unsupported);
 }
 
 TEST(Small_HostPoint, LetsItsWaitersGoOnInTheOrderTheyCame)

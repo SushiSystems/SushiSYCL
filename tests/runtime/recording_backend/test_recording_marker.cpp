@@ -36,11 +36,12 @@
 
 using namespace SushiSYCL::RecordingBackend;
 using SushiSYCL::Status;
+using SushiSYCL::Runtime::MarkerTiming;
 
 TEST(Small_RecordingMarker, IsReachedWhenTheRecordingSaysSo)
 {
     Recording recording;
-    const RecordingMarker marker(recording, 1);
+    const RecordingMarker marker(recording, 1, MarkerTiming::Timed);
     EXPECT_FALSE(marker.is_reached().value());
     recording.is_reached = true;
     EXPECT_TRUE(marker.is_reached().value());
@@ -51,7 +52,7 @@ TEST(Small_RecordingMarker, FailsAsTheRecordingSays)
 {
     Recording recording;
     recording.marker = Status::KernelFault;
-    const RecordingMarker marker(recording, 1);
+    const RecordingMarker marker(recording, 1, MarkerTiming::Timed);
     EXPECT_EQ(marker.is_reached().status(), Status::KernelFault);
     EXPECT_EQ(marker.wait(), Status::KernelFault);
     EXPECT_EQ(recording.waits, 1);
@@ -60,7 +61,24 @@ TEST(Small_RecordingMarker, FailsAsTheRecordingSays)
 TEST(Small_RecordingMarker, TakesItsNumberForItsTime)
 {
     Recording recording;
-    const RecordingMarker first(recording, 2);
-    const RecordingMarker second(recording, 5);
+    const RecordingMarker first(recording, 2, MarkerTiming::Timed);
+    const RecordingMarker second(recording, 5, MarkerTiming::Timed);
     EXPECT_EQ(second.elapsed_since(first).value(), std::chrono::nanoseconds(3));
+}
+
+TEST(Small_RecordingMarker, IsReachedAtItsNumberOnTheClock)
+{
+    Recording recording;
+    const RecordingMarker marker(recording, 5, MarkerTiming::Timed);
+    EXPECT_EQ(marker.reached_at().value().time_since_epoch(), std::chrono::nanoseconds(5));
+}
+
+TEST(Small_RecordingMarker, HasNoTimeWhenItIsUntimed)
+{
+    Recording recording;
+    const RecordingMarker untimed(recording, 1, MarkerTiming::Untimed);
+    const RecordingMarker timed(recording, 2, MarkerTiming::Timed);
+    EXPECT_EQ(untimed.reached_at().status(), Status::Unsupported);
+    EXPECT_EQ(timed.elapsed_since(untimed).status(), Status::Unsupported);
+    EXPECT_EQ(untimed.elapsed_since(timed).status(), Status::Unsupported);
 }

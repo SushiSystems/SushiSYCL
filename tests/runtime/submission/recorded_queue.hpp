@@ -39,13 +39,12 @@
 
 using SushiSYCL::RecordingBackend::RecordingContext;
 
-/// @brief Returns an untimed queue of @p context, of the backend numbered @p backend.
-inline std::unique_ptr<SushiSYCL::Runtime::InOrderQueue> queue_of(RecordingContext& context,
-                                                                  std::uint32_t backend = 1)
+/// @brief Returns a queue of @p context, of the backend numbered @p backend, untimed if not asked.
+inline std::unique_ptr<SushiSYCL::Runtime::InOrderQueue>
+queue_of(RecordingContext& context, std::uint32_t backend = 1,
+         SushiSYCL::Runtime::MarkerTiming timing = SushiSYCL::Runtime::MarkerTiming::Untimed)
 {
-    return SushiSYCL::Runtime::InOrderQueue::create(context, backend,
-                                                    SushiSYCL::Runtime::MarkerTiming::Untimed)
-        .value();
+    return SushiSYCL::Runtime::InOrderQueue::create(context, backend, timing).value();
 }
 
 /// @brief Is a copy of 4 bytes between places nobody reads.

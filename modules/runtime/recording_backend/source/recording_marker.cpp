@@ -32,8 +32,9 @@
 
 namespace SushiSYCL::RecordingBackend
 {
-    RecordingMarker::RecordingMarker(Recording& recording, int number) noexcept
-        : recording_(recording), number_(number)
+    RecordingMarker::RecordingMarker(Recording& recording, int number,
+                                     Runtime::MarkerTiming timing) noexcept
+        : recording_(recording), number_(number), timing_(timing)
     {
     }
 
@@ -56,8 +57,22 @@ namespace SushiSYCL::RecordingBackend
     Result<std::chrono::nanoseconds>
     RecordingMarker::elapsed_since(const Runtime::Marker& earlier) const
     {
-        return std::chrono::nanoseconds(number_ -
-                                        static_cast<const RecordingMarker&>(earlier).number_);
+        const Result<std::chrono::steady_clock::time_point> start = earlier.reached_at();
+        const Result<std::chrono::steady_clock::time_point> end = reached_at();
+        if (!start || !end)
+        {
+            return start ? end.status() : start.status();
+        }
+        return end.value() - start.value();
+    }
+
+    Result<std::chrono::steady_clock::time_point> RecordingMarker::reached_at() const
+    {
+        if (timing_ == Runtime::MarkerTiming::Untimed)
+        {
+            return Status::Unsupported;
+        }
+        return std::chrono::steady_clock::time_point(std::chrono::nanoseconds(number_));
     }
 
     int RecordingMarker::number() const noexcept

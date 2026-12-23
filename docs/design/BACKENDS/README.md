@@ -97,7 +97,7 @@ each needs on the user's machine.
 | USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; `cuPointerGetAttributes` answers what a pointer is and which device context owns it across multi-GPU SYCL contexts |
 | Prefetch, advice | `cuMemPrefetchAsync`, `cuMemAdvise` |
 | Modules | `cuModuleLoadDataEx` on a cubin of the device's major version whose minor version is not above the device's, else on the PTX, which the driver compiles and caches; `cuModuleGetFunction`; `cuModuleUnload` when an image is unregistered |
-| Profiling | A timed marker before and after the command; `direct` `elapsed` calls `cuEventElapsedTime(from, to)` directly; SYCL `command_start` refreshes a `(ref_event, ref_host_ns)` anchor whenever host elapsed time exceeds 1 s (keeping 32-bit `float` millisecond ULP at most 0.12 µs) and computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
+| Profiling | A timed marker before and after the command; `direct` `elapsed` calls `cuEventElapsedTime(from, to)` directly; `Marker::reached_at`, behind SYCL `command_start`, refreshes a `(ref_event, ref_host_ns)` anchor whenever host elapsed time exceeds 1 s (keeping 32-bit `float` millisecond ULP at most 0.12 µs) and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
 
 Device information:
 
@@ -168,7 +168,7 @@ its own against `cuda.h`.
 | Copy, set | `std::memcpy`, row by row for a strided copy, and a fill of 1-, 2- or 4-byte elements, run in stream order (larger fills launch `FillKernel<T>` from `direct/memory_commands`) |
 | USM | Aligned allocation for all three kinds, 64-byte aligned unless more is asked; a size above the `max_mem_alloc_size` the device reports is refused |
 | Buffers | The host's copy, so a buffer over a host pointer runs in place without a transfer (API, page BUFFERS) |
-| Profiling | `std::chrono::steady_clock` readings in nanoseconds |
+| Profiling | The stream reads `std::chrono::steady_clock` when it reaches a timed marker |
 | Sub-group sizes | `{32}`, as on the GPU, so a kernel tuned for warps behaves the same |
 | Aspects | `cpu`, `fp16`, `fp64`, `atomic64`, the USM aspects, `host_unified_memory`, `ext_oneapi_graph` |
 

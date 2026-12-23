@@ -8,7 +8,7 @@ says. The tests of the runtime's modules share it; no library and no program lin
 | `recording.hpp` | `Recording`, the answers a test chooses and what the context was asked |
 | `recording_context.hpp` | `RecordingContext`, which creates the streams and markers of one recording |
 | `recording_stream.hpp` | `RecordingStream`, which writes each command down as a line such as `copy 16` |
-| `recording_marker.hpp` | `RecordingMarker`, which is reached when the recording says so |
+| `recording_marker.hpp` | `RecordingMarker`, which is reached when the recording says so; its number is its time |
 | `recording_memory.hpp` | `RecordingMemory`, which counts its allocations and runs out at a chosen one |
 | `recording_module_cache.hpp` | `RecordingModuleCache`, which knows the kernels a test puts into the recording |
 
