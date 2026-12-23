@@ -173,7 +173,10 @@ only add fiber switches.
 
 `device/current_target` includes the header `__SUSHISYCL_TARGET_HEADER__` names, or the host's, and
 holds the target to the trait with a `static_assert`. The SYCL types never name a target; they name
-`CurrentTarget`.
+`CurrentTarget`. Choosing the target is this module's whole job, as composing the runtime is
+`runtime/runtime_root`'s, so it alone depends on a concrete target. The host stays the default inside
+it: a compiler that runs without the driver defines no macro and still parses kernel bodies. A new
+target is a module and a driver row, and leaves this one as it is.
 
 ### Kernel-side types over the contract
 
