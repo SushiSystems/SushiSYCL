@@ -79,6 +79,11 @@ Three traces each split the reading. The vector intrinsics of `<immintrin.h>`, w
 in, take 1.6 to 1.7 s in both modes; the rest of the standard headers 1.1 to 1.4 s in C++17 and 2.0 to
 2.1 s in C++26; SushiSYCL's own headers 0.3 to 0.4 s and 0.8 to 1.0 s.
 
+With groups, atomics, reductions, host tasks and buffers added, the header alone takes 1,625 ms in
+C++17 and 2,344 ms in C++26 in a new session (processor time, medians of five). A source with the
+standard headers it reads and nothing else takes 1,359 ms and 1,750 ms there, so SushiSYCL's 175
+headers cost 0.27 s and 0.59 s.
+
 The headers of a kernel with work-groups stay inside the budget below. Alone, in C++17 on Windows
 (elapsed time, medians of 15), `item.hpp` takes 122 ms, `nd_item.hpp` with every group algorithm
 156 ms, and the two with `api/memory_spaces` 1,275 ms, because a `local_accessor` has reverse
