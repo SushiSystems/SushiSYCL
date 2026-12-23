@@ -9,7 +9,8 @@ without it joins a SushiHub workspace later without any change.
 You need:
 
 - Git, Python 3.11 or later and CMake 3.29 or later.
-- A C++ compiler that accepts C++26: clang 17 or later, or MSVC with `/std:c++latest`. `sy`
+- A C++ compiler that accepts C++26: clang 17 or later. On Windows it is also no older than the
+  installed MSVC standard library asks, which is 22 for Visual Studio 2026. `sy`
   takes `cxx` from its configuration, else a clang++ on the path, else the compiler CMake picks;
   [`BUILD_AND_TEST.md`](BUILD_AND_TEST.md), "Choosing the compiler", has the Windows detail.
 - Ninja, optional. `sy` uses it when it finds one.

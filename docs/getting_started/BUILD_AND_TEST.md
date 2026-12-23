@@ -111,5 +111,7 @@ sy docs bundle --release 0.1.0
 ## Choosing the compiler
 
 `sy` builds with `cxx` from `cli/config.local.toml` or `SY_CXX`, else a clang++ on PATH, else
-CMake's platform default. The compiler must accept `-std=c++26` or `/std:c++latest`. On Windows a clang++ needs the Visual Studio environment: set
-`vs_vcvars` to `vcvars64.bat`, or run `sy` from a developer prompt with `SY_CXX=cl`.
+CMake's platform default. The compiler must accept `-std=c++26`; CMake gives MSVC's `cl` no
+C++26, so it does not build this tree. On Windows a clang++ needs Ninja, because the Visual
+Studio generator ignores the compiler, and the Visual Studio environment: set `vs_vcvars` to
+`vcvars64.bat`, or run `sy` from a developer prompt.

@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 45
     runs-on: windows-latest
     env:
-      SY_CXX: cl
+      SY_CXX: clang++
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-sy
