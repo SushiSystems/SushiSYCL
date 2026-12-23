@@ -44,7 +44,8 @@
 
 namespace SushiSYCL::RecordingBackend
 {
-    /// @brief Creates streams and markers that share its recording; one thread at a time uses it.
+    /// @brief Creates streams and markers that share its recording; any thread may call it, and a
+    /// stream belongs to one thread at a time.
     class RecordingContext final : public Runtime::Context
     {
         public:

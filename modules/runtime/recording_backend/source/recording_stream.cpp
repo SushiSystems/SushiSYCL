@@ -30,6 +30,7 @@
 
 #include <SushiSYCL/recording_backend/recording_stream.hpp>
 
+#include <mutex>
 #include <utility>
 
 #include <SushiSYCL/recording_backend/recording_marker.hpp>
@@ -82,12 +83,14 @@ namespace SushiSYCL::RecordingBackend
 
     Status RecordingStream::synchronise()
     {
+        const std::scoped_lock lock(recording_.writing);
         ++recording_.synchronisations;
         return recording_.end;
     }
 
     Status RecordingStream::note(std::string call)
     {
+        const std::scoped_lock lock(recording_.writing);
         recording_.calls.push_back(std::move(call));
         if (recording_.answers.empty())
         {

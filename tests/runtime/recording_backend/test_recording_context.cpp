@@ -32,11 +32,15 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
 #include <string_view>
+#include <thread>
 
 using namespace SushiSYCL::RecordingBackend;
 using SushiSYCL::Status;
 using SushiSYCL::Runtime::MarkerTiming;
+using SushiSYCL::Runtime::MemoryKind;
 
 namespace
 {
@@ -91,4 +95,33 @@ TEST(Small_RecordingContext, FindsKernelsThroughTheLoaderItIsGiven)
     EXPECT_EQ(context.kernels().load({"fill", nullptr, images}).status(),
               Status::OutOfDeviceMemory);
     EXPECT_EQ(other.calls.size(), 1U);
+}
+
+TEST(Medium_RecordingContext, TakesCommandsFromAThreadPerStream)
+{
+    constexpr std::size_t K_COMMANDS = 500;
+    RecordingContext context;
+    const auto give = [&context]
+    {
+        const auto stream = context.create_stream().value();
+        for (std::size_t command = 0; command < K_COMMANDS; ++command)
+        {
+            const auto marker = context.create_marker(MarkerTiming::Untimed).value();
+            EXPECT_EQ(stream->record(*marker), Status::Ok);
+            void* const memory = context.memory().allocate(MemoryKind::Host, 8, 8).value();
+            EXPECT_EQ(context.memory().release(memory), Status::Ok);
+        }
+    };
+    std::array<std::thread, 4> threads;
+    for (std::thread& thread : threads)
+    {
+        thread = std::thread(give);
+    }
+    for (std::thread& thread : threads)
+    {
+        thread.join();
+    }
+    EXPECT_EQ(context.recording().calls.size(), threads.size() * K_COMMANDS);
+    EXPECT_EQ(context.recording().markers, static_cast<int>(threads.size() * K_COMMANDS));
+    EXPECT_EQ(context.memory().live(), 0U);
 }

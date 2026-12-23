@@ -24,8 +24,9 @@ Source: `tests/runtime/submission/test_mark.cpp`
 `context.offer<T>(feature)` gives the context a capability, and `context.load_with(loader)` another
 source of kernels.
 
-One thread at a time uses a context with its streams and markers. Tests with several threads run on
-the host backend, in `tests/backend/host/`.
+Any thread may use the context, and a stream belongs to one thread at a time, as `backend_interface`
+says. A test reads the recording and changes its answers while no other thread gives commands. The
+lines of two streams come in the order in which their threads got there.
 
 The module depends on `backend_interface` and `status`.
 

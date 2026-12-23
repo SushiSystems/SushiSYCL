@@ -30,9 +30,11 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <deque>
 #include <limits>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -40,9 +42,15 @@
 
 namespace SushiSYCL::RecordingBackend
 {
-    /// @brief Holds the answers a test chooses for a context and what the context was asked.
+    /**
+     * @brief Holds the answers a test chooses for a context and what the context was asked.
+     *
+     * The parts of the context change it under `writing`. The test reads and changes it while no
+     * other thread gives the context commands.
+     */
     struct Recording
     {
+            std::mutex writing;             /**< Guards what the context writes down. */
             std::vector<std::string> calls; /**< Lists what the streams were given, in order. */
             std::deque<Status> answers;     /**< Answers the next commands; then `Ok`. */
             Status stream_creation = Status::Ok; /**< Answers a request for a stream. */
@@ -52,9 +60,9 @@ namespace SushiSYCL::RecordingBackend
             Status end = Status::Ok;    /**< Answers `synchronise`. */
             bool is_reached = false;    /**< Says whether the markers are reached. */
             int markers = 0;            /**< Counts the markers created. */
-            int questions = 0;          /**< Counts the calls of `Marker::is_reached`. */
-            int waits = 0;              /**< Counts the calls of `Marker::wait`. */
-            int synchronisations = 0;   /**< Counts the calls of `synchronise`. */
+            std::atomic<int> questions = 0; /**< Counts the calls of `Marker::is_reached`. */
+            std::atomic<int> waits = 0;     /**< Counts the calls of `Marker::wait`. */
+            int synchronisations = 0;       /**< Counts the calls of `synchronise`. */
             /** Bounds the allocations alive at once; one more finds no memory. */
             std::size_t most_allocations = std::numeric_limits<std::size_t>::max();
     };

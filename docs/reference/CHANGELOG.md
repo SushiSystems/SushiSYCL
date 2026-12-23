@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — recording_backend: Fixed the recording for tests in which several threads give commands (`modules/runtime/recording_backend/`).
 - 2026-12-23 — reduction: Added `sycl::reduction` over a `range` and an `nd_range`, with any number of reducers in one launch (`modules/api/reduction/`, `modules/direct/combining_tree/`).
 - 2026-12-23 — usm: Added `QueueScratch`, memory a queue lends to its kernels one after the other (`modules/runtime/usm/`, `modules/api/shared_queue/`).
 - 2026-12-23 — item_shapes: Moved the shapes of the SYCL launches out of `queues`, so that reductions use them too (`modules/api/item_shapes/`).

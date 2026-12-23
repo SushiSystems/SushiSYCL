@@ -29,6 +29,7 @@
 
 #include <SushiSYCL/recording_backend/recording_module_cache.hpp>
 
+#include <mutex>
 #include <string>
 
 namespace SushiSYCL::RecordingBackend
@@ -41,6 +42,7 @@ namespace SushiSYCL::RecordingBackend
     Result<Runtime::KernelHandle> RecordingModuleCache::find_kernel(const DeviceImage::Image& image,
                                                                     std::string_view name)
     {
+        const std::scoped_lock lock(recording_.writing);
         recording_.calls.push_back("find " + std::string(name));
         if (!recording_.kernels.empty())
         {
@@ -56,6 +58,7 @@ namespace SushiSYCL::RecordingBackend
 
     void RecordingModuleCache::release(const DeviceImage::Image& /*image*/) noexcept
     {
+        const std::scoped_lock lock(recording_.writing);
         recording_.calls.emplace_back("release image");
     }
 } // namespace SushiSYCL::RecordingBackend

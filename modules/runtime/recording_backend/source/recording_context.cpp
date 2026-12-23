@@ -30,6 +30,8 @@
 
 #include <SushiSYCL/recording_backend/recording_context.hpp>
 
+#include <mutex>
+
 #include <SushiSYCL/recording_backend/recording_marker.hpp>
 #include <SushiSYCL/recording_backend/recording_stream.hpp>
 
@@ -55,6 +57,7 @@ namespace SushiSYCL::RecordingBackend
         {
             return recording_.marker_creation;
         }
+        const std::scoped_lock lock(recording_.writing);
         return std::unique_ptr<Runtime::Marker>(
             std::make_unique<RecordingMarker>(recording_, ++recording_.markers));
     }

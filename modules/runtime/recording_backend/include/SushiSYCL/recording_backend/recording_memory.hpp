@@ -32,6 +32,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <vector>
 
@@ -42,7 +43,8 @@
 
 namespace SushiSYCL::RecordingBackend
 {
-    /// @brief Allocates bytes of the process and knows which are still allocated.
+    /// @brief Allocates bytes of the process and knows which are still allocated; any thread may
+    /// call it.
     class RecordingMemory final : public Runtime::Memory
     {
         public:
@@ -69,6 +71,7 @@ namespace SushiSYCL::RecordingBackend
             };
 
             const Recording& recording_;
+            mutable std::mutex mutex_;
             std::vector<Allocation> allocations_;
     };
 } // namespace SushiSYCL::RecordingBackend

@@ -34,6 +34,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <utility>
 
 namespace SushiSYCL::RecordingBackend
@@ -45,6 +46,7 @@ namespace SushiSYCL::RecordingBackend
     Result<void*> RecordingMemory::allocate(Runtime::MemoryKind kind, std::size_t size,
                                             std::size_t alignment)
     {
+        const std::scoped_lock lock(mutex_);
         if (allocations_.size() >= recording_.most_allocations)
         {
             return Status::OutOfDeviceMemory;
@@ -60,6 +62,7 @@ namespace SushiSYCL::RecordingBackend
 
     Status RecordingMemory::release(void* pointer)
     {
+        const std::scoped_lock lock(mutex_);
         const std::size_t released = std::erase_if(allocations_,
                                                    [pointer](const Allocation& allocation)
                                                    {
@@ -76,6 +79,7 @@ namespace SushiSYCL::RecordingBackend
             return std::greater_equal<>{}(byte, allocation.bytes) &&
                    std::less<>{}(byte, allocation.bytes + allocation.size);
         };
+        const std::scoped_lock lock(mutex_);
         const auto found = std::ranges::find_if(allocations_, holds);
         if (found == allocations_.end())
         {
@@ -86,6 +90,7 @@ namespace SushiSYCL::RecordingBackend
 
     std::size_t RecordingMemory::live() const noexcept
     {
+        const std::scoped_lock lock(mutex_);
         return allocations_.size();
     }
 } // namespace SushiSYCL::RecordingBackend
