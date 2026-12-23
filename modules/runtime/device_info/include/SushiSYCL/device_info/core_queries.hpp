@@ -1,0 +1,70 @@
+/**************************************************************************/
+/* core_queries.hpp                                                       */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file core_queries.hpp
+ * @brief Declares the keys of the queries SYCL 2020 asks of a device.
+ * @author Mustafa Garip
+ * @see modules/runtime/device_info/README.md
+ */
+
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+#include <SushiSYCL/device_info/device_kind.hpp>
+#include <SushiSYCL/device_info/device_query.hpp>
+
+namespace SushiSYCL::Runtime
+{
+    /// @brief Asks what kind of processor the device is.
+    inline constexpr DeviceQuery<DeviceKind> K_DEVICE_KIND{"device_type"};
+
+    /// @brief Asks for the name of the device.
+    inline constexpr DeviceQuery<std::string> K_DEVICE_NAME{"name"};
+
+    /// @brief Asks for the maker of the device.
+    inline constexpr DeviceQuery<std::string> K_DEVICE_VENDOR{"vendor"};
+
+    /// @brief Asks for the version of the software that drives the device.
+    inline constexpr DeviceQuery<std::string> K_DRIVER_VERSION{"driver_version"};
+
+    /// @brief Asks how many units of the device compute at once.
+    inline constexpr DeviceQuery<std::uint64_t> K_MAX_COMPUTE_UNITS{"max_compute_units"};
+
+    /// @brief Asks for the size of a pointer of the device, in bits.
+    inline constexpr DeviceQuery<std::uint64_t> K_ADDRESS_BITS{"address_bits"};
+
+    /// @brief Asks for the size of the device's memory, in bytes.
+    inline constexpr DeviceQuery<std::uint64_t> K_GLOBAL_MEMORY_SIZE{"global_mem_size"};
+
+    /// @brief Asks for the largest single allocation, in bytes.
+    inline constexpr DeviceQuery<std::uint64_t> K_MAX_ALLOCATION_SIZE{"max_mem_alloc_size"};
+
+    /// @brief Asks for the step of the device's clock, in nanoseconds.
+    inline constexpr DeviceQuery<std::uint64_t> K_TIMER_RESOLUTION{"profiling_timer_resolution"};
+
+    /// @brief Asks whether the device and the host share one memory.
+    inline constexpr DeviceQuery<bool> K_HOST_UNIFIED_MEMORY{"host_unified_memory"};
+} // namespace SushiSYCL::Runtime

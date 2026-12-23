@@ -1,0 +1,135 @@
+/**************************************************************************/
+/* test_plugin_folder.cpp                                                 */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_plugin_folder.cpp
+ * @brief Tests which plugins of a folder are taken and what is said about the others.
+ * @author Mustafa Garip
+ * @see tests/runtime/plugin_loader/README.md
+ */
+
+#include <SushiSYCL/plugin_loader/plugin_folder.hpp>
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <SushiLog/log/log_capture.hpp>
+
+#include <SushiSYCL/dynamic_library/library_location.hpp>
+
+using SushiSYCL::Runtime::LoadedBackend;
+using SushiSYCL::Runtime::PluginFolder;
+
+namespace
+{
+    /// @brief Holds what loading a folder gave and said.
+    struct Outcome
+    {
+            std::vector<std::string> names; /**< Names the backends in order. */
+            std::vector<std::string> lines; /**< Holds the messages in the log. */
+    };
+
+    /// @brief Loads the plugins of @p folder and unloads them again.
+    Outcome load(const std::filesystem::path& folder)
+    {
+        const SushiLog::LogCapture capture;
+        Outcome outcome;
+        for (const LoadedBackend& loaded : PluginFolder(folder).load())
+        {
+            outcome.names.emplace_back(loaded.backend().name());
+        }
+        for (const SushiLog::CapturedRecord& record : capture.records())
+        {
+            outcome.lines.push_back(record.message);
+        }
+        return outcome;
+    }
+
+    /// @brief Loads the plugins the build put into the folder @p name.
+    Outcome load_built(std::string_view name)
+    {
+        return load(std::filesystem::path(SY_PLUGIN_FOLDERS) / name);
+    }
+
+    /// @brief Expects one plugin to be left out with one line that holds every one of @p parts.
+    void expect_left_out(const Outcome& outcome, const std::vector<std::string>& parts)
+    {
+        EXPECT_TRUE(outcome.names.empty());
+        ASSERT_EQ(outcome.lines.size(), 1U);
+        for (const std::string& part : parts)
+        {
+            EXPECT_NE(outcome.lines[0].find(part), std::string::npos) << outcome.lines[0];
+        }
+    }
+} // namespace
+
+TEST(Medium_PluginFolder, LoadsItsPluginsInTheOrderOfTheirFileNames)
+{
+    const Outcome outcome = load_built("usable");
+    EXPECT_EQ(outcome.names, (std::vector<std::string>{"first", "second"}));
+    EXPECT_TRUE(outcome.lines.empty());
+}
+
+TEST(Medium_PluginFolder, NamesBothVersionsOfAnOutdatedPlugin)
+{
+    expect_left_out(load_built("outdated"), {"sushisycl_backend_old", "990077", "for 1"});
+}
+
+TEST(Medium_PluginFolder, NamesTheEntryPointALibraryLacks)
+{
+    expect_left_out(load_built("silent"), {"sushisycl_backend_mute", "sushisycl_backend_entry"});
+}
+
+TEST(Medium_PluginFolder, LeavesOutAPluginThatGivesNoBackend)
+{
+    expect_left_out(load_built("empty"), {"sushisycl_backend_hollow", "no backend"});
+}
+
+TEST(Medium_PluginFolder, LeavesOutAFileThatIsNoLibrary)
+{
+    const std::filesystem::path folder = std::filesystem::path(SY_PLUGIN_FOLDERS) / "damaged";
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / SushiSYCL::library_file_name("sushisycl_backend_text")) << "no library";
+    expect_left_out(load(folder), {"sushisycl_backend_text"});
+}
+
+TEST(Medium_PluginFolder, PassesOverFilesThatAreNotNamedAsPlugins)
+{
+    const std::filesystem::path folder = std::filesystem::path(SY_PLUGIN_FOLDERS) / "others";
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / SushiSYCL::library_file_name("sushisycl")) << "no plugin";
+    std::ofstream(folder / "sushisycl_backend_notes.txt") << "no plugin";
+    const Outcome outcome = load(folder);
+    EXPECT_TRUE(outcome.names.empty());
+    EXPECT_TRUE(outcome.lines.empty());
+}
+
+TEST(Medium_PluginFolder, NamesAFolderItCannotRead)
+{
+    expect_left_out(load(std::filesystem::path(SY_PLUGIN_FOLDERS) / "missing"), {"missing"});
+}

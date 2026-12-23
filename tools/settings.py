@@ -16,6 +16,13 @@ K_TIER_ORDER: tuple[str, ...] = (
 )
 K_DOMAIN_TIERS: tuple[str, ...] = ()
 K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
+    ("backend_interface", "device_info"),
+    ("plugin_loader", "backend_interface"),
+    ("device_selection", "device_info"),
+    ("runtime_root", "backend_interface"),
+    ("runtime_root", "device_info"),
+    ("runtime_root", "device_selection"),
+    ("runtime_root", "plugin_loader"),
     ("host_target", "driver"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"

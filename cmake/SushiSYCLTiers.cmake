@@ -26,11 +26,23 @@ set(SUSHISYCL_MODULE_TIERS
     cpu_info            foundation
     worker_pool         foundation
     device_image        foundation
+    device_info         runtime
+    backend_interface   runtime
+    plugin_loader       runtime
+    device_selection    runtime
+    runtime_root        runtime
     driver              compiler
     host_target         compiler)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
+    backend_interface   device_info
+    plugin_loader       backend_interface
+    device_selection    device_info
+    runtime_root        backend_interface
+    runtime_root        device_info
+    runtime_root        device_selection
+    runtime_root        plugin_loader
     host_target         driver)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.

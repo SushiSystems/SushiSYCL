@@ -35,6 +35,11 @@ SYCL header exists yet.
   [`cpu_info`](../modules/foundation/cpu_info/README.md),
   [`worker_pool`](../modules/foundation/worker_pool/README.md),
   [`device_image`](../modules/foundation/device_image/README.md)
+- runtime: [`device_info`](../modules/runtime/device_info/README.md),
+  [`backend_interface`](../modules/runtime/backend_interface/README.md),
+  [`plugin_loader`](../modules/runtime/plugin_loader/README.md),
+  [`device_selection`](../modules/runtime/device_selection/README.md),
+  [`runtime_root`](../modules/runtime/runtime_root/README.md)
 - compiler: [`driver`](../modules/compiler/driver/README.md),
   [`host_target`](../modules/compiler/host_target/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

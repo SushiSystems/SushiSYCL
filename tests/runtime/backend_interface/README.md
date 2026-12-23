@@ -1,0 +1,7 @@
+# tests/runtime/backend_interface
+
+- `test_device.cpp`: `ask()` returns the answer, or says whether the device lacks it or gave the
+  wrong type.
+- `test_context.cpp`: `capability()` returns a feature the context has and null for another.
+- `compile_*.cpp`: each interface is abstract and can be deleted through its base, a launch and a
+  copy start with their defaults, and the entry point has the name plugins spell.

@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-5 to be verified
 **About:** The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, buffers, device selection and failure tracking
-**Modules:** none
+**Modules:** `modules/foundation/dynamic_library/`, `modules/foundation/worker_pool/`, `modules/foundation/logging/`, `modules/foundation/status/`, `modules/runtime/`
 
 ## Problem
 
@@ -160,9 +160,9 @@ first device query loads the plugins there, so a DLL builds its queues after it 
 
 | Interface | Role |
 | --- | --- |
-| `Backend` | Names the backend and enumerates its platforms and devices |
-| `Device` | Answers the info queries and aspects of one device, by the keys of `runtime/device_info` |
-| `Context` | Creates the device's streams, markers and module cache, and outlives them |
+| `Backend` | Names the backend, gives its `sycl::backend` number and finds its platforms with their devices |
+| `Device` | Answers the info queries and aspects of one device, by the keys of `runtime/device_info`, and opens its context |
+| `Context` | Creates the device's streams and markers, holds its memory and its module cache, and outlives them all |
 | `Stream` | One in-order lane: launch, copy, strided copy, 1/2/4-byte set, wait for a marker, record a marker, synchronise |
 | `Marker` | A point in a stream: query, wait, elapsed time when timed |
 | `Memory` | Allocate and free device, shared and host USM; answer what a pointer is |
@@ -179,9 +179,12 @@ and the keys of SYCL 2020's own queries; a module that adds queries, such as an 
 its keys in a runtime module of its own, and a device answers a key it does not know with
 `unsupported`. Adding a query edits no existing module.
 
-The plugin entry point is `extern "C" sushisycl_backend_entry(std::uint32_t abi_version)`. The
+The plugin entry point is `sushisycl_backend_entry(std::uint32_t abi_version, Backend** backend)`,
+with C linkage. It returns the ABI version the plugin was built for and hands over a backend only when
+that is the version it was given, so neither side touches an object of the other's version. The
 runtime and its plugins come from the same build, and a plugin built for another ABI version is
-refused with one line naming the plugin, both versions and its path.
+left out with one line naming the plugin's path and both versions. A backend's object is gone before
+its library is unloaded.
 
 ### The launch path
 
@@ -247,8 +250,9 @@ reads the inline slot.
 ### Devices and selection
 
 At start the root loads the plugins and lists their devices. `SY_DEVICE_FILTER` (for example
-`cuda:0,host`) limits what the program sees; CI sets it to `host`. `default_selector_v` prefers a
-GPU to the host device.
+`cuda:0,host`) limits what the program sees; CI sets it to `host`. An entry it cannot read is left out
+with a line in the log, so a filter of such entries alone hides every device: a misspelt filter never
+hands the program a device it did not name. `default_selector_v` prefers a GPU to the host device.
 
 ### Failures
 
@@ -271,7 +275,7 @@ own drain, without reading the other queue's state. The direct interface returns
 
 ### Logging
 
-The runtime logs through SushiLog under project `SY`, one category per module, level from
+The runtime logs through SushiLog under project `sushisycl`, one category per module, level from
 `SY_LOG_LEVEL`. Plugin loads, device lists, refusals, fallbacks and failures are logged; no command
 is.
 
@@ -281,7 +285,7 @@ is.
 | --- | --- | --- |
 | `foundation/dynamic_library` | foundation | Loading a shared library, resolving a symbol and pinning the runtime's own library, one adapter per platform |
 | `foundation/worker_pool` | foundation | A fixed set of threads that run tasks and chunked loops |
-| `foundation/logging` | foundation | The SushiLog front: `K_SY_LOG_PROJECT`, the macros, one category per module |
+| `foundation/logging` | foundation | The SushiLog front: `K_SUSHISYCL_LOG_PROJECT` and the macros; each module declares its category |
 | `foundation/status` | foundation | `Status`, the codes every layer returns, which of them are device-fatal, and `Result<T>` |
 | `runtime/backend_interface` | runtime | The plugin interfaces and the entry point's ABI version |
 | `runtime/plugin_loader` | runtime | Finding and loading the plugins |
@@ -297,7 +301,7 @@ is.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The plugin interfaces, plugin loading, device discovery and selection | planned |
+| 1 | The plugin interfaces, plugin loading, device discovery and selection | built |
 | 2 | The kernel registry: images per binary and kernel slots | planned |
 | 3 | The in-order queue, marks, USM and memory commands | planned |
 | 4 | Host tasks and failure tracking | planned |

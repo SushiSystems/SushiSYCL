@@ -1,0 +1,15 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+sushisycl_add_module(
+    NAME runtime_root TIER runtime INTERNAL
+    SOURCES
+        environment_linux.cpp
+        environment_windows.cpp
+        process_runtime.cpp
+        runtime.cpp
+        runtime_device.cpp
+    DEPENDS backend_interface device_info plugin_loader status
+    PRIVATE_DEPENDS device_selection dynamic_library logging)
