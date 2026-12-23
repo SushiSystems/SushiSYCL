@@ -3,13 +3,33 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# Installs and exports the library target, its headers and the package files.
+# Installs and exports the library target, its headers and the package files, and installs the
+# plugins and SushiLog's runtime file beside the library.
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 set(SY_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/SushiSYCL"
     CACHE STRING "Where the SushiSYCL CMake package files are installed")
+
+# Installs what the library loads while a program runs: the plugins, where the runtime looks for
+# them, and SushiLog. Windows looks for both in bin/, beside the DLL, and Linux in lib/.
+function(sushisycl_install_runtime_files)
+    get_property(plugins GLOBAL PROPERTY SUSHISYCL_PLUGINS)
+    set(folder "${CMAKE_INSTALL_LIBDIR}")
+    if(WIN32)
+        set(folder "${CMAKE_INSTALL_BINDIR}")
+    endif()
+    foreach(plugin IN LISTS plugins)
+        install(TARGETS ${plugin} LIBRARY DESTINATION "${folder}")
+    endforeach()
+    install(IMPORTED_RUNTIME_ARTIFACTS SushiLog::SushiLog
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    if(NOT WIN32)
+        set_target_properties(sushisycl ${plugins} PROPERTIES INSTALL_RPATH "$ORIGIN")
+    endif()
+endfunction()
 
 # Installs sushisycl, every public include root, the export set and
 # the package configuration. Call it after sushisycl_compose_library().
@@ -23,6 +43,8 @@ function(sushisycl_install_package)
         ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
         INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+
+    sushisycl_install_runtime_files()
 
     foreach(include_root IN LISTS include_roots)
         install(DIRECTORY "${include_root}/"

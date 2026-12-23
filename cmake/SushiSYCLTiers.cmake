@@ -39,7 +39,12 @@ set(SUSHISYCL_MODULE_TIERS
     runtime_root        runtime
     host                backend
     driver              compiler
-    host_target         compiler)
+    host_target         compiler
+    commands            direct
+    launch_shapes       direct
+    kernel_entry        direct
+    launch              direct
+    memory_commands     direct)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
@@ -59,7 +64,14 @@ set(SUSHISYCL_SAME_TIER_EDGES
     runtime_root        plugin_loader
     runtime_root        submission
     runtime_root        usm
-    host_target         driver)
+    host_target         driver
+    launch_shapes       commands
+    kernel_entry        commands
+    launch              commands
+    launch              kernel_entry
+    memory_commands     commands
+    memory_commands     launch
+    memory_commands     launch_shapes)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

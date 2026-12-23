@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* host_kernel.hpp                                                        */
+/* test_kernels.cpp                                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,25 +22,45 @@
 /**************************************************************************/
 
 /**
- * @file host_kernel.hpp
- * @brief Declares a kernel launch compiled through `sushisycl++` in two language modes.
+ * @file test_kernels.cpp
+ * @brief Tests fills that need a kernel.
  * @author Mustafa Garip
- * @see tests/compiler/host_target/README.md
+ * @see tests/direct/memory_commands/README.md
  */
 
-#pragma once
+#include <SushiSYCL/memory_commands/fill.hpp>
 
-#include <string>
+#include <gtest/gtest.h>
 
-/// @brief Holds what a launch left behind.
-struct HostKernelResult
+#include <array>
+
+#include "../../looped_commands.hpp"
+#include "language_mode.hpp"
+
+namespace
 {
-        int value = 0;      /**< The kernel's result; 0 when it did not run. */
-        std::string symbol; /**< The kernel name the front end handed to the launch. */
-};
+    /// @brief Has 4 bytes, but not the alignment a set needs.
+    struct Colour
+    {
+            unsigned char red, green, blue, alpha;
+    };
+} // namespace
 
-/// @brief Launches a kernel, compiled as C++17, that adds one to @p value.
-HostKernelResult launch_host_kernel_cxx17(int value);
+TEST(Small_FillKernel, SY_IN_MODE(WritesAValueNoSetCanWrite))
+{
+    LoopedCommands commands;
+    std::array<double, 3> numbers{};
+    ASSERT_EQ(SushiSYCL::fill(commands, numbers.data(), 2.5, 2), SushiSYCL::Status::Ok);
+    EXPECT_EQ(numbers, (std::array<double, 3>{2.5, 2.5, 0.0}));
+    EXPECT_EQ(commands.launches, 1);
+}
 
-/// @brief Launches a kernel, compiled as C++26, that adds one to @p value.
-HostKernelResult launch_host_kernel_cxx26(int value);
+TEST(Small_FillKernel, SY_IN_MODE(LeavesAValueWithoutItsAlignmentToAKernel))
+{
+    LoopedCommands commands;
+    std::array<Colour, 2> colours{};
+    ASSERT_EQ(SushiSYCL::fill(commands, colours.data(), Colour{1, 2, 3, 4}, 2),
+              SushiSYCL::Status::Ok);
+    EXPECT_EQ(colours[1].alpha, 4);
+    EXPECT_EQ(commands.sets, 0);
+}

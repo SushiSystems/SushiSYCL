@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* host_kernel.cpp                                                        */
+/* work_size.hpp                                                          */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,68 +22,31 @@
 /**************************************************************************/
 
 /**
- * @file host_kernel.cpp
- * @brief Defines the kernel launch of one language mode, which SY_LANGUAGE_MODE names.
+ * @file work_size.hpp
+ * @brief Declares the number of work-items in each dimension of a launch.
  * @author Mustafa Garip
- * @see tests/compiler/host_target/README.md
+ * @see modules/direct/commands/README.md
  */
 
-#include "host_kernel.hpp"
+#pragma once
 
-#include <utility>
+#include <cstdint>
 
-#if !defined(__SUSHISYCL_HOST_TARGET__)
-#error "The host target defines __SUSHISYCL_HOST_TARGET__ in the host pass."
-#endif
-
-/// @brief Names the kernel.
-class HostKernel;
-
-namespace
+namespace SushiSYCL
 {
-    /// @brief The symbol of the last launch of this source.
-    std::string last_symbol;
-
-    /// @brief Takes a launch from the front end and runs the kernel at once.
-    template <typename Name, typename Kernel>
-    void sycl_kernel_launch(const char* symbol, Kernel kernel)
+    /**
+     * @brief Counts work-items per dimension; the last dimension varies fastest.
+     *
+     * A launch of fewer than three dimensions fills the last entries and holds 1 in the others.
+     */
+    struct WorkSize
     {
-        last_symbol = symbol;
-        kernel();
-    }
+            std::uint64_t counts[3] = {1, 1, 1}; /**< Holds one count per dimension. */
 
-    /// @brief The entry point the front end replaces with a launch.
-    template <typename Name, typename Kernel>
-    [[clang::sycl_kernel_entry_point(Name)]] void enter_kernel(Kernel kernel)
-    {
-        kernel();
-    }
-
-    /// @brief Launches the kernel that writes @p value plus one.
-    HostKernelResult launch(int value)
-    {
-        int result = 0;
-        enter_kernel<HostKernel>(
-            [value, output = &result]
+            /// @brief Returns whether there is no work-item.
+            [[nodiscard]] constexpr bool is_empty() const noexcept
             {
-                *output = value + 1;
-            });
-        return {result, std::exchange(last_symbol, {})};
-    }
-} // namespace
-
-#if SY_LANGUAGE_MODE == 17
-static_assert(__cplusplus == 201703L);
-
-HostKernelResult launch_host_kernel_cxx17(int value)
-{
-    return launch(value);
-}
-#else
-static_assert(__cplusplus > 202302L);
-
-HostKernelResult launch_host_kernel_cxx26(int value)
-{
-    return launch(value);
-}
-#endif
+                return counts[0] == 0 || counts[1] == 0 || counts[2] == 0;
+            }
+    };
+} // namespace SushiSYCL

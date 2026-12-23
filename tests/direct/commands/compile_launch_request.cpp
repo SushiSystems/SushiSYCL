@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_table_entry.cpp                                                   */
+/* compile_launch_request.cpp                                             */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,25 +22,19 @@
 /**************************************************************************/
 
 /**
- * @file test_table_entry.cpp
- * @brief Tests which name the host target answers to.
+ * @file compile_launch_request.cpp
+ * @brief Checks at compile time that a program and the library agree on a request.
  * @author Mustafa Garip
- * @see tests/compiler/host_target/README.md
+ * @see tests/direct/commands/README.md
  */
 
-#include <SushiSYCL/host_target/host_target.hpp>
+#include <SushiSYCL/commands/launch_request.hpp>
 
-#include <gtest/gtest.h>
+#include <type_traits>
 
-using SushiSYCL::Compiler::HostTarget;
+using SushiSYCL::LaunchRequest;
 
-TEST(Small_HostTarget, ClaimsItsOwnSpellingAndNoOtherName)
-{
-    const HostTarget target;
-
-    EXPECT_TRUE(target.claims("host"));
-    EXPECT_TRUE(target.claims(target.spelling()));
-    EXPECT_FALSE(target.claims("hos"));
-    EXPECT_FALSE(target.claims("host2"));
-    EXPECT_FALSE(target.claims(""));
-}
+static_assert(std::is_standard_layout_v<LaunchRequest>);
+static_assert(std::is_trivially_copyable_v<LaunchRequest>);
+static_assert(LaunchRequest{}.global_size.counts[2] == 1);
+static_assert(LaunchRequest{}.local_size.is_empty());

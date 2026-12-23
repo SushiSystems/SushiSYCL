@@ -205,29 +205,49 @@ function(sushisycl_add_benchmark source)
         LABELS benchmark)
 endfunction()
 
-# sushisycl_add_test_program(<owner> LINK <target>... SOURCES <file>... [UNITY_SKIP <file>...])
+# sushisycl_add_test_program(<owner> LINK <target>... [SOURCES <file>...] [UNITY_SKIP <file>...]
+#                            [KERNEL_SOURCES <file>...])
 #
 # Builds sy_<owner>_tests from paths relative to the calling folder, against the LINK targets, with
 # that folder and the sushicore package's test support headers on its include path, so a test
 # reaches the package's tolerance helper as "tolerance.hpp". Copies the DLLs it loads beside it,
 # refuses a suite with no size prefix, and registers the cases of every size in shards.
+#
+# KERNEL_SOURCES hold tests with kernels. sushisycl++ compiles each once as C++17 and once as
+# C++26, and both are in the program; without a front end for it they are left out.
 function(sushisycl_add_test_program owner)
-    cmake_parse_arguments(ARG "" "" "LINK;SOURCES;UNITY_SKIP" ${ARGN})
-    if(NOT ARG_LINK OR NOT ARG_SOURCES)
+    cmake_parse_arguments(ARG "" "" "LINK;SOURCES;UNITY_SKIP;KERNEL_SOURCES" ${ARGN})
+    if(NOT ARG_LINK OR (NOT ARG_SOURCES AND NOT ARG_KERNEL_SOURCES))
         message(FATAL_ERROR "sushisycl_add_test_program(${owner}): LINK and SOURCES are required.")
     endif()
     set(program "sy_${owner}_tests")
+    if(NOT SUSHISYCL_KERNEL_FRONT_END)
+        set(ARG_KERNEL_SOURCES "")
+    endif()
+    if(NOT ARG_SOURCES AND NOT ARG_KERNEL_SOURCES)
+        return()
+    endif()
     set(sources "")
     foreach(source IN LISTS ARG_SOURCES)
         list(APPEND sources "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
     endforeach()
+    set(kernel_sources "")
+    foreach(source IN LISTS ARG_KERNEL_SOURCES)
+        list(APPEND kernel_sources "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
+    endforeach()
+    set(kernel_objects "")
+    if(kernel_sources)
+        sushisycl_add_kernel_objects(${program}_kernels kernel_objects
+            SOURCES ${kernel_sources} LINK ${ARG_LINK} GTest::gtest)
+    endif()
     set(unity_skip "")
     foreach(source IN LISTS ARG_UNITY_SKIP)
         list(APPEND unity_skip "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
     endforeach()
 
     add_executable(${program} ${sources})
-    target_link_libraries(${program} PRIVATE ${ARG_LINK} GTest::gtest_main)
+    set_target_properties(${program} PROPERTIES LINKER_LANGUAGE CXX)
+    target_link_libraries(${program} PRIVATE ${kernel_objects} ${ARG_LINK} GTest::gtest_main)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     sushi_test_support(${program})
     sushisycl_apply_build_policy(${program})
@@ -245,6 +265,7 @@ function(sushisycl_add_test_program owner)
     endif()
 
     # A suite with no size prefix would register no test, so the build refuses it.
+    list(APPEND sources ${kernel_sources})
     set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${program}_sizes.stamp")
     list(JOIN sources "|" joined_sources)
     add_custom_command(
@@ -268,24 +289,42 @@ function(sushisycl_add_application_tests application)
         LINK sushisycl_application_${application} ${ARGN})
 endfunction()
 
-# sushisycl_add_module_tests(MODULE <module> SOURCES <file>... [BENCHMARKS <file>...])
+# Puts <program>, which loads the runtime library, beside that library and the plugins, so that every
+# one of them starts with one copy of each and the runtime finds its backends there.
+function(sushisycl_run_beside_the_runtime program)
+    get_property(plugins GLOBAL PROPERTY SUSHISYCL_PLUGINS)
+    set_target_properties(${program} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${SUSHISYCL_PLUGIN_FOLDER}")
+    if(plugins)
+        add_dependencies(${program} ${plugins})
+    endif()
+endfunction()
+
+# sushisycl_add_module_tests(MODULE <module> [SOURCES <file>...] [KERNEL_SOURCES <file>...]
+#                            [RUNTIME] [BENCHMARKS <file>...])
 #   Builds the test program of a module, called from tests/<tier>/<module>/, against the module, and
-#   against SushiSYCL::SushiSYCL when that library compiles the module's sources. LINK adds a library
-#   only its tests use. With SY_BUILD_BENCHMARKS on, each BENCHMARKS file becomes a benchmark program.
+#   against SushiSYCL::SushiSYCL when that library compiles the module's sources or RUNTIME asks for
+#   it. LINK adds a library only its tests use. With SY_BUILD_BENCHMARKS on, each BENCHMARKS file
+#   becomes a benchmark program.
 function(sushisycl_add_module_tests)
-    cmake_parse_arguments(ARG "" "MODULE" "SOURCES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
-    if("${ARG_MODULE}" STREQUAL "" OR NOT ARG_SOURCES)
-        message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE and SOURCES are required.")
+    cmake_parse_arguments(ARG "RUNTIME" "MODULE"
+        "SOURCES;KERNEL_SOURCES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
+    if("${ARG_MODULE}" STREQUAL "")
+        message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE is required.")
     endif()
     set(runtime_library "")
     get_target_property(is_in_library sushisycl_module_${ARG_MODULE} SUSHISYCL_IN_RUNTIME_LIBRARY)
-    if(is_in_library)
+    if(is_in_library OR ARG_RUNTIME)
         set(runtime_library SushiSYCL::SushiSYCL)
     endif()
     sushisycl_add_test_program(${ARG_MODULE}
         LINK sushisycl_module_${ARG_MODULE} ${runtime_library} ${ARG_LINK}
         SOURCES ${ARG_SOURCES}
+        KERNEL_SOURCES ${ARG_KERNEL_SOURCES}
         UNITY_SKIP ${ARG_UNITY_SKIP})
+    if(runtime_library AND TARGET sy_${ARG_MODULE}_tests)
+        sushisycl_run_beside_the_runtime(sy_${ARG_MODULE}_tests)
+    endif()
 
     if(SY_BUILD_BENCHMARKS)
         foreach(source IN LISTS ARG_BENCHMARKS)

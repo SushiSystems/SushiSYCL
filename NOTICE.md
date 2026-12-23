@@ -18,5 +18,6 @@ ported from third-party code, and the library links the C++ standard library, Th
 
 ## Redistributed binaries
 
-The install ships SushiSYCL's own headers and package files and nothing else; no binary is
-redistributed.
+The install ships SushiLog's shared library, `sushilog.dll` or `libsushilog.so`, beside SushiSYCL's own
+library and backends, under the licence and version of the table above. It ships no other binary of
+another project.

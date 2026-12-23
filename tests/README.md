@@ -7,6 +7,18 @@ The tests mirror `modules/`: the test of
 of a program under `applications/` are in `tests/applications/<application>/` and build one program
 through `sushisycl_add_application_tests`.
 
+## Sources with kernels
+
+`KERNEL_SOURCES` of `sushisycl_add_module_tests` names the test sources that launch kernels.
+`sushisycl++` compiles each of them twice, as C++17 and as C++26, and both objects are linked into the
+module's one program. A test in such a source is named through `SY_IN_MODE(name)` of
+`language_mode.hpp`, which adds the mode, so the two copies are two tests. Without a front end
+(`docs/getting_started/BUILD_AND_TEST.md`) the build leaves these sources out.
+
+A program that loads the runtime library, `RUNTIME` in the same call or any program whose tests are
+`Medium_` in the api tier, is built beside the library and its plugins, where the runtime looks for
+its backends.
+
 Every comparison with a tolerance derives its bound from `tolerance.hpp`, the helper the sushicore
 package ships; `sushi_test_support` puts it on each test program's include path, so a test writes
 `#include "tolerance.hpp"`.

@@ -1,0 +1,20 @@
+# launch
+
+`launch<Name>(commands, shape, kernel)`, the function every kernel launch goes through.
+
+```cpp
+SushiSYCL::launch(queue, SushiSYCL::Range64<1>(count), [=](SushiSYCL::Index64<1> index)
+                  { sums[index] = left[index] + right[index]; });
+```
+
+`commands` is any object that takes commands, and `shape` any index space; their contracts are in
+`modules/direct/commands/`. The kernel object must be trivially copyable, because its bytes travel to
+the device, and it is copied before the call returns. `Name` may be left out: the kernel is then
+named by its type.
+
+A shape without a work-item gives no command and returns `Status::Ok`.
+
+A source that calls `launch` is compiled by `sushisycl++` with `-fsycl`. Any other compiler stops at
+a `static_assert` that says so.
+
+The module depends on `commands`, `kernel_entry` and `status`.

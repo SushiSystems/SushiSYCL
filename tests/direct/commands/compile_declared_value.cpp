@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_kernels.cpp                                                       */
+/* compile_declared_value.cpp                                             */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,30 +22,15 @@
 /**************************************************************************/
 
 /**
- * @file test_kernels.cpp
- * @brief Tests that kernels compiled through `sushisycl++` for `host` run in the program.
+ * @file compile_declared_value.cpp
+ * @brief Checks at compile time what a declared value stands for.
  * @author Mustafa Garip
- * @see tests/compiler/host_target/README.md
+ * @see tests/direct/commands/README.md
  */
 
-#include <SushiSYCL/host_target/host_target.hpp>
+#include <SushiSYCL/commands/declared_value.hpp>
 
-#include <gtest/gtest.h>
+#include <type_traits>
 
-#include "host_kernel.hpp"
-
-TEST(Small_HostTargetKernel, RunsWithItsCapturesInCxx17)
-{
-    const HostKernelResult result = launch_host_kernel_cxx17(41);
-
-    EXPECT_EQ(result.value, 42);
-    EXPECT_EQ(result.symbol, "_ZTS10HostKernel");
-}
-
-TEST(Small_HostTargetKernel, RunsWithItsCapturesInCxx26)
-{
-    const HostKernelResult result = launch_host_kernel_cxx26(41);
-
-    EXPECT_EQ(result.value, 42);
-    EXPECT_EQ(result.symbol, "_ZTS10HostKernel");
-}
+static_assert(std::is_same_v<decltype(SushiSYCL::declared_value<int>()), int&&>);
+static_assert(std::is_same_v<decltype(SushiSYCL::declared_value<const int&>()), const int&>);

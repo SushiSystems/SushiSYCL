@@ -33,6 +33,13 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("runtime_root", "submission"),
     ("runtime_root", "usm"),
     ("host_target", "driver"),
+    ("launch_shapes", "commands"),
+    ("kernel_entry", "commands"),
+    ("launch", "commands"),
+    ("launch", "kernel_entry"),
+    ("memory_commands", "commands"),
+    ("memory_commands", "launch"),
+    ("memory_commands", "launch_shapes"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"

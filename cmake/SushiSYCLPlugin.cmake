@@ -11,7 +11,8 @@
 set(SUSHISYCL_PLUGIN_FOLDER "${PROJECT_BINARY_DIR}")
 
 # sushisycl_add_plugin(MODULE <module> ENTRY <file under source/>)
-#   Declares sushisycl_backend_<module>, whose ENTRY defines sushisycl_backend_entry().
+#   Declares sushisycl_backend_<module>, whose ENTRY defines sushisycl_backend_entry(), and lists
+#   it in the global property SUSHISYCL_PLUGINS.
 function(sushisycl_add_plugin)
     cmake_parse_arguments(ARG "" "MODULE;ENTRY" "" ${ARGN})
     if(NOT ARG_MODULE OR NOT ARG_ENTRY OR ARG_UNPARSED_ARGUMENTS)
@@ -29,4 +30,5 @@ function(sushisycl_add_plugin)
         VISIBILITY_INLINES_HIDDEN ON
         LIBRARY_OUTPUT_DIRECTORY "${SUSHISYCL_PLUGIN_FOLDER}")
     sushisycl_copy_runtime_files(${plugin})
+    set_property(GLOBAL APPEND PROPERTY SUSHISYCL_PLUGINS ${plugin})
 endfunction()

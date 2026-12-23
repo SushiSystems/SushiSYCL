@@ -49,4 +49,9 @@ device discovery, in-order queue and host backend; no SYCL header exists yet.
 - backend: [`host`](../modules/backend/host/README.md)
 - compiler: [`driver`](../modules/compiler/driver/README.md),
   [`host_target`](../modules/compiler/host_target/README.md)
+- direct: [`commands`](../modules/direct/commands/README.md),
+  [`launch_shapes`](../modules/direct/launch_shapes/README.md),
+  [`kernel_entry`](../modules/direct/kernel_entry/README.md),
+  [`launch`](../modules/direct/launch/README.md),
+  [`memory_commands`](../modules/direct/memory_commands/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)
