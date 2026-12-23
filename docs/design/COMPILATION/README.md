@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 2-8 to be verified
+**Status:** Open — phases 3-8 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -325,7 +325,7 @@ SushiSYCL takes at most as long as on intel-llvm.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The device image format with its writer and reader | verified |
-| 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | built |
+| 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | verified |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | planned |
 | 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | planned |
 | 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | planned |
