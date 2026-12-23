@@ -37,6 +37,8 @@
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_host/group_context.hpp>
 #include <SushiSYCL/target_host/host_atomics.hpp>
+#include <SushiSYCL/target_host/host_half.hpp>
+#include <SushiSYCL/target_host/host_math.hpp>
 #include <SushiSYCL/target_host/native_order.hpp>
 
 namespace SushiSYCL::TargetHost
@@ -44,10 +46,10 @@ namespace SushiSYCL::TargetHost
     /**
      * @brief Serves the work-items of the group the calling thread runs.
      *
-     * The members beside `fence` and the atomic operations are for kernels with work-groups. Every
-     * work-item of the scope makes the same calls in the same order.
+     * The members beside `fence`, the math and the atomic operations are for kernels with
+     * work-groups. Every work-item of the scope makes the same calls in the same order.
      */
-    struct HostTarget : HostAtomics
+    struct HostTarget : HostAtomics, HostHalf, HostMath
     {
             /// @brief Counts the work-items of a full sub-group.
             static constexpr std::uint32_t K_DEFAULT_SUB_GROUP_SIZE = K_SUB_GROUP_SIZE;

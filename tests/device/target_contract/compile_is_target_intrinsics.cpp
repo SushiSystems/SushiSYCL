@@ -37,6 +37,8 @@
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 
+#include "math_primitives.hpp"
+
 namespace TargetIntrinsicsChecks
 {
     using SushiSYCL::AtomicAccess;
@@ -80,8 +82,8 @@ namespace TargetIntrinsicsChecks
             static void* static_local();
     };
 
-    /// @brief Supplies everything.
-    struct Complete : WithoutAtomics
+    /// @brief Supplies everything but math.
+    struct WithoutMath : WithoutAtomics
     {
             static int atomic_load(const int* address, AtomicAccess how);
             static void atomic_store(int* address, int value, AtomicAccess how);
@@ -95,9 +97,15 @@ namespace TargetIntrinsicsChecks
             static int atomic_or(int* address, int other, AtomicAccess how);
             static int atomic_xor(int* address, int other, AtomicAccess how);
     };
+
+    /// @brief Supplies everything.
+    struct Complete : WithoutMath, MathAndHalf
+    {
+    };
 } // namespace TargetIntrinsicsChecks
 
 static_assert(SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::Complete>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutLocalMemory>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutAtomics>);
+static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutMath>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<int>);

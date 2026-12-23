@@ -9,6 +9,7 @@ headers compile from C++17 on.
 | `group_scope.hpp` | `GroupScope`: the work-group or the sub-group |
 | `memory_order.hpp` | `MemoryOrder` and `MemoryScope` |
 | `memory_space.hpp` | `MemorySpace`, the memory an address is in |
+| `has_math.hpp` | `has_math_v<Target>`, the part of the question that concerns math |
 | `atomic_access.hpp` | `AtomicAccess`, the order, the scope and the memory of an atomic operation |
 | `work_item_place.hpp` | `WorkItemPlace`, the indices of a group and of a work-item in it |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
@@ -30,6 +31,11 @@ A target is a type with static functions:
   `AtomicAccess`. They take integers and floating-point numbers of 4 and 8 bytes and return the
   value the object had. The bit operations take integers alone, and `atomic_add` also moves a
   pointer, by bytes.
+
+- For `float` and `double`: the functions of `<cmath>` that SYCL has too, and `sinpi`, `cospi`,
+  `sincos`, `exp10`, `pown` and `rsqrt`.
+- `widen_half(bits)` and `narrow_to_half(number)`, between the bits of a 16-bit number and a `float`,
+  and from a `double`, rounded once to the nearest number and to the even one of two.
 
 Its invoker calls the kernel with a `WorkItemPlace`, so a target has no function for the ids of a
 work-item. `docs/design/DEVICE_LIBRARY/README.md` says why, and what joins the contract later.

@@ -17,6 +17,10 @@ it. Its headers compile from C++17 on.
 - `SushiSYCL/target_host/host_target.hpp`: `HostTarget`, the host's side of `target_contract`.
 - `SushiSYCL/target_host/host_atomics.hpp`: `HostAtomics`, its atomic operations, and
   `native_order.hpp`, the compiler's numbers for the orders.
+- `SushiSYCL/target_host/host_math.hpp`: `HostMath`, which calls `<cmath>` and adds what that lacks.
+  `sinpi` and `cospi` take off whole quarter turns first, so they are exact there.
+- `SushiSYCL/target_host/host_half.hpp`: `HostHalf`, the conversions of 16-bit numbers without the
+  compiler's helper functions, which clang does not link on Windows.
 - `SushiSYCL/target_host/current_target.hpp`: makes `HostTarget` the `CurrentTarget` of a pass.
 
 The host backend calls `run_range` once per chunk and `run_group` once per group while no work-item

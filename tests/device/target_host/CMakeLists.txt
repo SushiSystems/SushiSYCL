@@ -12,5 +12,7 @@ sushisycl_add_module_tests(
         compile_native_order.cpp
         test_group_items.cpp
         test_host_atomics.cpp
+        test_host_half.cpp
+        test_host_math.cpp
         test_host_target.cpp
         test_range_chunk.cpp)

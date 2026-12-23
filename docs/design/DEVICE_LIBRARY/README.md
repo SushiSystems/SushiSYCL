@@ -56,8 +56,8 @@ active work-items (`get_local_range()` returns that active count, `get_max_local
 atomic tickets across co-resident work-groups, and a fiber spinning in an atomic loop would never
 yield to another group sharing its thread. Atomics are clang's `__atomic_*` builtins with the same
 orders, since `std::atomic_ref` arrived in C++20 and the headers start at C++17, and scope has no
-effect on the host because all of its memory is one address space. Math calls `<cmath>` (converting
-`half` through `float`, because MSVC STL `<cmath>` provides no `_Float16` overloads).
+effect on the host because all of its memory is one address space. Math calls `<cmath>`; what a
+`half` needs is computed in `float` and rounded.
 
 **Ruling: on the host, `nd_range` kernels that wait run on fibers in v0.1.0.** A kernel pays a fiber
 switch per work-item per barrier, and a sub-group collective pays one for each of the sub-group's 32
@@ -99,11 +99,13 @@ chosen by Intel's compiler unless the kernel requests `sub_group_size<N>` (COMPI
 INTEL_TOOLS). Both keep static local memory in address space 3 and list no matrix combination in
 their first phase.
 
-**`half`** wraps `_Float16` on both device and host. On NVPTX it compiles to native FP16
-instructions; on x86-64 without FP16 ISA clang lowers `_Float16` arithmetic through `float`,
-`device/target_host` converts math builtins through `float` for `<cmath>`, and `api/vector_types`
-specialises `std::numeric_limits<sycl::half>`. Phase 1 verifies that Windows clang links `_Float16`
-conversion helpers with no unresolved symbol.
+**`half`** holds 16 bits and computes in `float`, whose 24 bits of precision are enough that
+rounding a sum, product, quotient or square root back gives the result a 16-bit operation gives. The
+target supplies the two conversions. The host's are written with integers, because clang turns a
+`_Float16` conversion on x86-64 into a call of a compiler-rt function that Windows links from
+nowhere. NVPTX converts with `_Float16`, and clang 23 joins the conversions with the operation
+between them: a sum of two `half` compiles to one `add.rn.f16`. `api/vector_types` specialises
+`std::numeric_limits<sycl::half>`.
 
 **`joint_matrix` on the host.** The types and functions compile in the host pass, so a source that
 holds a matrix kernel still builds with `host` among its targets. The host device lists no matrix
@@ -156,12 +158,12 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 | Atomics | `atomic_load`, `atomic_store`, `atomic_exchange`, `atomic_compare_exchange`, `atomic_add`, `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or`, `atomic_xor`, each with an `AtomicAccess`: order, scope and memory |
 | Range groups | `K_RANGE_GROUP_SIZE`, the work-items of a group that serves a plain range: 1 on the host, whose compiler then vectorises the loop over a part |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
-| Math | the scalar primitives the builtins expand from, for `float`, `double` and `half` |
+| Math | the scalar functions for `float` and `double`, and the conversions `widen_half` and `narrow_to_half` |
 | Matrix | load, store, fill and multiply-add of the fragments of each supported combination |
 
 `group` is a `GroupScope`, the work-group or the sub-group. The trait asks today for the rows that
-are built; math and matrix join it with their phases. A subtraction adds the negated operand, so it
-is no primitive.
+are built; the matrix row joins it with its phase. A subtraction adds the negated operand, so it is
+no primitive.
 
 The place of a work-item in its group is no primitive. The target's invoker passes it to the kernel
 as a `WorkItemPlace`, the indices of the group and of the work-item within it, and the shape of the
@@ -182,8 +184,10 @@ target is a module and a driver row, and leaves this one as it is.
 
 ### Kernel-side types over the contract
 
-`device/device_math` expands each SYCL math builtin over scalars, `vec` and `marray` from the
-contract's scalar primitives, so the overload sets exist once. `direct/work_groups` puts the
+`device/device_math` writes each SYCL math function once, as a function object over one number, from
+the contract's scalar primitives. `api/math` gives those objects their SYCL names and applies them to
+the elements of a `vec`, a view of one or a `marray`, so a new target supplies scalars only and a new
+function is one object. `direct/work_groups` puts the
 barrier, the group algorithms and local memory behind the types `WorkGroup` and `SubGroup`, and
 derives shifts, permutes and predicates from them; `api/group_algorithms` gives those the names of
 SYCL.
@@ -239,7 +243,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |
 | `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries, after v0.1.0 |
 | `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std, after v0.1.0 |
-| `device/device_math` | device | The SYCL math builtins over the contract's primitives |
+| `device/device_math` | device | The SYCL math functions over one number, and the 16-bit number, over the contract's primitives |
 
 `backend/work_group_runner`, which implements the context's functions, belongs to BACKENDS. The SYCL
 types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to API; the

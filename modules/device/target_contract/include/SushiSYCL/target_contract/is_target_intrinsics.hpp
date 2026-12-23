@@ -35,6 +35,7 @@
 
 #include <SushiSYCL/target_contract/atomic_access.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
+#include <SushiSYCL/target_contract/has_math.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 
 namespace SushiSYCL
@@ -144,5 +145,5 @@ namespace SushiSYCL
     inline constexpr bool is_target_intrinsics_v =
         has_sub_group_place_v<Target> && has_range_groups_v<Target> &&
         has_synchronisation_v<Target> && has_group_algorithms_v<Target> &&
-        has_local_memory_v<Target> && has_atomics_v<Target>;
+        has_local_memory_v<Target> && has_atomics_v<Target> && has_math_v<Target>;
 } // namespace SushiSYCL

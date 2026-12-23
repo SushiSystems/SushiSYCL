@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_atomic_access.cpp
         compile_group_scope.cpp
+        compile_has_math.cpp
         compile_is_target_intrinsics.cpp
         compile_local_alignment.cpp
         compile_memory_order.cpp

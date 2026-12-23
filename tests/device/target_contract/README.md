@@ -1,7 +1,9 @@
 # tests/device/target_contract
 
 - `compile_is_target_intrinsics.cpp`: a type with every primitive passes, and one without local
-  memory or without atomic operations does not.
+  memory, without atomic operations or without math does not.
+- `compile_has_math.cpp`: the math of a target is asked for `float`, `double` and 16-bit numbers.
+  `math_primitives.hpp` declares the types both files ask about.
 - `compile_work_item_place.cpp`: a place is plain bytes.
 - `compile_group_scope.cpp`, `compile_memory_order.cpp`: the numbers of the groups and the order of
   the scopes.
