@@ -138,7 +138,8 @@ that measures the reasons for the work before the work starts:
 
 The spike comes first because the project rests on two claims: that a launch costs no more than
 intel-llvm's, and that a source compiles faster. The owner reads its numbers before slice A starts.
-Its program stays as the bare half of the launch benchmark of API phase 5.
+Its program was a throwaway; API phase 5 writes the launch benchmark on the real runtime, with a
+bare `cuLaunchKernel` loop beside it.
 
 ### The spike
 
@@ -200,7 +201,7 @@ holds the output of every criterion's run.
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
 | 6 | The performance comparison and the clean-build times meet criterion 6 | planned |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
-| 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | building |
+| 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | built |
 
 ## Open questions
 

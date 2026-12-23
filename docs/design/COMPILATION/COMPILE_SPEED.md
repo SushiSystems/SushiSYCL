@@ -27,24 +27,44 @@ needs none of them still pays about a second to parse them, because the source i
 
 ### The device pass
 
-A spike compiled one kernel of four captures through the design's own passes, once with the core
-headers and once with fourteen standard headers before them, as a consumer's source has. Processor
-time of the device pass, clang 23, C++17 on Windows, medians of six runs beside another build:
+A spike compiled one kernel of four captures through the design's own passes with clang 23 in C++17,
+once with the core headers and once with fourteen standard headers before them, as a consumer's
+source has. The times are processor time, medians of five runs or more beside other builds. The
+Linux column reads the headers of Ubuntu 26.04 (libstdc++ 15) with the same compiler on the same
+Windows machine and leaves out file access, so it compares headers and not systems.
 
-| Device pass | Processor time |
-| --- | --- |
-| Core headers alone | 190 ms |
-| With fourteen standard headers | 2,260 ms |
-| The same, parsed and not compiled | 2,050 ms |
-| The same at `-O0` | 2,220 ms |
-| With a light `<immintrin.h>` | 1,190 ms |
-| With that and delayed template parsing | 1,020 ms |
-| Full headers from a precompiled header | 650 ms |
-| Light headers, delayed templates and a precompiled header | 440 ms |
+| Device pass | Windows headers | Linux headers |
+| --- | --- | --- |
+| Core headers alone | 190 ms | 125 ms |
+| With fourteen standard headers | 2,170 ms | 1,190 ms |
+| With a light `<intrin.h>` and delayed template parsing | 1,020 ms | No such header |
+| From a precompiled header | 330 to 440 ms | 480 ms |
+| From one with its templates instantiated | 220 ms | 340 ms |
 
-Nine tenths of the pass is reading headers, and `<immintrin.h>` alone is about half of it. Lowering
-the optimisation level saves nothing. `ptxas` took 11 ms on this kernel. The host pass falls from
-1,910 ms to 270 ms with its own precompiled header.
+Nine tenths of the pass is reading headers. On Windows `<immintrin.h>` alone is about half of it,
+and compiling at `-O0` saves nothing. `ptxas` took 11 ms on this kernel. The host pass falls from
+1,910 ms to 270 ms with its precompiled header on Windows, and from 1,140 ms to under 30 ms with
+Linux's headers and the templates instantiated.
+
+Of the 220 ms that stay, a trace gives 160 ms to one step of intel/llvm's front end,
+`AddToCallGraph`. A source with no kernel pays for it too, and the host pass does not. What it does
+there is not looked into; the move to an upstream front end (COMPILATION, Open question 1) shows
+whether it goes.
+
+### Beside intel-llvm
+
+The whole compile of the same kernel, processor time, the two toolchains in turn, medians of five:
+
+| Toolchain | Device pass | `ptxas` | Host pass | Sum |
+| --- | --- | --- | --- | --- |
+| intel-llvm (clang 21), `<sycl/sycl.hpp>`, one GPU target, link not counted | | | | 6,330 ms |
+| SushiSYCL's passes, fourteen standard headers read | 1,970 ms | 16 ms | 1,630 ms | 3,610 ms |
+| SushiSYCL's passes with the rulings below | 280 ms | 16 ms | 60 ms | 360 ms |
+
+SushiSYCL has no SYCL header yet, so the standard headers stand in for it and its own declarations
+will add to the last two rows. The time to build the precompiled headers is not in the last row. No
+wall clock time is given: the machine was never free long enough to take one that other work did not
+touch.
 
 ## Rulings
 
@@ -75,8 +95,12 @@ flag of the target, and the SYCL sources then sit in a target of their own. sush
 `sushi_precompile_headers` leaves device sources out today through its `SKIP` list; under SushiSYCL
 a consumer stops listing them there. A CMake build with such a target is untested until phase 8.
 
+The driver builds and reads every one of these files with `-fpch-instantiate-templates`, so the
+templates a header uses are instantiated once, in the file, and not again in every source. On
+Windows that took a third off the device pass and left the kernel's PTX unchanged.
+
 Building the light device file takes about as long as parsing its headers once, 1,080 ms of
-processor time, and each source then saves 580 ms, so it pays from the second source of a target on.
+processor time, and each source then saves 800 ms, so it pays from the second source of a target on.
 The file is 9 MB per GPU target (15 MB with the full `<intrin.h>`) and 14 MB for the host.
 
 **A header budget, held by a test.** The headers a kernel needs (`device/`, the core `direct`
