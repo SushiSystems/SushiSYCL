@@ -21,6 +21,7 @@ sushisycl_add_module(
     PRIVATE_DEPENDS
         device_info
         logging
+        target_contract
         target_host
         version
         work_group_runner

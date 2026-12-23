@@ -33,96 +33,17 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #include <SushiSYCL/devices/aspect.hpp>
 #include <SushiSYCL/devices/device_access.hpp>
+#include <SushiSYCL/devices/device_question.hpp>
 #include <SushiSYCL/devices/device_type.hpp>
-#include <SushiSYCL/devices/text_reading.hpp>
-#include <SushiSYCL/exceptions/errc.hpp>
-#include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::Api
 {
-    /// @brief Marks a question to a device: a type with `return_type` and `read(device)`.
-    struct DeviceQuestion
-    {
-    };
-
-    /// @brief Throws `errc::invalid` for a question named @p query the device does not know.
-    inline void require_answer(Status status, const char* query)
-    {
-        if (status != Status::Ok)
-        {
-            throw sycl::exception(sycl::make_error_code(sycl::errc::invalid),
-                                  std::string("the device has no answer to '") + query + "'");
-        }
-    }
-
-    /// @brief Is a question named `Question::K_QUERY` with a text for an answer.
-    template <typename Question>
-    struct TextQuestion : DeviceQuestion
-    {
-            using return_type = std::string;
-
-            /// @brief Returns the answer of @p device.
-            static return_type read(DeviceHandle device)
-            {
-                std::string text;
-                require_answer(read_text(text,
-                                         [device](TextRoom room, std::size_t& size)
-                                         {
-                                             return ask_text(device, Question::K_QUERY, room, size);
-                                         }),
-                               Question::K_QUERY);
-                return text;
-            }
-    };
-
-    /// @brief Is a question named `Question::K_QUERY` with a @p Number for an answer.
-    template <typename Question, typename Number>
-    struct NumberQuestion : DeviceQuestion
-    {
-            using return_type = Number;
-
-            /// @brief Returns the answer of @p device.
-            static return_type read(DeviceHandle device)
-            {
-                std::uint64_t answer = 0;
-                require_answer(ask_number(device, Question::K_QUERY, answer), Question::K_QUERY);
-                return static_cast<Number>(answer);
-            }
-    };
-
-    /// @brief Is a question named `Question::K_QUERY` with yes or no for an answer.
-    template <typename Question>
-    struct FlagQuestion : DeviceQuestion
-    {
-            using return_type = bool;
-
-            /// @brief Returns the answer of @p device.
-            static return_type read(DeviceHandle device)
-            {
-                bool answer = false;
-                require_answer(ask_flag(device, Question::K_QUERY, answer), Question::K_QUERY);
-                return answer;
-            }
-    };
-
-    /// @brief Returns the list of numbers @p device answers to the question named @p query.
-    [[nodiscard]] inline std::vector<std::uint64_t> read_numbers(DeviceHandle device,
-                                                                 const char* query)
-    {
-        std::size_t size = 0;
-        require_answer(ask_numbers(device, query, {}, size), query);
-        std::vector<std::uint64_t> numbers(size);
-        require_answer(ask_numbers(device, query, {numbers.data(), numbers.size()}, size), query);
-        return numbers;
-    }
-
     /// @brief Returns whether @p device has @p feature; it lacks one nobody can tell of.
     [[nodiscard]] inline bool has_aspect(DeviceHandle device, sycl::aspect feature) noexcept
     {
@@ -220,6 +141,19 @@ namespace sycl
                         static constexpr const char* K_QUERY = "vendor";
                 };
 
+                /// @brief Asks for the number the PCI consortium gave the maker; 0 is a maker without.
+                struct vendor_id : SushiSYCL::Api::NumberQuestion<vendor_id, std::uint32_t>
+                {
+                        static constexpr const char* K_QUERY = "vendor_id";
+                };
+
+                /// @brief Asks for the version of the device in the words of its backend: the
+                /// instruction set of a CPU, the compute capability of an NVIDIA GPU.
+                struct version : SushiSYCL::Api::TextQuestion<version>
+                {
+                        static constexpr const char* K_QUERY = "version";
+                };
+
                 /// @brief Asks for the version of the driver.
                 struct driver_version : SushiSYCL::Api::TextQuestion<driver_version>
                 {
@@ -315,17 +249,9 @@ namespace sycl
                 };
 
                 /// @brief Asks which sizes a sub-group may have.
-                struct sub_group_sizes : SushiSYCL::Api::DeviceQuestion
+                struct sub_group_sizes : SushiSYCL::Api::ListQuestion<sub_group_sizes, std::size_t>
                 {
-                        using return_type = std::vector<std::size_t>;
-
-                        /// @brief Returns the answer of @p device.
-                        static return_type read(SushiSYCL::Api::DeviceHandle device)
-                        {
-                            const std::vector<std::uint64_t> sizes =
-                                SushiSYCL::Api::read_numbers(device, "sub_group_sizes");
-                            return return_type(sizes.begin(), sizes.end());
-                        }
+                        static constexpr const char* K_QUERY = "sub_group_sizes";
                 };
 
                 /// @brief Asks for the size of a work-group's local memory, in bytes.

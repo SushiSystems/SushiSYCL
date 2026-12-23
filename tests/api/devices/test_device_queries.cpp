@@ -41,12 +41,6 @@ namespace question = sycl::info::device;
 
 namespace
 {
-    /// @brief Asks a device nobody has an answer to.
-    struct Unanswerable : SushiSYCL::Api::TextQuestion<Unanswerable>
-    {
-            static constexpr const char* K_QUERY = "no such question";
-    };
-
     /// @brief Returns the device of the host backend.
     sycl::device host_device()
     {
@@ -59,6 +53,8 @@ TEST(Medium_DeviceQueries, DescribeTheHost)
     const sycl::device cpu = host_device();
     EXPECT_FALSE(cpu.get_info<question::name>().empty());
     EXPECT_FALSE(cpu.get_info<question::driver_version>().empty());
+    EXPECT_FALSE(cpu.get_info<question::version>().empty());
+    EXPECT_EQ(cpu.get_info<question::vendor_id>() >> 16, 0U);
     EXPECT_EQ(cpu.get_info<question::device_type>(), sycl::info::device_type::cpu);
     EXPECT_EQ(cpu.get_info<question::address_bits>(), sizeof(void*) * 8);
     EXPECT_GE(cpu.get_info<question::max_compute_units>(), 1U);
@@ -89,17 +85,4 @@ TEST(Medium_DeviceQueries, ListTheAspectsTheDeviceSaysItHas)
     EXPECT_EQ(std::ranges::count(aspects, sycl::aspect::usm_device_allocations), 1);
     EXPECT_EQ(std::ranges::count(aspects, sycl::aspect::gpu), 0);
     EXPECT_FALSE(cpu.has(sycl::aspect::image));
-}
-
-TEST(Medium_DeviceQueries, ThrowWithoutAnAnswer)
-{
-    try
-    {
-        static_cast<void>(host_device().get_info<Unanswerable>());
-        FAIL() << "the device answered";
-    }
-    catch (const sycl::exception& error)
-    {
-        EXPECT_EQ(error.code(), sycl::errc::invalid);
-    }
 }

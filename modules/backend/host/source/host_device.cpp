@@ -33,15 +33,18 @@
 #include <chrono>
 #include <climits>
 #include <cstddef>
+#include <initializer_list>
 #include <limits>
 #include <new>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_host/group_context.hpp>
 #include <SushiSYCL/target_host/host_target.hpp>
 #include <SushiSYCL/version/version.hpp>
@@ -61,6 +64,18 @@ namespace SushiSYCL::HostBackend
         /// of a core, though the memory of the machine is the only limit.
         constexpr std::uint64_t K_LOCAL_MEMORY_BYTES = std::uint64_t{256} * 1024;
 
+        /// @brief Returns @p values as numbers.
+        template <typename Enumeration>
+        std::vector<std::uint64_t> numbers_of(std::initializer_list<Enumeration> values)
+        {
+            std::vector<std::uint64_t> numbers;
+            for (const Enumeration value : values)
+            {
+                numbers.push_back(static_cast<std::uint64_t>(value));
+            }
+            return numbers;
+        }
+
         /// @brief Returns the step of the clock that times markers, at least one nanosecond.
         std::uint64_t clock_resolution()
         {
@@ -77,6 +92,30 @@ namespace SushiSYCL::HostBackend
                                          : cpu.memory_bytes;
         }
 
+        /// @brief Returns the PCI number of the maker @p vendor, or 0 for one without a number here.
+        std::uint64_t vendor_id_of(std::string_view vendor)
+        {
+            if (vendor == "GenuineIntel")
+            {
+                return 0x8086;
+            }
+            return vendor == "AuthenticAMD" ? 0x1022 : 0;
+        }
+
+        /// @brief Returns the numbers of every memory order; the memory of a CPU keeps them all.
+        std::vector<std::uint64_t> every_order()
+        {
+            return numbers_of({MemoryOrder::Relaxed, MemoryOrder::Acquire, MemoryOrder::Release,
+                               MemoryOrder::AcquireRelease, MemoryOrder::Sequential});
+        }
+
+        /// @brief Returns the numbers of every scope; all threads of a CPU see one memory.
+        std::vector<std::uint64_t> every_scope()
+        {
+            return numbers_of({MemoryScope::WorkItem, MemoryScope::SubGroup, MemoryScope::WorkGroup,
+                               MemoryScope::Device, MemoryScope::System});
+        }
+
         /// @brief Returns the answers for @p cpu.
         Runtime::DeviceFacts facts_of(const CpuInfo& cpu)
         {
@@ -84,10 +123,14 @@ namespace SushiSYCL::HostBackend
             facts.set(Runtime::K_DEVICE_KIND, Runtime::DeviceKind::Cpu)
                 .set(Runtime::K_DEVICE_NAME, cpu.name)
                 .set(Runtime::K_DEVICE_VENDOR, cpu.vendor)
+                .set(Runtime::K_VENDOR_ID, vendor_id_of(cpu.vendor))
+                .set(Runtime::K_DEVICE_VERSION, cpu.architecture)
                 .set(Runtime::K_DRIVER_VERSION, std::string(K_VERSION_STRING))
                 .set(Runtime::K_MAX_COMPUTE_UNITS, std::uint64_t{cpu.hardware_threads})
                 .set(Runtime::K_ADDRESS_BITS, std::uint64_t{sizeof(void*) * CHAR_BIT})
                 .set(Runtime::K_GLOBAL_MEMORY_SIZE, cpu.memory_bytes)
+                .set(Runtime::K_CACHE_SIZE, cpu.cache_bytes)
+                .set(Runtime::K_CACHE_LINE_SIZE, cpu.cache_line_bytes)
                 .set(Runtime::K_MAX_ALLOCATION_SIZE, largest_allocation_of(cpu))
                 .set(Runtime::K_TIMER_RESOLUTION, clock_resolution())
                 .set(Runtime::K_HOST_UNIFIED_MEMORY, true)
@@ -100,6 +143,11 @@ namespace SushiSYCL::HostBackend
                      std::uint64_t{TargetHost::HostTarget::K_RANGE_GROUP_SIZE})
                 .set(Runtime::K_RANGE_GROUP_COUNT, range_chunks_for(cpu.hardware_threads))
                 .set(Runtime::K_LOCAL_MEMORY_SIZE, K_LOCAL_MEMORY_BYTES)
+                .set(Runtime::K_HAS_OWN_LOCAL_MEMORY, false)
+                .set(Runtime::K_ATOMIC_ORDERS, every_order())
+                .set(Runtime::K_FENCE_ORDERS, every_order())
+                .set(Runtime::K_ATOMIC_SCOPES, every_scope())
+                .set(Runtime::K_FENCE_SCOPES, every_scope())
                 .set(Runtime::K_ASPECT_FP16, true)
                 .set(Runtime::K_ASPECT_FP64, true)
                 .set(Runtime::K_ASPECT_ATOMIC64, true)

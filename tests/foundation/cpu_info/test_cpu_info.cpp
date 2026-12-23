@@ -57,4 +57,19 @@ TEST(Medium_CpuInfo, DescribesThisMachine)
     expect_trimmed(cpu.vendor);
     EXPECT_GE(cpu.hardware_threads, 1U);
     EXPECT_GT(cpu.memory_bytes, K_LEAST_MEMORY);
+    EXPECT_TRUE(cpu.architecture == "x86_64" || cpu.architecture == "aarch64") << cpu.architecture;
+}
+
+TEST(Medium_CpuInfo, KnowsASensibleCacheOrNone)
+{
+    const SushiSYCL::CpuInfo cpu = SushiSYCL::read_cpu_info();
+    if (cpu.cache_bytes == 0)
+    {
+        GTEST_SKIP() << "the system does not describe its caches";
+    }
+    // An outermost cache holds at least 32 KiB, in lines of a power of two.
+    EXPECT_GE(cpu.cache_bytes, std::uint64_t{32} << 10);
+    EXPECT_GE(cpu.cache_line_bytes, 16U);
+    EXPECT_EQ(cpu.cache_line_bytes & (cpu.cache_line_bytes - 1), 0U);
+    EXPECT_EQ(cpu.cache_bytes % cpu.cache_line_bytes, 0U);
 }

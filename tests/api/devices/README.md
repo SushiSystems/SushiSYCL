@@ -1,7 +1,8 @@
 # tests/api/devices
 
 - `test_device.cpp`, `test_device_selector.cpp`: how a program finds a device.
-- `test_device_queries.cpp`: the answers of the host device, and a question nobody answers.
+- `test_device_queries.cpp`, `test_memory_queries.cpp`: the answers of the host device.
+- `test_device_question.cpp`: a question nobody answers throws.
 - `test_platform.cpp`, `test_context.cpp`: the devices of a platform and of a context.
 - `test_context_access.cpp`: what the queues read from a context.
 - `test_device_access.cpp`: the exported functions, with short rooms and unknown questions.

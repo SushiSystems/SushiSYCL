@@ -60,9 +60,13 @@ TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
     const Device& device = *platforms.at(0).devices.at(0);
     EXPECT_EQ(ask(device, K_DEVICE_KIND).value(), DeviceKind::Cpu);
     EXPECT_EQ(ask(device, K_DEVICE_NAME).value(), "Test CPU");
-    EXPECT_EQ(ask(device, K_DEVICE_VENDOR).value(), "Test Maker");
+    EXPECT_EQ(ask(device, K_DEVICE_VENDOR).value(), "AuthenticAMD");
+    EXPECT_EQ(ask(device, K_VENDOR_ID).value(), 0x1022U);
+    EXPECT_EQ(ask(device, K_DEVICE_VERSION).value(), "x86_64");
     EXPECT_EQ(ask(device, K_MAX_COMPUTE_UNITS).value(), 6U);
     EXPECT_EQ(ask(device, K_GLOBAL_MEMORY_SIZE).value(), K_TEST_MEMORY);
+    EXPECT_EQ(ask(device, K_CACHE_SIZE).value(), K_TEST_CACHE);
+    EXPECT_EQ(ask(device, K_CACHE_LINE_SIZE).value(), 64U);
     EXPECT_TRUE(ask(device, K_HOST_UNIFIED_MEMORY).value());
     EXPECT_EQ(ask(device, K_SUB_GROUP_SIZES).value(), std::vector<std::uint64_t>{32});
     EXPECT_EQ(ask(device, K_MAX_SUB_GROUPS).value() * 32,
@@ -71,6 +75,27 @@ TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
               SushiSYCL::TargetHost::HostTarget::K_RANGE_GROUP_SIZE);
     EXPECT_EQ(ask(device, K_RANGE_GROUP_COUNT).value(), 24U);
     EXPECT_TRUE(ask(device, K_ASPECT_USM_SHARED).value());
+}
+
+TEST(Small_HostBackend, NamesNoVendorItHasNoNumberFor)
+{
+    SushiSYCL::CpuInfo cpu = test_cpu(1);
+    cpu.vendor = "unknown";
+    SushiSYCL::HostBackend::HostBackend backend(cpu);
+    const std::vector<Platform> platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_VENDOR_ID).value(), 0U);
+}
+
+TEST(Small_HostBackend, TakesEveryOrderAndScopeOfAtomics)
+{
+    SushiSYCL::HostBackend::HostBackend backend(test_cpu(1));
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_EQ(ask(device, K_ATOMIC_ORDERS).value().size(), 5U);
+    EXPECT_EQ(ask(device, K_FENCE_ORDERS).value(), ask(device, K_ATOMIC_ORDERS).value());
+    EXPECT_EQ(ask(device, K_ATOMIC_SCOPES).value().size(), 5U);
+    EXPECT_EQ(ask(device, K_FENCE_SCOPES).value(), ask(device, K_ATOMIC_SCOPES).value());
+    EXPECT_FALSE(ask(device, K_HAS_OWN_LOCAL_MEMORY).value());
 }
 
 TEST(Small_HostBackend, DoesNotKnowAQueryOfAnotherBackend)

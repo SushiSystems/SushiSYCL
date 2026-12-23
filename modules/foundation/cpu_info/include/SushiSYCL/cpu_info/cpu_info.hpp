@@ -38,12 +38,17 @@ namespace SushiSYCL
     /// @brief Describes the CPU of this machine.
     struct CpuInfo
     {
-            std::string name;   /**< Names the model, or the instruction set. */
-            std::string vendor; /**< Names the maker, or is `unknown`. */
+            std::string name;         /**< Names the model, or the instruction set. */
+            std::string vendor;       /**< Names the maker, or is `unknown`. */
+            std::string architecture; /**< Names the instruction set, such as `x86_64`. */
             std::uint32_t
                 hardware_threads{};       /**< Counts the threads it runs at once; at least 1. */
             std::uint64_t memory_bytes{}; /**< Holds the size of the physical memory, or 0 when the
                                                    system does not say. */
+            std::uint64_t
+                cache_bytes{}; /**< Holds the size of the largest cache one thread reaches, or 0
+                                              when the system does not say. */
+            std::uint64_t cache_line_bytes{}; /**< Holds the size of its lines, or 0. */
     };
 
     /// @brief Reads the CPU of this machine from the operating system.

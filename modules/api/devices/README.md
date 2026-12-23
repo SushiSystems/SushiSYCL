@@ -5,7 +5,8 @@ Platforms, devices, contexts and selectors.
 | Header | Holds |
 | --- | --- |
 | `device.hpp`, `platform.hpp`, `context.hpp` | The three classes of SYCL |
-| `device_queries.hpp` | The questions `device::get_info` answers |
+| `device_queries.hpp`, `memory_queries.hpp` | The questions `device::get_info` answers |
+| `device_question.hpp` | What a question is built from |
 | `aspect.hpp`, `device_type.hpp`, `backend.hpp` | The enumerations a program names features, kinds and backends with |
 | `device_selector.hpp` | `default_selector_v`, `gpu_selector_v`, `cpu_selector_v`, `accelerator_selector_v` and `aspect_selector` |
 | `device_access.hpp` | The exported functions behind them |
@@ -18,8 +19,7 @@ handler, and only copies are equal.
 
 ## Adding a question
 
-A question to a device is a type of its own in `device_queries.hpp`, with the name the backend
-answers to:
+A question to a device is a type of its own, with the name the backend answers to:
 
 ```cpp
 struct name : TextQuestion<name>
@@ -28,12 +28,11 @@ struct name : TextQuestion<name>
 };
 ```
 
-`TextQuestion`, `NumberQuestion` and `FlagQuestion` read the answer, and `read_numbers` reads a
-list. `device::get_info` takes any such type and stays as it is. A question the backend has no
+`TextQuestion`, `NumberQuestion`, `FlagQuestion` and `ListQuestion` read the answer. `device::get_info` takes any such type and stays as it is. A question the backend has no
 answer to throws `errc::invalid`.
 
-The questions about vendor ids and device versions are not declared, because the runtime has no
-answer to them yet. Neither is the partition of a device.
+Not declared yet are the questions about vector widths, floating-point features, images, built-in
+kernels, the clock's frequency and the partition of a device.
 
-The module depends on `exceptions`, `index_space`, `properties`, `status` and `version`, and its
+The module depends on `atomics`, `exceptions`, `index_space`, `properties`, `status` and `version`, and its
 source on `backend_interface`, `device_info`, `library_boundary` and `runtime_root`.

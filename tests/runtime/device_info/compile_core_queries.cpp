@@ -41,4 +41,9 @@ static_assert(are_distinct(
     SushiSYCL::Runtime::K_MAX_WORK_GROUP_SIZE.name(),
     SushiSYCL::Runtime::K_MAX_WORK_ITEM_SIZES.name(), SushiSYCL::Runtime::K_MAX_SUB_GROUPS.name(),
     SushiSYCL::Runtime::K_SUB_GROUP_SIZES.name(), SushiSYCL::Runtime::K_LOCAL_MEMORY_SIZE.name(),
-    SushiSYCL::Runtime::K_HOST_UNIFIED_MEMORY.name()));
+    SushiSYCL::Runtime::K_HOST_UNIFIED_MEMORY.name(), SushiSYCL::Runtime::K_VENDOR_ID.name(),
+    SushiSYCL::Runtime::K_DEVICE_VERSION.name(), SushiSYCL::Runtime::K_CACHE_SIZE.name(),
+    SushiSYCL::Runtime::K_CACHE_LINE_SIZE.name(), SushiSYCL::Runtime::K_HAS_OWN_LOCAL_MEMORY.name(),
+    SushiSYCL::Runtime::K_ATOMIC_ORDERS.name(), SushiSYCL::Runtime::K_FENCE_ORDERS.name(),
+    SushiSYCL::Runtime::K_ATOMIC_SCOPES.name(), SushiSYCL::Runtime::K_FENCE_SCOPES.name(),
+    SushiSYCL::Runtime::K_RANGE_GROUP_SIZE.name(), SushiSYCL::Runtime::K_RANGE_GROUP_COUNT.name()));

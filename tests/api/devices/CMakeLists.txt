@@ -15,6 +15,8 @@ sushisycl_add_module_tests(
         test_device.cpp
         test_device_access.cpp
         test_device_queries.cpp
+        test_device_question.cpp
         test_device_selector.cpp
+        test_memory_queries.cpp
         test_platform.cpp
         test_text_reading.cpp)

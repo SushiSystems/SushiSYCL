@@ -44,6 +44,17 @@ namespace SushiSYCL::Detail
     /// @brief Returns the name of the instruction set the system runs on.
     [[nodiscard]] std::string read_architecture();
 
+    /// @brief Describes a cache of data; both sizes are 0 when the system does not say.
+    struct CacheSize
+    {
+            std::uint32_t level = 0;      /**< Counts from the core outwards. */
+            std::uint64_t bytes = 0;      /**< Holds the size of the cache. */
+            std::uint64_t line_bytes = 0; /**< Holds the size of its lines. */
+    };
+
+    /// @brief Returns the outermost cache of the first processor.
+    [[nodiscard]] CacheSize read_last_cache();
+
     /// @brief Returns the size of the physical memory in bytes, or 0.
     [[nodiscard]] std::uint64_t read_memory_bytes();
 } // namespace SushiSYCL::Detail

@@ -54,6 +54,7 @@
 #include <SushiSYCL/devices/context.hpp>
 #include <SushiSYCL/devices/device.hpp>
 #include <SushiSYCL/devices/device_selector.hpp>
+#include <SushiSYCL/devices/memory_queries.hpp>
 #include <SushiSYCL/devices/platform.hpp>
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/exceptions/errc.hpp>

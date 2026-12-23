@@ -32,9 +32,11 @@
 
 #if defined(__linux__)
 
+#include <charconv>
 #include <cstddef>
 #include <fstream>
 #include <string_view>
+#include <system_error>
 
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -59,6 +61,31 @@ namespace SushiSYCL::Detail
             }
             return {};
         }
+
+        /// @brief Returns the first word of the file @p path, or nothing.
+        std::string read_word(const std::string& path)
+        {
+            std::ifstream file(path);
+            std::string word;
+            file >> word;
+            return word;
+        }
+
+        /// @brief Returns the number @p text begins with, times 1,024 for each step of its unit `K`,
+        /// `M` or `G`, or 0.
+        std::uint64_t parse_size(std::string_view text)
+        {
+            std::uint64_t size = 0;
+            const char* const end = text.data() + text.size();
+            const auto [rest, error] = std::from_chars(text.data(), end, size);
+            if (error != std::errc{})
+            {
+                return 0;
+            }
+            constexpr std::string_view K_UNITS = "KMG";
+            const std::size_t unit = rest == end ? std::string_view::npos : K_UNITS.find(*rest);
+            return unit == std::string_view::npos ? size : size << (10 * (unit + 1));
+        }
     } // namespace
 
     std::string read_cpu_name()
@@ -75,6 +102,26 @@ namespace SushiSYCL::Detail
     {
         utsname system{};
         return uname(&system) == 0 ? system.machine : "unknown";
+    }
+
+    CacheSize read_last_cache()
+    {
+        CacheSize last;
+        for (std::uint32_t index = 0;; ++index)
+        {
+            const std::string folder =
+                "/sys/devices/system/cpu/cpu0/cache/index" + std::to_string(index) + "/";
+            const auto level = static_cast<std::uint32_t>(parse_size(read_word(folder + "level")));
+            if (level == 0)
+            {
+                return last;
+            }
+            if (level > last.level && read_word(folder + "type") != "Instruction")
+            {
+                last = {level, parse_size(read_word(folder + "size")),
+                        parse_size(read_word(folder + "coherency_line_size"))};
+            }
+        }
     }
 
     std::uint64_t read_memory_bytes()

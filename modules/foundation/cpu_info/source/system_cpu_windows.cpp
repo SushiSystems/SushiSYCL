@@ -33,6 +33,7 @@
 #if defined(_WIN32)
 
 #include <cstddef>
+#include <vector>
 
 #if !defined(NOMINMAX)
 #define NOMINMAX
@@ -87,6 +88,32 @@ namespace SushiSYCL::Detail
             case PROCESSOR_ARCHITECTURE_ARM64: return "aarch64";
             default: return "unknown";
         }
+    }
+
+    CacheSize read_last_cache()
+    {
+        DWORD size = 0;
+        static_cast<void>(GetLogicalProcessorInformationEx(RelationCache, nullptr, &size));
+        std::vector<std::byte> records(size);
+        auto* const first =
+            reinterpret_cast<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*>(records.data());
+        if (size == 0 || GetLogicalProcessorInformationEx(RelationCache, first, &size) == FALSE)
+        {
+            return {};
+        }
+        CacheSize last;
+        for (DWORD offset = 0; offset < size;)
+        {
+            const auto& record = *reinterpret_cast<const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*>(
+                records.data() + offset);
+            const CACHE_RELATIONSHIP& cache = record.Cache;
+            if (cache.Type != CacheInstruction && cache.Level > last.level)
+            {
+                last = {cache.Level, cache.CacheSize, cache.LineSize};
+            }
+            offset += record.Size;
+        }
+        return last;
     }
 
     std::uint64_t read_memory_bytes()

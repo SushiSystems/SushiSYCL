@@ -160,7 +160,7 @@ its own against `cuda.h`.
 
 | Concern | Mapping |
 | --- | --- |
-| Device | One per process; name, threads and memory from `foundation/cpu_info` |
+| Device | One per process; name, instruction set, threads, memory and largest cache from `foundation/cpu_info`. Local memory lies in the machine's memory, and atomics take every order and scope |
 | Stream | A FIFO of commands run in order by the worker pool; the submitter returns at once. The commands sit in two batches that take turns, so their memory is reused, and an empty FIFO holds no worker |
 | Marker | A sequence number per stream, with a wait on the stream's condition. A stream that waits for another one's marker gives its worker back and is posted again when the marker is reached, so one worker is enough for any number of waiting streams |
 | Range kernel | Chunks of the range, four per worker, claimed from one atomic counter; each chunk calls the kernel's host invoker over its items |

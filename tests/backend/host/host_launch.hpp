@@ -44,13 +44,16 @@
 /// @brief Counts the bytes of memory of the CPU below: 1 GiB.
 inline constexpr std::uint64_t K_TEST_MEMORY = std::uint64_t{1} << 30;
 
+/// @brief Holds the size of the cache such a machine has.
+inline constexpr std::uint64_t K_TEST_CACHE = std::uint64_t{32} << 20;
+
 /// @brief Holds the range of a kernel that runs once.
 inline constexpr std::array<std::uint64_t, 3> K_ONE_ITEM{1, 1, 1};
 
 /// @brief Describes a CPU with @p threads hardware threads.
 inline SushiSYCL::CpuInfo test_cpu(std::uint32_t threads)
 {
-    return {"Test CPU", "Test Maker", threads, K_TEST_MEMORY};
+    return {"Test CPU", "AuthenticAMD", "x86_64", threads, K_TEST_MEMORY, K_TEST_CACHE, 64};
 }
 
 /// @brief Returns an open context of a host device with @p threads workers.

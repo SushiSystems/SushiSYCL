@@ -48,6 +48,13 @@ namespace SushiSYCL::Runtime
     /// @brief Asks for the maker of the device.
     inline constexpr DeviceQuery<std::string> K_DEVICE_VENDOR{"vendor"};
 
+    /// @brief Asks for the number the PCI consortium gave the maker, or 0 for a maker without one.
+    inline constexpr DeviceQuery<std::uint64_t> K_VENDOR_ID{"vendor_id"};
+
+    /// @brief Asks for the version of the device in the words of its backend, such as `8.6` for the
+    /// compute capability of an NVIDIA GPU.
+    inline constexpr DeviceQuery<std::string> K_DEVICE_VERSION{"version"};
+
     /// @brief Asks for the version of the software that drives the device.
     inline constexpr DeviceQuery<std::string> K_DRIVER_VERSION{"driver_version"};
 
@@ -59,6 +66,12 @@ namespace SushiSYCL::Runtime
 
     /// @brief Asks for the size of the device's memory, in bytes.
     inline constexpr DeviceQuery<std::uint64_t> K_GLOBAL_MEMORY_SIZE{"global_mem_size"};
+
+    /// @brief Asks for the size of the cache in front of that memory, in bytes, or 0.
+    inline constexpr DeviceQuery<std::uint64_t> K_CACHE_SIZE{"global_mem_cache_size"};
+
+    /// @brief Asks for the size of a line of that cache, in bytes, or 0.
+    inline constexpr DeviceQuery<std::uint64_t> K_CACHE_LINE_SIZE{"global_mem_cache_line_size"};
 
     /// @brief Asks for the largest single allocation, in bytes.
     inline constexpr DeviceQuery<std::uint64_t> K_MAX_ALLOCATION_SIZE{"max_mem_alloc_size"};
@@ -89,6 +102,25 @@ namespace SushiSYCL::Runtime
 
     /// @brief Asks for the size of a work-group's local memory, in bytes.
     inline constexpr DeviceQuery<std::uint64_t> K_LOCAL_MEMORY_SIZE{"local_mem_size"};
+
+    /// @brief Asks whether local memory is a memory of its own, apart from the device's.
+    inline constexpr DeviceQuery<bool> K_HAS_OWN_LOCAL_MEMORY{"has_own_local_memory"};
+
+    /// @brief Asks which orders an atomic operation takes, as numbers of `MemoryOrder`.
+    inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_ATOMIC_ORDERS{
+        "atomic_memory_order_capabilities"};
+
+    /// @brief Asks which orders a fence takes, as numbers of `MemoryOrder`.
+    inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_FENCE_ORDERS{
+        "atomic_fence_order_capabilities"};
+
+    /// @brief Asks which scopes an atomic operation takes, as numbers of `MemoryScope`.
+    inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_ATOMIC_SCOPES{
+        "atomic_memory_scope_capabilities"};
+
+    /// @brief Asks which scopes a fence takes, as numbers of `MemoryScope`.
+    inline constexpr DeviceQuery<std::vector<std::uint64_t>> K_FENCE_SCOPES{
+        "atomic_fence_scope_capabilities"};
 
     /// @brief Asks whether the device and the host share one memory.
     inline constexpr DeviceQuery<bool> K_HOST_UNIFIED_MEMORY{"host_unified_memory"};

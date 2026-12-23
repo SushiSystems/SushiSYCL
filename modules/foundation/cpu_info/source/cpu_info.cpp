@@ -56,9 +56,14 @@ namespace SushiSYCL
 
     CpuInfo read_cpu_info()
     {
-        return {.name = trimmed_or(Detail::read_cpu_name(), Detail::read_architecture()),
+        const std::string architecture = Detail::read_architecture();
+        const Detail::CacheSize cache = Detail::read_last_cache();
+        return {.name = trimmed_or(Detail::read_cpu_name(), architecture),
                 .vendor = trimmed_or(Detail::read_cpu_vendor(), "unknown"),
+                .architecture = architecture,
                 .hardware_threads = std::max(1U, std::thread::hardware_concurrency()),
-                .memory_bytes = Detail::read_memory_bytes()};
+                .memory_bytes = Detail::read_memory_bytes(),
+                .cache_bytes = cache.bytes,
+                .cache_line_bytes = cache.line_bytes};
     }
 } // namespace SushiSYCL
