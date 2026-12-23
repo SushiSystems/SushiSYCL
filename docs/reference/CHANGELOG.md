@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — ci: Added AArch64 to the Linux job, so the ARM register switch of fibers is built and tested (`.github/workflows/ci.yml`).
 - 2026-12-23 — memory_spaces: Replaced the function a handler had to define with `LocalMemoryPlan`, which it converts to (`modules/api/memory_spaces/`).
 - 2026-12-23 — backend_interface: Added `KernelLoader`; a backend picks the form of a kernel it runs, and the registry knows no kind of backend (`modules/runtime/backend_interface/`).
 - 2026-12-23 — api: Added `nd_range` kernels: barriers, sub-groups, group algorithms over a value, `local_accessor`, `multi_ptr` and `atomic_fence` (`modules/api/`).
