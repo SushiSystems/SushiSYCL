@@ -44,6 +44,9 @@
 /// @brief Counts the bytes of memory of the CPU below: 1 GiB.
 inline constexpr std::uint64_t K_TEST_MEMORY = std::uint64_t{1} << 30;
 
+/// @brief Holds the range of a kernel that runs once.
+inline constexpr std::array<std::uint64_t, 3> K_ONE_ITEM{1, 1, 1};
+
 /// @brief Describes a CPU with @p threads hardware threads.
 inline SushiSYCL::CpuInfo test_cpu(std::uint32_t threads)
 {

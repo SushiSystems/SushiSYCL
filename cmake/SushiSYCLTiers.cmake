@@ -31,6 +31,8 @@ set(SUSHISYCL_MODULE_TIERS
     backend_interface   runtime
     plugin_loader       runtime
     device_selection    runtime
+    submission          runtime
+    usm                 runtime
     runtime_root        runtime
     host                backend
     driver              compiler
@@ -41,10 +43,15 @@ set(SUSHISYCL_SAME_TIER_EDGES
     backend_interface   device_info
     plugin_loader       backend_interface
     device_selection    device_info
+    submission          backend_interface
+    usm                 backend_interface
+    usm                 submission
     runtime_root        backend_interface
     runtime_root        device_info
     runtime_root        device_selection
     runtime_root        plugin_loader
+    runtime_root        submission
+    runtime_root        usm
     host_target         driver)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.

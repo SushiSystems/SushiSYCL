@@ -33,16 +33,20 @@
 #include <cstddef>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include <SushiSYCL/backend_interface/backend.hpp>
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/backend_interface/device.hpp>
 #include <SushiSYCL/device_info/device_kind.hpp>
 #include <SushiSYCL/status/result.hpp>
+#include <SushiSYCL/submission/in_order_queue.hpp>
+#include <SushiSYCL/usm/usm_heap.hpp>
 
 namespace SushiSYCL::Runtime
 {
-    /// @brief Holds one device, its place in the runtime's list and its one context.
+    /// @brief Holds one device, its place in the runtime's list, its one context and the memory in
+    /// it.
     class RuntimeDevice final
     {
         public:
@@ -75,6 +79,14 @@ namespace SushiSYCL::Runtime
             /// thread may call it.
             [[nodiscard]] Result<Context*> context();
 
+            /// @brief Returns the memory of the device, opening the context as `context` does; any
+            /// thread may call it.
+            [[nodiscard]] Result<UsmHeap*> memory();
+
+            /// @brief Creates a queue of the device, which ends before the device does; any thread
+            /// may call it.
+            [[nodiscard]] Result<std::shared_ptr<InOrderQueue>> create_queue(MarkerTiming timing);
+
         private:
             const Backend* backend_;
             std::size_t platform_;
@@ -83,5 +95,6 @@ namespace SushiSYCL::Runtime
             std::unique_ptr<Device> device_;
             std::mutex context_mutex_;
             std::unique_ptr<Context> context_;
+            std::optional<UsmHeap> memory_;
     };
 } // namespace SushiSYCL::Runtime

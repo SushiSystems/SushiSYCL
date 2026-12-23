@@ -71,3 +71,31 @@ TEST(Small_RuntimeDevice, OpensAtTheNextCallAfterARefusal)
     EXPECT_EQ(capture.records().size(), 1U);
     EXPECT_TRUE(device.context());
 }
+
+TEST(Small_RuntimeDevice, GivesTheSameMemoryToEveryCaller)
+{
+    const FakeBackend backend("host");
+    RuntimeDevice device(backend, 0, 0, DeviceKind::Cpu, cpu_refusing({}));
+    const auto first = device.memory();
+    ASSERT_TRUE(first);
+    EXPECT_EQ(device.memory().value(), first.value());
+}
+
+TEST(Small_RuntimeDevice, HasNeitherMemoryNorAQueueWithoutAContext)
+{
+    const SushiLog::LogCapture capture;
+    const FakeBackend backend("host");
+    RuntimeDevice device(backend, 0, 0, DeviceKind::Cpu,
+                         cpu_refusing({Status::OutOfHostMemory, Status::NoDevice}));
+    EXPECT_EQ(device.memory().status(), Status::OutOfHostMemory);
+    EXPECT_EQ(device.create_queue(SushiSYCL::Runtime::MarkerTiming::Untimed).status(),
+              Status::NoDevice);
+}
+
+TEST(Small_RuntimeDevice, SaysWhyItsBackendCreatesNoStream)
+{
+    const FakeBackend backend("host");
+    RuntimeDevice device(backend, 0, 0, DeviceKind::Cpu, cpu_refusing({}));
+    EXPECT_EQ(device.create_queue(SushiSYCL::Runtime::MarkerTiming::Untimed).status(),
+              Status::Unsupported);
+}

@@ -51,8 +51,9 @@ namespace SushiSYCL::Runtime
      * @brief Runs commands one after the other, in the order they were given.
      *
      * Every command returns once the backend has it. A failure a command reports itself leaves the
-     * stream as it was; one that shows later is reported by `synchronise`. One thread at a time
-     * gives commands. The destructor waits for the commands already given.
+     * stream as it was; one that shows later is reported by `synchronise`. After a failure that broke
+     * the device, every call of every stream of the device returns it. One thread at a time gives
+     * commands. The destructor waits for the commands already given.
      */
     class Stream
     {

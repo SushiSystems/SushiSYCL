@@ -221,7 +221,7 @@ since no consumer uses one and they need texture objects from every backend.
 
 **A SYCL event records no backend marker until it is used.** An event of an in-order queue is a
 value: the queue's handle and the command's sequence number, with no pooled object behind it. If
-`event.seq <= queue.completed_seq()`, waits and queries return immediately without touching the
+`event.seq <= queue.completed()`, waits and queries return immediately without touching the
 ring or stream. Otherwise, the backend marker is recorded the first time the event is waited on,
 queried or named as a dependency, through the queue's `mark()`, and kept in a fixed ring keyed by
 sequence number. The ring has its own lock, apart from the queue's: recording a marker takes both,

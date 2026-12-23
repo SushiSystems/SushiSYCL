@@ -2,7 +2,8 @@
 
 - `test_runtime.cpp`: when the backends load, the order and the numbers of the devices, what a filter
   leaves, and the default device.
-- `test_runtime_device.cpp`: a context is opened once, and again after a refusal.
+- `test_runtime_device.cpp`: a context is opened once, and again after a refusal; the device has one
+  memory, and says why it gives no queue.
 - `test_process_runtime.cpp`: every thread gets the same runtime. No plugin lies beside this program,
   so it finds no device.
 

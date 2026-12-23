@@ -38,6 +38,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "gate_kernel.hpp"
 #include "host_launch.hpp"
 
 using namespace SushiSYCL::Runtime;
@@ -45,24 +46,6 @@ using SushiSYCL::Status;
 
 namespace
 {
-    /// @brief Is a kernel that holds its stream until it is opened.
-    struct Gate
-    {
-            std::atomic<bool>* is_open;
-
-            void operator()(std::uint64_t, std::uint64_t, std::uint64_t) const
-            {
-                is_open->wait(false);
-            }
-    };
-
-    /// @brief Opens the gate @p is_open.
-    void open(std::atomic<bool>& is_open)
-    {
-        is_open = true;
-        is_open.notify_all();
-    }
-
     /// @brief Is a kernel that copies one number.
     struct Read
     {
@@ -74,8 +57,6 @@ namespace
                 *to = *from;
             }
     };
-
-    constexpr std::array<std::uint64_t, 3> K_ONE_ITEM{1, 1, 1};
 } // namespace
 
 TEST(Medium_HostMarkers, CountAsReachedBeforeAnyoneRecordsThem)

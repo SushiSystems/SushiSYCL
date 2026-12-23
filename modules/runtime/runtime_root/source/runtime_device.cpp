@@ -88,7 +88,28 @@ namespace SushiSYCL::Runtime
                 return opened.status();
             }
             context_ = std::move(opened).value();
+            memory_.emplace(*context_);
         }
         return context_.get();
+    }
+
+    Result<UsmHeap*> RuntimeDevice::memory()
+    {
+        const Result<Context*> opened = context();
+        if (!opened)
+        {
+            return opened.status();
+        }
+        return &*memory_;
+    }
+
+    Result<std::shared_ptr<InOrderQueue>> RuntimeDevice::create_queue(MarkerTiming timing)
+    {
+        const Result<Context*> opened = context();
+        if (!opened)
+        {
+            return opened.status();
+        }
+        return InOrderQueue::create(*opened.value(), backend_->number(), timing);
     }
 } // namespace SushiSYCL::Runtime

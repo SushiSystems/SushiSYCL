@@ -9,9 +9,12 @@
 - `test_host_backend/test_order.cpp`: 2,000 commands per stream stay in order on four streams filled by
   four threads, and across two streams that wait for each other.
 - `test_host_backend/test_memory.cpp`: alignment, pointer queries and refusals of the USM.
+- `test_host_backend/test_queue.cpp`: the runtime's queue over the real device: 2,000 kernels take
+  turns on two queues, eight threads wait for marks and drop them, and memory is freed behind a kernel.
 - `test_host_backend/test_plugin.cpp`: the built plugin is loaded, listed and runs a kernel of the
   test program.
 
 | Helper | Holds |
 | --- | --- |
 | `host_launch.hpp` | Opens the device on a made-up CPU and turns a callable into a launch |
+| `gate_kernel.hpp` | A kernel that keeps its stream waiting until the test lets it go on |

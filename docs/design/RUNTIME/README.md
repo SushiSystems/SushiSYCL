@@ -34,8 +34,10 @@ backend is a new library, and no runtime code changes.
 **The runtime's queue is in order, has one caller at a time, and submits at once.**
 `runtime/submission`'s `InOrderQueue` issues each command to its backend stream on the calling
 thread before returning. The command refers to the kernel object in place, and nothing is allocated
-on this path. One thread at a time calls a queue: the direct interface's `Queue` has one owner, and
-the SYCL queue serialises its callers with its own lock (API).
+on this path. Each kind of command is a type that gives itself to the stream and says whether it
+still runs after a failure, so a new kind adds a type and edits no queue code. One thread at a time
+calls a queue: the direct interface's `Queue` has one owner, and the SYCL queue serialises its
+callers with its own lock (API).
 
 **A held queue hands off under its FIFO's lock, sealed by a pre-hold marker.** Only the caller sets
 a queue's held flag, when it submits a host task or runs after a held mark. Before setting the flag,
@@ -57,12 +59,13 @@ standalone host tasks (API).
 
 **A mark is recorded when it is asked for.** `mark()` records a backend marker after every command
 issued so far and returns it with the queue's sequence number, and `after(mark)` makes the stream
-wait for it. No command records a marker of its own. `InOrderQueue` also keeps an atomic
-`completed_seq`, advanced on every drain and marker completion, so waits or queries on already
-completed commands return without touching the stream. A mark taken while the queue is held behind
-a host task cannot be recorded yet: it is recorded when the held commands are issued, and a queue
-told to run after it holds its own commands until then. A timed queue records a marker with timing
-at every mark. The SYCL surface builds its events on marks (API).
+wait for it. A stream waits only for markers of its own backend, so the calling thread waits for any
+other mark, and also when the stream refuses. No command records a marker of its own. `InOrderQueue`
+also keeps an atomic `completed()`, advanced on every drain and marker completion, so waits or
+queries on already completed commands return without touching the stream. A mark taken while the
+queue is held behind a host task cannot be recorded yet: it is recorded when the held commands are
+issued, and a queue told to run after it holds its own commands until then. A timed queue records a
+marker with timing at every mark. The SYCL surface builds its events on marks (API).
 
 **A host task runs on a host-task thread, and the queue holds what follows it.** The runtime root
 owns a pool of host-task threads, one per hardware thread. On an in-order queue, the host-task
@@ -190,9 +193,9 @@ its library is unloaded.
 
 `launch(queue, range.in_groups<256>(), kernel)` on a direct queue over CUDA:
 
-1. `launch` records a `Command` on the stack: the kernel's slot, a pointer to the launch argument
-   and its size, the ranges, the group size, the dynamic local memory, and the capability that
-   performs the launch when an option names one (API, page DIRECT).
+1. `launch` builds a `LaunchCommand` on the stack: the kernel's slot, a pointer to the launch
+   argument and its size, the ranges, the group size, the dynamic local memory, and the capability
+   that performs the launch when an option names one (API, page DIRECT).
 2. `InOrderQueue::issue` reads the held flag, gives the command its sequence number and calls
    `Stream::launch`.
 3. The CUDA stream reads the slot's handle (one atomic load after the first launch) and calls
@@ -209,27 +212,32 @@ kernel object into the queue's arena of fixed blocks, which it reuses.
 ### Marks
 
 A command is held (in a FIFO, not issued), issued or complete, and the queue tells which from its
-sequence number. A mark holds a backend marker from the context's pool, with an intrusive count, and
-the sequence number it follows; a released marker returns to the pool. Waiting on a held mark waits
-for its issue, then for its marker. Draining a queue synchronises the stream directly. A held mark
-is fulfilled by whoever holds it: the end of a host task, the drain of another queue's FIFO, or the
-end of a host accessor (page BUFFERS).
+sequence number. A mark is a counted share of a record with a backend marker, the sequence number it
+follows and the failure cell of its run. Each queue pools its own records, so a mark takes no lock
+another queue holds, and it records the marker that has been free longest again once its point is
+reached. A mark keeps its queue alive. A queue told to run after another's mark remembers that run's
+cell and the sequence number, never the mark, so two queues that wait for each other form no cycle
+of ownership. Waiting on a held mark waits for its issue, then for its marker. Draining a queue
+synchronises the stream directly. A held mark is fulfilled by whoever holds it: the end of a host
+task, the drain of another queue's FIFO, or the end of a host accessor (page BUFFERS).
 
 ### USM and memory commands
 
 Allocations go to the context's `Memory`, from the SYCL `malloc_*` functions and from the direct
 arrays. `runtime/usm` declares `OrderedMemoryCapability`, which allocates and frees in a stream's
-order; where a context lacks it, the runtime frees later instead, once a mark recorded at the free
-is reached, checking its list of such frees at every drain and before every allocation. An ordered
-free on a held `InOrderQueue` enters the queue's FIFO behind the held kernels instead of bypassing
-them directly to the backend stream, so memory is never freed ahead of kernels that still read it.
-A SYCL context may span multiple devices of one backend; `free(ptr, context)` and
-`get_pointer_type(ptr, context)` query the backend (`cuPointerGetAttributes` on CUDA) to find the
-owning device context without keeping a process-wide allocation table. Copies and 1-, 2- or 4-byte
-sets map directly to the stream. Fills with any larger pattern size compile as a typed header
-template kernel in `direct/memory_commands`, keeping `runtime` free of any dependency on
-`compiler` or `direct` and generating native code for every target the consumer builds (including
-AMD targets that carry no PTX fallback).
+order; where a context lacks it, and for host and shared memory, `UsmHeap` frees later instead, once
+a mark recorded at the free is reached. It checks its list of such frees before every allocation and
+when the layer that drains a queue asks, since a queue does not know the heap. An allocation that
+finds no memory waits for the whole list and tries once more. An ordered free on a held
+`InOrderQueue` enters the queue's FIFO behind the held kernels instead of bypassing them directly to
+the backend stream, so memory is never freed ahead of kernels that still read it. A SYCL context may
+span multiple devices of one backend; `free(ptr, context)` and `get_pointer_type(ptr, context)`
+query the backend (`cuPointerGetAttributes` on CUDA) to find the owning device context without
+keeping a process-wide allocation table. Copies and 1-, 2- or 4-byte sets map directly to the
+stream. Fills with any larger pattern size compile as a typed header template kernel in
+`direct/memory_commands`, keeping `runtime` free of any dependency on `compiler` or `direct` and
+generating native code for every target the consumer builds (including AMD targets that carry no PTX
+fallback).
 
 ### Device images
 
@@ -263,15 +271,20 @@ context of the device is broken, every queue of the device reports the failure f
 no drain clears it. The rest are recoverable and belong to one queue.
 
 A queue keeps the first failure of each run between two drains in a cell it writes once, atomically,
-and never clears; a drain returns the failure and starts a new cell. It skips the commands submitted
-once a failure is known, except frees, mark records and the waits and signals of external
-semaphores, which another program or API may be waiting for (EXTENSIONS, page EXTERNAL_RESOURCES).
-The commands it had already issued run or fail on the device. A mark holds the cell of its run, so
-when a held queue resumes after a failed mark, the runtime copies that failure into the dependent
-queue's cell before issuing its queued commands, skipping dependent work instead of launching it on
-corrupt data. For an unheld `after(mark)`, the dependent queue still reads the mark's cell at its
-own drain, without reading the other queue's state. The direct interface returns the failure from
-`finish()`; the SYCL surface turns it into an exception or an asynchronous error (API).
+and never clears; a drain returns the failure and starts a new cell, into which a device-fatal one
+is copied. Beside the failure the cell holds the sequence number of the command it touched, or none
+when the failure showed only at a wait, and a mark reports a failure unless the cell names a command
+behind the mark's point. The cell is written before `completed()` moves, so a thread that sees a
+command as ended sees its failure. A queue skips the commands submitted once a failure is known,
+except frees, mark records and the waits and signals of external semaphores, which another program
+or API may be waiting for (EXTENSIONS, page EXTERNAL_RESOURCES). The commands it had already issued
+run or fail on the device. A mark holds the cell of its run, so when a held queue resumes after a
+failed mark, the runtime copies that failure into the dependent queue's cell before issuing its
+queued commands, skipping dependent work instead of launching it on corrupt data. For an unheld
+`after(mark)`, a failure already known fails the dependent queue at once. One found later is read
+from the mark's cell at the dependent queue's own drain, without reading the other queue's state, so
+along a chain of queues it moves one queue further at each drain. The direct interface returns the
+failure from `finish()`; the SYCL surface turns it into an exception or an asynchronous error (API).
 
 ### Logging
 
@@ -303,8 +316,8 @@ is.
 | --- | --- | --- |
 | 1 | The plugin interfaces, plugin loading, device discovery and selection | built |
 | 2 | The kernel registry: images per binary and kernel slots | planned |
-| 3 | The in-order queue, marks, USM and memory commands | planned |
-| 4 | Host tasks and failure tracking | planned |
+| 3 | The in-order queue, marks, failure tracking, USM and memory commands | built |
+| 4 | Host tasks: the hold, its FIFO and failures passed on through held marks | planned |
 | 5 | Buffers: the region map, copies per memory, host access and release (page BUFFERS) | planned |
 
 ## Open questions

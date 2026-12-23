@@ -9,7 +9,9 @@ sushisycl_add_module_tests(
         sushisycl_module_device_info
         sushisycl_module_logging
         sushisycl_module_runtime_root
+        sushisycl_module_submission
         sushisycl_module_target_host
+        sushisycl_module_usm
     SOURCES
         test_host_backend/test_copies.cpp
         test_host_backend/test_device.cpp
@@ -17,7 +19,8 @@ sushisycl_add_module_tests(
         test_host_backend/test_markers.cpp
         test_host_backend/test_memory.cpp
         test_host_backend/test_order.cpp
-        test_host_backend/test_plugin.cpp)
+        test_host_backend/test_plugin.cpp
+        test_host_backend/test_queue.cpp)
 
 # The test of the plugin loads the built library, as the runtime does.
 add_dependencies(sy_host_tests sushisycl_backend_host)

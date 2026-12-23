@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/plugin_loader/plugin_folder.hpp>
 #include <SushiSYCL/runtime_root/runtime.hpp>
+#include <SushiSYCL/submission/stream_commands.hpp>
 
 #include "host_launch.hpp"
 
@@ -50,19 +51,20 @@ TEST(Medium_HostPlugin, RunsAKernelOfTheProgramThroughTheRuntime)
     ASSERT_TRUE(device);
     EXPECT_EQ(device.value()->backend().number(), SushiSYCL::HostBackend::HostBackend::K_NUMBER);
 
-    SushiSYCL::Runtime::Context& context = *device.value()->context().value();
-    const auto stream = context.create_stream().value();
+    SushiSYCL::Runtime::UsmHeap& memory = *device.value()->memory().value();
+    const auto queue =
+        device.value()->create_queue(SushiSYCL::Runtime::MarkerTiming::Untimed).value();
     auto* const numbers = static_cast<std::uint64_t*>(
-        context.memory()
-            .allocate(SushiSYCL::Runtime::MemoryKind::Shared, 1000 * sizeof(std::uint64_t), 0)
+        memory.allocate(SushiSYCL::Runtime::MemoryKind::Shared, 1000 * sizeof(std::uint64_t), 0)
             .value());
     const auto square = [numbers](std::uint64_t, std::uint64_t, std::uint64_t index)
     {
         numbers[index] = index * index;
     };
-    ASSERT_EQ(stream->launch(launch_of(square, {1, 1, 1000})), Status::Ok);
-    ASSERT_EQ(stream->synchronise(), Status::Ok);
+    const SushiSYCL::Runtime::KernelLaunch launch = launch_of(square, {1, 1, 1000});
+    ASSERT_EQ(queue->issue(SushiSYCL::Runtime::LaunchCommand{launch}), Status::Ok);
+    ASSERT_EQ(queue->finish(), Status::Ok);
     EXPECT_EQ(numbers[0], 0U);
     EXPECT_EQ(numbers[999], 998001U);
-    EXPECT_EQ(context.memory().release(numbers), Status::Ok);
+    EXPECT_EQ(memory.release(numbers), Status::Ok);
 }
