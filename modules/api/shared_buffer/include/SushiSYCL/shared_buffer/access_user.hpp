@@ -51,6 +51,13 @@ namespace SushiSYCL::Api
             /// until @p ended.
             AccessUser(const Runtime::Mark& begun, const Runtime::Mark& ended) noexcept;
 
+            // A standard library need not say that the copy of a variant never throws.
+            AccessUser(const AccessUser& other) noexcept = default;
+            AccessUser(AccessUser&& other) noexcept = default;
+            AccessUser& operator=(const AccessUser& other) noexcept = default;
+            AccessUser& operator=(AccessUser&& other) noexcept = default;
+            ~AccessUser() = default;
+
             /// @brief Returns whether whoever waits for this one waits for @p earlier too.
             [[nodiscard]] bool replaces(const AccessUser& earlier) const noexcept;
 

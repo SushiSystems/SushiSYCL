@@ -32,6 +32,7 @@
 
 #include <gtest/gtest.h>
 
+#include <type_traits>
 #include <vector>
 
 #include <SushiSYCL/submission/host_point.hpp>
@@ -41,6 +42,14 @@
 using SushiSYCL::Status;
 using SushiSYCL::Runtime::HostPoint;
 using namespace SushiSYCL::Api;
+
+TEST(Small_AccessUser, CopiesAndMovesWithoutThrowing)
+{
+    static_assert(std::is_nothrow_copy_constructible_v<AccessUser>);
+    static_assert(std::is_nothrow_copy_assignable_v<AccessUser>);
+    static_assert(std::is_nothrow_move_constructible_v<AccessUser>);
+    static_assert(std::is_nothrow_move_assignable_v<AccessUser>);
+}
 
 TEST(Small_AccessUser, ReplacesTheEarlierCommandsOfItsLane)
 {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — shared_buffer: Fixed the build on Linux, where the copy of a variant does not say that it never throws (`modules/api/shared_buffer/`).
 - 2026-12-23 — queues: Added copies, fills and `update_host` on accessors, `handler::require` and commands ordered by the buffers they name (`modules/api/queues/`).
 - 2026-12-23 — reduction: Added `sycl::reduction` over a buffer of one element (`modules/api/reduction/`).
 - 2026-12-23 — accessors: Added `sycl::accessor`, placeholders among them, and `sycl::host_accessor` (`modules/api/accessors/`, `modules/api/access_modes/`).
