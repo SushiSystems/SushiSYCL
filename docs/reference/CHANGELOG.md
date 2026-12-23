@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Fixed a second `sy test --package` on one tree refusing its own consumer build as another checkout (`cli/sushisycl/services/project.py`).
 - 2026-12-23 — ci: Built the Windows job with clang++ from LLVM 23.1.3 instead of `cl` (`.github/workflows/ci.yml`, `.github/actions/setup-sy/action.yml`).
 - 2026-12-23 — cli: Fixed `sy` reading `SP_*` environment variables where the documentation and CI set `SY_*`, such as `SY_CXX` (`cli/sushisycl/config.py`).
 - 2026-12-23 — version: Added `runtime_version()`, so the shared library has a source and configures again (`modules/foundation/version/source/version.cpp`).
