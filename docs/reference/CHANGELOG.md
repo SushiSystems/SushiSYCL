@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — ci: Built the Linux jobs with clang 23 from apt.llvm.org, whose key is checked, so the kernel tests run there (`.github/actions/setup-sy`).
 - 2026-12-23 — driver: Added `sushisycl++`, which compiles sources with kernels for the `host` target and hands other lines to their compiler (`modules/compiler/`, `applications/sushisycl_cxx/`).
 - 2026-12-23 — build: Added `SY_FRONT_END`, the clang 23 that compiles the tests with kernels, in C++17 and C++26 (`cmake/SushiSYCLKernels.cmake`).
 - 2026-12-23 — design: Set `--launch` to mark the launcher form, a refusal for lines the driver does not understand and for clang before 23 (`docs/design/COMPILATION/README.md`).

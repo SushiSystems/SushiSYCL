@@ -39,9 +39,8 @@ prerequisites for both. Every build and test goes through `sy`.
 
 Version 0.0.0: the repository skeleton, the `sy` command, the version module, the device image
 format and `sushisycl++`, which compiles kernels for the host CPU, with their tests. No SYCL header
-exists yet. Every design topic is open, and the owner's decisions the first phase waits on
-are listed by `sy backlog decisions`. `sy backlog list` prints the open work and `sy design list` the topics;
-[`docs/backlog/README.md`](docs/backlog/README.md) counts them.
+exists yet. Every design topic is open. `sy design list` prints the topics with the phases left in
+each, and `sy backlog list` the open work; [`docs/backlog/README.md`](docs/backlog/README.md) counts it.
 
 ## Documentation
 

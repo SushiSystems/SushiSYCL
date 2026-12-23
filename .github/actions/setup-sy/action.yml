@@ -1,5 +1,5 @@
 name: Set up sy
-description: Installs Python, the sy CLI from cli/, Ninja and, on Windows, LLVM.
+description: Installs Python, the sy CLI from cli/, Ninja and clang 23, and names the clang in SY_CXX on Linux.
 runs:
   using: composite
   steps:
@@ -9,10 +9,25 @@ runs:
     - name: python -m pip install -e ./cli
       shell: bash
       run: python -m pip install -e ./cli
-    - name: sudo apt-get install -y ninja-build clang
+    # The runner's distribution ships an older clang, which drops kernels (COMPILATION, phase 2).
+    - name: sudo apt-get install -y ninja-build clang-23
       if: runner.os == 'Linux'
       shell: bash
-      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang
+      env:
+        LLVM_MAJOR: "23"
+        LLVM_KEY_FINGERPRINT: 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+      run: |
+        . /etc/os-release
+        keyring=/etc/apt/keyrings/apt.llvm.org.asc
+        sudo install -d -m 0755 /etc/apt/keyrings
+        curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee "$keyring" > /dev/null
+        gpg --show-keys --with-colons "$keyring" | grep -q "^fpr:*${LLVM_KEY_FINGERPRINT}:$"
+        echo "deb [signed-by=$keyring] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-$LLVM_MAJOR main" \
+          | sudo tee /etc/apt/sources.list.d/llvm.list > /dev/null
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends ninja-build \
+          "clang-$LLVM_MAJOR" "libclang-rt-$LLVM_MAJOR-dev"
+        echo "SY_CXX=/usr/lib/llvm-$LLVM_MAJOR/bin/clang++" >> "$GITHUB_ENV"
     - name: choco install ninja
       if: runner.os == 'Windows'
       shell: bash
