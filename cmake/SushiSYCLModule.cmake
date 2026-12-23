@@ -3,9 +3,11 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# One function declares a module. A module is an INTERFACE target carrying its include root
-# and those of the modules it depends on; its sources are recorded for the library targets that
-# cmake/SushiSYCLLibrary.cmake composes, and each of its public headers is compiled alone.
+# One function declares a module. A module is a target carrying its include root and those of the
+# modules it depends on, and each of its headers is compiled alone. The sources of a public module
+# are recorded for the library cmake/SushiSYCLLibrary.cmake composes. An INTERNAL module, whose
+# headers no consumer sees, is a static library of its own: the runtime library, the programs of
+# this tree and its tests link it, and the linker takes only the objects each one uses.
 
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLTiers.cmake")
 
@@ -60,11 +62,25 @@ function(sushisycl_add_header_check module include_root)
     endif()
 endfunction()
 
-# sushisycl_add_module(NAME <module> TIER <tier> [HEADER_ONLY]
+# Declares the target of an INTERNAL module that has sources, as a static library that exports
+# nothing from the library or the program that links it.
+function(sushisycl_add_internal_library target)
+    list(TRANSFORM ARGN PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/source/" OUTPUT_VARIABLE sources)
+    add_library(${target} STATIC ${sources})
+    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/source")
+    sushisycl_apply_build_policy(${target})
+    set_target_properties(${target} PROPERTIES
+        POSITION_INDEPENDENT_CODE ON
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON)
+    set_property(GLOBAL APPEND PROPERTY SUSHISYCL_INTERNAL_LIBRARIES ${target})
+endfunction()
+
+# sushisycl_add_module(NAME <module> TIER <tier> [INTERNAL] [HEADER_ONLY]
 #                     [SOURCES <file under source/>...] [DEPENDS <module>...]
 #                     [PRIVATE_DEPENDS <module>...])
 function(sushisycl_add_module)
-    cmake_parse_arguments(ARG "HEADER_ONLY" "NAME;TIER" "SOURCES;DEPENDS;PRIVATE_DEPENDS" ${ARGN})
+    cmake_parse_arguments(ARG "INTERNAL;HEADER_ONLY" "NAME;TIER" "SOURCES;DEPENDS;PRIVATE_DEPENDS" ${ARGN})
     if("${ARG_NAME}" STREQUAL "" OR "${ARG_TIER}" STREQUAL "")
         message(FATAL_ERROR "sushisycl_add_module(): NAME and TIER are required.")
     endif()
@@ -92,25 +108,37 @@ function(sushisycl_add_module)
 
     set(target "sushisycl_module_${ARG_NAME}")
     set(include_root "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    add_library(${target} INTERFACE)
-    target_include_directories(${target} INTERFACE "$<BUILD_INTERFACE:${include_root}>")
+    set(scope INTERFACE)
+    if(ARG_INTERNAL AND ARG_SOURCES)
+        sushisycl_add_internal_library(${target} ${ARG_SOURCES})
+        set(scope PUBLIC)
+    else()
+        add_library(${target} INTERFACE)
+    endif()
+    target_include_directories(${target} ${scope} "$<BUILD_INTERFACE:${include_root}>")
     foreach(dependency IN LISTS ARG_DEPENDS)
         sushisycl_check_module_edge("${ARG_NAME}" "${dependency}")
-        target_link_libraries(${target} INTERFACE "sushisycl_module_${dependency}")
+        target_link_libraries(${target} ${scope} "sushisycl_module_${dependency}")
     endforeach()
-    # The library compiles every source with every include root; a private edge is only checked.
+    # The library compiles its sources with every include root, so a private edge of a public
+    # module is only checked; the static library of an internal one needs it.
     foreach(dependency IN LISTS ARG_PRIVATE_DEPENDS)
         sushisycl_check_module_edge("${ARG_NAME}" "${dependency}")
+        if(ARG_INTERNAL)
+            target_link_libraries(${target} PRIVATE "sushisycl_module_${dependency}")
+        endif()
     endforeach()
-    set_property(GLOBAL APPEND PROPERTY SUSHISYCL_INCLUDE_ROOTS "${include_root}")
 
-    foreach(source IN LISTS ARG_SOURCES)
-        set_property(GLOBAL APPEND PROPERTY SUSHISYCL_SOURCES
-            "${CMAKE_CURRENT_SOURCE_DIR}/source/${source}")
-    endforeach()
-    if(ARG_SOURCES)
-        set_property(GLOBAL APPEND PROPERTY SUSHISYCL_SOURCE_ROOTS
-            "${CMAKE_CURRENT_SOURCE_DIR}/source")
+    if(NOT ARG_INTERNAL)
+        set_property(GLOBAL APPEND PROPERTY SUSHISYCL_INCLUDE_ROOTS "${include_root}")
+        foreach(source IN LISTS ARG_SOURCES)
+            set_property(GLOBAL APPEND PROPERTY SUSHISYCL_SOURCES
+                "${CMAKE_CURRENT_SOURCE_DIR}/source/${source}")
+        endforeach()
+        if(ARG_SOURCES)
+            set_property(GLOBAL APPEND PROPERTY SUSHISYCL_SOURCE_ROOTS
+                "${CMAKE_CURRENT_SOURCE_DIR}/source")
+        endif()
     endif()
 
     sushisycl_add_header_check("${ARG_NAME}" "${include_root}")

@@ -5,6 +5,8 @@
 - 2026-12-23 — build: Stopped scanning sources for C++ modules, which no source is and the provisioned clang cannot do (`CMakeLists.txt`).
 - 2026-12-23 — build: Fixed `SushiSYCL::SushiSYCL` forcing C++26 on its consumers; the floor is C++17 and the package test builds both (`cmake/SushiSYCLLibrary.cmake`, `tests/package/`).
 - 2026-12-23 — cli: Fixed `sy` ignoring the clang and the GoogleTest SushiHub installed, so a build could take the copy of a conda on PATH (`cli/sushisycl/`, `cmake/SushiSYCLTests.cmake`).
+- 2026-12-23 — device_image: Added the device image format, version 1, with its writer and reader, as the first internal module (`modules/foundation/device_image/`).
+- 2026-12-23 — build: Added `INTERNAL` modules, static libraries whose headers are not installed (`cmake/SushiSYCLModule.cmake`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-23 — design: Set precompiled headers to hold their instantiated templates and recorded compile times beside intel-llvm's (`docs/design/COMPILATION/COMPILE_SPEED.md`).
 - 2026-12-23 — design: Recorded the spike's launch times beside intel-llvm's on the RTX 3080 Ti and a field layout difference on Windows (`docs/design/FIRST_RELEASE/README.md`).

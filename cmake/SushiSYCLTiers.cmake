@@ -19,7 +19,8 @@ set(SUSHISYCL_TIER_ORDER
 
 # Module, then its tier. A dependency is listed before its consumer.
 set(SUSHISYCL_MODULE_TIERS
-    version     foundation)
+    version         foundation
+    device_image    foundation)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES)

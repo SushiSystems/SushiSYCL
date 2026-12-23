@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-8 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
-**Modules:** none
+**Modules:** `modules/foundation/device_image/`
 
 ## Problem
 
@@ -233,15 +233,30 @@ error for a source it compiles for a GPU.
 
 ### The image format
 
-`foundation/device_image` owns the format: a four-byte magic `SYIM`, `format_version` 1 as a
-little-endian `uint32`, then fixed-size records, every field little-endian and written field by
-field. A record names its target as the compile line spells it (`nvidia_gpu_sm_86`), its kernel
-names, and its payloads, each a four-character kind with an offset and a size. The reader hands the
+`foundation/device_image` owns the format: a four-byte magic `SYIM`, `format_version` 1, then
+fixed-size records of 4-byte fields, every number little-endian and written field by field. A record
+names its target as the compile line spells it (`nvidia_gpu_sm_86`), its kernel names in ascending
+order, and its payloads, each a four-character kind with an offset and a size. The reader hands the
 payloads over without reading their kind, and the plugin that runs the target reads its own kinds:
 `cuda` takes `CUBN` and `PTX `. A target added later brings its kinds and no new format version.
-Images outlive the code that wrote them: a consumer binary built
-against v0.1.0 keeps working with a later runtime, so the reader keeps every version it has shipped
-and refuses a newer one with a status that names both. The module README holds the field table.
+
+A payload is used where it lies. It starts at a multiple of 16 bytes, so a driver can read a cubin,
+which is an ELF file, in place, and a zero byte that its size does not count follows it, since
+`cuModuleLoadDataEx` takes PTX as a string that ends with one. The integration header therefore
+aligns the embedded image to 16 bytes. Offsets have 32 bits: a Windows object holds no section over
+4 GiB.
+
+The header's one flag says that the device code assumes every id fits in `int` (page
+CODE_GENERATION).
+
+Images outlive the code that wrote them: a consumer binary built against v0.1.0 keeps working with a
+later runtime, so the reader keeps every version it has shipped and refuses any other with a status
+and the version it met. It checks every field before it uses it. The module README holds the field
+table and an example byte by byte.
+
+The module is internal: no consumer includes its headers and they are not installed. It builds as a
+static library that the runtime library and the driver both link, so neither exports it, the driver
+needs no runtime library beside it, and the linker leaves the writer out of the runtime.
 
 ### Driver configuration
 
@@ -292,7 +307,7 @@ SushiSYCL takes at most as long as on intel-llvm.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The device image format with its writer and reader | planned |
+| 1 | The device image format with its writer and reader | built |
 | 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | planned |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | planned |
 | 4 | The CMake package: add_sycl_to_target and the launcher form, used by consumers and by the in-tree tests | planned |

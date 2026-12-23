@@ -205,9 +205,10 @@ endfunction()
 # sushisycl_add_module_tests(MODULE <module> SOURCES <file>... [BENCHMARKS <file>...])
 #
 # Called from tests/<tier>/<module>/CMakeLists.txt, with paths relative to that folder. Builds
-# sy_<module>_tests against SushiSYCL::SushiSYCL with its own folder and the sushicore
-# package's test support headers on its include path, so a test reaches the package's tolerance helper as
-# "tolerance.hpp", copies the DLL beside it, refuses a suite with no size prefix, and registers the cases of every size in shards. With SY_BUILD_BENCHMARKS on, each
+# sy_<module>_tests against SushiSYCL::SushiSYCL and the module's own target, with its own folder
+# and the sushicore package's test support headers on its include path, so a test reaches the
+# package's tolerance helper as "tolerance.hpp", copies the DLL beside it, refuses a suite with no
+# size prefix, and registers the cases of every size in shards. With SY_BUILD_BENCHMARKS on, each
 # BENCHMARKS file becomes a benchmark program.
 function(sushisycl_add_module_tests)
     cmake_parse_arguments(ARG "" "MODULE" "SOURCES;BENCHMARKS;UNITY_SKIP" ${ARGN})
@@ -225,7 +226,8 @@ function(sushisycl_add_module_tests)
     endforeach()
 
     add_executable(${program} ${sources})
-    target_link_libraries(${program} PRIVATE SushiSYCL::SushiSYCL GTest::gtest_main)
+    target_link_libraries(${program} PRIVATE
+        sushisycl_module_${ARG_MODULE} SushiSYCL::SushiSYCL GTest::gtest_main)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     sushi_test_support(${program})
     sushisycl_apply_build_policy(${program})

@@ -4,8 +4,9 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 # Composes the module include roots and sources into one library target, sushisycl
-# (SushiSYCL::SushiSYCL). It is shared and only shared: a process holds one SYCL runtime, so
-# every image of the process registers its kernels with the same one.
+# (SushiSYCL::SushiSYCL), which links the internal modules privately. It is shared and only
+# shared: a process holds one SYCL runtime, so every image of the process registers its kernels
+# with the same one.
 
 # Declares one library target over the recorded sources. They compile as C++26; a consumer is held
 # to C++17 and later, the modes every public header compiles in.
@@ -13,6 +14,7 @@ function(sushisycl_add_library_target target kind export_name)
     get_property(sources       GLOBAL PROPERTY SUSHISYCL_SOURCES)
     get_property(include_roots GLOBAL PROPERTY SUSHISYCL_INCLUDE_ROOTS)
     get_property(source_roots  GLOBAL PROPERTY SUSHISYCL_SOURCE_ROOTS)
+    get_property(internals     GLOBAL PROPERTY SUSHISYCL_INTERNAL_LIBRARIES)
     find_package(Threads REQUIRED)
 
     add_library(${target} ${kind} ${sources})
@@ -22,7 +24,7 @@ function(sushisycl_add_library_target target kind export_name)
     endforeach()
     target_include_directories(${target} PUBLIC "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
     target_include_directories(${target} PRIVATE ${source_roots})
-    target_link_libraries(${target} PUBLIC Threads::Threads)
+    target_link_libraries(${target} PUBLIC Threads::Threads PRIVATE ${internals})
     target_compile_features(${target} PUBLIC cxx_std_17)
     sushisycl_apply_build_policy(${target})
     set_target_properties(${target} PROPERTIES

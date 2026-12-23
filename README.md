@@ -10,7 +10,7 @@ things are:
 | --- | --- |
 | [`docs/design/`](docs/design/README.md) | The eight design topics: compilation, device library, API, runtime, backends, graph, extensions, and the first release |
 | [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) | What v0.1.0 contains and the runs that accept it |
-| `modules/` | The library's modules, one folder each under its tier; `foundation/version` today |
+| `modules/` | The library's modules, one folder each under its tier; `foundation/version` and `foundation/device_image` today |
 | `tests/` | The tests, mirroring `modules/`, and the consumer of the installed package |
 | `cli/` | The `sy` command |
 
@@ -36,7 +36,8 @@ prerequisites for both. Every build and test goes through `sy`.
 
 ## Status
 
-Version 0.0.0: the repository skeleton, the `sy` command, the version module and its tests. Every
+Version 0.0.0: the repository skeleton, the `sy` command, the version module and the device image
+format, with their tests. Every
 design topic is open with its phases planned, and the owner's decisions the first phase waits on
 are listed by `sy backlog decisions`. `sy backlog list` prints the open work and `sy design list` the topics;
 [`docs/backlog/README.md`](docs/backlog/README.md) counts them.
