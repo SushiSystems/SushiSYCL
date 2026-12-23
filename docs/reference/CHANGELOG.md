@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — design: Removed the phases neither the standard nor a consumer uses: the public direct interface and compiler-based barrier lowering on the host (`docs/design/`).
 - 2026-12-24 — queues: Added `property::queue::enable_profiling` and `event::get_profiling_info` with the times a command was given, began and ended (`modules/api/queues/`, `modules/api/events/`).
 - 2026-12-24 — backend_interface: Added `Marker::reached_at`, the time of a marker on the host's clock (`modules/runtime/backend_interface/`).
 - 2026-12-24 — spec_headers: Added `<sycl/ext/oneapi/group_local_memory.hpp>` (`modules/api/spec_headers/`).

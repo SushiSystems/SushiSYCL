@@ -78,9 +78,7 @@ this order:
    made in step 3, so a command that was given is always written down.
 
 A second thread cannot come between two buffers of one command, so no pair of commands waits for
-each other. No path takes a buffer's lock while it holds a queue's. A thread that holds a
-`QueueLease` (page DIRECT) therefore uses no buffer until the lease ends, and a debug build stops at
-the first use with `SY_VERIFY`.
+each other. No path takes a buffer's lock while it holds a queue's.
 
 ## Host access
 

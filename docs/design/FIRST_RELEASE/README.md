@@ -65,23 +65,20 @@ The command and output of every run go in the `REPORT.md` of the release's work 
 that blocks the release, and its fix is a `perf` change with numbers.
 
 **What v0.1.0 contains.** COMPILATION phases 1 to 5 and 8, DEVICE_LIBRARY phases 1 to 3, API phases
-1 to 5 and 8, RUNTIME phases 1 to 5, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
-phases 1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
-library on both, the core `direct` launch and work-group layer, the SYCL interface over it
-(including buffers and accessors, `get_kernel_id`, `get_kernel_bundle<bundle_state::executable>` and
+1 to 6, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS phases
+1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
+library on both, the `direct` launch and work-group layer, the SYCL interface over it (including
+buffers and accessors, `get_kernel_id`, `get_kernel_bundle<bundle_state::executable>` and
 `max_num_work_groups`), the runtime, the `cuda` and `host` plugins, the graph extension and the
-extensions EXTENSIONS lists, external semaphores among them. The public ergonomic direct interface
-(API phases 6 and 7: `Device`, `Queue`, `Array`, `as_mdspan`, `Recorder`, `QueueLease`) follows
-v0.1.0, because no v0.1.0 consumer calls it. DEVICE_LIBRARY phase 4 (host CBS lowering) and the AMD
-and Intel targets also follow v0.1.0: COMPILATION phases 6 and 7, DEVICE_LIBRARY phases 5 and 6,
-BACKENDS phases 3 and 4 (COMPILATION, pages AMD_TOOLS and INTEL_TOOLS).
+extensions EXTENSIONS lists, external semaphores among them. The AMD and Intel targets follow
+v0.1.0: COMPILATION phases 6 and 7, DEVICE_LIBRARY phases 4 and 5, BACKENDS phases 3 and 4
+(COMPILATION, pages AMD_TOOLS and INTEL_TOOLS).
 
 **What v0.1.0 leaves out.** Images and samplers, non-executable kernel bundles (`input`/`object`,
 `compile`, `link`, `build`, `use_kernel_bundle`), specialization constants, native handles
 (`get_native`, `make_*`, `interop_handle`), `sycl::stream`, `ext::oneapi::bfloat16`,
 `group_barrier(root_group)`, array reductions over `sycl::span`, `host_task` and accessors inside
-graphs, the public ergonomic direct API (`API` phases 6–7), backends other than `cuda` and `host`,
-SPIR-V, compiler-based barrier lowering on the host, an upstream clang front end, macOS, and any
+graphs, backends other than `cuda` and `host`, SPIR-V, an upstream clang front end, macOS, and any
 claim of SYCL conformance.
 
 **The consumers keep C++17 and change only where they name an implementation.** Their code that
@@ -142,7 +139,7 @@ that measures the reasons for the work before the work starts:
 | A (Host end-to-end) | COMPILATION 1–2, RUNTIME 1–3, DEVICE_LIBRARY 2 (range loop), BACKENDS 1, API 1–2 | First USM range kernel compiles and runs on the host device in C++17, C++26 and C++17-to-C++26 link mode |
 | B (NVPTX and CUDA end-to-end) | COMPILATION 3–5 and 8, DEVICE_LIBRARY 1, BACKENDS 2, API 5 | First USM kernel runs on RTX 3080 Ti (Windows), verifying Windows MSVC ABI field offsets and `_Float16` link early; the launch benchmark and the compile speed measurements run here, before the wider surface is built on them |
 | C (Full kernel-side and host tasks) | DEVICE_LIBRARY 2 (fibers, barriers, sub-groups, static local), RUNTIME 4, API 3–4, EXTENSIONS 1 | `nd_range`, reductions, barriers, host tasks and failure propagation pass on CPU and GPU |
-| D (Buffers, graphs and extensions) | API 8, GRAPH 1–2, EXTENSIONS 2–4, DEVICE_LIBRARY 3 | Buffers pass the SYCL-CTS tests of criterion 1; CUDA graphs with in-place update, `use_root_sync` with executable `kernel_bundle` and `max_num_work_groups`, `joint_matrix`, memory and semaphores shared with Vulkan, and `peer_access` pass |
+| D (Buffers, graphs and extensions) | API 6, GRAPH 1–2, EXTENSIONS 2–4, DEVICE_LIBRARY 3 | Buffers pass the SYCL-CTS tests of criterion 1; CUDA graphs with in-place update, `use_root_sync` with executable `kernel_bundle` and `max_num_work_groups`, `joint_matrix`, memory and semaphores shared with Vulkan, and `peer_access` pass |
 
 The spike comes first because the project rests on two claims: that a launch costs no more than
 intel-llvm's, and that a source compiles faster. The owner reads its numbers before slice A starts.

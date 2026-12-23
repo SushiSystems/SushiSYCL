@@ -26,11 +26,9 @@ layer updates between runs.
 `runtime/graph` holds a backend-neutral graph: nodes of kernel, copy, set and empty kinds, and the
 edges between them. Fills larger than 4 bytes enter as typed kernel nodes from
 `direct/memory_commands` (RUNTIME). While a SYCL queue records, `extension/oneapi_graph` writes
-directly into `runtime/graph`'s `Graph`: an in-order queue's nodes form a chain, and an
-out-of-order queue's nodes take the explicit dependencies the program named, without routing
-out-of-order queues through the direct interface's in-order `Recorder` (API, page DIRECT). A
-recorded kernel object is copied into the graph's arena, because the program's copy is gone by the
-time the graph runs.
+directly into `runtime/graph`'s `Graph`: an in-order queue's nodes form a chain, and an out-of-order
+queue's nodes take the explicit dependencies the program named. A recorded kernel object is copied
+into the graph's arena, because the program's copy is gone by the time the graph runs.
 
 `finalize` hands the graph to the context's `GraphCapability`, which builds the backend's
 executable form. On `cuda` that is one native CUDA graph, built node by node with the driver's graph
@@ -119,8 +117,6 @@ which therefore lives as long as that graph.
 | --- | --- | --- |
 | `runtime/graph` | runtime | The graph model and its node-appending interface, `GraphCapability` and `ExecutableGraph`, in `SushiSYCL::Runtime` |
 | `extension/oneapi_graph` | extension | The SYCL interface of the extension and its header path |
-
-The direct interface's `Recorder`, `Graph` and `Executable` are `direct/recording` (API).
 
 The `cuda` and `host` implementations of `GraphCapability` live in their plugins (BACKENDS).
 

@@ -98,15 +98,15 @@ The optimiser removes a load, a branch or a division only when the value is a co
 kernel. SushiSYCL passes on every such fact the program states.
 
 **Ruling: a group size fixed by the program is a constant in the kernel and in the PTX.** A kernel
-gives it as `GroupSize<N...>` in the direct interface or as the `work_group_size<N...>` kernel
-property in SYCL. `local_range` then returns a constant and reads no register, group algorithms
-unroll for that size, and `ptxas` receives `.reqntid`, which lets it assume the block size. The
-clang 23 nightly ignores `reqd_work_group_size` on a function marked `sycl_kernel_entry_point`, with
-a warning, so the attribute cannot carry the size. `direct/kernel_entry` emits one inline PTX
-comment in the entry's body, `// sushisycl.required_group_size 32 4 1`, and the driver, which reads
-the `.entry` lines for the kernel names already, writes `.reqntid 32, 4, 1` after that entry's
-parameters. A probe showed the comment surviving `-O3` in C++17 and C++26 and `ptxas` accepting the
-result. A launch whose group size differs throws `errc::nd_range`.
+gives it as the kernel property `work_group_size<N...>`. `local_range` then returns a constant and
+reads no register, group algorithms unroll for that size, and `ptxas` receives `.reqntid`, which
+lets it assume the block size. The clang 23 nightly ignores `reqd_work_group_size` on a function
+marked `sycl_kernel_entry_point`, with a warning, so the attribute cannot carry the size.
+`direct/kernel_entry` emits one inline PTX comment in the entry's body, `//
+sushisycl.required_group_size 32 4 1`, and the driver, which reads the `.entry` lines for the kernel
+names already, writes `.reqntid 32, 4, 1` after that entry's parameters. A probe showed the comment
+surviving `-O3` in C++17 and C++26 and `ptxas` accepting the result. A launch whose group size
+differs throws `errc::nd_range`.
 
 **Ruling: the target's properties are constants.** The architecture, the sub-group size where the
 hardware fixes it, and the parameter limit are `static constexpr` members of `CurrentTarget`, so

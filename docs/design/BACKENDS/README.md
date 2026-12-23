@@ -97,7 +97,7 @@ each needs on the user's machine.
 | USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; `cuPointerGetAttributes` answers what a pointer is and which device context owns it across multi-GPU SYCL contexts |
 | Prefetch, advice | `cuMemPrefetchAsync`, `cuMemAdvise` |
 | Modules | `cuModuleLoadDataEx` on a cubin of the device's major version whose minor version is not above the device's, else on the PTX, which the driver compiles and caches; `cuModuleGetFunction`; `cuModuleUnload` when an image is unregistered |
-| Profiling | A timed marker before and after the command; `direct` `elapsed` calls `cuEventElapsedTime(from, to)` directly; `Marker::reached_at`, behind SYCL `command_start`, refreshes a `(ref_event, ref_host_ns)` anchor whenever host elapsed time exceeds 1 s (keeping 32-bit `float` millisecond ULP at most 0.12 µs) and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
+| Profiling | A timed marker before and after the command; `Marker::elapsed_since` calls `cuEventElapsedTime`; `Marker::reached_at`, behind SYCL `command_start`, refreshes a `(ref_event, ref_host_ns)` anchor whenever host elapsed time exceeds 1 s (keeping 32-bit `float` millisecond ULP at most 0.12 µs) and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
 
 Device information:
 

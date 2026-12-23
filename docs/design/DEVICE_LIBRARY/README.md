@@ -1,6 +1,6 @@
 # Device library
 
-**Status:** Open — phases 1, 3-6 to be verified
+**Status:** Open — phases 1, 3-5 to be verified
 **About:** The code a kernel runs: work-item queries, barriers, sub-groups, atomics, math, half and matrix fragments, written once per device target
 **Modules:** `modules/device/`
 
@@ -59,11 +59,11 @@ orders, since `std::atomic_ref` arrived in C++20 and the headers start at C++17,
 effect on the host because all of its memory is one address space. Math calls `<cmath>`; what a
 `half` needs is computed in `float` and rounded.
 
-**Ruling: on the host, `nd_range` kernels that wait run on fibers in v0.1.0.** A kernel pays a fiber
-switch per work-item per barrier, and a sub-group collective pays one for each of the sub-group's 32
+**Ruling: on the host, `nd_range` kernels that wait run on fibers.** A kernel pays a fiber switch
+per work-item per barrier, and a sub-group collective pays one for each of the sub-group's 32
 work-items. Meyer et al. measured library fibers up to orders of magnitude behind compiler-based
 barrier lowering. The consumers' medium tests show whether they stay inside their budgets at that
-cost (Open question 4); compiler-based lowering for the host is phase 4.
+cost (Open question 3).
 
 **Local memory.** A `local_accessor` holds an offset into the work-group's dynamic local memory. The
 specification constructs it with the command's handler, which aligns the next offset to
@@ -85,8 +85,8 @@ Every call returns memory of its own, in every language mode:
 A template tag of the form `auto Tag = []{}` was set aside: C++17 has no closure in a template
 argument, and the front end rejects it there. `group_local_memory<T>(g, args...)` requires
 `std::is_trivially_destructible_v<T>`, constructs `T` with placement `new` on work-item 0 and
-synchronises the work-group; `group_local_memory_for_overwrite` skips construction. Both and the
-direct interface's `local_memory` (API) are built on this primitive.
+synchronises the work-group; `group_local_memory_for_overwrite` skips construction. Both are built
+on this primitive, through `local_memory` of `direct/work_groups`.
 
 **AMD and Intel, after v0.1.0.** `device/target_amdgcn` reads ids through clang's
 `__builtin_amdgcn_workitem_id_*` and `__builtin_amdgcn_workgroup_id_*`, waits with
@@ -126,12 +126,9 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
   2023, [doi:10.1145/3585341.3585342](https://doi.org/10.1145/3585341.3585342)) compare library
   fibers, PoCL's deep loop fission and continuation-based synchronisation (CBS). They report CBS
   ahead of fibers by up to orders of magnitude, show a class of kernels that deep loop fission
-  miscompiles, and recommend CBS. SushiSYCL takes fibers for v0.1.0 because they need no compiler
-  pass. CBS needs an LLVM pass in the host pass, which on Windows means a plugin that LLVM loads
-  only from builds exporting their symbols for it, so it waits for phase 4 (Open question 1).
-- **PoCL** (Jääskeläinen et al., "pocl: A Performance-Portable OpenCL Implementation", IJPP 2015)
-  forms work-group functions by loop fission at barriers; the reference for the later phase, with
-  the flaw Meyer et al. found.
+  miscompiles, and recommend CBS. SushiSYCL takes fibers because they need no compiler pass. CBS
+  needs an LLVM pass in the host pass, which on Windows means a plugin that LLVM loads only from
+  builds exporting their symbols for it.
 - **DPC++'s matrix extension**
   ([sycl_ext_oneapi_matrix](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_matrix/sycl_ext_oneapi_matrix.asciidoc))
   maps `joint_matrix` on NVIDIA GPUs to the WMMA builtins. SushiSYCL follows the same mapping for
@@ -256,27 +253,22 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 | 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | planned |
 | 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | verified |
 | 3 | Matrix fragments on NVPTX for half by half into float | planned |
-| 4 | Compiler-based barrier lowering for the host target | planned |
-| 5 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | planned |
-| 6 | The SPIR-V primitives: ids, barriers, shuffles, atomics and math over OpenCL.std | planned |
+| 4 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | planned |
+| 5 | The SPIR-V primitives: ids, barriers, shuffles, atomics and math over OpenCL.std | planned |
 
 ## Open questions
 
-1. When does the host target lower barriers in the compiler? CBS needs a pass between the host
-   pass's front end and its code generation. Running it means either a pass plugin, which LLVM on
-   Windows loads only from builds exporting their symbols for it, or a separate step that links
-   LLVM and rewrites the host pass's bitcode.
-2. Does any consumer kernel rely on a fixed sub-group size other than 32? NVPTX, RDNA and the host
+1. Does any consumer kernel rely on a fixed sub-group size other than 32? NVPTX, RDNA and the host
    default to 32, and Intel SPIR-V lets the driver choose unless the kernel names
    `sub_group_size<N>` (COMPILATION, pages AMD_TOOLS and INTEL_TOOLS). The host can also offer 8
    and 16 when a kernel requests them through a kernel property.
-3. Is 256 KiB enough fiber stack for every consumer kernel? A run of the consumers' tests on the
+2. Is 256 KiB enough fiber stack for every consumer kernel? A run of the consumers' tests on the
    host device with debug guard pages and stack probes answers it.
-4. Do the consumers' medium tests stay inside their 5 s budget on the host device? With
+3. Do the consumers' medium tests stay inside their 5 s budget on the host device? With
    `SwitchToFiber` on a Ryzen 5 7600X, a work-item costs about 1 ns without a barrier, 0.1 to 0.2 µs
    with one, and 0.04 to 0.09 µs for each further one (`sy bench`, groups of 64 to 1,024, other
    programs running). The consumers' tests answer it once they build, which waits for the
    matrix extension and the toolchain table (FIRST_RELEASE).
-5. How much `.shared` memory do unrolled loops add to the consumers' kernels that call
+4. How much `.shared` memory do unrolled loops add to the consumers' kernels that call
    `group_local_memory_for_overwrite` in a loop? The PTX of those kernels, compiled in phase 1,
    answers it.

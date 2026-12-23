@@ -133,7 +133,7 @@ Building the light device file takes about as long as parsing its headers once, 
 processor time, and each source then saves 800 ms, so it pays from the second source of a target on.
 The file is 9 MB per GPU target (15 MB with the full `<intrin.h>`) and 14 MB for the host.
 
-**A header budget, held by a test.** The headers a kernel needs (`device/`, the core `direct`
+**A header budget, held by a test.** The headers a kernel needs (`device/`, the `direct`
 modules, `api/index_space`, `api/atomics`, `api/group_algorithms`, `api/item_shapes`, `api/math` and
 `api/vector_types`) include `<cstdint>`, `<cstddef>`, `<type_traits>` and `<cmath>` and no other
 standard header. `<limits>`, `<string>`, `<vector>` and `<functional>` appear only in the headers

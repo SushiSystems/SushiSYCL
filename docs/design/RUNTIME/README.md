@@ -13,11 +13,11 @@ SYCL graph, and it sets both against raw CUDA, Taskflow and Kokkos on the RTX 30
 (`docs/reference/BENCHMARKS.md` of sushiruntime). Every microsecond between `parallel_for` and the
 driver's launch call shows up in those rows.
 
-The runtime also has to find devices behind more than one driver API, allocate unified shared
-memory (USM), run commands in order or by their dependencies, run host tasks among device work,
-mark points in a queue's order, report errors that happen after a call has returned, and accept
-device images from binaries that load and unload while the program runs. The SYCL surface lets any
-thread call any of it, and the direct interface gives each queue one owner (API).
+The runtime also has to find devices behind more than one driver API, allocate unified shared memory
+(USM), run commands in order or by their dependencies, run host tasks among device work, mark points
+in a queue's order, report errors that happen after a call has returned, and accept device images
+from binaries that load and unload while the program runs. The SYCL surface lets any thread call any
+of it (API).
 
 The consumers' hot paths narrow the problem. They allocate with USM, so there every dependency is
 the queue's order or a mark the program names. A program that uses buffers names the data each
@@ -36,8 +36,7 @@ backend is a new library, and no runtime code changes.
 thread before returning. The command refers to the kernel object in place, and nothing is allocated
 on this path. Each kind of command is a type that gives itself to the stream and says whether it
 still runs after a failure, so a new kind adds a type and edits no queue code. One thread at a time
-calls a queue: the direct interface's `Queue` has one owner, and the SYCL queue serialises its
-callers with its own lock (API).
+calls a queue: the SYCL queue serialises its callers with its own lock (API).
 
 **A queue behind a point the host has yet to reach keeps its commands.** Only `after(mark)` holds a
 queue, and only when the mark is not issued: no stream has it yet, because a host task or a host
@@ -80,10 +79,9 @@ The task may call any SYCL or driver function, which a driver callback such as `
 forbids, with one exception: a wait for something behind its own end would wait for itself. A thread
 that runs a task notes the end it owes. When it waits for a mark that is not issued, it walks back
 through what holds that mark, and the wait returns `Status::SelfWait` if it meets the noted end. The
-SYCL surface throws that as `errc::invalid`, and the direct interface treats it as a broken
-precondition. The walk costs nothing outside a host task, where a set of host tasks carried by every
-mark, the first design, would have cost each mark a merge. A cycle through two tasks that wait for
-each other is not found.
+SYCL surface throws that as `errc::invalid`. The walk costs nothing outside a host task, where a set
+of host tasks carried by every mark, the first design, would have cost each mark a merge. A cycle
+through two tasks that wait for each other is not found.
 
 **Buffers sit above the queue, never on the USM path.** A buffer knows which command last wrote and
 read each of its regions, and names it by queue and ticket. Those names belong to the SYCL surface,
@@ -205,7 +203,7 @@ its library is unloaded.
 
 ### The launch path
 
-`launch(queue, range.in_groups<256>(), kernel)` on a direct queue over CUDA:
+`launch(commands, shape, kernel)` over CUDA:
 
 1. `launch` builds a `LaunchCommand` on the stack: the kernel's slot, a pointer to the launch
    argument and its size, the ranges, the group size, the dynamic local memory, and the capability
@@ -239,22 +237,21 @@ page BUFFERS).
 
 ### USM and memory commands
 
-Allocations go to the context's `Memory`, from the SYCL `malloc_*` functions and from the direct
-arrays. `runtime/usm` declares `OrderedMemoryCapability`, which allocates and frees in a stream's
-order; where a context lacks it, and for host and shared memory, `UsmHeap` frees later instead, once
-a mark recorded at the free is reached. It checks its list of such frees before every allocation and
-when the layer that drains a queue asks, since a queue does not know the heap. An allocation that
-finds no memory waits for the whole list and tries once more. An ordered free on a held
-`InOrderQueue` joins the held kernels instead of passing them, so memory is never freed ahead of
-kernels that still read it. An allocation that finds no memory waits only for frees whose mark is
-issued, since the others may wait for the very thread that asks. A SYCL context may
-span multiple devices of one backend; `free(ptr, context)` and `get_pointer_type(ptr, context)`
-query the backend (`cuPointerGetAttributes` on CUDA) to find the owning device context without
-keeping a process-wide allocation table. Copies and 1-, 2- or 4-byte sets map directly to the
-stream. Fills with any larger pattern size compile as a typed header template kernel in
-`direct/memory_commands`, keeping `runtime` free of any dependency on `compiler` or `direct` and
-generating native code for every target the consumer builds (including AMD targets that carry no PTX
-fallback).
+Allocations go to the context's `Memory`, from the SYCL `malloc_*` functions and from the scratch
+memory of a queue. `runtime/usm` declares `OrderedMemoryCapability`, which allocates and frees in a
+stream's order; where a context lacks it, and for host and shared memory, `UsmHeap` frees later
+instead, once a mark recorded at the free is reached. It checks its list of such frees before every
+allocation and when the layer that drains a queue asks, since a queue does not know the heap. An
+allocation that finds no memory waits for the whole list and tries once more. An ordered free on a
+held `InOrderQueue` joins the held kernels instead of passing them, so memory is never freed ahead
+of kernels that still read it. An allocation that finds no memory waits only for frees whose mark is
+issued, since the others may wait for the very thread that asks. A SYCL context may span multiple
+devices of one backend; `free(ptr, context)` and `get_pointer_type(ptr, context)` query the backend
+(`cuPointerGetAttributes` on CUDA) to find the owning device context without keeping a process-wide
+allocation table. Copies and 1-, 2- or 4-byte sets map directly to the stream. Fills with any larger
+pattern size compile as a typed header template kernel in `direct/memory_commands`, keeping
+`runtime` free of any dependency on `compiler` or `direct` and generating native code for every
+target the consumer builds (including AMD targets that carry no PTX fallback).
 
 ### Device images
 
@@ -308,8 +305,8 @@ failed mark, the runtime copies that failure into the dependent queue's cell bef
 queued commands, skipping dependent work instead of launching it on corrupt data. For an unheld
 `after(mark)`, a failure already known fails the dependent queue at once. One found later is read
 from the mark's cell at the dependent queue's own drain, without reading the other queue's state, so
-along a chain of queues it moves one queue further at each drain. The direct interface returns the
-failure from `finish()`; the SYCL surface turns it into an exception or an asynchronous error (API).
+along a chain of queues it moves one queue further at each drain. The SYCL surface turns a failure
+into an exception or an asynchronous error (API).
 
 ### Logging
 
@@ -345,7 +342,6 @@ is.
 | 2 | The kernel registry: images per binary and kernel slots | built |
 | 3 | The in-order queue, marks, failure tracking, USM and memory commands | verified |
 | 4 | Host tasks: held queues, points the host reaches, threads and failures passed on through held marks | verified |
-| 5 | Buffers in the runtime tier, taken over by API phase 8 | withdrawn |
 
 ## Open questions
 

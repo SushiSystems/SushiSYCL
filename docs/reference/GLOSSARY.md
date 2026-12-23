@@ -24,7 +24,7 @@ The words this repository's documents use, each with the design topic that defin
 | Lane | One of the in-order queues a SYCL queue spreads its commands over (API) |
 | Lazy marker | A marker recorded the first time its SYCL event is used rather than at submission (API) |
 | Mark | A point in a queue's order, recorded when the program asks, that another queue or the host waits for (RUNTIME) |
-| Direct interface | SushiSYCL's own interface, in the house style, on which the SYCL surface is built (API) |
+| Direct tier | The launch path, group functions and fill kernel the SYCL surface launches through (API) |
 | Runtime root | The one runtime object of a process, built on first use (RUNTIME) |
 | USM | Unified shared memory: device, shared and host allocations addressed by pointer (API) |
 | Buffer | Data the library places and copies itself, named by commands through accessors (API) |
