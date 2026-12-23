@@ -1,6 +1,6 @@
 # API
 
-**Status:** Open — phases 1-3, 5-7, 9 to be verified
+**Status:** Open — phases 1, 2, 5-7, 9 to be verified
 **About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** `modules/direct/`, `modules/api/`
 
@@ -368,7 +368,7 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | --- | --- | --- |
 | 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | building |
 | 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | building |
-| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | built |
+| 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | verified |
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |
 | 6 | Public ergonomic direct interface in C++17 to C++26 (after v0.1.0): `Device`, `Queue`, `Mark`, `Array`, `as_mdspan` from C++23, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease` | planned |

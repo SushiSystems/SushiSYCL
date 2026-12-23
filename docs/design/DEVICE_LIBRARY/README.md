@@ -275,7 +275,8 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 4. Do the consumers' medium tests stay inside their 5 s budget on the host device? With
    `SwitchToFiber` on a Ryzen 5 7600X, a work-item costs about 1 ns without a barrier, 0.1 to 0.2 µs
    with one, and 0.04 to 0.09 µs for each further one (`sy bench`, groups of 64 to 1,024, other
-   programs running). The consumers' tests answer it once they build.
+   programs running). The consumers' tests answer it once they build, which waits for the
+   matrix extension and the toolchain table (FIRST_RELEASE).
 5. How much `.shared` memory do unrolled loops add to the consumers' kernels that call
    `group_local_memory_for_overwrite` in a loop? The PTX of those kernels, compiled in phase 1,
    answers it.

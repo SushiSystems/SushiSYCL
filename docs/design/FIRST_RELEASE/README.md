@@ -95,6 +95,13 @@ scan across the four consumer repositories confirms the scope assumptions (`SYCL
 `sycl::stream`, `bfloat16` and `joint_matrix` shapes). Each consumer edit is work in that consumer's
 own backlog, cited here by its ID once filed.
 
+**What the consumers still miss, read on 2026-12-24.** The host pass of clang 23 parsed a sample of
+their SYCL sources with SushiSYCL's headers and the flags of their own builds; nothing was linked or
+run. Of 40 sources of sushiruntime 36 pass, and the others need the profiling of a queue. Of 39
+sources of sushiblas 2 pass, because one header, `device_policy.hpp`, includes the matrix extension.
+With a stand-in for that header, no error is left except its query of the matrix combinations. So
+phase 3 waits for EXTENSIONS phases 1, 2 and 4, and both phases wait for phase 1 here to build at all.
+
 **The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
 `windows-latest` and `ubuntu-latest`. Each job compiles for `nvidia_gpu_sm_86` and `host`, fetches
 the NVIDIA tools when the consumer's CLI provisions the `sushisycl` toolchain, caches their archives
