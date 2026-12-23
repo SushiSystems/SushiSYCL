@@ -37,6 +37,7 @@ function object holds itself, and none behind a pointer, such as in a `std::func
 The property that hands a mutex to a buffer is not declared, and neither are the members SYCL 2020
 deprecated: the old names of `size` and `byte_size`, and `get_access` without a handler.
 
-The module depends on `access_modes`, `buffer_requests`, `devices`, `event_tickets`, `exceptions`,
-`index_space`, `properties`, `status` and `version`, and its source on `library_boundary`, `logging`,
-`shared_buffer` and `shared_queue`. The tests are in `tests/api/buffers/`.
+The module depends on `access_modes`, `buffer_requests`, `device_copyable`, `devices`,
+`event_tickets`, `exceptions`, `index_space`, `properties`, `status` and `version`, and its source
+on `library_boundary`, `logging`, `shared_buffer` and `shared_queue`. The tests are in
+`tests/api/buffers/`.

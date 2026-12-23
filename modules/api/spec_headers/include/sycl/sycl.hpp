@@ -31,6 +31,7 @@
 #pragma once
 
 // It defines the version of the specification, so it comes first.
+#include <SushiSYCL/device_copyable/is_device_copyable.hpp>
 #include <SushiSYCL/feature_macros/feature_macros.hpp>
 
 #include <SushiSYCL/access_modes/access_mode.hpp>

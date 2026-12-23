@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — device_copyable: Added `sycl::is_device_copyable`; a `std::tuple` may now be an element of a buffer and a reduction (`modules/api/device_copyable/`).
 - 2026-12-24 — commands: Fixed kernels that capture a `std::tuple`, which a launch refused with MSVC's library (`modules/direct/commands/`).
 - 2026-12-24 — device_math: Added the math functions over one number, written once for every target (`modules/device/device_math/`).
 - 2026-12-24 — target_host: Added the math functions and the conversions of 16-bit numbers on the host (`modules/device/target_host/`).

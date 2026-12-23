@@ -32,6 +32,7 @@
 
 #include <type_traits>
 
+#include <SushiSYCL/device_copyable/is_device_copyable.hpp>
 #include <SushiSYCL/reduction/reducer.hpp>
 
 namespace SushiSYCL::Api
@@ -44,7 +45,7 @@ namespace SushiSYCL::Api
     template <typename Value, typename Operator, typename Identity>
     class ReductionTerm final
     {
-            static_assert(std::is_trivially_copyable_v<Value>,
+            static_assert(sycl::is_device_copyable_v<Value>,
                           "A reduction combines values whose bytes can be copied.");
 
         public:

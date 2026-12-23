@@ -185,7 +185,7 @@ links a program whose sources use different modes against the C++26 runtime.
 | USM | `malloc_*`, `aligned_alloc_*`, `free`, `get_pointer_type`, `get_pointer_device`, `usm_allocator`, `memcpy`, `memset`, `fill`, `prefetch`, `mem_advise` | |
 | Index space | `range`, `id`, `item`, `nd_range` (validating divisibility, throwing `errc::nd_range` on mismatch), `nd_item`, `group`, `sub_group`; zero-size ranges return as no-ops without launching a zero grid | Hierarchical `parallel_for_work_group`, the offset of `nd_range`, which SYCL 2020 deprecated |
 | Kernel-side | `local_accessor`, `atomic_ref`, `atomic_fence`, group algorithms, `reduction`, `multi_ptr`, `address_space_cast`, `is_device_copyable` | |
-| Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins | `ext::oneapi::bfloat16` |
+| Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins | `ext::oneapi::bfloat16`, `SYCL_DEVICE_COPYABLE` (clang 23 cannot look into a lambda's captures) |
 | Errors | `exception`, `errc`, `exception_list`, `async_handler` | |
 | Memory objects | `buffer` and sub-buffers, `accessor` for `target::device` and `target::host_task`, `host_accessor`, placeholders, `no_init`, `use_host_ptr`, `context_bound`, `handler::copy`, `fill` and `update_host` on accessors | Images, samplers, `property::buffer::use_mutex`, the targets and modes SYCL 2020 deprecated (`constant_buffer`, `local`, `atomic`, `discard_*`) |
 | Kernel bundles | `kernel_id`, `get_kernel_id<KernelName>()`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle<bundle_state::executable>()`, `kernel` (for occupancy queries such as `max_num_work_groups` in `sushiblas`'s `ticketed_launch.hpp`) | `bundle_state::input`, `bundle_state::object`, `compile`, `link`, `build`, `use_kernel_bundle`, online compilation, specialization constants |
@@ -322,6 +322,7 @@ reductions wait for `sycl::span`.
 | `api/atomics` | api | `atomic_ref`, `atomic_fence`, memory orders, scopes and address spaces |
 | `api/group_algorithms` | api | Barriers, broadcast, reductions, scans, shifts, permutes, predicates |
 | `api/math` | api | The math builtins over `device/device_math` |
+| `api/device_copyable` | api | `is_device_copyable` |
 | `api/reduction` | api | `reduction`, `reducer` and the kernels that run a kernel with its reducers |
 
 `direct/kernel_entry` holds the `sycl_kernel_entry_point` function and the `sycl_kernel_launch`

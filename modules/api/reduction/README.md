@@ -60,9 +60,9 @@ needs the old value unless it starts from its identity. A buffer of another size
 
 Reductions over a `sycl::span` are not declared, as that type is not yet.
 
-The module depends on `buffers`, `combining_tree`, `commands`, `current_target`, `exceptions`,
-`group_algorithms`, `index_space`, `item_shapes`, `launch_options`, `launch_shapes`, `properties`,
-`target_contract` and `work_groups`.
+The module depends on `buffers`, `combining_tree`, `commands`, `current_target`, `device_copyable`,
+`exceptions`, `group_algorithms`, `index_space`, `item_shapes`, `launch_options`, `launch_shapes`,
+`properties`, `target_contract` and `work_groups`.
 
 The tests are in `tests/api/reduction/`; `tests/api/queues/test_queue/test_reductions.cpp` runs
 reductions on a queue.

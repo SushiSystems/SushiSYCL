@@ -73,6 +73,7 @@ lists what is missing.
   [`atomics`](../modules/api/atomics/README.md),
   [`index_space`](../modules/api/index_space/README.md),
   [`group_algorithms`](../modules/api/group_algorithms/README.md),
+  [`device_copyable`](../modules/api/device_copyable/README.md),
   [`item_shapes`](../modules/api/item_shapes/README.md),
   [`reduction`](../modules/api/reduction/README.md),
   [`memory_spaces`](../modules/api/memory_spaces/README.md),

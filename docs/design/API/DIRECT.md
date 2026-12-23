@@ -257,8 +257,9 @@ which lets `ptxas` assume the block size, and it sizes the kernel's local arrays
 COMPILATION's page CODE_GENERATION says how the size gets there.
 
 The launch passes one parameter by value, a `LaunchArgument<Shape, Kernel>` holding the shape and
-kernel object (RUNTIME). Both passes verify `std::is_trivially_copyable_v` or
-`sycl::is_device_copyable_v`. The parameter-size check
+kernel object (RUNTIME). Both passes verify that the object's destructor does nothing. They cannot
+ask for more: MSVC writes out the copy constructor of `std::tuple`, which SYCL lets a kernel
+capture, and clang 23 does not list a lambda's captures (Open question 1). The parameter-size check
 (`sizeof(LaunchArgument) <= CurrentTarget::K_MAX_KERNEL_PARAM_BYTES`) runs inside the
 `sycl_kernel_entry_point` body during the device pass, where `CurrentTarget` is the real GPU
 target, naming the limit broken. For an unnamed direct or SYCL kernel, `LaunchArgument<Shape,

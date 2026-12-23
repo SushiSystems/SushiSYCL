@@ -7,6 +7,6 @@ sushisycl_add_module(
     NAME buffers TIER api
     SOURCES
         shared_buffer_access.cpp
-    DEPENDS access_modes buffer_requests devices event_tickets exceptions index_space properties
-        status version
+    DEPENDS access_modes buffer_requests device_copyable devices event_tickets exceptions
+        index_space properties status version
     PRIVATE_DEPENDS library_boundary logging shared_buffer shared_queue)

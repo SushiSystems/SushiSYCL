@@ -63,6 +63,7 @@ set(SUSHISYCL_MODULE_TIERS
     group_algorithms    api
     item_shapes         api
     memory_spaces       api
+    device_copyable     api
     event_tickets       api
     devices             api
     shared_queue        api
@@ -123,6 +124,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     shared_buffer       shared_queue
     buffers             access_modes
     buffers             buffer_requests
+    buffers             device_copyable
     buffers             devices
     buffers             event_tickets
     buffers             exceptions
@@ -138,6 +140,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     accessors           memory_spaces
     accessors           properties
     reduction           buffers
+    reduction           device_copyable
     reduction           exceptions
     reduction           group_algorithms
     reduction           index_space
@@ -179,6 +182,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     spec_headers        accessors
     spec_headers        atomics
     spec_headers        buffers
+    spec_headers        device_copyable
     spec_headers        devices
     spec_headers        events
     spec_headers        exceptions

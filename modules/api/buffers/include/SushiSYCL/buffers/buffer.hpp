@@ -47,6 +47,7 @@
 #include <SushiSYCL/buffers/buffer_properties.hpp>
 #include <SushiSYCL/buffers/data_destination.hpp>
 #include <SushiSYCL/buffers/shared_buffer_access.hpp>
+#include <SushiSYCL/device_copyable/is_device_copyable.hpp>
 #include <SushiSYCL/exceptions/errc.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
@@ -107,7 +108,7 @@ namespace sycl
                   typename AllocatorT = buffer_allocator<std::remove_const_t<T>>>
         class buffer
         {
-                static_assert(std::is_trivially_copyable_v<T>,
+                static_assert(is_device_copyable_v<T>,
                               "A buffer moves its elements by copying their bytes.");
 
                 using Plan = SushiSYCL::Api::BufferPlan<T, AllocatorT>;
