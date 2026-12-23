@@ -31,8 +31,11 @@
 #pragma once
 
 #include <cstddef>
+#include <type_traits>
 
 #include <SushiSYCL/atomics/memory_scope.hpp>
+#include <SushiSYCL/index_space/device_event.hpp>
+#include <SushiSYCL/index_space/group_copy.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/linear_index.hpp>
 #include <SushiSYCL/index_space/nd_range.hpp>
@@ -144,6 +147,33 @@ namespace sycl
                 [[nodiscard]] constexpr bool leader() const noexcept
                 {
                     return get_local_linear_id() == 0;
+                }
+
+                /**
+                 * @brief Copies @p count elements between local memory and that of the device.
+                 *
+                 * Every work-item of the group calls this with the same arguments and copies a part.
+                 *
+                 * @param stride Counts the places between elements in the memory of the device.
+                 * @return What `wait_for` takes before a work-item uses the copy.
+                 */
+                template <typename To, typename From>
+                device_event async_work_group_copy(To destination, From source, std::size_t count,
+                                                   std::size_t stride = 1) const
+                {
+                    SushiSYCL::Api::copy_part(destination, source, count, stride,
+                                              get_local_linear_id(), get_local_linear_range());
+                    return {};
+                }
+
+                /// @brief Waits until the copies behind @p copies are done.
+                /// @pre Every work-item of the group calls this.
+                template <typename... Events>
+                void wait_for(Events... /*copies*/) const
+                {
+                    static_assert((std::is_same_v<Events, device_event> && ...),
+                                  "A group waits for its own copies.");
+                    device_event().wait();
                 }
 
                 friend constexpr bool operator==(const group& left, const group& right) noexcept

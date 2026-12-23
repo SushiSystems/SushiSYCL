@@ -32,6 +32,7 @@
 
 #include <cstddef>
 
+#include <SushiSYCL/index_space/device_event.hpp>
 #include <SushiSYCL/index_space/group.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/linear_index.hpp>
@@ -114,6 +115,21 @@ namespace sycl
                 [[nodiscard]] constexpr std::size_t get_group_linear_id() const noexcept
                 {
                     return SushiSYCL::Api::linear_index(group_, get_group_range());
+                }
+
+                /// @brief Copies as `group::async_work_group_copy` does.
+                template <typename To, typename From>
+                device_event async_work_group_copy(To destination, From source, std::size_t count,
+                                                   std::size_t stride = 1) const
+                {
+                    return get_group().async_work_group_copy(destination, source, count, stride);
+                }
+
+                /// @brief Waits as `group::wait_for` does.
+                template <typename... Events>
+                void wait_for(Events... copies) const
+                {
+                    get_group().wait_for(copies...);
                 }
 
                 /// @brief Returns the sub-group.

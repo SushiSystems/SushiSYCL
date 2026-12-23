@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
         sushisycl_module_target_host
         sushisycl_module_work_group_runner
     SOURCES
+        compile_device_event.cpp
         compile_group.cpp
         compile_id.cpp
         compile_index_vector.cpp
@@ -17,4 +18,5 @@ sushisycl_add_module_tests(
         compile_nd_item.cpp
         compile_nd_range.cpp
         compile_range.cpp
+        test_group_copy.cpp
         test_sub_group.cpp)

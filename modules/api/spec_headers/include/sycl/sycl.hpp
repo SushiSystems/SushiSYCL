@@ -55,7 +55,10 @@
 #include <SushiSYCL/group_algorithms/group_predicates.hpp>
 #include <SushiSYCL/group_algorithms/group_reductions.hpp>
 #include <SushiSYCL/group_algorithms/is_group.hpp>
+#include <SushiSYCL/group_algorithms/joint_predicates.hpp>
+#include <SushiSYCL/group_algorithms/joint_reductions.hpp>
 #include <SushiSYCL/group_algorithms/known_identity.hpp>
+#include <SushiSYCL/index_space/device_event.hpp>
 #include <SushiSYCL/index_space/group.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/item.hpp>

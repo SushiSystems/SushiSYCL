@@ -153,3 +153,54 @@ TEST(Medium_Sycl, SY_IN_MODE(MultipliesTwoMatrices))
     sycl::free(right, queue);
     sycl::free(product, queue);
 }
+
+TEST(Medium_Sycl, SY_IN_MODE(CountsWithAtomicsAndScansTheCounts))
+{
+    constexpr std::size_t K_COUNT = 4096;
+    constexpr std::size_t K_BINS = 64;
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    unsigned int* const counts = sycl::malloc_shared<unsigned int>(K_BINS, queue);
+    unsigned int* const starts = sycl::malloc_shared<unsigned int>(K_BINS, queue);
+    queue.fill(counts, 0U, K_BINS);
+    queue.parallel_for(
+        sycl::range<1>(K_COUNT),
+        [=](sycl::id<1> index)
+        {
+            sycl::atomic_ref<unsigned int, sycl::memory_order::relaxed, sycl::memory_scope::device,
+                             sycl::access::address_space::global_space>
+                bin(counts[index[0] * index[0] % K_BINS]);
+            bin.fetch_add(1U);
+        });
+    queue.submit(
+        [&](sycl::handler& group)
+        {
+            const sycl::local_accessor<unsigned int> copy(K_BINS, group);
+            group.parallel_for(
+                sycl::nd_range<1>(16, 16),
+                [=](sycl::nd_item<1> item)
+                {
+                    const sycl::decorated_global_ptr<unsigned int> from(counts);
+                    item.wait_for(item.async_work_group_copy(
+                        copy.get_multi_ptr<sycl::access::decorated::yes>(), from, K_BINS));
+                    const unsigned int* const first = copy.get_pointer();
+                    sycl::joint_exclusive_scan(item.get_group(), first, first + K_BINS, starts,
+                                               sycl::plus<>());
+                });
+        });
+    queue.wait_and_throw();
+    unsigned int counted[K_BINS] = {};
+    for (std::size_t index = 0; index < K_COUNT; ++index)
+    {
+        ++counted[index * index % K_BINS];
+    }
+    unsigned int start = 0;
+    int mistakes = 0;
+    for (std::size_t bin = 0; bin < K_BINS; ++bin)
+    {
+        mistakes += counts[bin] == counted[bin] && starts[bin] == start ? 0 : 1;
+        start += counted[bin];
+    }
+    EXPECT_EQ(mistakes, 0);
+    sycl::free(counts, queue);
+    sycl::free(starts, queue);
+}

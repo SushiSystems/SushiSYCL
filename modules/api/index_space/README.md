@@ -10,6 +10,8 @@ The index space of a SYCL kernel.
 | `nd_range.hpp` | `sycl::nd_range`, the size of an index space and of its work-groups |
 | `nd_item.hpp` | `sycl::nd_item`, a place in a work-group and in the whole space |
 | `group.hpp`, `sub_group.hpp` | `sycl::group` and `sycl::sub_group`, the two groups of a work-item |
+| `device_event.hpp` | `sycl::device_event`, the end of a copy a group began |
+| `group_copy.hpp` | `copy_part()`, what one work-item does of such a copy |
 | `linear_index.hpp` | `linear_index()`, the number of a place within its range |
 | `index_vector.hpp` | `IndexVector`, the numbers and the operators `range` and `id` share |
 
@@ -21,7 +23,7 @@ through `SingleIndex` of `modules/direct/launch_shapes/`.
 A kernel receives an `item<D, false>`, which has no offset. It converts to `item<D, true>`, the
 default of the specification, whose offset is then zero.
 
-The deprecated offset of `nd_range` is not declared, and neither are the asynchronous copies of a
-group.
+`async_work_group_copy` lets every work-item copy its part at once, and `wait_for` is a barrier of
+the group. The deprecated offset of `nd_range` is not declared.
 
 The module depends on `atomics`, `launch_shapes` and `work_groups`.
