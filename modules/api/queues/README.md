@@ -11,6 +11,10 @@
 | `command_slot.hpp` | `CommandSlot`, where a command group keeps its command until it returns |
 | `host_task_request.hpp` | `HostTaskRequest`, a host task as the program hands it over |
 | `kept_host_task.hpp` | `KeptHostTask`, which holds the callable and catches what it throws |
+| `held_accesses.hpp` | `HeldAccesses`, which orders a command by the accessors of its group |
+| `copy_side.hpp` | `CopySide`, one case for each type a copy reads from or writes to |
+| `byte_rows.hpp` | `ByteRows`, how the bytes of a block lie inside a larger one |
+| `region_fill.hpp` | `RegionFill`, the kernel that fills a block with gaps |
 | `failure_handler.hpp` | `FailureHandler`, which hands a queue's failures to the program |
 | `queue_access.hpp` | The exported functions that make a queue and give it commands |
 
@@ -24,6 +28,20 @@ kernel object.
 
 A command without work, such as a copy of zero bytes or an empty range, still gets an event, which
 ends after its dependencies.
+
+## Buffers
+
+An accessor adds its buffer to the `AccessList` of the handler. When the group has returned,
+`submit` makes a `HeldAccesses`: it locks the buffers, gives the transfers and adds what the command
+waits for. A group without accessors skips that after one comparison. Before a launch, the handler
+puts the addresses of the required placeholders into its copy of the kernel object. A kernel that
+uses a placeholder nobody required is not detected; a copy or a fill throws `errc::kernel_argument`.
+
+`handler::copy` takes an accessor on one side and an accessor, a pointer or a `std::shared_ptr` on
+the other. The bytes go over in their order, so the two sides may have different shapes. The
+exported `issue_row_copy` moves them with one strided copy when both sides have equal rows, and
+otherwise with a copy for each stretch. The share in a `std::shared_ptr` is given back by a host
+task behind the copy, before the queue counts as done.
 
 ## Failures
 
@@ -58,9 +76,10 @@ One or more objects of `sycl::reduction` may stand between the extent and the ke
 (`modules/api/reduction/`). The exported `issue_launch` lends such a kernel memory of its lane, which
 the kernels of the lane use one after the other.
 
-The two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
+The two USM hints and kernel bundles are not declared yet.
 
-The module depends on `commands`, `devices`, `event_tickets`, `events`, `exceptions`, `index_space`,
-`item_shapes`, `launch`, `launch_options`, `memory_commands`, `memory_spaces`, `properties`,
-`reduction`, `status` and `version`, and its sources on `backend_interface`, `device_info`,
-`library_boundary`, `logging`, `runtime_root`, `shared_queue`, `submission` and `usm`.
+The module depends on `access_modes`, `accessors`, `buffer_requests`, `buffers`, `commands`,
+`devices`, `event_tickets`, `events`, `exceptions`, `index_space`, `item_shapes`, `launch`,
+`launch_options`, `memory_commands`, `memory_spaces`, `properties`, `reduction`, `status` and
+`version`, and its sources on `backend_interface`, `device_info`, `library_boundary`, `logging`,
+`runtime_root`, `shared_queue`, `submission` and `usm`.

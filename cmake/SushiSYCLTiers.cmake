@@ -61,14 +61,17 @@ set(SUSHISYCL_MODULE_TIERS
     index_space         api
     group_algorithms    api
     item_shapes         api
-    reduction           api
     memory_spaces       api
     event_tickets       api
     devices             api
     shared_queue        api
     events              api
+    access_modes        api
     buffer_requests     api
     shared_buffer       api
+    buffers             api
+    accessors           api
+    reduction           api
     queues              api
     usm_allocation      api
     spec_headers        api)
@@ -112,9 +115,27 @@ set(SUSHISYCL_SAME_TIER_EDGES
     group_algorithms    atomics
     group_algorithms    index_space
     item_shapes         index_space
+    access_modes        properties
     shared_buffer       buffer_requests
     shared_buffer       event_tickets
     shared_buffer       shared_queue
+    buffers             access_modes
+    buffers             buffer_requests
+    buffers             devices
+    buffers             event_tickets
+    buffers             exceptions
+    buffers             index_space
+    buffers             library_boundary
+    buffers             properties
+    buffers             shared_buffer
+    buffers             shared_queue
+    accessors           access_modes
+    accessors           buffers
+    accessors           exceptions
+    accessors           index_space
+    accessors           memory_spaces
+    accessors           properties
+    reduction           buffers
     reduction           exceptions
     reduction           group_algorithms
     reduction           index_space
@@ -133,6 +154,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     events              exceptions
     events              library_boundary
     events              shared_queue
+    queues              access_modes
+    queues              accessors
+    queues              buffers
     queues              devices
     queues              event_tickets
     queues              events
@@ -149,7 +173,10 @@ set(SUSHISYCL_SAME_TIER_EDGES
     usm_allocation      library_boundary
     usm_allocation      properties
     usm_allocation      queues
+    spec_headers        access_modes
+    spec_headers        accessors
     spec_headers        atomics
+    spec_headers        buffers
     spec_headers        devices
     spec_headers        events
     spec_headers        exceptions

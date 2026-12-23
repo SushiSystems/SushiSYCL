@@ -18,7 +18,7 @@ needs no queue.
 Every target the library plans reaches all memory through plain pointers. A `multi_ptr` is therefore
 a plain pointer with the memory in its type, and `address_space_cast` trusts its caller.
 
-`sycl::accessor` and the prefetch of a `multi_ptr` are not declared yet.
+The prefetch of a `multi_ptr` is not declared yet.
 
 The module depends on `atomics`, `current_target`, `index_space`, `properties`, `target_contract` and
 `work_groups`. The tests are in `tests/api/memory_spaces/`.

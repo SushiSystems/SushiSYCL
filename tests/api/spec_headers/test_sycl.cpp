@@ -269,3 +269,47 @@ TEST(Medium_Sycl, SY_IN_MODE(ReducesTwoVectorsToTheirProductAndMaximum))
     sycl::free(largest, queue);
     sycl::free(numbers, queue);
 }
+
+TEST(Medium_Sycl, SY_IN_MODE(MultipliesTwoMatricesInBuffers))
+{
+    constexpr std::size_t K_SIZE = 32;
+    std::vector<float> products(K_SIZE * K_SIZE);
+    {
+        const sycl::range<2> extent(K_SIZE, K_SIZE);
+        sycl::queue queue;
+        sycl::buffer<float, 2> left(extent);
+        sycl::buffer<float, 2> right(extent);
+        sycl::buffer<float, 2> product(products.data(), extent);
+        queue.submit(
+            [&](sycl::handler& group)
+            {
+                const sycl::accessor to_left(left, group, sycl::write_only, sycl::no_init);
+                const sycl::accessor to_right(right, group, sycl::write_only, sycl::no_init);
+                group.parallel_for(extent,
+                                   [=](sycl::item<2> item)
+                                   {
+                                       to_left[item] = static_cast<float>(item[0]);
+                                       to_right[item] = static_cast<float>(item[1]);
+                                   });
+            });
+        queue.submit(
+            [&](sycl::handler& group)
+            {
+                const sycl::accessor row(left, group, sycl::read_only);
+                const sycl::accessor column(right, group, sycl::read_only);
+                const sycl::accessor sum(product, group, sycl::write_only);
+                group.parallel_for(extent,
+                                   [=](sycl::id<2> place)
+                                   {
+                                       sum[place] = 0.0F;
+                                       for (std::size_t middle = 0; middle < K_SIZE; ++middle)
+                                       {
+                                           sum[place] +=
+                                               row[place[0]][middle] * column[middle][place[1]];
+                                       }
+                                   });
+            });
+    }
+    EXPECT_EQ(products[1 * K_SIZE + 1], 32.0F);
+    EXPECT_EQ(products[3 * K_SIZE + 5], 3.0F * 5.0F * 32.0F);
+}

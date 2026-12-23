@@ -5,5 +5,5 @@
 
 sushisycl_add_module(
     NAME reduction TIER api HEADER_ONLY
-    DEPENDS combining_tree commands current_target exceptions group_algorithms index_space item_shapes
+    DEPENDS buffers combining_tree commands current_target exceptions group_algorithms index_space item_shapes
         launch_options launch_shapes properties target_contract work_groups)

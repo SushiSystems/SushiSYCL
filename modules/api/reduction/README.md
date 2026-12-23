@@ -5,6 +5,7 @@
 | Header | Holds |
 | --- | --- |
 | `reduction.hpp` | `sycl::reduction()`, over a USM pointer, with or without an identity |
+| `buffer_reduction.hpp` | `sycl::reduction()`, over a buffer of one element |
 | `reduction_properties.hpp` | `property::reduction::initialize_to_identity` |
 | `reducer.hpp` | `sycl::reducer`, with `combine()`, `identity()` and the operators |
 | `identity_source.hpp` | `KnownIdentity`, `GivenIdentity` and `NoIdentity` |
@@ -51,9 +52,15 @@ Without an identity a partial value says whether it holds anything, so any assoc
 `initialize_to_identity` then throws `errc::invalid`. An empty range runs no kernel of the program and
 still finishes the reductions: a variable that starts from its identity gets it.
 
-Reductions over a `sycl::span` and over a buffer are not declared, as those types are not yet.
+## Buffers
 
-The module depends on `combining_tree`, `commands`, `current_target`, `exceptions`,
+A reduction over a buffer takes its element as an accessor would and goes on with its address. It
+needs the old value unless it starts from its identity. A buffer of another size throws
+`errc::invalid`.
+
+Reductions over a `sycl::span` are not declared, as that type is not yet.
+
+The module depends on `buffers`, `combining_tree`, `commands`, `current_target`, `exceptions`,
 `group_algorithms`, `index_space`, `item_shapes`, `launch_options`, `launch_shapes`, `properties`,
 `target_contract` and `work_groups`.
 

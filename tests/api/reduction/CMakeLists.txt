@@ -15,6 +15,7 @@ sushisycl_add_module_tests(
         compile_reducer.cpp
         compile_reduction_arguments.cpp
         compile_reduction_properties.cpp
+        test_buffer_reduction.cpp
         test_group_total.cpp
         test_partial_value.cpp
         test_reduction.cpp

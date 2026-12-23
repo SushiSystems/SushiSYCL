@@ -31,15 +31,23 @@
 #pragma once
 
 #include <cstddef>
+#include <memory>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
+#include <SushiSYCL/access_modes/access_mode.hpp>
+#include <SushiSYCL/access_modes/access_target.hpp>
+#include <SushiSYCL/accessors/accessor.hpp>
+#include <SushiSYCL/accessors/accessor_parts.hpp>
+#include <SushiSYCL/buffers/access_list.hpp>
+#include <SushiSYCL/devices/device.hpp>
 #include <SushiSYCL/events/dependency_list.hpp>
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/exceptions/errc.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
+#include <SushiSYCL/index_space/contiguous_block.hpp>
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/item_shapes/item_shape.hpp>
@@ -48,7 +56,10 @@
 #include <SushiSYCL/launch_options/dynamic_local.hpp>
 #include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 #include <SushiSYCL/queues/command_slot.hpp>
+#include <SushiSYCL/queues/copy_side.hpp>
+#include <SushiSYCL/queues/held_accesses.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
+#include <SushiSYCL/queues/region_fill.hpp>
 #include <SushiSYCL/reduction/launch_reductions.hpp>
 #include <SushiSYCL/reduction/reduction_arguments.hpp>
 
@@ -80,6 +91,20 @@ namespace sycl
                 operator SushiSYCL::Api::LocalMemoryPlan&() noexcept
                 {
                     return local_memory_;
+                }
+
+                /// @brief Returns where the accessors of the command note what they need.
+                operator SushiSYCL::Api::AccessList&() noexcept
+                {
+                    return accesses_;
+                }
+
+                /// @brief Lets the command use @p data, an accessor made without a handler.
+                template <typename DataT, int Dimensions, access_mode Mode, target Target,
+                          access::placeholder IsPlaceholder>
+                void require(accessor<DataT, Dimensions, Mode, Target, IsPlaceholder> data)
+                {
+                    SushiSYCL::Api::AccessorParts::require(accesses_, data);
                 }
 
                 /// @brief Runs the command behind the one @p earlier names.
@@ -128,11 +153,12 @@ namespace sycl
                 void parallel_for(nd_range<Dimensions> extent, const Kernel& kernel)
                 {
                     const SushiSYCL::DynamicLocal<std::byte> local{local_memory_.size()};
-                    command_.keep(
-                        [extent, kernel, local](SushiSYCL::Api::QueueCommands& queue)
+                    keep_function(
+                        kernel,
+                        [extent, local](SushiSYCL::Api::QueueCommands& queue, const Kernel& bound)
                         {
                             queue.template run_kernel<KernelName>(
-                                SushiSYCL::Api::NdItemShape<Dimensions>(extent), kernel, local);
+                                SushiSYCL::Api::NdItemShape<Dimensions>(extent), bound, local);
                         });
                 }
 
@@ -161,19 +187,19 @@ namespace sycl
                  *
                  * The task may give commands and wait for others, but not for a command behind
                  * itself, which throws. What it throws goes to the `async_handler`, and the commands
-                 * behind it run.
+                 * behind it run. It holds a placeholder accessor itself, not by a pointer.
                  */
                 template <typename Task,
                           std::enable_if_t<std::is_invocable_v<std::decay_t<Task>&>, int> = 0>
                 void host_task(Task&& task)
                 {
                     refuse_local_memory();
-                    command_.keep(
-                        [kept = std::decay_t<Task>(static_cast<Task&&>(task))](
-                            SushiSYCL::Api::QueueCommands& queue) mutable
-                        {
-                            queue.run_on_host(std::move(kept));
-                        });
+                    using Kept = std::decay_t<Task>;
+                    keep_function(Kept(static_cast<Task&&>(task)),
+                                  [](SushiSYCL::Api::QueueCommands& queue, Kept& bound)
+                                  {
+                                      queue.run_on_host(std::move(bound));
+                                  });
                 }
 
                 /// @brief Copies @p size bytes from @p source to @p destination.
@@ -191,6 +217,63 @@ namespace sycl
                 void copy(const Element* source, Element* destination, std::size_t count)
                 {
                     memcpy(destination, source, count * sizeof(Element));
+                }
+
+                /**
+                 * @brief Copies the bytes of @p source to the first ones of @p destination.
+                 *
+                 * One of them may be a pointer, or a `std::shared_ptr`, which the copy then shares.
+                 * @throws exception with `errc::invalid` when the destination is an accessor with
+                 *         fewer bytes than the source.
+                 */
+                template <typename Source, typename Destination,
+                          std::enable_if_t<SushiSYCL::Api::is_accessor_v<Source> ||
+                                               SushiSYCL::Api::is_accessor_v<Destination>,
+                                           int> = 0>
+                void copy(Source source, Destination destination)
+                {
+                    using From = SushiSYCL::Api::CopySide<Source>;
+                    using To = SushiSYCL::Api::CopySide<Destination>;
+                    static_assert(From::K_CAN_READ, "The accessor a copy starts from reads.");
+                    static_assert(To::K_CAN_WRITE, "A copy goes to an accessor that writes or to "
+                                                   "elements that are not const.");
+                    const std::size_t size = size_of_copy(source, destination);
+                    command_.keep(
+                        [this, source, destination, size](SushiSYCL::Api::QueueCommands& queue)
+                        {
+                            queue.copy_rows(
+                                To::first(accesses_, destination), To::rows(destination, size),
+                                From::first(accesses_, source), From::rows(source, size));
+                            From::hold(queue, source);
+                            To::hold(queue, destination);
+                        });
+                }
+
+                /// @brief Makes what the host has of the buffer behind @p data current.
+                template <typename DataT, int Dimensions, access_mode Mode, target Target,
+                          access::placeholder IsPlaceholder>
+                void update_host(accessor<DataT, Dimensions, Mode, Target, IsPlaceholder> data)
+                {
+                    accesses_.move_to_host(SushiSYCL::Api::AccessorParts::data_in(accesses_, data));
+                    command_.keep(
+                        [](SushiSYCL::Api::QueueCommands& /*queue*/)
+                        {
+                        });
+                }
+
+                /// @brief Writes @p value to each element of @p destination.
+                template <typename DataT, int Dimensions, access_mode Mode, target Target,
+                          access::placeholder IsPlaceholder>
+                void fill(accessor<DataT, Dimensions, Mode, Target, IsPlaceholder> destination,
+                          const DataT& value)
+                {
+                    static_assert(SushiSYCL::Api::is_writing_mode_v<Mode>,
+                                  "The accessor a fill goes to writes.");
+                    command_.keep(
+                        [this, destination, value](SushiSYCL::Api::QueueCommands& queue)
+                        {
+                            write(queue, destination, value);
+                        });
                 }
 
                 /// @brief Writes the byte @p value to @p size bytes from @p destination on.
@@ -213,7 +296,25 @@ namespace sycl
             private:
                 friend struct SushiSYCL::Api::HandlerAccess;
 
-                handler() = default;
+                /// @brief Is for a command of @p queue, whose device is @p target; both outlive it.
+                handler(SushiSYCL::Api::SharedQueue& queue, const device& target) noexcept
+                    : accesses_(queue, target)
+                {
+                }
+
+                /// @brief Keeps @p function until @p give gets it with the queue; its placeholder
+                /// accessors have their addresses by then.
+                template <typename Function, typename Give>
+                void keep_function(Function function, const Give& give)
+                {
+                    command_.keep(
+                        [this, bound = std::move(function),
+                         give](SushiSYCL::Api::QueueCommands& queue) mutable
+                        {
+                            accesses_.replace_stand_ins(std::addressof(bound), sizeof(bound));
+                            give(queue, bound);
+                        });
+                }
 
                 /// @brief Keeps the launch of a copy of @p kernel over @p shape, which has no
                 /// work-groups.
@@ -221,11 +322,11 @@ namespace sycl
                 void keep_kernel(const Shape& shape, const Kernel& kernel)
                 {
                     refuse_local_memory();
-                    command_.keep(
-                        [shape, kernel](SushiSYCL::Api::QueueCommands& queue)
-                        {
-                            queue.template run_kernel<KernelName>(shape, kernel);
-                        });
+                    keep_function(kernel,
+                                  [shape](SushiSYCL::Api::QueueCommands& queue, const Kernel& bound)
+                                  {
+                                      queue.template run_kernel<KernelName>(shape, bound);
+                                  });
                 }
 
                 /// @brief Keeps the launch of a kernel over @p extent that finishes reductions.
@@ -236,14 +337,66 @@ namespace sycl
                     SushiSYCL::Api::with_kernel_and_terms(
                         [this, &extent, &local](const auto& kernel, const auto& terms)
                         {
-                            command_.keep(
-                                [extent, kernel, terms, local](SushiSYCL::Api::QueueCommands& queue)
+                            this->keep_function(
+                                kernel,
+                                [extent, terms, local](SushiSYCL::Api::QueueCommands& queue,
+                                                       const auto& bound)
                                 {
                                     SushiSYCL::Api::launch_reductions<KernelName>(
-                                        queue, extent, kernel, terms, local);
+                                        queue, extent, bound, terms, local);
                                 });
                         },
                         rest...);
+                }
+
+                /// @brief Writes @p value to each element of @p destination.
+                template <typename Accessor, typename Value>
+                void write(SushiSYCL::Api::QueueCommands& queue, const Accessor& destination,
+                           const Value& value) const
+                {
+                    using Parts = SushiSYCL::Api::AccessorParts;
+                    const auto& extent = Parts::extent_of(destination);
+                    const auto& shape = Parts::shape_of(destination);
+                    Value* const first = Parts::first_in(accesses_, destination);
+                    constexpr int K_DIMENSIONS =
+                        std::remove_reference_t<decltype(shape)>::dimensions;
+                    // One dimension has no gaps, so a source without kernels can fill it.
+                    if constexpr (K_DIMENSIONS > 1)
+                    {
+                        if (!SushiSYCL::Api::is_contiguous_block(shape, extent))
+                        {
+                            using Fill = SushiSYCL::Api::RegionFill<Value, K_DIMENSIONS>;
+                            queue.template run_kernel<void>(
+                                SushiSYCL::Api::ItemShape<K_DIMENSIONS>(shape),
+                                Fill{first, extent, value});
+                            return;
+                        }
+                    }
+                    queue.fill(first, value, destination.size());
+                }
+
+                /// @brief Returns how many bytes a copy from @p source to @p destination has.
+                template <typename Source, typename Destination>
+                [[nodiscard]] static std::size_t size_of_copy(const Source& source,
+                                                              const Destination& destination)
+                {
+                    if constexpr (!SushiSYCL::Api::is_accessor_v<Source>)
+                    {
+                        return destination.byte_size();
+                    }
+                    else
+                    {
+                        if constexpr (SushiSYCL::Api::is_accessor_v<Destination>)
+                        {
+                            if (destination.byte_size() < source.byte_size())
+                            {
+                                throw exception(
+                                    make_error_code(errc::invalid),
+                                    "the accessor a copy goes to is smaller than its source");
+                            }
+                        }
+                        return source.byte_size();
+                    }
                 }
 
                 /// @brief Throws when the group has made a `local_accessor` with elements.
@@ -259,6 +412,7 @@ namespace sycl
                 std::vector<event> dependencies_;
                 SushiSYCL::Api::CommandSlot command_;
                 SushiSYCL::Api::LocalMemoryPlan local_memory_;
+                SushiSYCL::Api::AccessList accesses_;
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -268,14 +422,17 @@ namespace SushiSYCL::Api
     /// @brief Runs command groups for the queue.
     struct HandlerAccess
     {
-            /// @brief Calls @p group with a handler, gives its command to @p queue and names it.
+            /// @brief Calls @p group with a handler, gives its command to @p queue, whose device is
+            /// @p target, and names it.
             template <typename CommandGroup>
-            [[nodiscard]] static sycl::event submit(const QueueShare& queue, CommandGroup& group)
+            [[nodiscard]] static sycl::event submit(const QueueShare& queue,
+                                                    const sycl::device& target, CommandGroup& group)
             {
-                sycl::handler handler;
+                sycl::handler handler(*queue.get(), target);
                 group(handler);
                 const DependencyList dependencies(handler.dependencies_);
                 QueueCommands commands(queue, dependencies.view());
+                const HeldAccesses held(*queue.get(), handler.accesses_, commands);
                 handler.command_.give_to(commands);
                 return commands.finish();
             }

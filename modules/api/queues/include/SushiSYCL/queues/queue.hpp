@@ -37,6 +37,10 @@
 #include <utility>
 #include <vector>
 
+#include <SushiSYCL/access_modes/access_mode.hpp>
+#include <SushiSYCL/access_modes/access_target.hpp>
+#include <SushiSYCL/accessors/accessor.hpp>
+#include <SushiSYCL/accessors/accessor_parts.hpp>
 #include <SushiSYCL/devices/backend.hpp>
 #include <SushiSYCL/devices/context.hpp>
 #include <SushiSYCL/devices/context_access.hpp>
@@ -239,7 +243,8 @@ namespace sycl
                 template <typename CommandGroup>
                 event submit(CommandGroup&& group)
                 {
-                    return SushiSYCL::Api::HandlerAccess::submit(record_->share, group);
+                    return SushiSYCL::Api::HandlerAccess::submit(record_->share, record_->target,
+                                                                 group);
                 }
 
                 /// @brief Blocks the calling thread until every command of the queue has ended.
@@ -480,6 +485,56 @@ namespace sycl
                     return copy_bytes(List(earlier), destination, source, count * sizeof(Element));
                 }
 
+                /**
+                 * @brief Copies between two accessors, or one and a pointer or `std::shared_ptr`, as
+                 *        `handler::copy` does.
+                 *
+                 * The command requires the accessors, so they can be placeholders.
+                 */
+                template <typename Source, typename Destination,
+                          std::enable_if_t<SushiSYCL::Api::is_accessor_v<Source> ||
+                                               SushiSYCL::Api::is_accessor_v<Destination>,
+                                           int> = 0>
+                event copy(Source source, Destination destination)
+                {
+                    return submit(
+                        [&source, &destination](handler& group)
+                        {
+                            require_accessor(group, source);
+                            require_accessor(group, destination);
+                            group.copy(source, destination);
+                        });
+                }
+
+                /// @brief Makes what the host has of the buffer behind @p data, which may be a
+                /// placeholder, current.
+                template <typename DataT, int Dimensions, access_mode Mode, target Target,
+                          access::placeholder IsPlaceholder>
+                event update_host(accessor<DataT, Dimensions, Mode, Target, IsPlaceholder> data)
+                {
+                    return submit(
+                        [&data](handler& group)
+                        {
+                            group.require(data);
+                            group.update_host(data);
+                        });
+                }
+
+                /// @brief Writes @p value to each element of @p destination, which may be a
+                /// placeholder.
+                template <typename DataT, int Dimensions, access_mode Mode, target Target,
+                          access::placeholder IsPlaceholder>
+                event fill(accessor<DataT, Dimensions, Mode, Target, IsPlaceholder> destination,
+                           const DataT& value)
+                {
+                    return submit(
+                        [&destination, &value](handler& group)
+                        {
+                            group.require(destination);
+                            group.fill(destination, value);
+                        });
+                }
+
                 /// @brief Writes the byte @p value to @p size bytes from @p destination on.
                 event memset(void* destination, int value, std::size_t size)
                 {
@@ -547,6 +602,16 @@ namespace sycl
                         property_list properties;         /**< Holds the properties. */
                         SushiSYCL::Api::QueueShare share; /**< Holds the library's queue. */
                 };
+
+                /// @brief Lets the command of @p group use @p data, if that is an accessor.
+                template <typename Data>
+                static void require_accessor(handler& group, const Data& data)
+                {
+                    if constexpr (SushiSYCL::Api::is_accessor_v<Data>)
+                    {
+                        group.require(data);
+                    }
+                }
 
                 /// @brief Runs @p kernel over @p shape, behind @p earlier.
                 template <typename KernelName, typename Shape, typename Kernel>

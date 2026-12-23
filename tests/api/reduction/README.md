@@ -4,6 +4,7 @@
 - `test_reduction_term.cpp`: the operators of a reducer, its identity, and the order of a merge.
 - `test_term_pack.cpp`: three reductions get their own reducers, in order.
 - `test_reduction.cpp`: the property, an identity of the program, and the refusal without one.
+- `test_buffer_reduction.cpp`: what a reduction over a buffer asks of it.
 - `test_group_total.cpp`: the last of 40 groups writes the variable, and none before it.
 - `test_reduction_kernels.cpp`: the work-items of one group of an `nd_range`, and an empty range.
 - `test_launch_reductions.cpp`: one launch visits each place once, in as many groups as the device

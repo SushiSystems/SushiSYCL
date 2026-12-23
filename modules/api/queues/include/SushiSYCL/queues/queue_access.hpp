@@ -38,6 +38,7 @@
 #include <SushiSYCL/devices/device_access.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
+#include <SushiSYCL/queues/byte_rows.hpp>
 #include <SushiSYCL/queues/host_task_request.hpp>
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/version/export.hpp>
@@ -68,6 +69,15 @@ namespace SushiSYCL::Api
                                                   const void* source, std::size_t size,
                                                   const Dependencies& dependencies,
                                                   EventTicket& ticket) noexcept;
+
+    /// @brief Copies the bytes of @p source_rows, at least one, in their order to those of
+    /// @p destination_rows, which have at least as many; the two do not overlap.
+    [[nodiscard]] SUSHISYCL_API Status issue_row_copy(SharedQueue& queue, void* destination,
+                                                      const ByteRows& destination_rows,
+                                                      const void* source,
+                                                      const ByteRows& source_rows,
+                                                      const Dependencies& dependencies,
+                                                      EventTicket& ticket) noexcept;
 
     /// @brief Writes @p element @p count times, at least once.
     /// @pre @p destination is aligned to the size of the element.

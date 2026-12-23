@@ -7,10 +7,14 @@ sushisycl_add_module_tests(
     MODULE queues
     LINK sushisycl_module_logging
     SOURCES
+        compile_byte_rows.cpp
         compile_host_task_request.cpp
         compile_queue_properties.cpp
+        compile_region_fill.cpp
         test_command_slot.cpp
+        test_copy_side.cpp
         test_failure_handler.cpp
+        test_held_accesses.cpp
         test_kept_host_task.cpp
         test_queue/test_identity.cpp
         test_queue/test_memory.cpp
@@ -19,6 +23,8 @@ sushisycl_add_module_tests(
         test_queue_commands.cpp
     KERNEL_SOURCES
         test_handler.cpp
+        test_queue/test_buffer_copies.cpp
+        test_queue/test_buffers.cpp
         test_queue/test_groups.cpp
         test_queue/test_host_tasks.cpp
         test_queue/test_kernels.cpp

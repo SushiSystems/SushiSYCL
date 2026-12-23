@@ -2,8 +2,8 @@
 
 SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack. A
 program includes `<sycl/sycl.hpp>` and is compiled by `sushisycl++`. Devices, queues, kernels over a
-range or in work-groups, and USM work on the CPU today; the root [`README.md`](../README.md) lists
-what is missing.
+range or in work-groups, buffers and USM work on the CPU today; the root [`README.md`](../README.md)
+lists what is missing.
 
 ## Getting started
 
@@ -48,6 +48,7 @@ what is missing.
   [`kernel_registry`](../modules/runtime/kernel_registry/README.md),
   [`submission`](../modules/runtime/submission/README.md),
   [`recording_backend`](../modules/runtime/recording_backend/README.md),
+  [`host_tasks`](../modules/runtime/host_tasks/README.md),
   [`usm`](../modules/runtime/usm/README.md),
   [`runtime_root`](../modules/runtime/runtime_root/README.md)
 - backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
@@ -60,6 +61,7 @@ what is missing.
   [`kernel_entry`](../modules/direct/kernel_entry/README.md),
   [`launch`](../modules/direct/launch/README.md),
   [`memory_commands`](../modules/direct/memory_commands/README.md),
+  [`combining_tree`](../modules/direct/combining_tree/README.md),
   [`work_groups`](../modules/direct/work_groups/README.md)
 - api: [`spec_headers`](../modules/api/spec_headers/README.md),
   [`feature_macros`](../modules/api/feature_macros/README.md),
@@ -70,10 +72,17 @@ what is missing.
   [`atomics`](../modules/api/atomics/README.md),
   [`index_space`](../modules/api/index_space/README.md),
   [`group_algorithms`](../modules/api/group_algorithms/README.md),
+  [`item_shapes`](../modules/api/item_shapes/README.md),
+  [`reduction`](../modules/api/reduction/README.md),
   [`memory_spaces`](../modules/api/memory_spaces/README.md),
   [`devices`](../modules/api/devices/README.md),
   [`shared_queue`](../modules/api/shared_queue/README.md),
   [`events`](../modules/api/events/README.md),
+  [`access_modes`](../modules/api/access_modes/README.md),
+  [`buffer_requests`](../modules/api/buffer_requests/README.md),
+  [`shared_buffer`](../modules/api/shared_buffer/README.md),
+  [`buffers`](../modules/api/buffers/README.md),
+  [`accessors`](../modules/api/accessors/README.md),
   [`queues`](../modules/api/queues/README.md),
   [`usm_allocation`](../modules/api/usm_allocation/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

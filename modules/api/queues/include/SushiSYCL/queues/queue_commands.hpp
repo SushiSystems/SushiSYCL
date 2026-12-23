@@ -44,6 +44,7 @@
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/launch/launch.hpp>
 #include <SushiSYCL/memory_commands/fill.hpp>
+#include <SushiSYCL/queues/byte_rows.hpp>
 #include <SushiSYCL/queues/kept_host_task.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/status/status.hpp>
@@ -58,6 +59,20 @@ namespace SushiSYCL::Api
             QueueCommands(const QueueShare& queue, const Dependencies& dependencies) noexcept
                 : queue_(queue), dependencies_(dependencies)
             {
+            }
+
+            /// @brief Returns what the command waits for.
+            [[nodiscard]] const Dependencies& dependencies() const noexcept
+            {
+                return dependencies_;
+            }
+
+            /// @brief Gives the command behind @p dependencies, which outlive this, in the place of
+            /// those before.
+            /// @pre No command has been given.
+            void start_behind(const Dependencies& dependencies) noexcept
+            {
+                dependencies_ = dependencies;
             }
 
             /// @brief Launches a kernel; `SushiSYCL::launch` calls it.
@@ -115,6 +130,39 @@ namespace SushiSYCL::Api
                 }
             }
 
+            /// @brief Copies the bytes of @p source_rows in their order to @p destination_rows,
+            /// which have at least as many.
+            void copy_rows(void* destination, const ByteRows& destination_rows, const void* source,
+                           const ByteRows& source_rows)
+            {
+                if (source_rows.row_size * source_rows.row_count * source_rows.slice_count != 0)
+                {
+                    require(note(issue_row_copy(*queue_.get(), destination, destination_rows,
+                                                source, source_rows, dependencies_, ticket_)),
+                            "a copy");
+                }
+            }
+
+            /// @brief Holds @p owner until the command has ended, if there is one.
+            template <typename Owner>
+            void keep_until_end(Owner owner)
+            {
+                if (has_command_)
+                {
+                    SharedQueue& queue = *queue_.get();
+                    const EventReference command{&queue, ticket_};
+                    EventTicket released;
+                    const Status kept =
+                        issue_host_task(queue, KeptHostTask<Keep<Owner>>::request_of({owner}, {}),
+                                        {&command, 1}, released);
+                    if (kept != Status::Ok)
+                    {
+                        static_cast<void>(wait_for_event(queue, ticket_));
+                    }
+                    require(kept, "the end of a copy");
+                }
+            }
+
             /// @brief Calls @p task on a thread of the host.
             template <typename Task>
             void run_on_host(Task task)
@@ -125,6 +173,12 @@ namespace SushiSYCL::Api
                                                  std::move(task), callbacks_of_queue(queue)),
                                              dependencies_, ticket_)),
                         "a host task");
+            }
+
+            /// @brief Returns the name of the command, or null as long as there is none.
+            [[nodiscard]] const EventTicket* command() const noexcept
+            {
+                return has_command_ ? &ticket_ : nullptr;
             }
 
             /// @brief Returns the event of the command, or of an empty one when it had no work.
@@ -139,6 +193,18 @@ namespace SushiSYCL::Api
             }
 
         private:
+            /// @brief Holds an object and lets go of it when it is called.
+            template <typename Owner>
+            struct Keep
+            {
+                    Owner owner; /**< Is the object. */
+
+                    void operator()() noexcept
+                    {
+                        owner = {};
+                    }
+            };
+
             /// @brief Notes that the queue has the command when @p status says so.
             Status note(Status status) noexcept
             {

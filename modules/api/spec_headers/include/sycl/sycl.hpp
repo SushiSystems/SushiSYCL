@@ -33,12 +33,21 @@
 // It defines the version of the specification, so it comes first.
 #include <SushiSYCL/feature_macros/feature_macros.hpp>
 
+#include <SushiSYCL/access_modes/access_mode.hpp>
+#include <SushiSYCL/access_modes/access_tags.hpp>
+#include <SushiSYCL/access_modes/access_target.hpp>
+#include <SushiSYCL/access_modes/no_init.hpp>
+#include <SushiSYCL/accessors/accessor.hpp>
+#include <SushiSYCL/accessors/host_accessor.hpp>
 #include <SushiSYCL/atomics/address_space.hpp>
 #include <SushiSYCL/atomics/atomic_fence.hpp>
 #include <SushiSYCL/atomics/atomic_ref.hpp>
 #include <SushiSYCL/atomics/memory_order.hpp>
 #include <SushiSYCL/atomics/memory_order_traits.hpp>
 #include <SushiSYCL/atomics/memory_scope.hpp>
+#include <SushiSYCL/buffers/buffer.hpp>
+#include <SushiSYCL/buffers/buffer_allocator.hpp>
+#include <SushiSYCL/buffers/buffer_properties.hpp>
 #include <SushiSYCL/devices/aspect.hpp>
 #include <SushiSYCL/devices/backend.hpp>
 #include <SushiSYCL/devices/context.hpp>
@@ -73,8 +82,9 @@
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/queue.hpp>
-#include <SushiSYCL/reduction/reduction.hpp>
 #include <SushiSYCL/queues/queue_properties.hpp>
+#include <SushiSYCL/reduction/buffer_reduction.hpp>
+#include <SushiSYCL/reduction/reduction.hpp>
 #include <SushiSYCL/usm_allocation/alloc.hpp>
 #include <SushiSYCL/usm_allocation/device_allocation.hpp>
 #include <SushiSYCL/usm_allocation/host_allocation.hpp>

@@ -39,6 +39,7 @@
 #include <SushiSYCL/backend_interface/group_limits.hpp>
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
+#include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/runtime_root/process_runtime.hpp>
@@ -53,6 +54,7 @@
 #include <SushiSYCL/usm/usm_heap.hpp>
 
 #include "program_task.hpp"
+#include "row_copy.hpp"
 
 namespace SushiSYCL::Api
 {
@@ -98,6 +100,15 @@ namespace SushiSYCL::Api
             return division;
         }
 
+        /// @brief Returns whether kernels on @p device work in the memory the host uses, whoever
+        /// allocated it.
+        bool shares_host_memory(const Runtime::Device& device)
+        {
+            const Result<bool> is_unified = Runtime::ask(device, Runtime::K_HOST_UNIFIED_MEMORY);
+            const Result<bool> takes_any = Runtime::ask(device, Runtime::K_ASPECT_USM_SYSTEM);
+            return is_unified && is_unified.value() && takes_any && takes_any.value();
+        }
+
         /// @brief Gives the kernel object of @p request the memory it asks for.
         Status lend_scratch(const LaunchRequest& request, Runtime::QueueScratch& scratch)
         {
@@ -137,7 +148,8 @@ namespace SushiSYCL::Api
                 retired.collect();
                 const Result<SharedQueue*> created = SharedQueue::create(
                     {context.value(), heap.value(), device->backend().number(), device->position(),
-                     group_limits_of(device->device()), range_division_of(device->device())},
+                     group_limits_of(device->device()), range_division_of(device->device()),
+                     shares_host_memory(device->device())},
                     is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder, callbacks, retired);
                 queue = created ? created.value() : nullptr;
                 return created.status();
@@ -198,6 +210,24 @@ namespace SushiSYCL::Api
                                return queue.issue(Runtime::CopyCommand{destination, source, size},
                                                   dependencies, ticket);
                            });
+    }
+
+    Status issue_row_copy(SharedQueue& queue, void* destination, const ByteRows& destination_rows,
+                          const void* source, const ByteRows& source_rows,
+                          const Dependencies& dependencies, EventTicket& ticket) noexcept
+    {
+        return at_boundary(
+            "a copy of rows",
+            [&]
+            {
+                const RowCopy copy(destination, destination_rows, source, source_rows);
+                return queue.issue_through(
+                    [&copy](Runtime::InOrderQueue& lane, Runtime::QueueScratch& /*scratch*/)
+                    {
+                        return copy.issue(lane);
+                    },
+                    dependencies, ticket);
+            });
     }
 
     Status issue_set(SharedQueue& queue, void* destination, SetElement element, std::size_t count,

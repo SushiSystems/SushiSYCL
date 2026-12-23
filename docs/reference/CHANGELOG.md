@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+- 2026-12-23 — queues: Added copies, fills and `update_host` on accessors, `handler::require` and commands ordered by the buffers they name (`modules/api/queues/`).
+- 2026-12-23 — reduction: Added `sycl::reduction` over a buffer of one element (`modules/api/reduction/`).
+- 2026-12-23 — accessors: Added `sycl::accessor`, placeholders among them, and `sycl::host_accessor` (`modules/api/accessors/`, `modules/api/access_modes/`).
+- 2026-12-23 — buffers: Added `sycl::buffer` with sub-buffers, `reinterpret`, final data and its properties (`modules/api/buffers/`).
 - 2026-12-23 — shared_buffer: Added the region map that orders commands by their buffers and moves only the bytes a memory lacks (`modules/api/shared_buffer/`).
-- 2026-12-23 — devices: Added the question `mem_base_addr_align` (`modules/api/devices/`).
+- 2026-12-23 — design: Moved buffers from the runtime to the API topic, since the region map names commands by queue and ticket (`docs/design/API/BUFFERS.md`).
 - 2026-12-23 — shared_queue: Added commands beside the order of an in-order queue, and marks among the dependencies (`modules/api/shared_queue/`).
+- 2026-12-23 — devices: Added the question `mem_base_addr_align` (`modules/api/devices/`).
 - 2026-12-23 — queues: Added `handler::host_task`, whose exceptions go to the `async_handler` (`modules/api/queues/`, `modules/api/shared_queue/`).
 - 2026-12-23 — host_tasks: Added work on threads of the host behind and before the marks of queues (`modules/runtime/host_tasks/`).
 - 2026-12-23 — submission: Added points the host reaches; a queue behind one keeps its commands until then (`modules/runtime/submission/`).
@@ -58,7 +63,7 @@
 - 2026-12-23 — cli: Fixed a second `sy test --package` on one tree refusing its own consumer build as another checkout (`cli/sushisycl/services/project.py`).
 - 2026-12-23 — design: Set the device pass to read a light `<intrin.h>` on Windows and to skip sources without a kernel, from a measured spike (`docs/design/COMPILATION/COMPILE_SPEED.md`).
 - 2026-12-23 — ci: Built the Windows job with clang++ from LLVM 23.1.3 instead of `cl` (`.github/workflows/ci.yml`, `.github/actions/setup-sy/action.yml`).
-- 2026-12-23 — design: Added buffers and accessors to v0.1.0, with a region map per buffer and no cost on the USM path (`docs/design/RUNTIME/BUFFERS.md`, `docs/design/API/README.md`).
+- 2026-12-23 — design: Added buffers and accessors to v0.1.0, with a region map per buffer and no cost on the USM path (`docs/design/API/BUFFERS.md`).
 - 2026-12-23 — design: Added Vulkan timeline and binary semaphores to external memory, with signals that are never skipped (`docs/design/EXTENSIONS/EXTERNAL_RESOURCES.md`).
 - 2026-12-23 — design: Set C++17 as the floor of every public header of both interfaces and one runtime library for every Windows build configuration (`docs/design/API/`).
 - 2026-12-23 — design: Replaced the call-site template tag, which C++17 rejects, with a local memory primitive that gives every call its own memory (`docs/design/DEVICE_LIBRARY/README.md`).

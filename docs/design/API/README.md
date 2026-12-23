@@ -1,6 +1,6 @@
 # API
 
-**Status:** Open — phases 1-9 to be verified
+**Status:** Open — phases 1-3, 5-9 to be verified
 **About:** The public interfaces: the SYCL 2020 surface consumers include and the direct interface it is built on, their headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** `modules/direct/`, `modules/api/`
 
@@ -204,13 +204,15 @@ function and issue the kernel object in place.
 
 ### Buffers and accessors
 
-`api/buffers` and `api/accessors` hold the specification's types over the runtime's region map,
-which decides order, transfers and release (RUNTIME, page BUFFERS). An accessor made with a handler
-stores the address of the buffer's copy in the queue's memory, the access range, the buffer's range
-and the offset. It is trivially copyable, so a kernel that captures one passes the same compile-time
-check as a kernel that captures a pointer, and a one-dimensional access is one addition and one
-load. A `sycl::buffer` holds a counted handle, as `sycl::queue` does; its last copy runs the release
-rules.
+`api/buffers` and `api/accessors` hold the specification's types over the region map of
+`api/shared_buffer`, which decides order, transfers and release (page BUFFERS). The map names a
+command by its queue and ticket, so it is in this tier and the runtime knows no buffer. An accessor
+made with a handler stores the address of the buffer's copy in the queue's memory, the access range,
+the buffer's range and the offset. It is trivially copyable, so a kernel that captures one passes
+the same compile-time check as a kernel that captures a pointer, and a one-dimensional access is one
+addition and one load. A `sycl::buffer` holds a counted handle, as `sycl::queue` does; its last copy
+runs the release rules. The queue takes placeholders in its own copy and fill shortcuts and requires
+them itself.
 
 A reduction over a buffer takes the address its accessor holds and joins the pointer form. A command
 with an accessor cannot be recorded into a graph in v0.1.0 (GRAPH). Images and samplers stay out,
@@ -288,7 +290,7 @@ Over a `range`, the device's facts `range_group_size` and `range_group_count` cu
 takes groups of one work-item that loops over its part. The tree's memory belongs to the queue's lane
 (`QueueScratch`) or, in a recorded graph, to the `ExecutableGraph` (GRAPH). An empty range still
 launches one group, which writes the identity when `initialize_to_identity` asks for it. Array
-reductions wait for `sycl::span`, and those over buffers for phase 8.
+reductions wait for `sycl::span`.
 
 ### Modules
 
@@ -308,8 +310,11 @@ reductions wait for `sycl::span`, and those over buffers for phase 8.
 | `api/queues` | api | `queue`, `handler`, the queue properties, the calls that give commands to the library |
 | `api/direct_lease` | api | `lease` and `QueueLease`: a direct queue under a SYCL queue's lock, with no way to move it out |
 | `api/usm_allocation` | api | The USM functions and `usm_allocator` |
-| `api/buffers` | api | `buffer`, sub-buffers, `buffer_allocator` and the buffer properties |
-| `api/accessors` | api | `accessor`, `host_accessor`, the access modes and targets, `no_init` |
+| `api/access_modes` | api | The access modes, targets and tags, `no_init`, the declarations of the accessors |
+| `api/buffer_requests` | api | The plain structs in which a program and the library talk about buffers |
+| `api/shared_buffer` | api | Internal: the region map, the copies per memory, host access and release |
+| `api/buffers` | api | `buffer`, sub-buffers, `buffer_allocator`, the buffer properties and the list of a command's accesses |
+| `api/accessors` | api | `accessor`, `host_accessor` and their iterators |
 | `api/item_shapes` | api | The launch shapes of `range`, `nd_range` and `single_task` |
 | `api/index_space` | api | `range`, `id`, `item`, `nd_range`, `nd_item`, `group`, `sub_group` over `direct/work_groups` |
 | `api/vector_types` | api | `half`, `vec`, `marray`, `bit_cast` |
@@ -363,11 +368,11 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | building |
 | 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | building |
 | 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | building |
-| 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | built |
+| 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |
 | 6 | Public ergonomic direct interface in C++17 to C++26 (after v0.1.0): `Device`, `Queue`, `Mark`, `Array`, `as_mdspan` from C++23, `transform_reduce`, `run_on_host`, `Recorder`/`Graph`/`Executable` and `QueueLease` | planned |
 | 7 | Public direct interface measured (after v0.1.0): launch path, 32-bit index width, static group size and compile time | planned |
-| 8 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | planned |
+| 8 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | built |
 | 9 | `sycl::span`, and reductions over an array of variables | planned |
 
 ## Open questions
