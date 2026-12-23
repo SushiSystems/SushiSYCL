@@ -62,11 +62,12 @@ Built so far:
   over a group or an array, asynchronous copies, `local_accessor` and `group_local_memory`.
 - `atomic_ref` works on integers, floating-point numbers and pointers, and a `parallel_for` takes any
   number of `sycl::reduction` objects.
+- `host_task` runs C++ between the commands of a queue.
 - The runtime loads its backends as plugins; the one for the CPU exists.
 
-Not built: `vec` and the math functions, host tasks, buffers and accessors, kernel bundles, every GPU
-target and backend, graphs, and the extensions with Vulkan sharing among them. The install does not carry `sushisycl++` yet, so only the
-build tree compiles kernels.
+Not built: `vec` and the math functions, buffers and accessors, kernel bundles, every GPU target and
+backend, graphs, and the extensions with Vulkan sharing among them. The install does not carry
+`sushisycl++` yet, so only the build tree compiles kernels.
 
 `sy design list` prints the open phases of each part. The open defects and tasks are in
 [`docs/backlog/README.md`](docs/backlog/README.md).

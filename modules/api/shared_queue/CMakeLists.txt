@@ -6,8 +6,9 @@
 sushisycl_add_module(
     NAME shared_queue TIER api INTERNAL
     SOURCES
+        host_task_marks.cpp
         queue_lane.cpp
         retired_queues.cpp
         shared_queue.cpp
-    DEPENDS backend_interface commands event_tickets status submission usm
+    DEPENDS backend_interface commands event_tickets host_tasks status submission usm
     PRIVATE_DEPENDS logging)

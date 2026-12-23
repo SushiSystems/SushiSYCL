@@ -48,6 +48,21 @@ TEST(Medium_ProcessRuntime, IsOneObjectForEveryThread)
     EXPECT_EQ(&SushiSYCL::Runtime::process_runtime(), elsewhere);
 }
 
+TEST(Medium_ProcessRuntime, RunsHostTasksWithoutADevice)
+{
+    bool has_run = false;
+    const auto end = SushiSYCL::Runtime::process_runtime().host_tasks().run(
+        [&has_run]
+        {
+            has_run = true;
+            return SushiSYCL::Status::Ok;
+        },
+        {});
+    ASSERT_TRUE(end);
+    EXPECT_EQ(end.value().wait(), SushiSYCL::Status::Ok);
+    EXPECT_TRUE(has_run);
+}
+
 TEST(Medium_ProcessRuntime, FindsNoDeviceWithoutAPluginBesideIt)
 {
     const SushiLog::LogCapture capture;

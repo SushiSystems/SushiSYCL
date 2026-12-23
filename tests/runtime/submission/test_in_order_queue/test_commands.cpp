@@ -37,26 +37,13 @@
 
 #include <SushiSYCL/submission/stream_commands.hpp>
 
+#include "needed_set.hpp"
 #include "recorded_queue.hpp"
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::Status;
 
 using Calls = std::vector<std::string>;
-
-namespace
-{
-    /// @brief Is a set that runs after a failure too.
-    struct NeededSet
-    {
-            static constexpr bool K_RUNS_AFTER_FAILURE = true;
-
-            Status run(Stream& stream) const
-            {
-                return stream.set(nullptr, {}, 1);
-            }
-    };
-} // namespace
 
 TEST(Small_InOrderQueue, GivesItsStreamEachCommandBeforeReturning)
 {
@@ -100,6 +87,18 @@ TEST(Small_InOrderQueue, HandsOverTheFirstFailureAndStartsAfresh)
     EXPECT_EQ(queue->finish(), Status::OutOfHostMemory);
     EXPECT_EQ(queue->finish(), Status::Ok);
     EXPECT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
+}
+
+TEST(Small_InOrderQueue, GivesTheFailureKnownByNowWithoutWaiting)
+{
+    RecordingContext context;
+    const auto queue = queue_of(context);
+    context.recording().answers = {Status::BackendFailure};
+    ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::BackendFailure);
+    EXPECT_EQ(queue->take_failure(), Status::BackendFailure);
+    EXPECT_EQ(queue->take_failure(), Status::Ok);
+    EXPECT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
+    EXPECT_EQ(context.recording().synchronisations, 0);
 }
 
 TEST(Small_InOrderQueue, HandsOverAFailureThatShowsAtTheEnd)

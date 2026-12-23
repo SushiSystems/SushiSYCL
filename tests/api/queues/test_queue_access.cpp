@@ -129,6 +129,28 @@ TEST_F(Medium_QueueAccess, WritesAnElementOverAndOver)
     EXPECT_EQ(numbers, (std::array<std::uint16_t, 5>{0x1234, 0x1234, 0x1234, 0x1234, 0}));
 }
 
+TEST_F(Medium_QueueAccess, RunsAndDestroysTheTaskOfARequest)
+{
+    struct Counts
+    {
+            int runs = 0;
+            int ends = 0;
+    } counts;
+    const HostTaskRequest request{&counts,
+                                  [](void* data) noexcept
+                                  {
+                                      ++static_cast<Counts*>(data)->runs;
+                                  },
+                                  [](void* data) noexcept
+                                  {
+                                      ++static_cast<Counts*>(data)->ends;
+                                  }};
+    ASSERT_EQ(issue_host_task(*queue_, request, {}, ticket_), Status::Ok);
+    ASSERT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
+    EXPECT_EQ(counts.runs, 1);
+    EXPECT_EQ(counts.ends, 1);
+}
+
 TEST_F(Medium_QueueAccess, NamesACommandWithoutWork)
 {
     ASSERT_EQ(issue_nothing(*queue_, {}, ticket_), Status::Ok);

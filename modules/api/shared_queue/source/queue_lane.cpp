@@ -29,6 +29,7 @@
 
 #include <SushiSYCL/shared_queue/queue_lane.hpp>
 
+#include <algorithm>
 #include <utility>
 
 #include <SushiSYCL/logging/log.hpp>
@@ -49,42 +50,80 @@ namespace SushiSYCL::Api
         return *queue_;
     }
 
-    std::optional<Runtime::Mark> QueueLane::mark_behind(std::uint64_t sequence)
+    Result<std::optional<Runtime::Mark>> QueueLane::mark_behind(std::uint64_t sequence)
     {
         if (sequence <= queue_->completed() && queue_->status() == Status::Ok)
         {
-            return std::nullopt;
+            return std::optional<Runtime::Mark>();
         }
-        const std::optional<Runtime::Mark>* nearest = nullptr;
-        for (const std::optional<Runtime::Mark>& mark : marks_)
+        if (const Runtime::Mark* const kept = nearest_mark(sequence))
         {
-            if (mark && mark->sequence() >= sequence &&
-                (nearest == nullptr || mark->sequence() < (*nearest)->sequence()))
+            return std::optional(*kept);
+        }
+        const Result<Runtime::Mark> made = queue_->mark();
+        if (made)
+        {
+            marks_[next_mark_] = made.value();
+            next_mark_ = (next_mark_ + 1) % K_MARKS;
+            return std::optional(made.value());
+        }
+        if (queue_->is_held())
+        {
+            return made.status();
+        }
+        SY_LOG_WARN(K_SHARED_QUEUE_LOG_CATEGORY,
+                    "a queue cannot mark a command: {}; the calling thread waits for every command "
+                    "of the lane",
+                    status_name(made.status()));
+        static_cast<void>(queue_->wait_until_idle());
+        return std::optional<Runtime::Mark>();
+    }
+
+    Status QueueLane::put_behind(const Runtime::Mark& mark)
+    {
+        const Status sealed = mark.is_issued() ? Status::Ok : seal();
+        if (sealed == Status::Ok)
+        {
+            queue_->after(mark);
+        }
+        return sealed;
+    }
+
+    const Runtime::Mark* QueueLane::nearest_mark(std::uint64_t sequence) const noexcept
+    {
+        const Runtime::Mark* nearest = nullptr;
+        const auto consider = [sequence, &nearest](const Runtime::Mark& mark)
+        {
+            if (mark.sequence() >= sequence &&
+                (nearest == nullptr || mark.sequence() < nearest->sequence()))
             {
                 nearest = &mark;
             }
-        }
-        if (nearest != nullptr)
+        };
+        const bool is_clear = queue_->status() == Status::Ok;
+        for (const std::optional<Runtime::Mark>& mark : marks_)
         {
-            return *nearest;
+            if (mark && !(is_clear && mark->status() != Status::Ok))
+            {
+                consider(*mark);
+            }
         }
-        const Result<Runtime::Mark> made = queue_->mark();
-        if (!made)
-        {
-            SY_LOG_WARN(K_SHARED_QUEUE_LOG_CATEGORY,
-                        "a queue cannot mark a command: {}; the calling thread waits for every "
-                        "command of the lane",
-                        status_name(made.status()));
-            static_cast<void>(queue_->wait_until_idle());
-            return std::nullopt;
-        }
-        marks_[next_mark_] = made.value();
-        next_mark_ = (next_mark_ + 1) % K_MARKS;
-        return made.value();
+        std::ranges::for_each(seals_, consider);
+        return nearest;
     }
 
-    Status QueueLane::take_failure()
+    Status QueueLane::seal()
     {
-        return queue_->settle() == Status::Ok ? Status::Ok : queue_->finish();
+        std::erase_if(seals_,
+                      [this](const Runtime::Mark& mark)
+                      {
+                          return mark.sequence() <= queue_->completed();
+                      });
+        const Result<std::optional<Runtime::Mark>> last = mark_behind(queue_->issued());
+        if (last && last.value())
+        {
+            seals_.push_back(*last.value());
+        }
+        return last.status();
     }
 } // namespace SushiSYCL::Api

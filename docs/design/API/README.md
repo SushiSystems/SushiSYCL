@@ -228,14 +228,13 @@ on the ring has its own lock: recording a marker takes both,
 and reading one takes only the ring's, so a lease (page DIRECT), which records one marker for every
 event given out before it, leaves every wait able to proceed. If an uncompleted event's entry was
 evicted from the ring, lookup falls back to the oldest surviving marker with sequence at least
-`event.seq`, or records a fresh mark (respecting pre-hold markers).
+`event.seq`, or records a fresh mark.
 
-**Pre-hold markers seal earlier lazy events against deadlocks.** Whenever `InOrderQueue` transitions
-from unheld to held (on a `host_task` or `after(held_mark)`), the runtime records one
-`pre_hold_marker` carrying `pre_hold_seq` before holding the queue (RUNTIME), and stores that pair
-in the SYCL queue's hold table. Any lazy event with `seq <= pre_hold_seq` binds directly to that
-`pre_hold_marker` instead of calling `mark()` on the held queue, so an earlier GPU command can never
-get trapped behind a later `host_task` or trigger a false `SelfWait`. For unheld GPU commands, a
+**A lane keeps a mark before each point of the host it is put behind.** Before `after` holds a lane
+(RUNTIME), the lane records a mark behind its last command and keeps it until that command has
+ended. An event of an earlier command uses that mark instead of a new one behind the host's point,
+so a kernel never seems to wait for a later `host_task`, and a wait for it gives no false
+`SelfWait`. For other GPU commands, a
 later marker waits for at least the target command and cannot form a cycle, though in multi-queue
 double-buffering it can serialize prefetch behind compute (Open question 4). A submission records
 the markers of the other queues' events it depends on before it takes its own queue's lock, holding
@@ -250,29 +249,30 @@ ended, at once or when another queue is made or let go. The end of the program w
 ### Out-of-order queues
 
 An out-of-order `sycl::queue` owns four `InOrderQueue` lanes plus a `last_barrier_mark` epoch. A
-command without dependencies picks the next unheld lane among the four (falling back to the
-least-loaded lane only if all four are held behind dependent commands; dynamic overflow lanes stay
-in Open question 5). A command with dependencies takes the lane of the newest one, unless that lane
-is held, and runs `after` the marks of the others, so a chain of commands stays in one lane and
+command without dependencies picks the next unheld lane among the four. When host tasks hold all of
+them it takes a lane the queue adds then and keeps, since a held lane could make a host task wait
+for itself; a queue has as many streams as commands ever waited for host tasks at once. A command
+with dependencies takes the lane of the newest one, unless that lane is held and has a later
+command, and runs `after` the marks of the others, so a chain of commands stays in one lane and
 records no marker. An `ext_oneapi_submit_barrier()` with an empty wait list joins every active lane
 into `last_barrier_mark`, and each lane executes `after(last_barrier_mark)` before taking its next
-command. A `host_task` on an out-of-order queue never occupies a GPU lane: it runs on
-`runtime/submission`'s standalone host-task dispatch, waiting on its explicit dependency marks (and
-`last_barrier_mark` if any) and fulfilling its own held mark, so independent GPU commands never
-falsely inherit a `SelfWait` dependency from it.
+command. A `host_task` on an out-of-order queue takes no lane: it runs behind the marks of its
+dependencies (and `last_barrier_mark` if any), and the queue keeps the mark of its end by the number
+of its submission, so an independent GPU command never waits for it.
 
 ### Failures
 
 A synchronous failure becomes a `sycl::exception` with its `errc` where the SYCL function returns,
 and the queue takes the next command as if the refused one had never been given. An asynchronous
-one, a kernel fault the runtime queue reports or an exception a host task threw, joins the list of
-the queue's context: `wait` calls `finish()` on the queue (or every lane of an out-of-order queue)
-and moves the failure it returns into that list, so clearing the runtime queue's failure loses
-nothing. A device-fatal failure stays with every queue of the device (RUNTIME). The list reaches the
-context's `async_handler` at `wait_and_throw` or `throw_asynchronous`; without a handler the default
-one logs FATAL and ends the program. A failure nobody asked for by the time the queue ends is one
-ERROR line. A SYCL host task runs inside a wrapper that catches what it throws and returns success
-to the runtime queue, so the commands after it run, as the specification has it.
+one, a kernel fault, is taken from every lane and host task of the queue at `wait_and_throw` or
+`throw_asynchronous`, which wait for nothing more to find it, and the queue runs commands again. A
+device-fatal failure stays with every queue of the device (RUNTIME). The list goes to the
+`async_handler` of the queue, else of its context; without one the default logs FATAL and ends the
+program. A failure nobody asked for by the time the queue ends is one ERROR line. A SYCL host task
+runs inside a wrapper of the program that keeps what it throws, since no exception passes between
+two C++ runtimes, and the program puts it first in the next list. For the queue the task succeeded,
+so the commands after it run: the specification calls its event complete once the callable has
+returned.
 
 ### Reductions
 
@@ -383,5 +383,5 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
    eager against lazy markers on both sushiruntime's `chain` rows (skipping `cuEventRecord`) and a
    two-queue double-buffered copy/compute pipeline (testing whether lazy markers serialise prefetch
    behind compute).
-5. Four in-order lanes for an out-of-order SYCL queue is a guess, and whether dynamic overflow lanes
-   are ever needed is unmeasured. A measurement with the consumers' out-of-order queues decides.
+5. Four in-order lanes for an out-of-order SYCL queue is a guess. A measurement with the consumers'
+   out-of-order queues decides, and tells how many lanes their host tasks add.

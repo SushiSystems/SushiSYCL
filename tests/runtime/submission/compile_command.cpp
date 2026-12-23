@@ -50,3 +50,21 @@ namespace
 
 static_assert(!Command<Undecided>);
 static_assert(!Command<int>);
+
+namespace
+{
+    /// @brief Cannot be given later.
+    struct AtOnce
+    {
+            static constexpr bool K_RUNS_AFTER_FAILURE = false;
+
+            SushiSYCL::Status run(Stream& stream) const;
+    };
+} // namespace
+
+static_assert(Command<AtOnce>);
+static_assert(!HoldableCommand<AtOnce>);
+static_assert(HoldableCommand<LaunchCommand>);
+static_assert(HoldableCommand<CopyCommand>);
+static_assert(HoldableCommand<StridedCopyCommand>);
+static_assert(HoldableCommand<SetCommand>);

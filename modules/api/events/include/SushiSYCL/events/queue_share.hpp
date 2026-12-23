@@ -89,7 +89,8 @@ namespace SushiSYCL::Api
             SharedQueue* queue_ = nullptr;
     };
 
-    /// @brief Hands the failures of @p queue known by now to the handler of the program.
+    /// @brief Hands the failures of @p queue known by now, and what its host tasks threw, to the
+    /// handler of the program.
     inline void report_failures(SharedQueue& queue)
     {
         constexpr std::size_t K_ROOM = 8;
@@ -98,11 +99,8 @@ namespace SushiSYCL::Api
         do
         {
             require(take_failures(queue, failures, K_ROOM, count), "the search for failures");
-            if (count != 0)
-            {
-                const QueueCallbacks callbacks = callbacks_of_queue(queue);
-                callbacks.report(callbacks.data, failures, count);
-            }
+            const QueueCallbacks callbacks = callbacks_of_queue(queue);
+            callbacks.report(callbacks.data, failures, count);
         } while (count == K_ROOM);
     }
 } // namespace SushiSYCL::Api

@@ -31,14 +31,17 @@
 #include <SushiSYCL/submission/in_order_queue.hpp>
 
 #include <algorithm>
+#include <exception>
 #include <new>
+#include <optional>
 #include <utility>
 
 #include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/status/status_name.hpp>
 
 #include "mark_pool.hpp"
-#include "mark_record.hpp"
+#include "self_wait.hpp"
+#include "stream_mark_record.hpp"
 #include "submission_log_category.hpp"
 
 namespace SushiSYCL::Runtime
@@ -65,73 +68,100 @@ namespace SushiSYCL::Runtime
     InOrderQueue::InOrderQueue(std::unique_ptr<Stream> stream, std::shared_ptr<MarkPool> marks)
         : marks_(std::move(marks)),
           stream_(std::move(stream)),
+          held_(std::make_shared<HeldCommands>()),
           run_(std::make_shared<FailureCell>())
     {
     }
 
     InOrderQueue::~InOrderQueue()
     {
-        static_cast<void>(wait_until_idle());
+        if (wait_until_idle() == Status::SelfWait)
+        {
+            SY_LOG_FATAL(K_SUBMISSION_LOG_CATEGORY,
+                         "a queue ends in a host task its commands wait for; the program ends");
+            std::terminate();
+        }
         run_->end();
     }
 
     Result<Mark> InOrderQueue::mark()
     {
-        const Result<MarkRecord*> taken = marks_->take();
+        const Result<StreamMarkRecord*> taken = marks_->take();
         if (!taken)
         {
             return taken.status();
         }
-        MarkRecord& record = *taken.value();
-        const Status recorded = stream_->record(*record.marker);
-        if (recorded != Status::Ok)
-        {
-            marks_->give_back(record);
-            return recorded;
-        }
+        StreamMarkRecord& record = *taken.value();
         record.sequence = issued_;
         record.run = run_;
         record.pool = marks_;
-        return Mark(record);
+        const Mark mark(record);
+        if (is_held())
+        {
+            record.holder = held_;
+            record.gate.close();
+            try
+            {
+                if (held_->join({{},
+                                 [this, &record]
+                                 {
+                                     record_held(record);
+                                 },
+                                 mark}))
+                {
+                    return mark;
+                }
+            }
+            catch (const std::bad_alloc&)
+            {
+                record.gate.open();
+                return Status::OutOfHostMemory;
+            }
+            record.gate.open();
+        }
+        const Status recorded = record.record_in(*stream_);
+        if (recorded != Status::Ok)
+        {
+            return recorded;
+        }
+        return mark;
     }
 
     void InOrderQueue::after(const Mark& mark)
     {
         const MarkRecord& point = mark.record();
-        if (point.pool == marks_)
+        if (point.belongs_to(*marks_))
         {
             return;
         }
         ++issued_;
-        // Read before the status: a point the other queue has passed has its failure written.
-        const bool is_passed = point.pool->progress().completed() >= point.sequence;
-        if (const Status known = mark.status(); known != Status::Ok)
+        try
         {
-            run_->fail(known, issued_);
-        }
-        if (is_passed)
-        {
-            return;
-        }
-        if (point.pool->backend() == marks_->backend())
-        {
-            const Status held = stream_->wait_for(*point.marker);
-            if (held == Status::Ok && remember(point))
+            if (!point.has_passed())
             {
+                remember(point);
+            }
+            if (mark.is_issued() && !is_held())
+            {
+                put_behind(mark, *run_, issued_);
                 return;
             }
-            SY_LOG_WARN(
-                K_SUBMISSION_LOG_CATEGORY,
-                "a stream cannot be put behind a mark: {}; the calling thread waits instead",
-                status_name(held == Status::Ok ? Status::OutOfHostMemory : held));
-            if (is_device_fatal(held))
-            {
-                run_->fail(held, issued_);
-            }
+            held_->hold({mark,
+                         [this, mark, run = run_, sequence = issued_]
+                         {
+                             put_behind(mark, *run, sequence);
+                         },
+                         {}});
         }
-        if (const Status waited = mark.wait(); waited != Status::Ok)
+        catch (const std::bad_alloc&)
         {
-            run_->fail(waited, issued_);
+            SY_LOG_WARN(K_SUBMISSION_LOG_CATEGORY,
+                        "no host memory to put a queue behind a mark; the calling thread waits "
+                        "instead");
+            if (const Status waited = mark.wait(); waited != Status::Ok)
+            {
+                run_->fail(waited, issued_);
+            }
         }
     }
 
@@ -142,15 +172,37 @@ namespace SushiSYCL::Runtime
 
     Status InOrderQueue::settle() noexcept
     {
-        for (const Upstream& upstream : upstream_)
-        {
-            take_failure(upstream);
-        }
+        // A cell that has failed changes no more, so its entry has nothing left to tell.
+        std::erase_if(upstream_,
+                      [this](const Upstream& upstream)
+                      {
+                          return take_over(upstream);
+                      });
         return run_->status();
+    }
+
+    Status InOrderQueue::take_failure()
+    {
+        const Status failure = settle();
+        if (failure != Status::Ok)
+        {
+            start_run(failure);
+        }
+        return failure;
     }
 
     Status InOrderQueue::wait_until_idle()
     {
+        if (is_held())
+        {
+            std::vector<Mark> blockers;
+            held_->list_blockers(nullptr, blockers);
+            if (wait_for_this_thread(std::move(blockers)))
+            {
+                return Status::SelfWait;
+            }
+            held_->wait_until_released();
+        }
         const Status ended = stream_->synchronise();
         if (ended != Status::Ok)
         {
@@ -164,6 +216,10 @@ namespace SushiSYCL::Runtime
     Status InOrderQueue::finish()
     {
         const Status ended = wait_until_idle();
+        if (ended == Status::SelfWait)
+        {
+            return ended;
+        }
         const Status first = settle();
         upstream_.clear();
         const Status failure = is_device_fatal(ended) ? ended : first;
@@ -181,7 +237,59 @@ namespace SushiSYCL::Runtime
         return marks_->progress().completed();
     }
 
-    bool InOrderQueue::remember(const MarkRecord& point)
+    void InOrderQueue::record_held(StreamMarkRecord& record)
+    {
+        const Status recorded = record.record_in(*stream_);
+        if (recorded == Status::Ok)
+        {
+            return;
+        }
+        SY_LOG_WARN(K_SUBMISSION_LOG_CATEGORY,
+                    "a stream does not record a mark: {}; the thread that went on with the queue "
+                    "waits for its commands instead",
+                    status_name(recorded));
+        if (const Status ended = stream_->synchronise(); ended != Status::Ok)
+        {
+            record.run->fail(ended, 0);
+        }
+        marks_->progress().complete_up_to(record.sequence);
+    }
+
+    void InOrderQueue::put_behind(const Mark& mark, FailureCell& run, std::uint64_t sequence)
+    {
+        const MarkRecord& point = mark.record();
+        // Read before the status: a point the other queue has passed has its failure written.
+        const bool is_passed = point.has_passed();
+        if (const Status known = mark.status(); known != Status::Ok)
+        {
+            run.fail(known, sequence);
+        }
+        if (is_passed)
+        {
+            return;
+        }
+        if (const std::optional<Status> held = point.put_ahead_of(*stream_, marks_->backend()))
+        {
+            if (*held == Status::Ok)
+            {
+                return;
+            }
+            SY_LOG_WARN(
+                K_SUBMISSION_LOG_CATEGORY,
+                "a stream cannot be put behind a mark: {}; the calling thread waits instead",
+                status_name(*held));
+            if (is_device_fatal(*held))
+            {
+                run.fail(*held, sequence);
+            }
+        }
+        if (const Status waited = mark.wait(); waited != Status::Ok)
+        {
+            run.fail(waited, sequence);
+        }
+    }
+
+    void InOrderQueue::remember(const MarkRecord& point)
     {
         // A run that has ended fails no more, so its entry has nothing left to tell.
         std::erase_if(upstream_,
@@ -190,7 +298,7 @@ namespace SushiSYCL::Runtime
                           const bool has_ended = upstream.run->has_ended();
                           if (has_ended)
                           {
-                              take_failure(upstream);
+                              take_over(upstream);
                           }
                           return has_ended;
                       });
@@ -198,26 +306,19 @@ namespace SushiSYCL::Runtime
         if (same != upstream_.end())
         {
             same->sequence = std::max(same->sequence, point.sequence);
-            return true;
+            return;
         }
-        try
-        {
-            upstream_.push_back({point.run, point.sequence, issued_});
-            return true;
-        }
-        catch (const std::bad_alloc&)
-        {
-            return false;
-        }
+        upstream_.push_back({point.run, point.sequence, issued_});
     }
 
-    void InOrderQueue::take_failure(const Upstream& upstream) noexcept
+    bool InOrderQueue::take_over(const Upstream& upstream) noexcept
     {
         const Status failure = upstream.run->status_up_to(upstream.sequence);
         if (failure != Status::Ok)
         {
             run_->fail(failure, upstream.wait);
         }
+        return failure != Status::Ok;
     }
 
     void InOrderQueue::start_run(Status failure)

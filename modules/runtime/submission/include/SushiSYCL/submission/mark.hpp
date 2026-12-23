@@ -32,16 +32,19 @@
 
 #include <chrono>
 #include <cstdint>
+#include <memory>
 
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::Runtime
 {
-    struct MarkRecord;
+    class IssueWaiter;
+    class MarkRecord;
 
     /**
-     * @brief Names the point behind the commands a queue had when the mark was made.
+     * @brief Names the point behind the commands a queue had when the mark was made, or one that
+     *        the host reaches.
      *
      * Copies name the same point. A mark may outlive its queue, but not the queue's context. Any
      * thread may use one; a mark that was moved from may only be assigned to or destroyed.
@@ -58,11 +61,20 @@ namespace SushiSYCL::Runtime
             Mark& operator=(Mark&& other) noexcept;
             ~Mark();
 
-            /// @brief Blocks the calling thread until the queue has reached the point.
-            /// @return The failure of a command before the point, or `Status::Ok`.
+            /// @brief Returns whether the point is in a stream or reached, so that no work of the
+            /// host is left before it.
+            [[nodiscard]] bool is_issued() const noexcept;
+
+            /// @brief Lets @p waiter go on once the point is issued.
+            /// @return False when it is issued already; the waiter is not called then.
+            [[nodiscard]] bool wake_when_issued(std::shared_ptr<IssueWaiter> waiter) const noexcept;
+
+            /// @brief Blocks the calling thread until the point is reached.
+            /// @return The failure of a command before the point, or `Status::Ok`; and at once
+            /// `Status::SelfWait` for a point behind an `OwedPoint` of this thread.
             Status wait() const;
 
-            /// @brief Returns whether the queue has reached the point.
+            /// @brief Returns whether the point is reached.
             [[nodiscard]] Result<bool> is_reached() const;
 
             /// @brief Returns the failure known so far of a command before the point, or
@@ -76,12 +88,12 @@ namespace SushiSYCL::Runtime
              * @brief Returns the time from @p earlier to this mark.
              *
              * @pre Both marks belong to one queue, and it has reached them.
-             * @return `Status::Unsupported` when the queue is untimed.
+             * @return `Status::Unsupported` when the queue is untimed or the host reaches a point.
              */
             [[nodiscard]] Result<std::chrono::nanoseconds> elapsed_since(const Mark& earlier) const;
 
             /// @brief Returns the record of the point for the sources of the module.
-            [[nodiscard]] const MarkRecord& record() const noexcept;
+            [[nodiscard]] MarkRecord& record() const noexcept;
 
         private:
             /// @brief Gives the share back.

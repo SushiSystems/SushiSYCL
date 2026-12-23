@@ -60,8 +60,7 @@ namespace SushiSYCL::Api
         return at_boundary("the wait for an event",
                            [&]
                            {
-                               queue.wait(ticket);
-                               return Status::Ok;
+                               return queue.wait(ticket);
                            });
     }
 
@@ -81,8 +80,7 @@ namespace SushiSYCL::Api
         return at_boundary("the wait for a queue",
                            [&]
                            {
-                               queue.wait_for_all();
-                               return Status::Ok;
+                               return queue.wait_for_all();
                            });
     }
 

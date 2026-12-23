@@ -52,4 +52,13 @@ namespace SushiSYCL::Runtime
             T::K_RUNS_AFTER_FAILURE
         } -> std::convertible_to<bool>;
     };
+
+    /// @brief Is a command that can also be given later: `held` returns one that owns what it needs.
+    template <typename T>
+    concept HoldableCommand = Command<T> && requires(const T& command)
+    {
+        {
+            command.held()
+        } -> Command;
+    };
 } // namespace SushiSYCL::Runtime

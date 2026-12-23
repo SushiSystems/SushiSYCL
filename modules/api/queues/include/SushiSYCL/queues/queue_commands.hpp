@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <utility>
 
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
@@ -38,10 +39,12 @@
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
+#include <SushiSYCL/events/shared_queue_access.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/launch/launch.hpp>
 #include <SushiSYCL/memory_commands/fill.hpp>
+#include <SushiSYCL/queues/kept_host_task.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -110,6 +113,18 @@ namespace SushiSYCL::Api
                                             ticket_)),
                             "a copy");
                 }
+            }
+
+            /// @brief Calls @p task on a thread of the host.
+            template <typename Task>
+            void run_on_host(Task task)
+            {
+                SharedQueue& queue = *queue_.get();
+                require(note(issue_host_task(queue,
+                                             KeptHostTask<Task>::request_of(
+                                                 std::move(task), callbacks_of_queue(queue)),
+                                             dependencies_, ticket_)),
+                        "a host task");
             }
 
             /// @brief Returns the event of the command, or of an empty one when it had no work.

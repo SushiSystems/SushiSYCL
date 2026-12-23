@@ -5,7 +5,7 @@ The plain structs in which a program and the library talk about queues and their
 | Header | Holds |
 | --- | --- |
 | `event_reference.hpp` | `EventTicket`, a command's number in its queue; `EventReference`, a ticket with its queue; `Dependencies`, an array of references |
-| `queue_callbacks.hpp` | `QueueCallbacks`, the object a program hangs on a queue and the two functions that report to it and destroy it |
+| `queue_callbacks.hpp` | `QueueCallbacks`, the object a program hangs on a queue and the functions that destroy it, report to it and keep an exception in it |
 
 They have standard layout and no member of the standard library, since a Debug program on Windows
 lays out `std::vector` and `std::function` differently from the library. Each side frees what it

@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <exception>
 
 #include <SushiSYCL/status/status.hpp>
 
@@ -43,6 +44,9 @@ namespace SushiSYCL::Api
             void* data = nullptr;                  /**< Points to the object. */
             void (*destroy)(void* data) = nullptr; /**< Destroys the object, throwing nothing. */
             void (*report)(void* data, const Status* failures, std::size_t count) =
-                nullptr; /**< Hands failures to the program's handler; only the program calls it. */
+                nullptr; /**< Hands failures, also none, and what was kept to the program's handler;
+                              only the program calls it. */
+            void (*keep)(void* data, const std::exception_ptr& exception) =
+                nullptr; /**< Keeps what a host task threw for `report`; it throws nothing itself. */
     };
 } // namespace SushiSYCL::Api

@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include <SushiSYCL/backend_interface/context.hpp>
@@ -50,6 +51,8 @@
 #include <SushiSYCL/submission/stream_commands.hpp>
 #include <SushiSYCL/usm/queue_scratch.hpp>
 #include <SushiSYCL/usm/usm_heap.hpp>
+
+#include "program_task.hpp"
 
 namespace SushiSYCL::Api
 {
@@ -207,6 +210,18 @@ namespace SushiSYCL::Api
                                                                       {element.bits, element.size},
                                                                       count},
                                                   dependencies, ticket);
+                           });
+    }
+
+    Status issue_host_task(SharedQueue& queue, const HostTaskRequest& request,
+                           const Dependencies& dependencies, EventTicket& ticket) noexcept
+    {
+        ProgramTask task(request);
+        return at_boundary("a host task",
+                           [&]
+                           {
+                               return queue.run_on_host(Runtime::process_runtime().host_tasks(),
+                                                        std::move(task), dependencies, ticket);
                            });
     }
 

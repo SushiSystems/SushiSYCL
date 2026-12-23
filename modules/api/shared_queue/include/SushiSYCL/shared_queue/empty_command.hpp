@@ -45,5 +45,11 @@ namespace SushiSYCL::Api
             {
                 return Status::Ok;
             }
+
+            /// @brief Returns the command itself.
+            [[nodiscard]] EmptyCommand held() const noexcept
+            {
+                return *this;
+            }
     };
 } // namespace SushiSYCL::Api

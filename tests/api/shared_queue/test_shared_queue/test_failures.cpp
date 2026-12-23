@@ -62,7 +62,7 @@ TEST(Small_SharedQueueFailures, KeepsAFailureFoundLaterUntilItIsTaken)
     RecordedSharedQueue queue(QueueOrder::InOrder);
     const EventTicket ticket = queue.copy_behind();
     queue.recording().marker = Status::BackendFailure;
-    queue->wait(ticket);
+    EXPECT_EQ(queue->wait(ticket), Status::Ok);
     queue.recording().marker = Status::Ok;
     Room room{};
     ASSERT_EQ(queue->take_failures(room.data(), room.size()), 1U);
@@ -78,7 +78,7 @@ TEST(Small_SharedQueueFailures, TakesOverAFailureOfTheQueueItWasPutBehind)
     EventTicket ticket;
     ASSERT_EQ(queue->issue(K_SHARED_COPY, {&earlier, 1}, ticket), Status::Ok);
     upstream.recording().marker = Status::BackendFailure;
-    upstream->wait(earlier.ticket);
+    EXPECT_EQ(upstream->wait(earlier.ticket), Status::Ok);
     Room room{};
     ASSERT_EQ(queue->take_failures(room.data(), room.size()), 1U);
     EXPECT_EQ(room[0], Status::BackendFailure);
@@ -88,8 +88,8 @@ TEST(Small_SharedQueueFailures, GivesNoMoreFailuresThanThereIsRoomFor)
 {
     RecordedSharedQueue queue(QueueOrder::OutOfOrder);
     queue.recording().marker = Status::BackendFailure;
-    queue->wait(queue.copy_behind());
-    queue->wait(queue.copy_behind());
+    EXPECT_EQ(queue->wait(queue.copy_behind()), Status::Ok);
+    EXPECT_EQ(queue->wait(queue.copy_behind()), Status::Ok);
     Status one = Status::Ok;
     EXPECT_EQ(queue->take_failures(&one, 1), 1U);
     EXPECT_EQ(queue->take_failures(&one, 1), 1U);

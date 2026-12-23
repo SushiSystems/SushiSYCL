@@ -6,6 +6,7 @@ An internal module: the queue behind `sycl::queue`, shared by the threads and th
 | --- | --- |
 | `shared_queue.hpp` | `SharedQueue`, which counts its shares and spreads commands over its lanes |
 | `queue_lane.hpp` | `QueueLane`, an in-order queue with the marks made for its events |
+| `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
 | `retired_queues.hpp` | `RetiredQueues`, where a queue nobody holds finishes its commands |
 | `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
 
@@ -14,6 +15,23 @@ An internal module: the queue behind `sycl::queue`, shared by the threads and th
 An in-order queue has one lane, an out-of-order queue four. A command without dependencies takes the
 next lane. A command with dependencies takes the lane of the newest one in its queue and starts
 behind marks of the others, so a chain of commands stays in one lane and needs no marker.
+
+A lane behind a host task that has not ended is held: its commands wait. A command that did not ask
+for that takes another lane, and when all are held the queue adds one, which it keeps.
+
+## Host tasks
+
+`run_on_host` puts work behind the marks of its dependencies. In an in-order queue it runs behind
+every command so far, and the lane goes on behind its end. In an out-of-order queue it takes no
+lane: its ticket names it by the number of its submission, and `HostTaskMarks` finds the mark of its
+end.
+
+A lane keeps the mark behind its last command each time a host task comes to hold it. A wait for an
+earlier command uses that mark, so it never waits for the host task.
+
+`wait` and `wait_for_all` return `Status::SelfWait` in a host task that would wait for itself.
+
+## Memory of kernels
 
 Each lane has a `QueueScratch`, memory its kernels use one after the other. `issue_through` hands it
 to the caller together with the lane's queue, under the lock of the queue, so no other thread can put
@@ -34,9 +52,9 @@ a mark holds no lock.
 ## Failures
 
 `issue` returns the failure of the very command it was given, and the queue goes on. A failure found
-later is kept: the commands behind it in its lane are skipped until somebody waits, and
-`take_failures` then hands it over once. A failure nobody has taken when the queue ends is logged as
-one `ERROR` line.
+later is kept: the commands behind it in its lane are skipped until `take_failures` hands it over,
+once. Work of a host task that returns a failure counts the same way. A failure nobody has taken
+when the queue ends is logged as one `ERROR` line.
 
 ## End
 
@@ -45,7 +63,7 @@ at once; another one is destroyed when a later queue is made or ends. Letting go
 nobody. The list of the process is never destroyed, so the end of the program waits for no queue: a
 program that needs its last commands waits for them itself.
 
-The module depends on `backend_interface`, `commands`, `event_tickets`, `status`, `submission` and
-`usm`, and its sources on `logging`.
+The module depends on `backend_interface`, `commands`, `event_tickets`, `host_tasks`, `status`,
+`submission` and `usm`, and its sources on `logging`.
 
 The tests run on `modules/runtime/recording_backend/` and are in `tests/api/shared_queue/`.

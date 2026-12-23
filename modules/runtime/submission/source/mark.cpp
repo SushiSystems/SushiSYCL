@@ -34,8 +34,8 @@
 #include <memory>
 #include <utility>
 
-#include "mark_pool.hpp"
 #include "mark_record.hpp"
+#include "self_wait.hpp"
 
 namespace SushiSYCL::Runtime
 {
@@ -72,37 +72,32 @@ namespace SushiSYCL::Runtime
         release();
     }
 
+    bool Mark::is_issued() const noexcept
+    {
+        return record_->gate.is_open();
+    }
+
+    bool Mark::wake_when_issued(std::shared_ptr<IssueWaiter> waiter) const noexcept
+    {
+        return record_->gate.wake_when_open(std::move(waiter));
+    }
+
     Status Mark::wait() const
     {
-        if (record_->pool->progress().completed() < record_->sequence)
+        if (!is_issued())
         {
-            const Status waited = record_->marker->wait();
-            if (waited != Status::Ok)
+            if (wait_for_this_thread({*this}))
             {
-                record_->run->fail(waited, 0);
-                return waited;
+                return Status::SelfWait;
             }
-            record_->pool->progress().complete_up_to(record_->sequence);
+            record_->gate.wait();
         }
-        return status();
+        return record_->wait();
     }
 
     Result<bool> Mark::is_reached() const
     {
-        if (record_->pool->progress().completed() >= record_->sequence)
-        {
-            return true;
-        }
-        const Result<bool> reached = record_->marker->is_reached();
-        if (!reached)
-        {
-            record_->run->fail(reached.status(), 0);
-        }
-        else if (reached.value())
-        {
-            record_->pool->progress().complete_up_to(record_->sequence);
-        }
-        return reached;
+        return is_issued() ? record_->is_reached() : false;
     }
 
     Status Mark::status() const noexcept
@@ -117,10 +112,16 @@ namespace SushiSYCL::Runtime
 
     Result<std::chrono::nanoseconds> Mark::elapsed_since(const Mark& earlier) const
     {
-        return record_->marker->elapsed_since(*earlier.record_->marker);
+        const Marker* const end = record_->marker();
+        const Marker* const start = earlier.record_->marker();
+        if (end == nullptr || start == nullptr)
+        {
+            return Status::Unsupported;
+        }
+        return end->elapsed_since(*start);
     }
 
-    const MarkRecord& Mark::record() const noexcept
+    MarkRecord& Mark::record() const noexcept
     {
         return *record_;
     }
@@ -129,10 +130,7 @@ namespace SushiSYCL::Runtime
     {
         if (record_ != nullptr && record_->holders.fetch_sub(1, std::memory_order_acq_rel) == 1)
         {
-            // The pool may end with this share, after it has the record back.
-            const std::shared_ptr<MarkPool> pool = std::move(record_->pool);
-            record_->run.reset();
-            pool->give_back(*record_);
+            record_->retire();
         }
     }
 } // namespace SushiSYCL::Runtime

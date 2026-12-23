@@ -38,6 +38,7 @@
 #include <SushiSYCL/devices/device_access.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
+#include <SushiSYCL/queues/host_task_request.hpp>
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/version/export.hpp>
 
@@ -80,7 +81,17 @@ namespace SushiSYCL::Api
                                                      const Dependencies& dependencies,
                                                      EventTicket& ticket) noexcept;
 
-    /// @brief Logs @p count failures nobody handles and ends the program.
+    /// @brief Runs the work of @p request on a thread of the host, behind @p dependencies.
+    /// @param request Belongs to the library from the call on, whatever it returns.
+    [[nodiscard]] SUSHISYCL_API Status issue_host_task(SharedQueue& queue,
+                                                       const HostTaskRequest& request,
+                                                       const Dependencies& dependencies,
+                                                       EventTicket& ticket) noexcept;
+
+    /// @brief Logs that a host task threw an exception with @p text nobody asked for.
+    SUSHISYCL_API void log_lost_exception(const char* text) noexcept;
+
+    /// @brief Logs @p count failures, also none, that nobody handles, and ends the program.
     [[noreturn]] SUSHISYCL_API void end_after_failures(const Status* failures,
                                                        std::size_t count) noexcept;
 } // namespace SushiSYCL::Api

@@ -30,7 +30,7 @@ The words this repository's documents use, each with the design topic that defin
 | Buffer | Data the runtime places and copies itself, named by commands through accessors (RUNTIME) |
 | Accessor | A command's declared use of a buffer: which part, and whether it reads or writes (API) |
 | Region map | A buffer's record of which memory holds current data and which command last used each part (RUNTIME) |
-| Held mark | A mark whose point has not been reached because a host task, a host accessor or another queue still holds it (RUNTIME) |
+| Held mark | A mark no stream has yet, because a host task or a host accessor comes before its point (RUNTIME) |
 | External semaphore | A semaphore Vulkan made and SushiSYCL imported, waited on and signalled in a queue's order (EXTENSIONS) |
 | Device precompiled header | A precompiled header one device pass writes and reads, beside the host's (COMPILATION) |
 | Command graph | Commands and their dependencies recorded once and launched many times (GRAPH) |

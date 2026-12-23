@@ -37,6 +37,7 @@ set(SUSHISYCL_MODULE_TIERS
     plugin_loader       runtime
     device_selection    runtime
     submission          runtime
+    host_tasks          runtime
     recording_backend   runtime
     usm                 runtime
     runtime_root        runtime
@@ -79,6 +80,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     plugin_loader       backend_interface
     device_selection    device_info
     submission          backend_interface
+    host_tasks          submission
     recording_backend   backend_interface
     usm                 backend_interface
     usm                 submission
@@ -87,6 +89,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     runtime_root        backend_interface
     runtime_root        device_info
     runtime_root        device_selection
+    runtime_root        host_tasks
     runtime_root        kernel_registry
     runtime_root        plugin_loader
     runtime_root        submission

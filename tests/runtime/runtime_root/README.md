@@ -4,8 +4,8 @@
   leaves, and the default device.
 - `test_runtime_device.cpp`: a context is opened once, and again after a refusal; the device has one
   memory, and says why it gives no queue.
-- `test_process_runtime.cpp`: every thread gets the same runtime. No plugin lies beside this program,
-  so it finds no device.
+- `test_process_runtime.cpp`: every thread gets the same runtime, which runs host tasks. No plugin
+  lies beside this program, so it finds no device.
 
 | Helper | Holds |
 | --- | --- |

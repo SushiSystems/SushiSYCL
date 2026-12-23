@@ -54,6 +54,7 @@ namespace SushiSYCL::Api
     callbacks_of_queue(const SharedQueue& queue) noexcept;
 
     /// @brief Blocks the calling thread until the command @p ticket names has ended.
+    /// @return `Status::SelfWait` at once in a host task the command is behind.
     [[nodiscard]] SUSHISYCL_API Status wait_for_event(SharedQueue& queue,
                                                       const EventTicket& ticket) noexcept;
 
@@ -63,6 +64,7 @@ namespace SushiSYCL::Api
                                                        bool& has_ended) noexcept;
 
     /// @brief Blocks the calling thread until every command of @p queue has ended.
+    /// @return `Status::SelfWait` at once in a host task one of them is, or is behind.
     [[nodiscard]] SUSHISYCL_API Status wait_for_queue(SharedQueue& queue) noexcept;
 
     /// @brief Moves up to @p capacity failures of @p queue known by now to @p failures.

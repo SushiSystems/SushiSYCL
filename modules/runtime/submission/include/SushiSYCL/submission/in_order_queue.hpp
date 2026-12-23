@@ -31,7 +31,10 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <new>
+#include <utility>
 #include <vector>
 
 #include <SushiSYCL/backend_interface/context.hpp>
@@ -41,19 +44,22 @@
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/submission/command.hpp>
 #include <SushiSYCL/submission/failure_cell.hpp>
+#include <SushiSYCL/submission/held_commands.hpp>
 #include <SushiSYCL/submission/mark.hpp>
 
 namespace SushiSYCL::Runtime
 {
     class MarkPool;
-    struct MarkRecord;
+    class MarkRecord;
+    class StreamMarkRecord;
 
     /**
-     * @brief Gives commands to one stream in the order it gets them, before each call returns.
+     * @brief Gives commands to one stream in the order it gets them, before each call returns or,
+     *        behind a point the host has yet to reach, once it is reached.
      *
-     * Commands are numbered from 1, and a wait for another queue counts as one. After a failed
-     * command the queue skips the ones that follow, except those that must run, until `finish` hands
-     * the failure over. One thread at a time calls it; `completed` is for any thread.
+     * Commands are numbered from 1, and a wait for a point counts as one. After a failed command the
+     * queue skips the ones that follow, except those that must run, until the failure is taken. One
+     * thread at a time calls it; `completed` is for any thread.
      */
     class InOrderQueue final
     {
@@ -74,33 +80,62 @@ namespace SushiSYCL::Runtime
             InOrderQueue& operator=(InOrderQueue&&) = delete;
 
             /// @brief Waits for the commands given so far; their failure shows in the marks left.
+            /// @pre No command waits for a point the calling thread owes.
             ~InOrderQueue();
 
             /**
-             * @brief Gives @p command to the stream.
+             * @brief Gives @p command to the stream, behind the held ones.
              *
-             * What the command points to is in use until the queue has reached its end; the
-             * command itself is done with when the call returns.
-             *
-             * @return The command's failure, or the earlier one that made the queue skip it.
+             * What it points to is in use until the queue has reached its end; the command itself is
+             * done with when the call returns.
+             * @return The command's failure, or the earlier one that made the queue skip it. The
+             *         failure of a held command shows later.
              */
-            template <Command Issued>
+            template <HoldableCommand Issued>
             Status issue(const Issued& command)
             {
                 ++issued_;
-                if constexpr (!Issued::K_RUNS_AFTER_FAILURE)
+                if (is_held() && !is_skipped<Issued>(*run_))
                 {
-                    if (const Status earlier = run_->status(); earlier != Status::Ok)
+                    try
                     {
-                        return earlier;
+                        if (held_->join(
+                                {{},
+                                 [this, kept = command.held(), run = run_, sequence = issued_]
+                                 {
+                                     static_cast<void>(give(kept, *run, sequence));
+                                 },
+                                 {}}))
+                        {
+                            return Status::Ok;
+                        }
+                    }
+                    catch (const std::bad_alloc&)
+                    {
+                        run_->fail(Status::OutOfHostMemory, issued_);
+                        return Status::OutOfHostMemory;
                     }
                 }
-                const Status given = command.run(*stream_);
-                if (given != Status::Ok)
+                return give(command, *run_, issued_);
+            }
+
+            /**
+             * @brief Gives @p command to the stream now, ahead of the held ones.
+             *
+             * It is for a command the later ones build on and the held ones know nothing of, such as
+             * an allocation.
+             *
+             * @return As `issue` does.
+             */
+            template <Command Issued>
+            Status issue_now(const Issued& command)
+            {
+                ++issued_;
+                const auto give_it = [this, &command]
                 {
-                    run_->fail(given, issued_);
-                }
-                return given;
+                    return give(command, *run_, issued_);
+                };
+                return is_held() ? held_->give_alone(give_it) : give_it();
             }
 
             /// @brief Marks the point behind every command issued so far.
@@ -108,12 +143,19 @@ namespace SushiSYCL::Runtime
             [[nodiscard]] Result<Mark> mark();
 
             /**
-             * @brief Holds the commands that follow until the queue of @p mark has reached it.
+             * @brief Holds the commands that follow until the point of @p mark is reached.
              *
-             * The calling thread waits itself when the stream cannot, as for a mark of another
-             * backend. A failure from before the mark becomes a failure of this queue.
+             * They go to the stream at once, or when the mark is issued. The calling thread waits
+             * itself when the stream cannot, as for a mark of another backend. A failure from before
+             * the mark becomes a failure of this queue.
              */
             void after(const Mark& mark);
+
+            /// @brief Returns whether commands wait for a point before they go to the stream.
+            [[nodiscard]] bool is_held() const noexcept
+            {
+                return held_->is_held();
+            }
 
             /// @brief Returns the failure known so far, or `Status::Ok`.
             Status status() const noexcept;
@@ -127,7 +169,16 @@ namespace SushiSYCL::Runtime
              */
             Status settle() noexcept;
 
+            /**
+             * @brief Returns the failure `settle` finds and lets the queue take commands again.
+             *
+             * It waits for nothing. A failure that broke the device stays: every later call returns
+             * it.
+             */
+            Status take_failure();
+
             /// @brief Blocks the calling thread until every command issued so far has ended.
+            /// @return `Status::SelfWait` at once when a command waits for a point the thread owes.
             Status wait_until_idle();
 
             /**
@@ -155,18 +206,48 @@ namespace SushiSYCL::Runtime
 
             InOrderQueue(std::unique_ptr<Stream> stream, std::shared_ptr<MarkPool> marks);
 
+            /// @brief Returns whether the failure of @p run keeps an @p Issued from running.
+            template <Command Issued>
+            [[nodiscard]] static bool is_skipped(const FailureCell& run) noexcept
+            {
+                return !Issued::K_RUNS_AFTER_FAILURE && run.status() != Status::Ok;
+            }
+
+            /// @brief Gives the command numbered @p sequence to the stream, unless @p run has failed.
+            template <Command Issued>
+            Status give(const Issued& command, FailureCell& run, std::uint64_t sequence)
+            {
+                if (is_skipped<Issued>(run))
+                {
+                    return run.status();
+                }
+                const Status given = command.run(*stream_);
+                if (given != Status::Ok)
+                {
+                    run.fail(given, sequence);
+                }
+                return given;
+            }
+
+            /// @brief Marks the point of @p record, whose turn has come among the held commands.
+            void record_held(StreamMarkRecord& record);
+
+            /// @brief Puts the stream behind @p mark, which is issued, as the command @p sequence.
+            void put_behind(const Mark& mark, FailureCell& run, std::uint64_t sequence);
+
             /// @brief Lists the queue of @p point among those whose failures this one takes over.
-            /// @return False when there is no memory for it.
-            [[nodiscard]] bool remember(const MarkRecord& point);
+            void remember(const MarkRecord& point);
 
             /// @brief Takes over what the queue of @p upstream has failed with before its point.
-            void take_failure(const Upstream& upstream) noexcept;
+            /// @return Whether it has failed.
+            bool take_over(const Upstream& upstream) noexcept;
 
             /// @brief Starts a run after one that ended with @p failure.
             void start_run(Status failure);
 
             std::shared_ptr<MarkPool> marks_;
             std::unique_ptr<Stream> stream_;
+            std::shared_ptr<HeldCommands> held_;
             std::uint64_t issued_ = 0;
             std::shared_ptr<FailureCell> run_;
             std::vector<Upstream> upstream_;

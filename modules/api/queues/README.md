@@ -9,6 +9,8 @@
 | `queue_properties.hpp` | `property::queue::in_order` |
 | `queue_commands.hpp` | `QueueCommands`, which gives one command and returns its event |
 | `command_slot.hpp` | `CommandSlot`, where a command group keeps its command until it returns |
+| `host_task_request.hpp` | `HostTaskRequest`, a host task as the program hands it over |
+| `kept_host_task.hpp` | `KeptHostTask`, which holds the callable and catches what it throws |
 | `failure_handler.hpp` | `FailureHandler`, which hands a queue's failures to the program |
 | `queue_access.hpp` | The exported functions that make a queue and give it commands |
 
@@ -29,6 +31,17 @@ A command the device refuses throws where it is given. A failure found later goe
 handler, else to the context's, at `wait_and_throw` or `throw_asynchronous`. When there is no
 handler, a `FATAL` line is logged and the program ends.
 
+## Host tasks
+
+`handler::host_task` takes a callable without arguments, also one that can only be moved. It runs on
+a thread of the library, which never sees an exception: `KeptHostTask` catches it in the program and
+hangs it on the `FailureHandler` of the queue, and the program's handler gets it with the next list,
+before the failures of commands. The commands behind the task run nevertheless. An exception nobody
+asked for before the queue ends is one `ERROR` line.
+
+A host task may use queues and wait for events. A wait for something behind itself throws
+`errc::invalid`. A callable that takes an interop handle does not compile yet.
+
 A launch with work-groups throws `errc::nd_range` when a group has no work-item, does not divide the
 range or is larger than the device allows. The queue reads that limit once, when it is made.
 
@@ -45,7 +58,7 @@ One or more objects of `sycl::reduction` may stand between the extent and the ke
 (`modules/api/reduction/`). The exported `issue_launch` lends such a kernel memory of its lane, which
 the kernels of the lane use one after the other.
 
-Host tasks, the two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
+The two USM hints, `sycl::accessor` and kernel bundles are not declared yet.
 
 The module depends on `commands`, `devices`, `event_tickets`, `events`, `exceptions`, `index_space`,
 `item_shapes`, `launch`, `launch_options`, `memory_commands`, `memory_spaces`, `properties`,

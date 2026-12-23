@@ -39,7 +39,7 @@
 #include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/status/result.hpp>
 
-#include "mark_record.hpp"
+#include "stream_mark_record.hpp"
 #include "queue_progress.hpp"
 
 namespace SushiSYCL::Runtime
@@ -58,10 +58,10 @@ namespace SushiSYCL::Runtime
             MarkPool(Context& context, std::uint32_t backend, MarkerTiming timing) noexcept;
 
             /// @brief Returns a record whose marker may be recorded; one thread at a time calls it.
-            [[nodiscard]] Result<MarkRecord*> take();
+            [[nodiscard]] Result<StreamMarkRecord*> take();
 
             /// @brief Takes @p record back; any thread may call it.
-            void give_back(MarkRecord& record) noexcept;
+            void give_back(StreamMarkRecord& record) noexcept;
 
             /// @brief Returns the number of the backend whose streams wait for the markers.
             [[nodiscard]] std::uint32_t backend() const noexcept;
@@ -71,22 +71,22 @@ namespace SushiSYCL::Runtime
 
         private:
             /// @brief Returns the record longest free, or null.
-            [[nodiscard]] MarkRecord* oldest_free() const noexcept;
+            [[nodiscard]] StreamMarkRecord* oldest_free() const noexcept;
 
             /// @brief Takes the record longest free out of the list.
             /// @pre There is one.
-            MarkRecord* pop_free() noexcept;
+            StreamMarkRecord* pop_free() noexcept;
 
             /// @brief Returns a new record with a marker of its own.
-            [[nodiscard]] Result<MarkRecord*> create();
+            [[nodiscard]] Result<StreamMarkRecord*> create();
 
             Context& context_;
             std::uint32_t backend_;
             MarkerTiming timing_;
             QueueProgress progress_;
-            std::vector<std::unique_ptr<MarkRecord>> records_;
+            std::vector<std::unique_ptr<StreamMarkRecord>> records_;
             mutable std::mutex free_mutex_;
-            MarkRecord* first_free_ = nullptr;
-            MarkRecord* last_free_ = nullptr;
+            StreamMarkRecord* first_free_ = nullptr;
+            StreamMarkRecord* last_free_ = nullptr;
     };
 } // namespace SushiSYCL::Runtime

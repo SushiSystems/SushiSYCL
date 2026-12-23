@@ -118,6 +118,6 @@ TEST(Small_SharedQueue, WaitsForEachLaneThatHasACommand)
     RecordedSharedQueue queue(QueueOrder::OutOfOrder);
     static_cast<void>(queue.copy_behind());
     static_cast<void>(queue.copy_behind());
-    queue->wait_for_all();
+    EXPECT_EQ(queue->wait_for_all(), Status::Ok);
     EXPECT_EQ(queue.recording().waits, 2);
 }

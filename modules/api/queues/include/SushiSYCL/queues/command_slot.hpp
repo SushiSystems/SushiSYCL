@@ -87,8 +87,9 @@ namespace SushiSYCL::Api
                 }
             }
 
-            /// @brief Gives the command to @p commands, if there is one.
-            void give_to(QueueCommands& commands) const
+            /// @brief Gives the command to @p commands, if there is one; a function may give away
+            /// what it holds, so it is called once.
+            void give_to(QueueCommands& commands)
             {
                 if (kept_ != nullptr)
                 {
@@ -107,7 +108,7 @@ namespace SushiSYCL::Api
                     virtual ~Kept() = default;
 
                     /// @brief Gives the command to @p commands.
-                    virtual void give_to(QueueCommands& commands) const = 0;
+                    virtual void give_to(QueueCommands& commands) = 0;
             };
 
             /// @brief Gives the command of the function @p Give.
@@ -120,7 +121,7 @@ namespace SushiSYCL::Api
                     {
                     }
 
-                    void give_to(QueueCommands& commands) const override
+                    void give_to(QueueCommands& commands) override
                     {
                         give_(commands);
                     }

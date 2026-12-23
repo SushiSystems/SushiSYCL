@@ -58,35 +58,41 @@ namespace SushiSYCL::Api
                                              const QueueCallbacks& callbacks,
                                              RetiredQueues& retired)
     {
+        // The callbacks belong to the queue only once nothing can go wrong any more.
+        const QueueCallbacks none{nullptr,
+                                  [](void*)
+                                  {
+
+                                  },
+                                  nullptr};
+        std::unique_ptr<SharedQueue> queue(new SharedQueue(device, order, none, retired));
         const std::size_t count = order == QueueOrder::InOrder ? 1 : K_LANES;
-        std::vector<QueueLane> lanes;
-        lanes.reserve(count);
-        while (lanes.size() < count)
+        while (queue->lanes_.size() < count)
         {
-            Result<std::unique_ptr<Runtime::InOrderQueue>> queue = Runtime::InOrderQueue::create(
-                *device.context, device.backend, Runtime::MarkerTiming::Untimed);
-            if (!queue)
+            if (const Status added = queue->add_lane(); added != Status::Ok)
             {
-                return queue.status();
+                return added;
             }
-            lanes.emplace_back(std::move(queue).value());
         }
-        return new SharedQueue(device, callbacks, retired, std::move(lanes));
+        queue->callbacks_ = callbacks;
+        return queue.release();
     }
 
-    SharedQueue::SharedQueue(const QueueDevice& device, const QueueCallbacks& callbacks,
-                             RetiredQueues& retired, std::vector<QueueLane> lanes)
-        : device_(device), callbacks_(callbacks), retired_(retired), lanes_(std::move(lanes))
+    SharedQueue::SharedQueue(const QueueDevice& device, QueueOrder order,
+                             const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept
+        : device_(device), order_(order), callbacks_(callbacks), retired_(retired)
     {
-        scratches_.reserve(lanes_.size());
-        for (QueueLane& lane : lanes_)
-        {
-            scratches_.emplace_back(*device.heap, lane.queue());
-        }
     }
 
     SharedQueue::~SharedQueue()
     {
+        std::vector<Runtime::Mark> tasks;
+        host_tasks_.list(tasks);
+        std::ranges::for_each(tasks,
+                              [](const Runtime::Mark& task)
+                              {
+                                  static_cast<void>(task.wait());
+                              });
         for (QueueLane& lane : lanes_)
         {
             if (const Status failure = lane.queue().finish(); failure != Status::Ok)
@@ -127,46 +133,96 @@ namespace SushiSYCL::Api
         return callbacks_;
     }
 
-    void SharedQueue::wait(const EventTicket& ticket)
+    Status SharedQueue::run_on_host(Runtime::HostTasks& tasks, Runtime::HostWork work,
+                                    const Dependencies& dependencies, EventTicket& ticket)
     {
-        if (const std::optional<Runtime::Mark> mark = mark_behind(ticket))
+        std::vector<Runtime::Mark> behind;
+        if (const Status listed = list_others(dependencies, behind); listed != Status::Ok)
         {
-            static_cast<void>(mark->wait());
+            return listed;
         }
         const std::scoped_lock lock(mutex_);
-        gather(lanes_[ticket.lane]);
+        const bool is_in_order = order_ == QueueOrder::InOrder;
+        // Everything an in-order queue has is a dependency, so its events need no marks.
+        const Status listed =
+            is_in_order ? list_all(behind) : list_own(dependencies, std::nullopt, behind);
+        if (listed != Status::Ok)
+        {
+            return listed;
+        }
+        const Result<Runtime::Mark> end = tasks.run(std::move(work), std::move(behind));
+        if (!end)
+        {
+            return end.status();
+        }
+        if (!is_in_order)
+        {
+            host_tasks_.add(++submissions_, end.value());
+            ticket = {submissions_, 0, EventTicket::K_BESIDE_THE_LANES};
+            return Status::Ok;
+        }
+        const Status put = lanes_[0].put_behind(end.value());
+        ticket = {++submissions_, lanes_[0].queue().issued(), 0};
+        return put;
     }
 
-    void SharedQueue::wait_for_all()
+    Status SharedQueue::wait(const EventTicket& ticket)
     {
-        for (const Runtime::Mark& mark : marks_of_all())
+        std::optional<Runtime::Mark> end;
         {
-            static_cast<void>(mark.wait());
+            const std::scoped_lock lock(mutex_);
+            const Result<std::optional<Runtime::Mark>> mark = mark_behind(ticket);
+            if (!mark)
+            {
+                return mark.status();
+            }
+            end = mark.value();
         }
-        const std::scoped_lock lock(mutex_);
-        std::ranges::for_each(lanes_,
-                              [this](QueueLane& lane)
-                              {
-                                  gather(lane);
-                              });
+        return end && end->wait() == Status::SelfWait ? Status::SelfWait : Status::Ok;
+    }
+
+    Status SharedQueue::wait_for_all()
+    {
+        std::vector<Runtime::Mark> marks;
+        {
+            const std::scoped_lock lock(mutex_);
+            if (const Status listed = list_all(marks); listed != Status::Ok)
+            {
+                return listed;
+            }
+        }
+        const bool waits_for_itself =
+            std::ranges::any_of(marks,
+                                [](const Runtime::Mark& mark)
+                                {
+                                    return mark.wait() == Status::SelfWait;
+                                });
+        return waits_for_itself ? Status::SelfWait : Status::Ok;
     }
 
     Result<bool> SharedQueue::has_ended(const EventTicket& ticket)
     {
-        const std::optional<Runtime::Mark> mark = mark_behind(ticket);
-        return mark ? mark->is_reached() : true;
+        const std::scoped_lock lock(mutex_);
+        const Result<std::optional<Runtime::Mark>> mark = mark_behind(ticket);
+        if (!mark)
+        {
+            return mark.status();
+        }
+        return mark.value() ? mark.value()->is_reached() : true;
     }
 
     bool SharedQueue::has_drained()
     {
         const std::scoped_lock lock(mutex_);
-        return std::ranges::all_of(lanes_,
-                                   [](QueueLane& lane)
+        std::vector<Runtime::Mark> marks;
+        if (list_all(marks) != Status::Ok)
+        {
+            return false;
+        }
+        return std::ranges::all_of(marks,
+                                   [](const Runtime::Mark& mark)
                                    {
-                                       const std::optional<Runtime::Mark> mark =
-                                           lane.mark_behind(lane.queue().issued());
-                                       const Result<bool> reached =
-                                           mark ? mark->is_reached() : true;
+                                       const Result<bool> reached = mark.is_reached();
                                        return !reached || reached.value();
                                    });
     }
@@ -174,102 +230,184 @@ namespace SushiSYCL::Api
     std::size_t SharedQueue::take_failures(Status* failures, std::size_t capacity)
     {
         const std::scoped_lock lock(mutex_);
-        std::ranges::for_each(lanes_,
-                              [this](QueueLane& lane)
-                              {
-                                  gather(lane);
-                              });
+        gather();
         const std::size_t count = std::min(capacity, failures_.size());
         std::copy_n(failures_.begin(), count, failures);
         failures_.erase(failures_.begin(), failures_.begin() + static_cast<std::ptrdiff_t>(count));
         return count;
     }
 
-    std::vector<Runtime::Mark> SharedQueue::marks_of_others(const Dependencies& dependencies)
+    Status SharedQueue::add_lane()
     {
-        std::vector<Runtime::Mark> marks;
+        Result<std::unique_ptr<Runtime::InOrderQueue>> queue = Runtime::InOrderQueue::create(
+            *device_.context, device_.backend, Runtime::MarkerTiming::Untimed);
+        if (!queue)
+        {
+            return queue.status();
+        }
+        scratches_.reserve(lanes_.size() + 1);
+        lanes_.emplace_back(std::move(queue).value());
+        scratches_.emplace_back(*device_.heap, lanes_.back().queue());
+        return Status::Ok;
+    }
+
+    Status SharedQueue::list_others(const Dependencies& dependencies,
+                                    std::vector<Runtime::Mark>& marks)
+    {
         for (const EventReference& event : events_of(dependencies))
         {
             if (event.queue == nullptr || event.queue == this)
             {
                 continue;
             }
-            if (std::optional<Runtime::Mark> mark = event.queue->mark_behind(event.ticket))
+            const std::scoped_lock lock(event.queue->mutex_);
+            const Result<std::optional<Runtime::Mark>> mark =
+                event.queue->mark_behind(event.ticket);
+            if (!mark)
             {
-                marks.push_back(*std::move(mark));
+                return mark.status();
+            }
+            if (mark.value())
+            {
+                marks.push_back(*mark.value());
             }
         }
-        return marks;
+        return Status::Ok;
     }
 
-    std::uint32_t SharedQueue::lane_behind(const Dependencies& dependencies,
-                                           const std::vector<Runtime::Mark>& foreign)
+    Status SharedQueue::list_own(const Dependencies& dependencies,
+                                 std::optional<std::uint32_t> left_out,
+                                 std::vector<Runtime::Mark>& marks)
     {
+        for (const EventReference& event : events_of(dependencies))
+        {
+            if (event.queue != this || event.ticket.lane == left_out)
+            {
+                continue;
+            }
+            const Result<std::optional<Runtime::Mark>> mark = mark_behind(event.ticket);
+            if (!mark)
+            {
+                return mark.status();
+            }
+            if (mark.value())
+            {
+                marks.push_back(*mark.value());
+            }
+        }
+        return Status::Ok;
+    }
+
+    Result<std::uint32_t> SharedQueue::lane_behind(const Dependencies& dependencies,
+                                                   const std::vector<Runtime::Mark>& others)
+    {
+        const Result<std::uint32_t> lane = lane_for(dependencies);
+        if (!lane)
+        {
+            return lane;
+        }
+        std::vector<Runtime::Mark> marks;
+        if (const Status listed = list_own(dependencies, lane.value(), marks); listed != Status::Ok)
+        {
+            return listed;
+        }
+        marks.insert(marks.end(), others.begin(), others.end());
+        for (const Runtime::Mark& mark : marks)
+        {
+            if (const Status put = lanes_[lane.value()].put_behind(mark); put != Status::Ok)
+            {
+                return put;
+            }
+        }
+        return lane;
+    }
+
+    Result<std::uint32_t> SharedQueue::lane_for(const Dependencies& dependencies)
+    {
+        if (order_ == QueueOrder::InOrder)
+        {
+            return 0U;
+        }
         const EventTicket* newest = nullptr;
         for (const EventReference& event : events_of(dependencies))
         {
-            if (event.queue == this &&
+            if (event.queue == this && event.ticket.lane != EventTicket::K_BESIDE_THE_LANES &&
                 (newest == nullptr || event.ticket.submission > newest->submission))
             {
                 newest = &event.ticket;
             }
         }
-        std::uint32_t position = 0;
-        if (newest != nullptr)
+        if (newest == nullptr)
         {
-            position = newest->lane;
+            return free_lane();
         }
-        else if (lanes_.size() > 1)
+        // Behind the last command of a held lane there is nothing to wait for but that command.
+        Runtime::InOrderQueue& queue = lanes_[newest->lane].queue();
+        return !queue.is_held() || newest->sequence == queue.issued() ? newest->lane : free_lane();
+    }
+
+    Result<std::uint32_t> SharedQueue::free_lane()
+    {
+        for (std::size_t tried = 0; tried < K_LANES; ++tried)
         {
-            position = next_lane_;
-            next_lane_ = (next_lane_ + 1) % static_cast<std::uint32_t>(lanes_.size());
-        }
-        Runtime::InOrderQueue& queue = lanes_[position].queue();
-        for (const EventReference& event : events_of(dependencies))
-        {
-            if (event.queue != this || event.ticket.lane == position)
+            const std::uint32_t position = next_lane_;
+            next_lane_ = (next_lane_ + 1) % static_cast<std::uint32_t>(K_LANES);
+            if (!lanes_[position].queue().is_held())
             {
-                continue;
-            }
-            if (const std::optional<Runtime::Mark> mark =
-                    lanes_[event.ticket.lane].mark_behind(event.ticket.sequence))
-            {
-                queue.after(*mark);
+                return position;
             }
         }
-        std::ranges::for_each(foreign,
-                              [&queue](const Runtime::Mark& mark)
-                              {
-                                  queue.after(mark);
-                              });
+        const auto added = std::find_if(lanes_.begin() + K_LANES, lanes_.end(),
+                                        [](QueueLane& lane)
+                                        {
+                                            return !lane.queue().is_held();
+                                        });
+        const auto position = static_cast<std::uint32_t>(added - lanes_.begin());
+        if (position == lanes_.size())
+        {
+            if (const Status made = add_lane(); made != Status::Ok)
+            {
+                return made;
+            }
+        }
         return position;
     }
 
-    std::optional<Runtime::Mark> SharedQueue::mark_behind(const EventTicket& ticket)
+    Result<std::optional<Runtime::Mark>> SharedQueue::mark_behind(const EventTicket& ticket)
     {
-        const std::scoped_lock lock(mutex_);
-        return lanes_[ticket.lane].mark_behind(ticket.sequence);
+        return ticket.lane == EventTicket::K_BESIDE_THE_LANES
+                   ? host_tasks_.find(ticket.submission)
+                   : lanes_[ticket.lane].mark_behind(ticket.sequence);
     }
 
-    std::vector<Runtime::Mark> SharedQueue::marks_of_all()
+    Status SharedQueue::list_all(std::vector<Runtime::Mark>& marks)
     {
-        std::vector<Runtime::Mark> marks;
-        const std::scoped_lock lock(mutex_);
         for (QueueLane& lane : lanes_)
         {
-            if (std::optional<Runtime::Mark> mark = lane.mark_behind(lane.queue().issued()))
+            const Result<std::optional<Runtime::Mark>> mark =
+                lane.mark_behind(lane.queue().issued());
+            if (!mark)
             {
-                marks.push_back(*std::move(mark));
+                return mark.status();
+            }
+            if (mark.value())
+            {
+                marks.push_back(*mark.value());
             }
         }
-        return marks;
+        host_tasks_.list(marks);
+        return Status::Ok;
     }
 
-    void SharedQueue::gather(QueueLane& lane)
+    void SharedQueue::gather()
     {
-        if (const Status failure = lane.take_failure(); failure != Status::Ok)
+        for (QueueLane& lane : lanes_)
         {
-            failures_.push_back(failure);
+            if (const Status failure = lane.queue().take_failure(); failure != Status::Ok)
+            {
+                failures_.push_back(failure);
+            }
         }
+        host_tasks_.take_ended(failures_);
     }
 } // namespace SushiSYCL::Api

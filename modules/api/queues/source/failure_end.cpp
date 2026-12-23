@@ -38,15 +38,22 @@
 
 namespace SushiSYCL::Api
 {
+    void log_lost_exception(const char* text) noexcept
+    {
+        SY_LOG_ERROR(K_QUEUES_LOG_CATEGORY,
+                     "a host task threw an exception that reached no async_handler: {}", text);
+    }
+
     void end_after_failures(const Status* failures, std::size_t count) noexcept
     {
         for (const Status failure : std::span(failures, count))
         {
-            SY_LOG_FATAL(K_QUEUES_LOG_CATEGORY,
-                         "a command failed: {}; neither the queue nor its context has an "
-                         "async_handler, so the program ends",
-                         status_name(failure));
+            SY_LOG_ERROR(K_QUEUES_LOG_CATEGORY, "a command failed: {}", status_name(failure));
         }
+        // Only a FATAL record is certain to be written, with those before it, when the program ends.
+        SY_LOG_FATAL(K_QUEUES_LOG_CATEGORY,
+                     "neither the queue nor its context has an async_handler for the failures "
+                     "above, so the program ends");
         std::terminate();
     }
 } // namespace SushiSYCL::Api

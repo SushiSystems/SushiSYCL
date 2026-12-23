@@ -79,9 +79,9 @@ stops at the first use with `SY_VERIFY`.
 ## Host access
 
 Constructing a `host_accessor` waits for the last write, and for the reads as well when it will
-write, then copies the missing regions to the host. It enters the region map as a held mark
+write, then copies the missing regions to the host. It enters the region map as a `HostPoint`
 (RUNTIME, Marks). A conflicting command submitted while the accessor lives is held behind that mark,
-and `submit` returns at once. The accessor's destructor fulfils the mark and issues what waited, as
+and `submit` returns at once. The accessor's destructor reaches the point and issues what waited, as
 the end of a host task does. On an in-order queue the later commands wait too; an out-of-order queue
 gives them another lane. A thread that waits for such a command before it destroys its own accessor
 waits forever, and the runtime does not detect it.

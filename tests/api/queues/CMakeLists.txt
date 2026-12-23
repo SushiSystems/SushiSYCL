@@ -5,10 +5,13 @@
 
 sushisycl_add_module_tests(
     MODULE queues
+    LINK sushisycl_module_logging
     SOURCES
+        compile_host_task_request.cpp
         compile_queue_properties.cpp
         test_command_slot.cpp
         test_failure_handler.cpp
+        test_kept_host_task.cpp
         test_queue/test_identity.cpp
         test_queue/test_memory.cpp
         test_queue/test_threads.cpp
@@ -17,5 +20,6 @@ sushisycl_add_module_tests(
     KERNEL_SOURCES
         test_handler.cpp
         test_queue/test_groups.cpp
+        test_queue/test_host_tasks.cpp
         test_queue/test_kernels.cpp
         test_queue/test_reductions.cpp)

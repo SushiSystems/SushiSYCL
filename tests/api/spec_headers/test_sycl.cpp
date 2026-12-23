@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <vector>
 
 #include "language_mode.hpp"
 
@@ -203,6 +204,41 @@ TEST(Medium_Sycl, SY_IN_MODE(CountsWithAtomicsAndScansTheCounts))
     EXPECT_EQ(mistakes, 0);
     sycl::free(counts, queue);
     sycl::free(starts, queue);
+}
+
+TEST(Medium_Sycl, SY_IN_MODE(ChecksEachStepOfALoopOnTheHost))
+{
+    constexpr std::size_t K_COUNT = 1000;
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    float* const values = sycl::malloc_shared<float>(K_COUNT, queue);
+    float* const change = sycl::malloc_shared<float>(1, queue);
+    std::vector<float> changes;
+    queue.fill(values, 16.0F, K_COUNT);
+    for (int step = 0; step < 3; ++step)
+    {
+        queue.parallel_for(sycl::range<1>(K_COUNT),
+                           sycl::reduction(change, sycl::maximum<>(),
+                                           sycl::property::reduction::initialize_to_identity{}),
+                           [=](sycl::id<1> index, auto& largest)
+                           {
+                               const float next = values[index] / 2;
+                               largest.combine(values[index] - next);
+                               values[index] = next;
+                           });
+        queue.submit(
+            [&](sycl::handler& group)
+            {
+                group.host_task(
+                    [&changes, change]
+                    {
+                        changes.push_back(*change);
+                    });
+            });
+    }
+    queue.wait_and_throw();
+    EXPECT_EQ(changes, (std::vector<float>{8.0F, 4.0F, 2.0F}));
+    sycl::free(values, queue);
+    sycl::free(change, queue);
 }
 
 TEST(Medium_Sycl, SY_IN_MODE(ReducesTwoVectorsToTheirProductAndMaximum))

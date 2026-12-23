@@ -106,7 +106,7 @@ namespace SushiSYCL::Runtime
             /// @return False when that cannot be noted down.
             [[nodiscard]] bool defer(InOrderQueue& queue, void* pointer);
 
-            /// @brief Waits for every deferred free and carries it out.
+            /// @brief Waits for the deferred frees the device has and carries them out.
             /// @return Whether there was one.
             bool collect_all() noexcept;
 

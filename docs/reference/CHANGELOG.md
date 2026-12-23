@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-23 — queues: Added `handler::host_task`, whose exceptions go to the `async_handler` (`modules/api/queues/`, `modules/api/shared_queue/`).
+- 2026-12-23 — host_tasks: Added work on threads of the host behind and before the marks of queues (`modules/runtime/host_tasks/`).
+- 2026-12-23 — submission: Added points the host reaches; a queue behind one keeps its commands until then (`modules/runtime/submission/`).
 - 2026-12-23 — recording_backend: Fixed the recording for tests in which several threads give commands (`modules/runtime/recording_backend/`).
 - 2026-12-23 — reduction: Added `sycl::reduction` over a `range` and an `nd_range`, with any number of reducers in one launch (`modules/api/reduction/`, `modules/direct/combining_tree/`).
 - 2026-12-23 — usm: Added `QueueScratch`, memory a queue lends to its kernels one after the other (`modules/runtime/usm/`, `modules/api/shared_queue/`).

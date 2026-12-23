@@ -31,6 +31,8 @@
 #pragma once
 
 #include <cstddef>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <SushiSYCL/events/dependency_list.hpp>
@@ -152,6 +154,26 @@ namespace sycl
                 void parallel_for(nd_range<Dimensions> extent, const Rest&... rest)
                 {
                     keep_reductions<KernelName>(extent, rest...);
+                }
+
+                /**
+                 * @brief Calls a copy of @p task on a thread of the host.
+                 *
+                 * The task may give commands and wait for others, but not for a command behind
+                 * itself, which throws. What it throws goes to the `async_handler`, and the commands
+                 * behind it run.
+                 */
+                template <typename Task,
+                          std::enable_if_t<std::is_invocable_v<std::decay_t<Task>&>, int> = 0>
+                void host_task(Task&& task)
+                {
+                    refuse_local_memory();
+                    command_.keep(
+                        [kept = std::decay_t<Task>(static_cast<Task&&>(task))](
+                            SushiSYCL::Api::QueueCommands& queue) mutable
+                        {
+                            queue.run_on_host(std::move(kept));
+                        });
                 }
 
                 /// @brief Copies @p size bytes from @p source to @p destination.

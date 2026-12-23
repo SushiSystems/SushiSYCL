@@ -36,6 +36,7 @@
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/backend_interface/strided_copy.hpp>
 #include <SushiSYCL/status/status.hpp>
+#include <SushiSYCL/submission/held_launch.hpp>
 
 namespace SushiSYCL::Runtime
 {
@@ -50,6 +51,12 @@ namespace SushiSYCL::Runtime
             Status run(Stream& stream) const
             {
                 return stream.launch(launch);
+            }
+
+            /// @brief Returns the launch with a copy of its kernel object.
+            [[nodiscard]] HeldLaunch held() const
+            {
+                return HeldLaunch(launch);
             }
     };
 
@@ -67,6 +74,26 @@ namespace SushiSYCL::Runtime
             {
                 return stream.copy(destination, source, size);
             }
+
+            /// @brief Returns the copy itself.
+            [[nodiscard]] CopyCommand held() const noexcept
+            {
+                return *this;
+            }
+    };
+
+    /// @brief Copies rows, as a command that keeps their description.
+    struct HeldStridedCopy
+    {
+            static constexpr bool K_RUNS_AFTER_FAILURE = false;
+
+            StridedCopy copy; /**< Holds the copy. */
+
+            /// @brief Gives the copy to @p stream.
+            Status run(Stream& stream) const
+            {
+                return stream.copy_strided(copy);
+            }
     };
 
     /// @brief Copies rows between two places that do not overlap.
@@ -80,6 +107,12 @@ namespace SushiSYCL::Runtime
             Status run(Stream& stream) const
             {
                 return stream.copy_strided(copy);
+            }
+
+            /// @brief Returns the copy with its description.
+            [[nodiscard]] HeldStridedCopy held() const noexcept
+            {
+                return {copy};
             }
     };
 
@@ -96,6 +129,12 @@ namespace SushiSYCL::Runtime
             Status run(Stream& stream) const
             {
                 return stream.set(destination, pattern, count);
+            }
+
+            /// @brief Returns the set itself.
+            [[nodiscard]] SetCommand held() const noexcept
+            {
+                return *this;
             }
     };
 } // namespace SushiSYCL::Runtime

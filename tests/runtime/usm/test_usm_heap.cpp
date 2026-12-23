@@ -37,6 +37,9 @@
 #include <SushiLog/log/log_capture.hpp>
 
 #include <SushiSYCL/recording_backend/recording_context.hpp>
+#include <SushiSYCL/submission/host_point.hpp>
+#include <SushiSYCL/submission/in_order_queue.hpp>
+#include <SushiSYCL/submission/owed_point.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 
 #include "counting_ordered_memory.hpp"
@@ -199,4 +202,38 @@ TEST(Small_UsmHeap, EndsOnlyAfterTheFreesStillToCome)
         ASSERT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
     }
     EXPECT_EQ(context.memory().live(), 0U);
+}
+
+TEST(Small_UsmHeap, KeepsWhatAHeldQueueStillUsesWhenMemoryRunsOut)
+{
+    RecordingContext context;
+    UsmHeap heap(context);
+    const auto queue = queue_of(context);
+    HostPoint point = HostPoint::create({}).value();
+    queue->after(point.mark());
+    context.recording().most_allocations = 1;
+    void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
+    ASSERT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
+    EXPECT_EQ(heap.allocate(MemoryKind::Device, 8, 0).status(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(context.memory().live(), 1U);
+    point.reach(Status::Ok);
+    EXPECT_TRUE(heap.allocate(MemoryKind::Device, 8, 0));
+}
+
+TEST(Small_UsmHeap, FreesNothingInAHostTaskItsQueueWaitsFor)
+{
+    RecordingContext context;
+    UsmHeap heap(context);
+    const auto queue = queue_of(context);
+    HostPoint point = HostPoint::create({}).value();
+    queue->after(point.mark());
+    void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
+    context.recording().marker_creation = Status::OutOfHostMemory;
+    {
+        const OwedPoint owed(point.mark());
+        EXPECT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::SelfWait);
+    }
+    EXPECT_EQ(context.memory().live(), 1U);
+    point.reach(Status::Ok);
+    EXPECT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
 }

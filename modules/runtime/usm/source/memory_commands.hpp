@@ -93,5 +93,11 @@ namespace SushiSYCL::Runtime
             {
                 return memory.release(stream, pointer);
             }
+
+            /// @brief Returns the free itself.
+            [[nodiscard]] OrderedRelease held() const noexcept
+            {
+                return *this;
+            }
     };
 } // namespace SushiSYCL::Runtime

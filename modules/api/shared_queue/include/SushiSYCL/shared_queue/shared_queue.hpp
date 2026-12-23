@@ -43,6 +43,8 @@
 #include <SushiSYCL/commands/range_division.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
+#include <SushiSYCL/host_tasks/host_tasks.hpp>
+#include <SushiSYCL/shared_queue/host_task_marks.hpp>
 #include <SushiSYCL/shared_queue/queue_lane.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
@@ -82,7 +84,7 @@ namespace SushiSYCL::Api
     class SharedQueue final
     {
         public:
-            /// @brief Counts the lanes of an out-of-order queue.
+            /// @brief Counts the lanes an out-of-order queue begins with.
             static constexpr std::size_t K_LANES = 4;
 
             /**
@@ -126,7 +128,7 @@ namespace SushiSYCL::Api
              * @param ticket Gets the name of the command.
              * @return The failure of this very command.
              */
-            template <Runtime::Command Issued>
+            template <Runtime::HoldableCommand Issued>
             [[nodiscard]] Status issue(const Issued& command, const Dependencies& dependencies,
                                        EventTicket& ticket)
             {
@@ -149,9 +151,18 @@ namespace SushiSYCL::Api
                                            Runtime::QueueScratch&> [[nodiscard]] Status
             issue_through(const Give& give, const Dependencies& dependencies, EventTicket& ticket)
             {
-                const std::vector<Runtime::Mark> foreign = marks_of_others(dependencies);
+                std::vector<Runtime::Mark> others;
+                if (const Status listed = list_others(dependencies, others); listed != Status::Ok)
+                {
+                    return listed;
+                }
                 const std::scoped_lock lock(mutex_);
-                const std::uint32_t position = lane_behind(dependencies, foreign);
+                const Result<std::uint32_t> lane = lane_behind(dependencies, others);
+                if (!lane)
+                {
+                    return lane.status();
+                }
+                const std::uint32_t position = lane.value();
                 Runtime::InOrderQueue& queue = lanes_[position].queue();
                 const bool is_skipped = queue.status() != Status::Ok;
                 const Status given = give(queue, scratches_[position]);
@@ -160,15 +171,27 @@ namespace SushiSYCL::Api
                 {
                     return Status::Ok;
                 }
-                static_cast<void>(queue.finish());
+                static_cast<void>(queue.take_failure());
                 return given;
             }
 
+            /**
+             * @brief Lets @p tasks run @p work behind @p dependencies, and in an in-order queue also
+             *        behind every command so far.
+             *
+             * What follows in an in-order queue waits for its end. In an out-of-order queue it takes
+             * no lane, so that nothing waits for it without having asked to. @p ticket gets its name.
+             */
+            [[nodiscard]] Status run_on_host(Runtime::HostTasks& tasks, Runtime::HostWork work,
+                                             const Dependencies& dependencies, EventTicket& ticket);
+
             /// @brief Blocks the calling thread until the command @p ticket names has ended.
-            void wait(const EventTicket& ticket);
+            /// @return `Status::SelfWait` at once for a command behind the host task that calls.
+            [[nodiscard]] Status wait(const EventTicket& ticket);
 
             /// @brief Blocks the calling thread until every command given so far has ended.
-            void wait_for_all();
+            /// @return `Status::SelfWait` at once for a command behind the host task that calls.
+            [[nodiscard]] Status wait_for_all();
 
             /// @brief Returns whether the command @p ticket names has ended.
             [[nodiscard]] Result<bool> has_ended(const EventTicket& ticket);
@@ -182,29 +205,46 @@ namespace SushiSYCL::Api
             [[nodiscard]] std::size_t take_failures(Status* failures, std::size_t capacity);
 
         private:
-            SharedQueue(const QueueDevice& device, const QueueCallbacks& callbacks,
-                        RetiredQueues& retired, std::vector<QueueLane> lanes);
+            SharedQueue(const QueueDevice& device, QueueOrder order,
+                        const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept;
 
-            /// @brief Returns marks behind the commands of @p dependencies in other queues; it takes
-            /// their locks one at a time and must hold none.
-            [[nodiscard]] std::vector<Runtime::Mark>
-            marks_of_others(const Dependencies& dependencies);
+            /// @brief Adds a new lane.
+            Status add_lane();
 
-            /// @brief Returns the lane for a command behind @p dependencies, put behind @p foreign
-            /// and behind the commands of its own other lanes.
-            [[nodiscard]] std::uint32_t lane_behind(const Dependencies& dependencies,
-                                                    const std::vector<Runtime::Mark>& foreign);
+            /// @brief Adds marks behind the commands of @p dependencies in other queues to @p marks;
+            /// it takes their locks one at a time and must hold none.
+            Status list_others(const Dependencies& dependencies, std::vector<Runtime::Mark>& marks);
 
-            /// @brief Returns a mark behind the command @p ticket names, as the lane does.
-            [[nodiscard]] std::optional<Runtime::Mark> mark_behind(const EventTicket& ticket);
+            /// @brief Adds marks behind the commands of @p dependencies in this queue to @p marks,
+            /// except for those in the lane @p left_out, if any.
+            Status list_own(const Dependencies& dependencies, std::optional<std::uint32_t> left_out,
+                            std::vector<Runtime::Mark>& marks);
 
-            /// @brief Returns marks behind every command of the lanes that still have one.
-            [[nodiscard]] std::vector<Runtime::Mark> marks_of_all();
+            /// @brief Returns the lane for a command behind @p dependencies, put behind them and
+            /// behind @p others.
+            [[nodiscard]] Result<std::uint32_t>
+            lane_behind(const Dependencies& dependencies, const std::vector<Runtime::Mark>& others);
 
-            /// @brief Adds the failure of @p lane to the list, if it has shown one.
-            void gather(QueueLane& lane);
+            /// @brief Returns the lane in which a command behind @p dependencies waits for nothing
+            /// else that the host has yet to do.
+            [[nodiscard]] Result<std::uint32_t> lane_for(const Dependencies& dependencies);
+
+            /// @brief Returns a lane that waits for nothing the host has yet to do.
+            [[nodiscard]] Result<std::uint32_t> free_lane();
+
+            /// @brief Returns a mark behind the command @p ticket names, or nothing once it has
+            /// ended without a failure.
+            [[nodiscard]] Result<std::optional<Runtime::Mark>>
+            mark_behind(const EventTicket& ticket);
+
+            /// @brief Adds marks behind every command that may not have ended to @p marks.
+            Status list_all(std::vector<Runtime::Mark>& marks);
+
+            /// @brief Moves the failures the commands have shown by now to the list.
+            void gather();
 
             QueueDevice device_;
+            QueueOrder order_;
             QueueCallbacks callbacks_;
             RetiredQueues& retired_;
             std::atomic<std::uint32_t> shares_{1};
@@ -212,6 +252,7 @@ namespace SushiSYCL::Api
             std::vector<QueueLane> lanes_;
             // It frees through the lanes, so it ends before them.
             std::vector<Runtime::QueueScratch> scratches_;
+            HostTaskMarks host_tasks_;
             std::vector<Status> failures_;
             std::uint64_t submissions_ = 0;
             std::uint32_t next_lane_ = 0;

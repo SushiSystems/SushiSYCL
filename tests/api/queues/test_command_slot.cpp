@@ -34,6 +34,7 @@
 
 #include <array>
 #include <memory>
+#include <utility>
 
 #include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
@@ -77,6 +78,21 @@ TEST(Small_CommandSlot, DestroysACommandOfAnySize)
         EXPECT_EQ(witness.use_count(), 3);
     }
     EXPECT_EQ(witness.use_count(), 1);
+}
+
+TEST(Small_CommandSlot, GivesACommandThatCanOnlyBeMoved)
+{
+    const QueueShare no_queue;
+    QueueCommands commands(no_queue, {});
+    CommandSlot slot;
+    std::unique_ptr<int> taken;
+    slot.keep(
+        [&taken, number = std::make_unique<int>(3)](QueueCommands&) mutable
+        {
+            taken = std::move(number);
+        });
+    slot.give_to(commands);
+    EXPECT_EQ(*taken, 3);
 }
 
 TEST(Small_CommandSlot, RefusesASecondCommand)

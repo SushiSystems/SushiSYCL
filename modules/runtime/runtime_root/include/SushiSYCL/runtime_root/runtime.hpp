@@ -36,6 +36,7 @@
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/host_tasks/host_tasks.hpp>
 #include <SushiSYCL/kernel_registry/kernel_registry.hpp>
 #include <SushiSYCL/plugin_loader/backend_source.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
@@ -82,6 +83,10 @@ namespace SushiSYCL::Runtime
             /// @brief Returns the table that finds the code of a kernel; it loads no backend.
             [[nodiscard]] KernelRegistry& kernels() noexcept;
 
+            /// @brief Returns what runs the host tasks of every queue; it has no thread before the
+            /// first of them.
+            [[nodiscard]] HostTasks& host_tasks() noexcept;
+
         private:
             /// @brief Loads the backends and lists the devices once.
             void load_once();
@@ -97,5 +102,6 @@ namespace SushiSYCL::Runtime
             std::vector<RuntimePlatform> platforms_;
             std::vector<std::unique_ptr<RuntimeDevice>> devices_;
             KernelRegistry kernels_;
+            HostTasks host_tasks_;
     };
 } // namespace SushiSYCL::Runtime

@@ -30,6 +30,8 @@
 
 #include <SushiSYCL/usm/usm_heap.hpp>
 
+#include <algorithm>
+#include <iterator>
 #include <new>
 #include <utility>
 
@@ -81,8 +83,8 @@ namespace SushiSYCL::Runtime
         void* pointer = nullptr;
         const Status given =
             ordered_ != nullptr && kind == MemoryKind::Device
-                ? queue.issue(OrderedAllocation{*ordered_, size, alignment, pointer})
-                : queue.issue(ImmediateAllocation{*this, kind, size, alignment, pointer});
+                ? queue.issue_now(OrderedAllocation{*ordered_, size, alignment, pointer})
+                : queue.issue_now(ImmediateAllocation{*this, kind, size, alignment, pointer});
         if (given != Status::Ok)
         {
             return given;
@@ -108,6 +110,10 @@ namespace SushiSYCL::Runtime
             K_USM_LOG_CATEGORY,
             "a free cannot be put behind its queue; the calling thread waits for the queue");
         const Status ended = queue.wait_until_idle();
+        if (ended == Status::SelfWait)
+        {
+            return ended;
+        }
         const Status freed = context_.memory().release(pointer);
         return ended != Status::Ok ? ended : freed;
     }
@@ -172,7 +178,15 @@ namespace SushiSYCL::Runtime
         std::vector<DeferredFree> entries;
         {
             const std::scoped_lock lock(deferred_mutex_);
-            entries.swap(deferred_);
+            // A mark that is not issued may wait for the very thread that needs the memory.
+            const auto held = std::ranges::stable_partition(deferred_,
+                                                            [](const DeferredFree& entry)
+                                                            {
+                                                                return !entry.mark.is_issued();
+                                                            });
+            entries.assign(std::make_move_iterator(held.begin()),
+                           std::make_move_iterator(held.end()));
+            deferred_.erase(held.begin(), held.end());
         }
         for (const DeferredFree& entry : entries)
         {

@@ -20,8 +20,10 @@ mark is reached. It looks at these notes in `collect()` and before every allocat
 drains a queue calls `collect()`, since a queue does not know the heap.
 
 An allocation that finds no memory waits for the noted frees, carries them out and tries once more.
-When a queue can give no mark, `release_on()` logs one `WARN` line and waits for the queue. The heap's
-destructor waits for the frees still to come.
+It leaves out frees behind a host task, which may wait for the very thread that asks. An allocation
+on a queue is made at once, also when a host task holds the queue's commands. When a queue can give
+no mark, `release_on()` logs one `WARN` line and waits for the queue. The heap's destructor waits
+for the frees still to come.
 
 A free runs also on a queue that has failed; an allocation does not.
 

@@ -35,7 +35,9 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <vector>
 
+#include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/submission/in_order_queue.hpp>
 #include <SushiSYCL/submission/mark.hpp>
@@ -56,23 +58,31 @@ namespace SushiSYCL::Api
             [[nodiscard]] Runtime::InOrderQueue& queue() noexcept;
 
             /**
-             * @brief Returns a mark at or behind the command numbered @p sequence.
+             * @brief Returns a mark at or behind the command numbered @p sequence, with no point
+             *        of the host between the two.
              *
              * @return Nothing when the command has ended without a failure. A lane that cannot make
-             *         a mark waits for its commands first, and returns nothing then either.
+             *         a mark waits for its commands and returns nothing, or, when they wait for the
+             *         host, returns the failure.
              */
-            [[nodiscard]] std::optional<Runtime::Mark> mark_behind(std::uint64_t sequence);
+            [[nodiscard]] Result<std::optional<Runtime::Mark>> mark_behind(std::uint64_t sequence);
 
-            /**
-             * @brief Returns the failure the lane has shown by now and lets it take commands again.
-             *
-             * After a failure it waits for the commands that follow, which the lane skipped.
-             */
-            [[nodiscard]] Status take_failure();
+            /// @brief Holds the commands that follow until the point of @p mark is reached.
+            /// @return The failure to mark the commands before it.
+            Status put_behind(const Runtime::Mark& mark);
 
         private:
+            /// @brief Returns the kept mark nearest behind the command @p sequence, or null; one
+            /// with a failure the queue has handed over does not count.
+            [[nodiscard]] const Runtime::Mark* nearest_mark(std::uint64_t sequence) const noexcept;
+
+            /// @brief Keeps a mark behind the commands so far until they have ended.
+            Status seal();
+
             std::unique_ptr<Runtime::InOrderQueue> queue_;
             std::array<std::optional<Runtime::Mark>, K_MARKS> marks_;
             std::size_t next_mark_ = 0;
+            // The commands behind each of them wait for the host.
+            std::vector<Runtime::Mark> seals_;
     };
 } // namespace SushiSYCL::Api

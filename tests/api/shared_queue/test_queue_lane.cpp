@@ -38,12 +38,16 @@
 #include <SushiLog/log/log_capture.hpp>
 
 #include <SushiSYCL/recording_backend/recording_context.hpp>
+#include <SushiSYCL/submission/host_point.hpp>
+#include <SushiSYCL/submission/mark.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 
 using SushiSYCL::Status;
 using SushiSYCL::Api::QueueLane;
 using SushiSYCL::RecordingBackend::RecordingContext;
+using SushiSYCL::Runtime::HostPoint;
 using SushiSYCL::Runtime::InOrderQueue;
+using SushiSYCL::Runtime::Mark;
 
 namespace
 {
@@ -68,7 +72,7 @@ TEST(Small_QueueLane, MarksACommandOnlyWhenItIsAskedFor)
     QueueLane lane = lane_of(context);
     const std::uint64_t command = issue_on(lane);
     EXPECT_EQ(context.recording().markers, 0);
-    EXPECT_EQ(lane.mark_behind(command)->sequence(), command);
+    EXPECT_EQ(lane.mark_behind(command).value()->sequence(), command);
     EXPECT_EQ(context.recording().markers, 1);
 }
 
@@ -78,8 +82,8 @@ TEST(Small_QueueLane, UsesAMarkBehindALaterCommandAgain)
     QueueLane lane = lane_of(context);
     const std::uint64_t first = issue_on(lane);
     const std::uint64_t second = issue_on(lane);
-    ASSERT_TRUE(lane.mark_behind(second));
-    EXPECT_EQ(lane.mark_behind(first)->sequence(), second);
+    ASSERT_TRUE(lane.mark_behind(second).value());
+    EXPECT_EQ(lane.mark_behind(first).value()->sequence(), second);
     EXPECT_EQ(context.recording().markers, 1);
 }
 
@@ -89,7 +93,7 @@ TEST(Small_QueueLane, HasNoMarkForACommandThatHasEnded)
     QueueLane lane = lane_of(context);
     const std::uint64_t command = issue_on(lane);
     ASSERT_EQ(lane.queue().finish(), Status::Ok);
-    EXPECT_FALSE(lane.mark_behind(command));
+    EXPECT_FALSE(lane.mark_behind(command).value());
 }
 
 TEST(Small_QueueLane, WaitsItselfWhenThereIsNoMarker)
@@ -99,18 +103,51 @@ TEST(Small_QueueLane, WaitsItselfWhenThereIsNoMarker)
     QueueLane lane = lane_of(context);
     const std::uint64_t command = issue_on(lane);
     context.recording().marker_creation = Status::OutOfHostMemory;
-    EXPECT_FALSE(lane.mark_behind(command));
+    EXPECT_FALSE(lane.mark_behind(command).value());
     EXPECT_EQ(context.recording().synchronisations, 1);
     EXPECT_EQ(capture.records().size(), 1U);
 }
 
-TEST(Small_QueueLane, HandsAFailureOverOnceAndTakesCommandsAgain)
+TEST(Small_QueueLane, SaysWhyItMarksNothingWhileTheHostHoldsIt)
+{
+    RecordingContext context;
+    QueueLane lane = lane_of(context);
+    HostPoint point = HostPoint::create({}).value();
+    ASSERT_EQ(lane.put_behind(point.mark()), Status::Ok);
+    const std::uint64_t command = issue_on(lane);
+    context.recording().marker_creation = Status::OutOfHostMemory;
+    EXPECT_EQ(lane.mark_behind(command).status(), Status::OutOfHostMemory);
+    EXPECT_EQ(context.recording().synchronisations, 0);
+    point.reach(Status::Ok);
+}
+
+TEST(Small_QueueLane, NamesACommandBeforeAPointByAMarkBeforeIt)
+{
+    RecordingContext context;
+    QueueLane lane = lane_of(context);
+    HostPoint first = HostPoint::create({}).value();
+    HostPoint second = HostPoint::create({}).value();
+    const std::uint64_t before = issue_on(lane);
+    ASSERT_EQ(lane.put_behind(first.mark()), Status::Ok);
+    const std::uint64_t between = issue_on(lane);
+    ASSERT_EQ(lane.put_behind(second.mark()), Status::Ok);
+    static_cast<void>(issue_on(lane));
+    const std::optional<Mark> of_before = lane.mark_behind(before).value();
+    const std::optional<Mark> of_between = lane.mark_behind(between).value();
+    EXPECT_TRUE(of_before->is_issued());
+    EXPECT_FALSE(of_between->is_issued());
+    first.reach(Status::Ok);
+    EXPECT_TRUE(of_between->is_issued());
+    second.reach(Status::Ok);
+}
+
+TEST(Small_QueueLane, ForgetsAMarkWithAFailureThatWasTaken)
 {
     RecordingContext context;
     QueueLane lane = lane_of(context);
     context.recording().answers = {Status::BackendFailure};
-    static_cast<void>(issue_on(lane));
-    EXPECT_EQ(lane.take_failure(), Status::BackendFailure);
-    EXPECT_EQ(lane.take_failure(), Status::Ok);
-    EXPECT_EQ(lane.queue().status(), Status::Ok);
+    const std::uint64_t command = issue_on(lane);
+    EXPECT_EQ(lane.mark_behind(command).value()->status(), Status::BackendFailure);
+    ASSERT_EQ(lane.queue().take_failure(), Status::BackendFailure);
+    EXPECT_EQ(lane.mark_behind(command).value()->status(), Status::Ok);
 }

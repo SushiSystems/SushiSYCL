@@ -11,5 +11,6 @@ sushisycl_add_module(
         process_runtime.cpp
         runtime.cpp
         runtime_device.cpp
-    DEPENDS backend_interface device_info kernel_registry plugin_loader status submission usm
+    DEPENDS backend_interface device_info host_tasks kernel_registry plugin_loader status submission
+        usm
     PRIVATE_DEPENDS device_selection dynamic_library logging)

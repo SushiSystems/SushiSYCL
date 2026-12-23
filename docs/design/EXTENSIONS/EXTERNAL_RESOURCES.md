@@ -50,7 +50,7 @@ the aspect absent, which leaves a consumer on its host wait.
 ## Rulings
 
 **A semaphore operation is a command of an in-order queue.** It runs after everything submitted
-before it, joins the FIFO of a held queue like any command, and records no marker. The extension
+before it, joins the held commands of a queue like any command, and records no marker. The extension
 leaves a queue that is not in order undefined; SushiSYCL throws `errc::invalid` there.
 
 **A wait or a signal is never skipped after a failure.** A failed queue skips the commands that

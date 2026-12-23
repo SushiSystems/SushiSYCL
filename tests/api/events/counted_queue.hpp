@@ -30,6 +30,10 @@
 
 #pragma once
 
+#include <gtest/gtest.h>
+
+#include <cstddef>
+
 #include <SushiSYCL/devices/device_access.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
@@ -46,6 +50,10 @@ inline SushiSYCL::Api::QueueShare queue_counting(int& ends)
                                    [](void* data)
                                    {
                                        ++*static_cast<int*>(data);
+                                   },
+                                   [](void*, const SushiSYCL::Status*, std::size_t count)
+                                   {
+                                       EXPECT_EQ(count, 0U);
                                    },
                                    nullptr};
     SharedQueue* queue = nullptr;

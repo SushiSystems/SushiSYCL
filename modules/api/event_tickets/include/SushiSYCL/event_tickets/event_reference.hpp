@@ -40,9 +40,12 @@ namespace SushiSYCL::Api
     /// @brief Names one command of a queue.
     struct EventTicket
     {
+            /// @brief Stands for the lane of a host task that runs beside the lanes.
+            static constexpr std::uint32_t K_BESIDE_THE_LANES = ~std::uint32_t{0};
+
             std::uint64_t submission = 0; /**< Numbers the commands of the queue. */
-            std::uint64_t sequence = 0;   /**< Numbers the commands of the queue's lane. */
-            std::uint32_t lane = 0;       /**< Names the lane that has the command. */
+            std::uint64_t sequence = 0;   /**< Numbers the commands of the queue's lane, if any. */
+            std::uint32_t lane = 0;       /**< Names the lane that has the command, if any. */
     };
 
     /// @brief Names one command of any queue; one without a queue has ended.

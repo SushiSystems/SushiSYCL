@@ -84,13 +84,13 @@ ordered by marks, as with CUDA streams and Kokkos execution space instances.
 A queue has one owner. It moves and does not copy (the error says "a queue has one owner: move it or
 pass a reference"), and one thread at a time calls it, as one thread at a time uses a `std::vector`.
 A `Queue` is a handle to the runtime's `InOrderQueue` on the heap, whose count the queue's arrays,
-its marks and the host-task thread also hold, so moving a queue leaves them valid, and an array that
+and its marks also hold, so moving a queue leaves them valid, and an array that
 outlives its queue still frees through it. Destroying a `Queue` waits for its commands, then drops
 its count.
 
 One owner takes the lock off the launch path. While nothing holds the queue, an issue does one
 acquire load of the queue's held flag and calls the backend. While a host task or a held mark holds
-it, an issue takes the lock of the queue's FIFO, reads the flag again under it, and joins the FIFO
+it, an issue takes the lock of the held commands, reads the flag again under it, and joins them
 (RUNTIME).
 
 ## Order: marks
@@ -181,8 +181,9 @@ the direction. It counts elements, never bytes, and verifies that the two sizes 
 between the device and pageable host memory keeps the driver's rules: towards the device it returns
 once the host data is staged, and towards the host it returns once the copy has finished ([API
 synchronization behavior](https://docs.nvidia.com/cuda/cuda-runtime-api/api-sync-behavior.html)).
-While the queue is held behind a host task, a copy joins the FIFO and returns at once, and its host
-memory has to stay alive until the queue passes it. A copy to or from a `HostArray` returns at once.
+While the queue is held behind a host task, a copy joins the held commands and returns at once, and
+its host memory has to stay alive until the queue passes it. A copy to or from a `HostArray` returns
+at once.
 
 An array must outlive every use. Before an array is destroyed, its queue runs after a mark of every
 other queue that used it, which is the rule CUDA states for `cuMemFreeAsync` ([stream-ordered
@@ -191,7 +192,7 @@ a graph names lives as long as every `Executable` built from that graph. The run
 uses (API, Open question 3).
 
 The destructor frees through the queue's command path, so while a host task holds the queue the
-free joins the FIFO behind the held kernels and never reaches the stream before them (RUNTIME). A
+free joins the held kernels and never reaches the stream before them (RUNTIME). A
 `Queue` has one calling thread and no lock, so an array whose queue is still alive is destroyed on
 that thread, which a debug build checks with `SY_VERIFY`; once the queue is gone, any thread may
 destroy it.

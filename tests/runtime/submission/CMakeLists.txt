@@ -10,8 +10,15 @@ sushisycl_add_module_tests(
         sushisycl_module_recording_backend
     SOURCES
         compile_command.cpp
+        compile_issue_waiter.cpp
         test_failure_cell.cpp
+        test_held_commands.cpp
+        test_held_launch.cpp
+        test_host_point.cpp
         test_in_order_queue/test_after.cpp
         test_in_order_queue/test_commands.cpp
+        test_in_order_queue/test_held.cpp
+        test_in_order_queue/test_held_threads.cpp
         test_mark.cpp
+        test_owed_point.cpp
         test_stream_commands.cpp)

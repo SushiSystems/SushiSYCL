@@ -40,16 +40,16 @@ namespace SushiSYCL::Runtime
     {
     }
 
-    Result<MarkRecord*> MarkPool::take()
+    Result<StreamMarkRecord*> MarkPool::take()
     {
-        const MarkRecord* const oldest = oldest_free();
+        const StreamMarkRecord* const oldest = oldest_free();
         if (oldest == nullptr)
         {
             return create();
         }
         if (oldest->sequence > progress_.completed())
         {
-            const Result<bool> reached = oldest->marker->is_reached();
+            const Result<bool> reached = oldest->marker()->is_reached();
             if (!reached)
             {
                 return reached.status();
@@ -62,7 +62,7 @@ namespace SushiSYCL::Runtime
         return pop_free();
     }
 
-    void MarkPool::give_back(MarkRecord& record) noexcept
+    void MarkPool::give_back(StreamMarkRecord& record) noexcept
     {
         const std::scoped_lock lock(free_mutex_);
         record.next = nullptr;
@@ -87,16 +87,16 @@ namespace SushiSYCL::Runtime
         return progress_;
     }
 
-    MarkRecord* MarkPool::oldest_free() const noexcept
+    StreamMarkRecord* MarkPool::oldest_free() const noexcept
     {
         const std::scoped_lock lock(free_mutex_);
         return first_free_;
     }
 
-    MarkRecord* MarkPool::pop_free() noexcept
+    StreamMarkRecord* MarkPool::pop_free() noexcept
     {
         const std::scoped_lock lock(free_mutex_);
-        MarkRecord* const record = first_free_;
+        StreamMarkRecord* const record = first_free_;
         first_free_ = record->next;
         if (first_free_ == nullptr)
         {
@@ -105,7 +105,7 @@ namespace SushiSYCL::Runtime
         return record;
     }
 
-    Result<MarkRecord*> MarkPool::create()
+    Result<StreamMarkRecord*> MarkPool::create()
     {
         Result<std::unique_ptr<Marker>> marker = context_.create_marker(timing_);
         if (!marker)
@@ -114,9 +114,7 @@ namespace SushiSYCL::Runtime
         }
         try
         {
-            auto record = std::make_unique<MarkRecord>();
-            record->marker = std::move(marker).value();
-            records_.push_back(std::move(record));
+            records_.push_back(std::make_unique<StreamMarkRecord>(std::move(marker).value()));
             return records_.back().get();
         }
         catch (const std::bad_alloc&)

@@ -30,9 +30,11 @@
 
 #include <SushiSYCL/runtime_root/runtime.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <thread>
 #include <utility>
 
 #include <SushiSYCL/device_info/core_queries.hpp>
@@ -45,8 +47,20 @@
 
 namespace SushiSYCL::Runtime
 {
+    namespace
+    {
+        /// @brief Returns how many host tasks may run at a time. Most of them wait for something, so
+        /// there may be more than the host has hardware threads.
+        std::uint32_t most_host_threads() noexcept
+        {
+            return 4 * std::max(1U, std::thread::hardware_concurrency());
+        }
+    } // namespace
+
     Runtime::Runtime(std::unique_ptr<BackendSource> source, std::string device_filter)
-        : source_(std::move(source)), device_filter_(std::move(device_filter))
+        : source_(std::move(source)),
+          device_filter_(std::move(device_filter)),
+          host_tasks_(most_host_threads())
     {
     }
 
@@ -82,6 +96,11 @@ namespace SushiSYCL::Runtime
     KernelRegistry& Runtime::kernels() noexcept
     {
         return kernels_;
+    }
+
+    HostTasks& Runtime::host_tasks() noexcept
+    {
+        return host_tasks_;
     }
 
     void Runtime::load_once()
