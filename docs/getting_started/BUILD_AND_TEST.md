@@ -110,8 +110,16 @@ sy docs bundle --release 0.1.0
 
 ## Choosing the compiler
 
-`sy` builds with `cxx` from `cli/config.local.toml` or `SY_CXX`, else a clang++ on PATH, else
-CMake's platform default. The compiler must accept `-std=c++26`; CMake gives MSVC's `cl` no
-C++26, so it does not build this tree. On Windows a clang++ needs Ninja, because the Visual
-Studio generator ignores the compiler, and the Visual Studio environment: set `vs_vcvars` to
-`vcvars64.bat`, or run `sy` from a developer prompt.
+`sy` builds with `cxx` from `cli/config.local.toml` or `SY_CXX`, else the clang++ of the toolchain
+SushiHub installed, else a clang++ on PATH, else CMake's platform default. The compiler must accept
+`-std=c++26`; CMake gives MSVC's `cl` no C++26, so it does not build this tree. On Windows a clang++
+needs Ninja, because the Visual Studio generator ignores the compiler, and the Visual Studio
+environment: set `vs_vcvars` to `vcvars64.bat`, or run `sy` from a developer prompt. A SushiHub
+workspace names both.
+
+## Where GoogleTest comes from
+
+The configure prints the GoogleTest it took. On Windows `sy` names the vcpkg tree SushiHub
+installed, `vcpkg_root` in the configuration or `SY_VCPKG_ROOT`, and CMake looks there first. On
+Linux it is the distribution's `libgtest-dev`. With neither, the configure fetches the release
+`cmake/SushiSYCLTests.cmake` pins. A copy found only through PATH, such as Miniconda's, is not used.

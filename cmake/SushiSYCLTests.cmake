@@ -57,11 +57,17 @@ include(SushiTestSupport)
 
 enable_testing()
 
-# The pinned release is built with the tests, so it shares their configuration and runtime.
+# The installed GoogleTest is the one of the vcpkg tree the CLI names, or the distribution's. A
+# copy that only lies beside a program on PATH, such as a conda one, is never taken. A checkout
+# with neither builds the pinned release with the tests.
 if(NOT TARGET GTest::gtest)
-    find_package(GTest CONFIG QUIET)
+    find_package(GTest CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
+    if(GTest_FOUND)
+        message(STATUS "GoogleTest ${GTest_VERSION}: ${GTest_DIR}")
+    endif()
 endif()
 if(NOT TARGET GTest::gtest)
+    message(STATUS "GoogleTest v1.14.0: none is installed, so the pinned release is fetched")
     include(FetchContent)
     FetchContent_Declare(googletest
         URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz

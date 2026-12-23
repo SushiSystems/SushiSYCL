@@ -28,7 +28,7 @@ from sushicore.proc import CommandRunner, ConsoleLike, Runner
 from sushicore.run_program import run_program
 from sushicore.testing import ModuleTests, SanitizedTests, TestLabel, run_tests, select_labels
 from sushicore.testing.program_runner import ProgramRunner
-from sushicore.toolchain_args import c_compiler_for
+from sushicore.toolchain_args import c_compiler_for, vcpkg_prefix
 from sushicore.tree_guard import refuse_unfit_tree
 
 from .. import console
@@ -202,6 +202,12 @@ def _compiler_arguments(cfg: Config) -> list[str]:
     return arguments
 
 
+def _dependency_arguments(cfg: Config, root: Path) -> list[str]:
+    """Returns the argument that names the vcpkg tree find_package looks in first, on Windows."""
+    prefix = vcpkg_prefix(cfg, root) if cfg.is_windows else ""
+    return [f"-DCMAKE_PREFIX_PATH={prefix}"] if prefix else []
+
+
 def _gate_arguments(cfg: Config, tree: Path) -> list[str]:
     """Returns the `-D` arguments that run every compile and link of *tree* through the gate."""
     cache = build_admission.compiler_cache(cfg.ccache_exe)
@@ -286,7 +292,7 @@ def build(build_type: BuildType | None = None,
                    f"-DCMAKE_BUILD_TYPE={K_CMAKE_BUILD_TYPE[build_type]}",
                    f"-DSY_SANITIZE={sanitizer.value if sanitizer else ''}",
                    *(f"-D{name}={value}" for name, value in switches.items()),
-                   *_compiler_arguments(cfg)]
+                   *_dependency_arguments(cfg, root), *_compiler_arguments(cfg)]
         for define in defines:
             command += ["-D", define]
         rc = _configure(space, tree, K_CMAKE_BUILD_TYPE[build_type], command, defines, env)

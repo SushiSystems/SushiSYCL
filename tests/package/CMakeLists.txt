@@ -13,6 +13,8 @@ project(SushiSYCLPackageConsumer LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# consumer.cpp imports no C++ module, and not every clang ships the scanner that looks for one.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # The installed library is built under the release C runtime and no iterator checking in every
 # build type (sushi_pin_abi() in SushiBuild); the consumer takes the same. `sy test

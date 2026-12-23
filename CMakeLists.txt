@@ -41,6 +41,8 @@ project(SushiSYCL VERSION 0.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# No source is a C++ module, so no source is scanned for one before it compiles.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 sushi_build_policy()
 sushi_pin_abi()

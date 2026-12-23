@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from sushisycl.config import PROFILE, Config
@@ -15,10 +17,11 @@ pytestmark = pytest.mark.small
 
 K_BOTH_FOUND = MemoryHost(executables={"clang++": "/usr/bin/clang++", "ninja": "/usr/bin/ninja"})
 K_NONE_FOUND = MemoryHost()
+K_TOOLCHAIN_CLANG = str(Path("/deps/llvm-sycl/bin/clang++"))
 
 
 def test_a_pinned_compiler_wins():
-    assert Config(cxx="/opt/clang++").resolved_compiler(K_BOTH_FOUND) == "/opt/clang++"
+    assert Config(cxx="/opt/clang++").resolved_compiler(host=K_BOTH_FOUND) == "/opt/clang++"
 
 
 @pytest.mark.parametrize(
@@ -26,17 +29,31 @@ def test_a_pinned_compiler_wins():
 def test_the_compiler_the_environment_names_outranks_the_pinned_one(stack_cxx, expected):
     cfg = Config(cxx="/pinned/clang++", stack_cxx=stack_cxx)
 
-    assert cfg.resolved_compiler(K_BOTH_FOUND) == expected
+    assert cfg.resolved_compiler(host=K_BOTH_FOUND) == expected
 
 
 def test_without_a_pin_the_clang_on_path_is_used():
-    assert Config().resolved_compiler(K_BOTH_FOUND) == "/usr/bin/clang++"
+    assert Config().resolved_compiler(host=K_BOTH_FOUND) == "/usr/bin/clang++"
+
+
+@pytest.mark.parametrize(("pinned", "expected"), [("", K_TOOLCHAIN_CLANG), ("/opt/cxx", "/opt/cxx")])
+def test_the_provisioned_toolchain_comes_after_a_pin_and_before_the_path(pinned, expected):
+    host = MemoryHost(executables={"clang++": "/usr/bin/clang++",
+                                   K_TOOLCHAIN_CLANG: K_TOOLCHAIN_CLANG})
+
+    assert Config(cxx=pinned, llvm_root="/deps/llvm-sycl").resolved_compiler(host=host) == expected
+
+
+def test_a_toolchain_without_a_clang_leaves_the_one_on_path():
+    cfg = Config(llvm_root="/deps/llvm-sycl")
+
+    assert cfg.resolved_compiler(host=K_BOTH_FOUND) == "/usr/bin/clang++"
 
 
 def test_without_any_compiler_cmake_chooses():
     cfg = Config()
 
-    assert cfg.resolved_compiler(K_NONE_FOUND) == ""
+    assert cfg.resolved_compiler(host=K_NONE_FOUND) == ""
     assert cfg.resolved_generator(K_NONE_FOUND) == ""
 
 

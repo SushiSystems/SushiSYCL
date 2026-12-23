@@ -10,7 +10,7 @@ ported from third-party code, and the library links the C++ standard library and
 
 | Component | Where | Source | Version | Licence |
 | --- | --- | --- | --- | --- |
-| GoogleTest | Tests only, never installed; `cmake/SushiSYCLTests.cmake` finds an installed one or fetches the release | https://github.com/google/googletest | v1.14.0, archive SHA-256 `8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7` | BSD-3-Clause |
+| GoogleTest | Tests only, never shipped; `cmake/SushiSYCLTests.cmake` takes the vcpkg port `gtest` or the distribution's `libgtest-dev`, else fetches the release | https://github.com/google/googletest | The installed one is not pinned here, vcpkg port 1.17.0 was read; fetched: v1.14.0, archive SHA-256 `8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7` | BSD-3-Clause |
 | sushicore | `sy` command line; `cli/pyproject.toml` | https://github.com/SushiSystems/SushiCore | `>=0.27.0` | Apache License 2.0 |
 | typer | `sy` command line; `cli/pyproject.toml` | https://pypi.org/project/typer/ | `>=0.12` | MIT |
 | rich | `sy` command line; `cli/pyproject.toml` | https://pypi.org/project/rich/ | `>=13.0` | MIT |

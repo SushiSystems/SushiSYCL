@@ -29,7 +29,7 @@ def _cache_key(cfg: Config, host: Host) -> str:
         {
             "platform": cfg.platform,
             "vs_vcvars": cfg.vs_vcvars,
-            "compiler": cfg.resolved_compiler(host),
+            "compiler": cfg.resolved_compiler(host=host),
         },
         sort_keys=True,
     )
@@ -49,7 +49,7 @@ def load_build_env(cfg: Config, build_dir: Path, host: Host | None = None) -> di
         snapshot on Windows and, for a compiler given by its path, its folder first on PATH.
     """
     host = host or SystemHost()
-    compiler = cfg.resolved_compiler(host)
+    compiler = cfg.resolved_compiler(host=host)
     if not compiler:
         return host.environment()
 

@@ -8,7 +8,8 @@ the timeout from it.
   sushicore's `RecordingRunner` and `RecordingConsole`, so a test reads the argv a command produced.
 - `test_cli.py`: medium. Each command parses its options and hands them to the project service; the
   help lists every command, `test --all` selects every size, and a failing service becomes the exit code.
-- `test_config.py`: small. The compiler and generator choice, on a `MemoryHost`.
+- `test_config.py`: small. The compiler and generator choice, the provisioned toolchain's place in it
+  included, on a `MemoryHost`.
 - `test_console.py`: small, a `LazyConsole` not yet used has built nothing and asked for no folder,
   and `console.wired()` is a `LazyConsole`; medium, `--help` works outside a checkout (it changes the working folder).
 - `test_env.py`: small, without a compiler the environment is the host's, as a copy; medium, a found

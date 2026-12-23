@@ -154,6 +154,20 @@ def test_build_configures_an_empty_tree_then_compiles(project):
     assert "-DCMAKE_CXX_COMPILER=clang++" in configure
 
 
+@pytest.mark.parametrize("platform, expected", [
+    ("windows", ["-DCMAKE_PREFIX_PATH=/deps/vcpkg/installed/x64-windows"]),
+    ("linux", []),
+])
+def test_a_configure_names_the_provisioned_vcpkg_tree_on_windows(project, platform, expected):
+    config = replace(project.workspace.config, platform=platform, vcpkg_root="/deps/vcpkg")
+
+    project_service.build(workspace=replace(project.workspace, config=config))
+
+    named = [argument for argument in project.commands[0]
+             if argument.startswith("-DCMAKE_PREFIX_PATH=")]
+    assert named == expected
+
+
 def test_build_leaves_a_configured_tree_alone(project):
     project.configure_tree("Debug")
 
