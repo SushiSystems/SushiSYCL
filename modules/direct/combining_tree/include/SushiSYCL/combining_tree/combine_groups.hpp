@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include <SushiSYCL/commands/may_copy_bytes.hpp>
 #include <SushiSYCL/commands/scratch_request.hpp>
 #include <SushiSYCL/current_target/current_target.hpp>
 #include <SushiSYCL/target_contract/atomic_access.hpp>
@@ -75,7 +76,7 @@ namespace SushiSYCL
     void combine_groups(const ScratchMemory& memory, std::uint64_t groups, std::uint64_t group,
                         const Value& value, const Combine& combine, const Finish& finish)
     {
-        static_assert(std::is_trivially_copyable_v<Value>,
+        static_assert(may_copy_bytes_v<Value>,
                       "Work-groups exchange values whose bytes can be copied.");
         static_assert(alignof(Value) <= ScratchMemory::K_ALIGNMENT,
                       "The scratch memory of a queue is aligned to 64 bytes.");

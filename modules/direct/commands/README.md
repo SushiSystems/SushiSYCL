@@ -32,4 +32,7 @@ mode. A kernel's device pass reads these headers, so they include only the four 
 the header budget (`docs/design/COMPILATION/COMPILE_SPEED.md`); `declared_value` is there because
 `std::declval` would bring `<utility>`.
 
+`may_copy_bytes_v<Value>` says whether a command takes a value to copy its bytes: its destructor does
+nothing. The copy constructor is not asked, because MSVC writes out that of `std::tuple`.
+
 The module depends on `kernel_slots`, `status` and `target_contract`.

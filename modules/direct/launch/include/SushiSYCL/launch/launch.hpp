@@ -36,6 +36,7 @@
 #include <SushiSYCL/commands/is_launch_option.hpp>
 #include <SushiSYCL/commands/is_launch_shape.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
+#include <SushiSYCL/commands/may_copy_bytes.hpp>
 #include <SushiSYCL/kernel_entry/front_end.hpp>
 #include <SushiSYCL/kernel_entry/kernel_entry.hpp>
 #include <SushiSYCL/kernel_entry/launch_argument.hpp>
@@ -59,7 +60,7 @@ namespace SushiSYCL
         static_assert(is_commands_v<Commands>, "The first argument of a launch takes commands.");
         static_assert(is_launch_shape_v<Shape, Kernel>,
                       "A kernel is a const callable that takes the index of its launch.");
-        static_assert(std::is_trivially_copyable_v<Kernel>,
+        static_assert(may_copy_bytes_v<Kernel>,
                       "A kernel captures values whose bytes can be copied to the device.");
         static_assert((is_launch_option_v<Options> && ...),
                       "What follows the kernel of a launch is an option, such as DynamicLocal.");

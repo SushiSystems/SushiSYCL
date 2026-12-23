@@ -35,6 +35,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/commands/is_commands.hpp>
+#include <SushiSYCL/commands/may_copy_bytes.hpp>
 #include <SushiSYCL/launch/launch.hpp>
 #include <SushiSYCL/launch_shapes/index64.hpp>
 #include <SushiSYCL/launch_shapes/range64.hpp>
@@ -86,7 +87,7 @@ namespace SushiSYCL
     Status fill(Commands& commands, Value* destination, const Value& value, std::size_t count)
     {
         static_assert(is_commands_v<Commands>, "The first argument of a fill takes commands.");
-        static_assert(std::is_trivially_copyable_v<Value>, "A fill copies the bytes of a value.");
+        static_assert(may_copy_bytes_v<Value>, "A fill copies the bytes of a value.");
         if constexpr (is_set_element_v<Value>)
         {
             return commands.set(destination, set_element_of(value), count);

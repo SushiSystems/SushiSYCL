@@ -12,6 +12,7 @@ sushisycl_add_module_tests(
         compile_is_launch_option.cpp
         compile_is_launch_shape.cpp
         compile_launch_request.cpp
+        compile_may_copy_bytes.cpp
         compile_range_division.cpp
         compile_scratch_request.cpp
         compile_work_size.cpp)
