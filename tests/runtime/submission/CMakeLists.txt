@@ -5,7 +5,9 @@
 
 sushisycl_add_module_tests(
     MODULE submission
-    LINK sushisycl_module_logging
+    LINK
+        sushisycl_module_logging
+        sushisycl_module_recording_backend
     SOURCES
         compile_command.cpp
         test_failure_cell.cpp

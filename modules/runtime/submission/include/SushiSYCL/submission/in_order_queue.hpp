@@ -30,7 +30,6 @@
 
 #pragma once
 
-#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -47,6 +46,7 @@
 namespace SushiSYCL::Runtime
 {
     class MarkPool;
+    struct MarkRecord;
 
     /**
      * @brief Gives commands to one stream in the order it gets them, before each call returns.
@@ -55,16 +55,17 @@ namespace SushiSYCL::Runtime
      * command the queue skips the ones that follow, except those that must run, until `finish` hands
      * the failure over. One thread at a time calls it; `completed` is for any thread.
      */
-    class InOrderQueue final : public std::enable_shared_from_this<InOrderQueue>
+    class InOrderQueue final
     {
         public:
             /**
-             * @brief Creates an empty queue over a new stream of @p context, which outlives it.
+             * @brief Creates an empty queue over a new stream of @p context, which outlives the
+             *        queue and its marks.
              *
              * @param backend The number of the backend the context belongs to.
              * @param timing Whether the queue's marks keep the time.
              */
-            [[nodiscard]] static Result<std::shared_ptr<InOrderQueue>>
+            [[nodiscard]] static Result<std::unique_ptr<InOrderQueue>>
             create(Context& context, std::uint32_t backend, MarkerTiming timing);
 
             InOrderQueue(const InOrderQueue&) = delete;
@@ -72,7 +73,7 @@ namespace SushiSYCL::Runtime
             InOrderQueue(InOrderQueue&&) = delete;
             InOrderQueue& operator=(InOrderQueue&&) = delete;
 
-            /// @brief Waits for the commands given so far.
+            /// @brief Waits for the commands given so far; their failure shows in the marks left.
             ~InOrderQueue();
 
             /**
@@ -135,8 +136,6 @@ namespace SushiSYCL::Runtime
             [[nodiscard]] std::uint64_t completed() const noexcept;
 
         private:
-            friend class Mark;
-
             /// @brief Holds the point of another queue that this one was put behind.
             struct Upstream
             {
@@ -145,14 +144,7 @@ namespace SushiSYCL::Runtime
                     std::uint64_t wait;               /**< Numbers this queue's wait for it. */
             };
 
-            InOrderQueue(std::unique_ptr<Stream> stream, std::unique_ptr<MarkPool> marks,
-                         std::uint32_t backend);
-
-            /// @brief Takes back the record of a mark nobody holds any more; any thread may call it.
-            static void take_back(MarkRecord& record) noexcept;
-
-            /// @brief Notes that the commands up to @p sequence have ended; any thread may call it.
-            void complete_up_to(std::uint64_t sequence) noexcept;
+            InOrderQueue(std::unique_ptr<Stream> stream, std::shared_ptr<MarkPool> marks);
 
             /// @brief Lists the queue of @p point among those whose failures this one takes over.
             /// @return False when there is no memory for it.
@@ -164,11 +156,9 @@ namespace SushiSYCL::Runtime
             /// @brief Starts a run after one that ended with @p failure.
             void start_run(Status failure);
 
-            std::unique_ptr<MarkPool> marks_;
+            std::shared_ptr<MarkPool> marks_;
             std::unique_ptr<Stream> stream_;
-            std::uint32_t backend_;
             std::uint64_t issued_ = 0;
-            std::atomic<std::uint64_t> completed_{0};
             std::shared_ptr<FailureCell> run_;
             std::vector<Upstream> upstream_;
     };

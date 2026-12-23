@@ -37,7 +37,7 @@
 
 #include <SushiSYCL/submission/stream_commands.hpp>
 
-#include "recording_context.hpp"
+#include "recorded_queue.hpp"
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::Status;
@@ -63,9 +63,9 @@ TEST(Small_InOrderQueue, GivesItsStreamEachCommandBeforeReturning)
     RecordingContext context;
     const auto queue = queue_of(context);
     EXPECT_EQ(queue->issue(CopyCommand{nullptr, nullptr, 8}), Status::Ok);
-    EXPECT_EQ(context.recording.calls, Calls{"copy 8"});
+    EXPECT_EQ(context.recording().calls, Calls{"copy 8"});
     EXPECT_EQ(queue->issue(SetCommand{nullptr, {}, 2}), Status::Ok);
-    EXPECT_EQ(context.recording.calls, (Calls{"copy 8", "set 2"}));
+    EXPECT_EQ(context.recording().calls, (Calls{"copy 8", "set 2"}));
     EXPECT_EQ(queue->issued(), 2U);
 }
 
@@ -73,28 +73,28 @@ TEST(Small_InOrderQueue, SkipsCommandsAfterAFailureAndSaysWhy)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.answers = {Status::BackendFailure};
+    context.recording().answers = {Status::BackendFailure};
     EXPECT_EQ(queue->issue(K_SOME_COMMAND), Status::BackendFailure);
     EXPECT_EQ(queue->issue(K_SOME_COMMAND), Status::BackendFailure);
     EXPECT_EQ(queue->status(), Status::BackendFailure);
-    EXPECT_EQ(context.recording.calls.size(), 1U);
+    EXPECT_EQ(context.recording().calls.size(), 1U);
 }
 
 TEST(Small_InOrderQueue, StillGivesACommandThatMustRunAfterAFailure)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.answers = {Status::BackendFailure};
+    context.recording().answers = {Status::BackendFailure};
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::BackendFailure);
     EXPECT_EQ(queue->issue(NeededSet{}), Status::Ok);
-    EXPECT_EQ(context.recording.calls, (Calls{"copy 4", "set 1"}));
+    EXPECT_EQ(context.recording().calls, (Calls{"copy 4", "set 1"}));
 }
 
 TEST(Small_InOrderQueue, HandsOverTheFirstFailureAndStartsAfresh)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.answers = {Status::OutOfHostMemory, Status::BackendFailure};
+    context.recording().answers = {Status::OutOfHostMemory, Status::BackendFailure};
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::OutOfHostMemory);
     ASSERT_EQ(queue->issue(NeededSet{}), Status::BackendFailure);
     EXPECT_EQ(queue->finish(), Status::OutOfHostMemory);
@@ -108,10 +108,10 @@ TEST(Small_InOrderQueue, HandsOverAFailureThatShowsAtTheEnd)
     const auto queue = queue_of(context);
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     const Mark mark = queue->mark().value();
-    context.recording.end = Status::OutOfDeviceMemory;
+    context.recording().end = Status::OutOfDeviceMemory;
     EXPECT_EQ(queue->finish(), Status::OutOfDeviceMemory);
     EXPECT_EQ(mark.wait(), Status::OutOfDeviceMemory);
-    context.recording.end = Status::Ok;
+    context.recording().end = Status::Ok;
     EXPECT_EQ(queue->finish(), Status::Ok);
 }
 
@@ -119,11 +119,11 @@ TEST(Small_InOrderQueue, StaysFailedOnceItsDeviceIsBroken)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.answers = {Status::BackendFailure};
+    context.recording().answers = {Status::BackendFailure};
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::BackendFailure);
-    context.recording.end = Status::KernelFault;
+    context.recording().end = Status::KernelFault;
     EXPECT_EQ(queue->finish(), Status::KernelFault);
-    context.recording.end = Status::Ok;
+    context.recording().end = Status::Ok;
     EXPECT_EQ(queue->issue(K_SOME_COMMAND), Status::KernelFault);
     EXPECT_EQ(queue->finish(), Status::KernelFault);
 }
@@ -143,7 +143,7 @@ TEST(Small_InOrderQueue, GoesOnWhenTheBackendMakesNoMarker)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.creation = Status::OutOfHostMemory;
+    context.recording().marker_creation = Status::OutOfHostMemory;
     EXPECT_EQ(queue->mark().status(), Status::OutOfHostMemory);
     EXPECT_EQ(queue->status(), Status::Ok);
 }
@@ -152,8 +152,8 @@ TEST(Small_InOrderQueue, GoesOnWhenTheStreamRecordsNoMarker)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.answers = {Status::OutOfHostMemory};
+    context.recording().answers = {Status::OutOfHostMemory};
     EXPECT_EQ(queue->mark().status(), Status::OutOfHostMemory);
     EXPECT_TRUE(queue->mark());
-    EXPECT_EQ(context.recording.markers, 1);
+    EXPECT_EQ(context.recording().markers, 1);
 }

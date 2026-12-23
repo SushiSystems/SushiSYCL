@@ -35,19 +35,19 @@
 
 namespace SushiSYCL::Runtime
 {
-    MarkPool::MarkPool(Context& context, MarkerTiming timing) noexcept
-        : context_(context), timing_(timing)
+    MarkPool::MarkPool(Context& context, std::uint32_t backend, MarkerTiming timing) noexcept
+        : context_(context), backend_(backend), timing_(timing)
     {
     }
 
-    Result<MarkRecord*> MarkPool::take(std::uint64_t completed)
+    Result<MarkRecord*> MarkPool::take()
     {
         const MarkRecord* const oldest = oldest_free();
         if (oldest == nullptr)
         {
             return create();
         }
-        if (oldest->sequence > completed)
+        if (oldest->sequence > progress_.completed())
         {
             const Result<bool> reached = oldest->marker->is_reached();
             if (!reached)
@@ -75,6 +75,16 @@ namespace SushiSYCL::Runtime
             last_free_->next = &record;
         }
         last_free_ = &record;
+    }
+
+    std::uint32_t MarkPool::backend() const noexcept
+    {
+        return backend_;
+    }
+
+    QueueProgress& MarkPool::progress() noexcept
+    {
+        return progress_;
     }
 
     MarkRecord* MarkPool::oldest_free() const noexcept

@@ -32,7 +32,6 @@
 
 #include <cstdint>
 #include <deque>
-#include <exception>
 #include <memory>
 #include <optional>
 #include <string>
@@ -43,38 +42,7 @@
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/device_info/device_facts.hpp>
 #include <SushiSYCL/plugin_loader/backend_source.hpp>
-
-/// @brief Is a context that offers nothing.
-class FakeContext final : public SushiSYCL::Runtime::Context
-{
-    public:
-        SushiSYCL::Result<std::unique_ptr<SushiSYCL::Runtime::Stream>> create_stream() override
-        {
-            return SushiSYCL::Status::Unsupported;
-        }
-
-        SushiSYCL::Result<std::unique_ptr<SushiSYCL::Runtime::Marker>>
-        create_marker(SushiSYCL::Runtime::MarkerTiming /*timing*/) override
-        {
-            return SushiSYCL::Status::Unsupported;
-        }
-
-        SushiSYCL::Runtime::Memory& memory() noexcept override
-        {
-            std::terminate();
-        }
-
-        SushiSYCL::Runtime::ModuleCache& modules() noexcept override
-        {
-            std::terminate();
-        }
-
-    private:
-        void* find_capability(std::string_view /*name*/) noexcept override
-        {
-            return nullptr;
-        }
-};
+#include <SushiSYCL/recording_backend/recording_context.hpp>
 
 /// @brief Answers from a table and opens as it was told to.
 class FakeDevice final : public SushiSYCL::Runtime::Device
@@ -100,7 +68,8 @@ class FakeDevice final : public SushiSYCL::Runtime::Device
                 refusals_.pop_front();
                 return refusal;
             }
-            return std::unique_ptr<SushiSYCL::Runtime::Context>(std::make_unique<FakeContext>());
+            return std::unique_ptr<SushiSYCL::Runtime::Context>(
+                std::make_unique<SushiSYCL::RecordingBackend::RecordingContext>());
         }
 
     private:

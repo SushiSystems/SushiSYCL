@@ -40,27 +40,34 @@
 #include <SushiSYCL/status/result.hpp>
 
 #include "mark_record.hpp"
+#include "queue_progress.hpp"
 
 namespace SushiSYCL::Runtime
 {
-    /// @brief Hands out records and uses them again, the one longest free first.
+    /**
+     * @brief Hands out the records of one queue's marks and uses them again, the one longest free
+     *        first.
+     *
+     * It lives as long as the queue or one of its marks does.
+     */
     class MarkPool final
     {
         public:
-            /// @brief Makes the markers in @p context, which outlives the pool.
-            MarkPool(Context& context, MarkerTiming timing) noexcept;
+            /// @brief Makes the markers in @p context, which outlives the pool and belongs to the
+            /// backend numbered @p backend.
+            MarkPool(Context& context, std::uint32_t backend, MarkerTiming timing) noexcept;
 
-            /**
-             * @brief Returns a record whose marker may be recorded.
-             *
-             * One thread at a time calls it.
-             *
-             * @param completed The number of the queue's last command known to have ended.
-             */
-            [[nodiscard]] Result<MarkRecord*> take(std::uint64_t completed);
+            /// @brief Returns a record whose marker may be recorded; one thread at a time calls it.
+            [[nodiscard]] Result<MarkRecord*> take();
 
             /// @brief Takes @p record back; any thread may call it.
             void give_back(MarkRecord& record) noexcept;
+
+            /// @brief Returns the number of the backend whose streams wait for the markers.
+            [[nodiscard]] std::uint32_t backend() const noexcept;
+
+            /// @brief Returns how far the queue has come.
+            [[nodiscard]] QueueProgress& progress() noexcept;
 
         private:
             /// @brief Returns the record longest free, or null.
@@ -74,7 +81,9 @@ namespace SushiSYCL::Runtime
             [[nodiscard]] Result<MarkRecord*> create();
 
             Context& context_;
+            std::uint32_t backend_;
             MarkerTiming timing_;
+            QueueProgress progress_;
             std::vector<std::unique_ptr<MarkRecord>> records_;
             mutable std::mutex free_mutex_;
             MarkRecord* first_free_ = nullptr;

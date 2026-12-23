@@ -41,6 +41,7 @@
 #include "fake_backend.hpp"
 
 using SushiSYCL::Status;
+using SushiSYCL::RecordingBackend::RecordingContext;
 using SushiSYCL::Runtime::DeviceKind;
 using SushiSYCL::Runtime::RuntimeDevice;
 
@@ -92,10 +93,13 @@ TEST(Small_RuntimeDevice, HasNeitherMemoryNorAQueueWithoutAContext)
               Status::NoDevice);
 }
 
-TEST(Small_RuntimeDevice, SaysWhyItsBackendCreatesNoStream)
+TEST(Small_RuntimeDevice, CreatesQueuesUntilItsBackendRefuses)
 {
     const FakeBackend backend("host");
     RuntimeDevice device(backend, 0, 0, DeviceKind::Cpu, cpu_refusing({}));
+    EXPECT_TRUE(device.create_queue(SushiSYCL::Runtime::MarkerTiming::Untimed));
+    auto& context = static_cast<RecordingContext&>(*device.context().value());
+    context.recording().stream_creation = Status::OutOfHostMemory;
     EXPECT_EQ(device.create_queue(SushiSYCL::Runtime::MarkerTiming::Untimed).status(),
-              Status::Unsupported);
+              Status::OutOfHostMemory);
 }

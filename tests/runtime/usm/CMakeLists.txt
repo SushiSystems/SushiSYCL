@@ -5,7 +5,9 @@
 
 sushisycl_add_module_tests(
     MODULE usm
-    LINK sushisycl_module_logging
+    LINK
+        sushisycl_module_logging
+        sushisycl_module_recording_backend
     SOURCES
         compile_ordered_memory.cpp
         test_usm_heap.cpp)

@@ -103,7 +103,7 @@ namespace SushiSYCL::Runtime
         return &*memory_;
     }
 
-    Result<std::shared_ptr<InOrderQueue>> RuntimeDevice::create_queue(MarkerTiming timing)
+    Result<std::unique_ptr<InOrderQueue>> RuntimeDevice::create_queue(MarkerTiming timing)
     {
         const Result<Context*> opened = context();
         if (!opened)

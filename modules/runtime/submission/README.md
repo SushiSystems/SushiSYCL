@@ -11,7 +11,8 @@ point in its order.
 | `stream_commands.hpp` | The commands every stream knows: launch, copy, copy of rows, set |
 | `failure_cell.hpp` | `FailureCell`, the first failure between two drains of a queue |
 
-One thread at a time calls a queue. Any thread may wait for a mark, copy it or drop it.
+One thread at a time calls a queue, and one owner ends it. Any thread may wait for a mark, copy it or
+drop it.
 
 ## Commands
 
@@ -25,8 +26,11 @@ Issuing allocates nothing and takes no lock.
 ## Marks
 
 `mark()` records a backend marker, and no command records one by itself. The queue keeps the marker
-and records it again after the last copy of the mark is gone and its point is reached. A mark keeps
-its queue alive, and a queue ends only after its commands have.
+and records it again after the last copy of the mark is gone and its point is reached.
+
+A mark knows the pool its marker came from and the pool's count of ended commands, and nothing of
+the queue. A queue ends only after its commands have, so a mark that is left then answers at once,
+also with a failure the queue found at its end. The context outlives both.
 
 `after(mark)` puts the stream behind a mark of another queue and returns at once. The calling thread
 waits itself for a mark of another backend, and when the stream refuses, which logs one `WARN` line.

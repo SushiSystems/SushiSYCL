@@ -42,7 +42,7 @@
 
 namespace SushiSYCL::Runtime
 {
-    Result<std::shared_ptr<InOrderQueue>>
+    Result<std::unique_ptr<InOrderQueue>>
     InOrderQueue::create(Context& context, std::uint32_t backend, MarkerTiming timing)
     {
         Result<std::unique_ptr<Stream>> stream = context.create_stream();
@@ -52,8 +52,8 @@ namespace SushiSYCL::Runtime
         }
         try
         {
-            return std::shared_ptr<InOrderQueue>(new InOrderQueue(
-                std::move(stream).value(), std::make_unique<MarkPool>(context, timing), backend));
+            return std::unique_ptr<InOrderQueue>(new InOrderQueue(
+                std::move(stream).value(), std::make_shared<MarkPool>(context, backend, timing)));
         }
         catch (const std::bad_alloc&)
         {
@@ -61,23 +61,22 @@ namespace SushiSYCL::Runtime
         }
     }
 
-    InOrderQueue::InOrderQueue(std::unique_ptr<Stream> stream, std::unique_ptr<MarkPool> marks,
-                               std::uint32_t backend)
+    InOrderQueue::InOrderQueue(std::unique_ptr<Stream> stream, std::shared_ptr<MarkPool> marks)
         : marks_(std::move(marks)),
           stream_(std::move(stream)),
-          backend_(backend),
           run_(std::make_shared<FailureCell>())
     {
     }
 
     InOrderQueue::~InOrderQueue()
     {
+        static_cast<void>(wait_until_idle());
         run_->end();
     }
 
     Result<Mark> InOrderQueue::mark()
     {
-        const Result<MarkRecord*> taken = marks_->take(completed());
+        const Result<MarkRecord*> taken = marks_->take();
         if (!taken)
         {
             return taken.status();
@@ -91,20 +90,20 @@ namespace SushiSYCL::Runtime
         }
         record.sequence = issued_;
         record.run = run_;
-        record.queue = shared_from_this();
+        record.pool = marks_;
         return Mark(record);
     }
 
     void InOrderQueue::after(const Mark& mark)
     {
-        const MarkRecord& point = *mark.record_;
-        if (point.queue.get() == this)
+        const MarkRecord& point = mark.record();
+        if (point.pool == marks_)
         {
             return;
         }
         ++issued_;
         // Read before the status: a point the other queue has passed has its failure written.
-        const bool is_passed = point.queue->completed() >= point.sequence;
+        const bool is_passed = point.pool->progress().completed() >= point.sequence;
         if (const Status known = mark.status(); known != Status::Ok)
         {
             run_->fail(known, issued_);
@@ -113,7 +112,7 @@ namespace SushiSYCL::Runtime
         {
             return;
         }
-        if (point.queue->backend_ == backend_)
+        if (point.pool->backend() == marks_->backend())
         {
             const Status held = stream_->wait_for(*point.marker);
             if (held == Status::Ok && remember(point))
@@ -148,7 +147,7 @@ namespace SushiSYCL::Runtime
             run_->fail(ended, 0);
         }
         // Whoever sees the commands as ended has to see their failure, which is why it goes first.
-        complete_up_to(issued_);
+        marks_->progress().complete_up_to(issued_);
         return ended;
     }
 
@@ -172,25 +171,7 @@ namespace SushiSYCL::Runtime
 
     std::uint64_t InOrderQueue::completed() const noexcept
     {
-        return completed_.load(std::memory_order_acquire);
-    }
-
-    void InOrderQueue::take_back(MarkRecord& record) noexcept
-    {
-        // The queue may end with this share, after its pool has the record back.
-        const std::shared_ptr<InOrderQueue> queue = std::move(record.queue);
-        record.run.reset();
-        queue->marks_->give_back(record);
-    }
-
-    void InOrderQueue::complete_up_to(std::uint64_t sequence) noexcept
-    {
-        std::uint64_t known = completed_.load(std::memory_order_relaxed);
-        while (known < sequence &&
-               !completed_.compare_exchange_weak(known, sequence, std::memory_order_release,
-                                                 std::memory_order_relaxed))
-        {
-        }
+        return marks_->progress().completed();
     }
 
     bool InOrderQueue::remember(const MarkRecord& point)

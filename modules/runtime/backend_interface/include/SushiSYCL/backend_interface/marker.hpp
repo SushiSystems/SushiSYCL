@@ -49,7 +49,8 @@ namespace SushiSYCL::Runtime
      * @brief Marks the point of a stream at which it was last recorded.
      *
      * A marker nobody recorded counts as reached. It may be recorded again once its point is
-     * reached. Any thread may call it, but none while a stream records it.
+     * reached, and it may outlive the stream. Any thread may call it, but none while a stream records
+     * it.
      */
     class Marker
     {

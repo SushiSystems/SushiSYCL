@@ -215,11 +215,13 @@ A command is held (in a FIFO, not issued), issued or complete, and the queue tel
 sequence number. A mark is a counted share of a record with a backend marker, the sequence number it
 follows and the failure cell of its run. Each queue pools its own records, so a mark takes no lock
 another queue holds, and it records the marker that has been free longest again once its point is
-reached. A mark keeps its queue alive. A queue told to run after another's mark remembers that run's
-cell and the sequence number, never the mark, so two queues that wait for each other form no cycle
-of ownership. Waiting on a held mark waits for its issue, then for its marker. Draining a queue
-synchronises the stream directly. A held mark is fulfilled by whoever holds it: the end of a host
-task, the drain of another queue's FIFO, or the end of a host accessor (page BUFFERS).
+reached. The pool also holds `completed()` and lives as long as the queue or one of its marks, so a
+mark depends on the pool and never on the queue, and it may outlive the queue. A queue has one owner
+and ends on that owner's thread once its commands have ended. A queue told to run after another's
+mark remembers that run's cell and the sequence number, never the mark. Waiting on a held mark waits
+for its issue, then for its marker. Draining a queue synchronises the stream directly. A held mark
+is fulfilled by whoever holds it: the end of a host task, the drain of another queue's FIFO, or the
+end of a host accessor (page BUFFERS).
 
 ### USM and memory commands
 

@@ -32,7 +32,6 @@
 
 #include <gtest/gtest.h>
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -40,7 +39,7 @@
 
 #include <SushiSYCL/submission/stream_commands.hpp>
 
-#include "recording_context.hpp"
+#include "recorded_queue.hpp"
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::Status;
@@ -64,8 +63,8 @@ TEST(Small_InOrderQueueAfter, HoldsTheStreamWithoutBlockingTheCaller)
     const auto upstream = queue_of(first);
     const auto queue = queue_of(second);
     queue->after(mark_behind_a_command(*upstream));
-    EXPECT_EQ(second.recording.calls, Calls{"wait for 1"});
-    EXPECT_EQ(first.recording.questions, 0);
+    EXPECT_EQ(second.recording().calls, Calls{"wait for 1"});
+    EXPECT_EQ(first.recording().waits, 0);
 }
 
 TEST(Small_InOrderQueueAfter, CountsTheWaitAmongTheCommandsBeforeItsNextMark)
@@ -84,7 +83,7 @@ TEST(Small_InOrderQueueAfter, GivesNoWaitForAMarkOfItsOwn)
     RecordingContext context;
     const auto queue = queue_of(context);
     queue->after(mark_behind_a_command(*queue));
-    EXPECT_EQ(context.recording.calls, (Calls{"copy 4", "record 1"}));
+    EXPECT_EQ(context.recording().calls, (Calls{"copy 4", "record 1"}));
 }
 
 TEST(Small_InOrderQueueAfter, GivesNoWaitForAMarkTheOtherQueueHasPassed)
@@ -96,7 +95,7 @@ TEST(Small_InOrderQueueAfter, GivesNoWaitForAMarkTheOtherQueueHasPassed)
     const Mark mark = mark_behind_a_command(*upstream);
     ASSERT_EQ(upstream->finish(), Status::Ok);
     queue->after(mark);
-    EXPECT_TRUE(second.recording.calls.empty());
+    EXPECT_TRUE(second.recording().calls.empty());
 }
 
 TEST(Small_InOrderQueueAfter, SkipsCommandsBehindAFailureOfTheOtherQueue)
@@ -106,7 +105,7 @@ TEST(Small_InOrderQueueAfter, SkipsCommandsBehindAFailureOfTheOtherQueue)
     const auto upstream = queue_of(first);
     const auto queue = queue_of(second);
     const Mark before = mark_behind_a_command(*queue);
-    first.recording.answers = {Status::OutOfDeviceMemory};
+    first.recording().answers = {Status::OutOfDeviceMemory};
     queue->after(mark_behind_a_command(*upstream));
     EXPECT_EQ(queue->issue(K_SOME_COMMAND), Status::OutOfDeviceMemory);
     EXPECT_EQ(before.status(), Status::Ok);
@@ -121,7 +120,7 @@ TEST(Small_InOrderQueueAfter, LeavesOutAFailureFromBehindTheMark)
     const auto upstream = queue_of(first);
     const auto queue = queue_of(second);
     queue->after(mark_behind_a_command(*upstream));
-    first.recording.answers = {Status::OutOfDeviceMemory};
+    first.recording().answers = {Status::OutOfDeviceMemory};
     ASSERT_EQ(upstream->issue(K_SOME_COMMAND), Status::OutOfDeviceMemory);
     EXPECT_EQ(queue->finish(), Status::Ok);
 }
@@ -133,7 +132,7 @@ TEST(Small_InOrderQueueAfter, HandsOverAFailureTheOtherQueueFindsLater)
     const auto upstream = queue_of(first);
     const auto queue = queue_of(second);
     queue->after(mark_behind_a_command(*upstream));
-    first.recording.end = Status::OutOfDeviceMemory;
+    first.recording().end = Status::OutOfDeviceMemory;
     ASSERT_EQ(upstream->finish(), Status::OutOfDeviceMemory);
     EXPECT_EQ(queue->status(), Status::Ok);
     EXPECT_EQ(queue->finish(), Status::OutOfDeviceMemory);
@@ -146,7 +145,7 @@ TEST(Small_InOrderQueueAfter, HandsOverTheFailureOfAQueueThatIsGone)
     auto upstream = queue_of(first);
     const auto queue = queue_of(second);
     queue->after(mark_behind_a_command(*upstream));
-    first.recording.end = Status::OutOfDeviceMemory;
+    first.recording().end = Status::OutOfDeviceMemory;
     ASSERT_EQ(upstream->finish(), Status::OutOfDeviceMemory);
     upstream.reset();
     EXPECT_EQ(queue->finish(), Status::OutOfDeviceMemory);
@@ -160,7 +159,7 @@ TEST(Small_InOrderQueueAfter, TakesTheFailuresOfRunsThatHaveEnded)
     const auto queue = queue_of(second);
     const Mark failing = mark_behind_a_command(*upstream);
     queue->after(failing);
-    first.recording.end = Status::OutOfDeviceMemory;
+    first.recording().end = Status::OutOfDeviceMemory;
     ASSERT_EQ(upstream->finish(), Status::OutOfDeviceMemory);
     queue->after(mark_behind_a_command(*upstream));
     EXPECT_EQ(queue->status(), Status::OutOfDeviceMemory);
@@ -172,7 +171,7 @@ TEST(Small_InOrderQueueAfter, PassesAFailureAlongAChain)
     const auto first = queue_of(contexts[0]);
     const auto second = queue_of(contexts[1]);
     const auto third = queue_of(contexts[2]);
-    contexts[0].recording.answers = {Status::BackendFailure};
+    contexts[0].recording().answers = {Status::BackendFailure};
     second->after(mark_behind_a_command(*first));
     third->after(mark_behind_a_command(*second));
     EXPECT_EQ(third->finish(), Status::BackendFailure);
@@ -185,8 +184,8 @@ TEST(Small_InOrderQueueAfter, WaitsItselfForAMarkOfAnotherBackend)
     const auto upstream = queue_of(first, 1);
     const auto queue = queue_of(second, 2);
     queue->after(mark_behind_a_command(*upstream));
-    EXPECT_TRUE(second.recording.calls.empty());
-    EXPECT_EQ(first.recording.questions, 1);
+    EXPECT_TRUE(second.recording().calls.empty());
+    EXPECT_EQ(first.recording().waits, 1);
 }
 
 TEST(Small_InOrderQueueAfter, WaitsItselfWhenTheStreamCannot)
@@ -196,23 +195,9 @@ TEST(Small_InOrderQueueAfter, WaitsItselfWhenTheStreamCannot)
     RecordingContext second;
     const auto upstream = queue_of(first);
     const auto queue = queue_of(second);
-    second.recording.answers = {Status::OutOfHostMemory};
+    second.recording().answers = {Status::OutOfHostMemory};
     queue->after(mark_behind_a_command(*upstream));
-    EXPECT_EQ(first.recording.questions, 1);
+    EXPECT_EQ(first.recording().waits, 1);
     EXPECT_EQ(queue->status(), Status::Ok);
     EXPECT_EQ(capture.records().size(), 1U);
-}
-
-TEST(Small_InOrderQueueAfter, LetsTwoQueuesBehindEachOtherEnd)
-{
-    RecordingContext context;
-    auto first = queue_of(context);
-    auto second = queue_of(context);
-    const std::weak_ptr<InOrderQueue> watched[2] = {first, second};
-    second->after(mark_behind_a_command(*first));
-    first->after(mark_behind_a_command(*second));
-    first.reset();
-    second.reset();
-    EXPECT_TRUE(watched[0].expired());
-    EXPECT_TRUE(watched[1].expired());
 }

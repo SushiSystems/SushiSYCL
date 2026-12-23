@@ -57,7 +57,7 @@ using SushiSYCL::Status;
 namespace
 {
     /// @brief Returns a queue of the host device of @p context.
-    std::shared_ptr<InOrderQueue> queue_of(Context& context, MarkerTiming timing)
+    std::unique_ptr<InOrderQueue> queue_of(Context& context, MarkerTiming timing)
     {
         return InOrderQueue::create(context, SushiSYCL::HostBackend::HostBackend::K_NUMBER, timing)
             .value();

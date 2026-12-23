@@ -6,4 +6,4 @@
 
 | Helper | Holds |
 | --- | --- |
-| `counting_context.hpp` | A context that counts its allocations, with ordered memory or without |
+| `counting_ordered_memory.hpp` | Ordered memory that only counts its allocations |

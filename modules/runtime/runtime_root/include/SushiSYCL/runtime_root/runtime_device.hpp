@@ -83,9 +83,9 @@ namespace SushiSYCL::Runtime
             /// thread may call it.
             [[nodiscard]] Result<UsmHeap*> memory();
 
-            /// @brief Creates a queue of the device, which ends before the device does; any thread
-            /// may call it.
-            [[nodiscard]] Result<std::shared_ptr<InOrderQueue>> create_queue(MarkerTiming timing);
+            /// @brief Creates a queue of the device; it and its marks end before the device does.
+            /// Any thread may call it.
+            [[nodiscard]] Result<std::unique_ptr<InOrderQueue>> create_queue(MarkerTiming timing);
 
         private:
             const Backend* backend_;

@@ -31,10 +31,10 @@
 #include <SushiSYCL/submission/mark.hpp>
 
 #include <atomic>
+#include <memory>
 #include <utility>
 
-#include <SushiSYCL/submission/in_order_queue.hpp>
-
+#include "mark_pool.hpp"
 #include "mark_record.hpp"
 
 namespace SushiSYCL::Runtime
@@ -74,7 +74,7 @@ namespace SushiSYCL::Runtime
 
     Status Mark::wait() const
     {
-        if (record_->queue->completed() < record_->sequence)
+        if (record_->pool->progress().completed() < record_->sequence)
         {
             const Status waited = record_->marker->wait();
             if (waited != Status::Ok)
@@ -82,14 +82,14 @@ namespace SushiSYCL::Runtime
                 record_->run->fail(waited, 0);
                 return waited;
             }
-            record_->queue->complete_up_to(record_->sequence);
+            record_->pool->progress().complete_up_to(record_->sequence);
         }
         return status();
     }
 
     Result<bool> Mark::is_reached() const
     {
-        if (record_->queue->completed() >= record_->sequence)
+        if (record_->pool->progress().completed() >= record_->sequence)
         {
             return true;
         }
@@ -100,7 +100,7 @@ namespace SushiSYCL::Runtime
         }
         else if (reached.value())
         {
-            record_->queue->complete_up_to(record_->sequence);
+            record_->pool->progress().complete_up_to(record_->sequence);
         }
         return reached;
     }
@@ -120,11 +120,19 @@ namespace SushiSYCL::Runtime
         return record_->marker->elapsed_since(*earlier.record_->marker);
     }
 
+    const MarkRecord& Mark::record() const noexcept
+    {
+        return *record_;
+    }
+
     void Mark::release() noexcept
     {
         if (record_ != nullptr && record_->holders.fetch_sub(1, std::memory_order_acq_rel) == 1)
         {
-            InOrderQueue::take_back(*record_);
+            // The pool may end with this share, after it has the record back.
+            const std::shared_ptr<MarkPool> pool = std::move(record_->pool);
+            record_->run.reset();
+            pool->give_back(*record_);
         }
     }
 } // namespace SushiSYCL::Runtime

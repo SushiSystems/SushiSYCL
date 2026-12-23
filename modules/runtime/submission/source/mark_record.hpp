@@ -39,7 +39,7 @@
 
 namespace SushiSYCL::Runtime
 {
-    class InOrderQueue;
+    class MarkPool;
 
     /// @brief Holds a marker and the point it marks; the pool that made it uses it again.
     struct MarkRecord
@@ -47,7 +47,7 @@ namespace SushiSYCL::Runtime
             std::unique_ptr<Marker> marker;        /**< Marks the point in the stream. */
             std::uint64_t sequence = 0;            /**< Numbers the last command before it. */
             std::shared_ptr<FailureCell> run;      /**< Holds the failure of its run. */
-            std::shared_ptr<InOrderQueue> queue;   /**< Points to its queue while it is held. */
+            std::shared_ptr<MarkPool> pool;        /**< Points to its pool while it is held. */
             std::atomic<std::uint32_t> holders{0}; /**< Counts the marks that name it. */
             MarkRecord* next = nullptr;            /**< Points to the next free record. */
     };

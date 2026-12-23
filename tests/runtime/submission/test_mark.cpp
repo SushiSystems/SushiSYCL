@@ -33,7 +33,6 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
-#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -42,7 +41,7 @@
 #include <SushiSYCL/submission/in_order_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 
-#include "recording_context.hpp"
+#include "recorded_queue.hpp"
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::Status;
@@ -56,7 +55,7 @@ TEST(Small_Mark, IsRecordedBehindTheCommandsBeforeIt)
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     const Mark mark = queue->mark().value();
     EXPECT_EQ(mark.sequence(), 1U);
-    EXPECT_EQ(context.recording.calls, (Calls{"copy 4", "record 1"}));
+    EXPECT_EQ(context.recording().calls, (Calls{"copy 4", "record 1"}));
 }
 
 TEST(Small_Mark, AnswersAsItsMarkerDoes)
@@ -66,7 +65,7 @@ TEST(Small_Mark, AnswersAsItsMarkerDoes)
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     const Mark mark = queue->mark().value();
     EXPECT_FALSE(mark.is_reached().value());
-    context.recording.is_reached = true;
+    context.recording().is_reached = true;
     EXPECT_TRUE(mark.is_reached().value());
 }
 
@@ -74,7 +73,7 @@ TEST(Small_Mark, ReportsTheFailureOfACommandBeforeIt)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.answers = {Status::OutOfDeviceMemory};
+    context.recording().answers = {Status::OutOfDeviceMemory};
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::OutOfDeviceMemory);
     const Mark mark = queue->mark().value();
     EXPECT_EQ(mark.status(), Status::OutOfDeviceMemory);
@@ -87,7 +86,7 @@ TEST(Small_Mark, LeavesOutTheFailureOfACommandBehindIt)
     const auto queue = queue_of(context);
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     const Mark mark = queue->mark().value();
-    context.recording.answers = {Status::OutOfDeviceMemory};
+    context.recording().answers = {Status::OutOfDeviceMemory};
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::OutOfDeviceMemory);
     EXPECT_EQ(mark.wait(), Status::Ok);
 }
@@ -98,7 +97,7 @@ TEST(Small_Mark, HandsTheFailureOfItsMarkerToTheQueue)
     const auto queue = queue_of(context);
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     const Mark mark = queue->mark().value();
-    context.recording.marker = Status::KernelFault;
+    context.recording().marker = Status::KernelFault;
     EXPECT_EQ(mark.is_reached().status(), Status::KernelFault);
     EXPECT_EQ(queue->status(), Status::KernelFault);
 }
@@ -112,7 +111,8 @@ TEST(Small_Mark, AsksItsMarkerNoMoreOnceTheQueueHasDrained)
     ASSERT_EQ(queue->finish(), Status::Ok);
     EXPECT_TRUE(mark.is_reached().value());
     EXPECT_EQ(mark.wait(), Status::Ok);
-    EXPECT_EQ(context.recording.questions, 0);
+    EXPECT_EQ(context.recording().questions, 0);
+    EXPECT_EQ(context.recording().waits, 0);
 }
 
 TEST(Small_Mark, AnswersForTheMarksBeforeItOnceItIsReached)
@@ -125,21 +125,31 @@ TEST(Small_Mark, AnswersForTheMarksBeforeItOnceItIsReached)
     const Mark later = queue->mark().value();
     ASSERT_EQ(later.wait(), Status::Ok);
     EXPECT_TRUE(earlier.is_reached().value());
-    EXPECT_EQ(context.recording.questions, 1);
+    EXPECT_EQ(context.recording().questions, 0);
 }
 
-TEST(Small_Mark, KeepsItsQueueUntilTheLastCopyIsGone)
+TEST(Small_Mark, AnswersAfterItsQueueIsGone)
 {
     RecordingContext context;
     auto queue = queue_of(context);
-    const std::weak_ptr<InOrderQueue> watched = queue;
+    ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     std::optional<Mark> mark = queue->mark().value();
-    std::optional<Mark> copy = mark;
+    const Mark copy = *mark;
     queue.reset();
     mark.reset();
-    EXPECT_FALSE(watched.expired());
-    copy.reset();
-    EXPECT_TRUE(watched.expired());
+    EXPECT_TRUE(copy.is_reached().value());
+    EXPECT_EQ(copy.wait(), Status::Ok);
+}
+
+TEST(Small_Mark, ReportsAFailureItsQueueFindsAtItsEnd)
+{
+    RecordingContext context;
+    auto queue = queue_of(context);
+    ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
+    const Mark mark = queue->mark().value();
+    context.recording().end = Status::OutOfDeviceMemory;
+    queue.reset();
+    EXPECT_EQ(mark.wait(), Status::OutOfDeviceMemory);
 }
 
 TEST(Small_Mark, NamesTheOtherPointOnceAssigned)
@@ -160,13 +170,13 @@ TEST(Small_Mark, LeavesItsMarkerToTheNextOne)
 {
     RecordingContext context;
     const auto queue = queue_of(context);
-    context.recording.is_reached = true;
+    context.recording().is_reached = true;
     for (int round = 0; round < 3; ++round)
     {
         ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
         ASSERT_TRUE(queue->mark());
     }
-    EXPECT_EQ(context.recording.markers, 1);
+    EXPECT_EQ(context.recording().markers, 1);
 }
 
 TEST(Small_Mark, LeavesNoMarkerToTheNextOneBeforeItsPointIsReached)
@@ -176,7 +186,7 @@ TEST(Small_Mark, LeavesNoMarkerToTheNextOneBeforeItsPointIsReached)
     ASSERT_EQ(queue->issue(K_SOME_COMMAND), Status::Ok);
     ASSERT_TRUE(queue->mark());
     ASSERT_TRUE(queue->mark());
-    EXPECT_EQ(context.recording.markers, 2);
+    EXPECT_EQ(context.recording().markers, 2);
 }
 
 TEST(Small_Mark, GivesTheTimeBetweenTheMarkers)

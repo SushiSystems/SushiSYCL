@@ -35,10 +35,12 @@
 #include <string>
 #include <vector>
 
-#include "recording_context.hpp"
+#include <SushiSYCL/recording_backend/recording_stream.hpp>
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::Status;
+using SushiSYCL::RecordingBackend::Recording;
+using SushiSYCL::RecordingBackend::RecordingStream;
 
 TEST(Small_StreamCommands, GiveTheStreamWhatTheyHold)
 {

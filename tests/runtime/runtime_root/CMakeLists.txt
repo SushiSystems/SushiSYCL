@@ -5,7 +5,9 @@
 
 sushisycl_add_module_tests(
     MODULE runtime_root
-    LINK sushisycl_module_logging
+    LINK
+        sushisycl_module_logging
+        sushisycl_module_recording_backend
     SOURCES
         test_process_runtime.cpp
         test_runtime.cpp

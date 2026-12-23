@@ -36,97 +36,104 @@
 
 #include <SushiLog/log/log_capture.hpp>
 
+#include <SushiSYCL/recording_backend/recording_context.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 
-#include "counting_context.hpp"
+#include "counting_ordered_memory.hpp"
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::Status;
+using SushiSYCL::RecordingBackend::RecordingContext;
 
 namespace
 {
-    /// @brief Makes @p queue fail; its stream refuses a launch.
-    void fail(InOrderQueue& queue)
+    /// @brief Returns an untimed queue of @p context.
+    std::unique_ptr<InOrderQueue> queue_of(RecordingContext& context)
     {
-        const KernelLaunch launch;
-        ASSERT_EQ(queue.issue(LaunchCommand{launch}), Status::BackendFailure);
+        return InOrderQueue::create(context, 1, MarkerTiming::Untimed).value();
+    }
+
+    /// @brief Makes @p queue of @p context fail.
+    void fail(RecordingContext& context, InOrderQueue& queue)
+    {
+        context.recording().answers = {Status::BackendFailure};
+        ASSERT_EQ(queue.issue(CopyCommand{nullptr, nullptr, 1}), Status::BackendFailure);
     }
 } // namespace
 
 TEST(Small_UsmHeap, FreesAtOnceWithoutAQueue)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     void* const pointer = heap.allocate(MemoryKind::Shared, 8, 0).value();
     EXPECT_EQ(heap.describe(pointer)->base, pointer);
     EXPECT_EQ(heap.release(pointer), Status::Ok);
-    EXPECT_EQ(context.counts.live, 0);
+    EXPECT_EQ(context.memory().live(), 0U);
 }
 
 TEST(Small_UsmHeap, TakesNullForNothing)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
     EXPECT_EQ(heap.release(nullptr), Status::Ok);
     EXPECT_EQ(heap.release_on(*queue, MemoryKind::Host, nullptr), Status::Ok);
     EXPECT_EQ(queue->issued(), 0U);
-    EXPECT_EQ(context.counts.live, 0);
 }
 
 TEST(Small_UsmHeap, FreesOnAQueueOnceTheQueueHasPassed)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
     void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
     EXPECT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
     heap.collect();
-    EXPECT_EQ(context.counts.live, 1);
-    context.counts.is_reached = true;
+    EXPECT_EQ(context.memory().live(), 1U);
+    context.recording().is_reached = true;
     heap.collect();
-    EXPECT_EQ(context.counts.live, 0);
+    EXPECT_EQ(context.memory().live(), 0U);
 }
 
 TEST(Small_UsmHeap, FreesWhatTheQueuesLeftBeforeItAllocates)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
     void* const pointer = heap.allocate_on(*queue, MemoryKind::Host, 8, 0).value();
     ASSERT_EQ(heap.release_on(*queue, MemoryKind::Host, pointer), Status::Ok);
-    context.counts.is_reached = true;
-    context.counts.most_live = 1;
+    context.recording().is_reached = true;
+    context.recording().most_allocations = 1;
     EXPECT_TRUE(heap.allocate(MemoryKind::Host, 8, 0));
-    EXPECT_EQ(context.counts.waits, 0);
+    EXPECT_EQ(context.recording().waits, 0);
 }
 
 TEST(Small_UsmHeap, WaitsForTheQueuesWhenMemoryRunsOut)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
-    context.counts.most_live = 1;
+    context.recording().most_allocations = 1;
     void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
     ASSERT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
     EXPECT_TRUE(heap.allocate(MemoryKind::Device, 8, 0));
-    EXPECT_EQ(context.counts.waits, 1);
+    EXPECT_EQ(context.recording().waits, 1);
 }
 
 TEST(Small_UsmHeap, SaysThatMemoryHasRunOut)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
-    context.counts.most_live = 0;
+    context.recording().most_allocations = 0;
     EXPECT_EQ(heap.allocate(MemoryKind::Device, 8, 0).status(), Status::OutOfDeviceMemory);
 }
 
 TEST(Small_UsmHeap, FailsTheQueueWhoseMemoryRunsOut)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
-    context.counts.most_live = 0;
+    context.recording().most_allocations = 0;
     EXPECT_EQ(heap.allocate_on(*queue, MemoryKind::Device, 8, 0).status(),
               Status::OutOfDeviceMemory);
     EXPECT_EQ(queue->finish(), Status::OutOfDeviceMemory);
@@ -134,58 +141,62 @@ TEST(Small_UsmHeap, FailsTheQueueWhoseMemoryRunsOut)
 
 TEST(Small_UsmHeap, AllocatesNothingOnAQueueThatHasFailed)
 {
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
-    fail(*queue);
+    fail(context, *queue);
     EXPECT_EQ(heap.allocate_on(*queue, MemoryKind::Device, 8, 0).status(), Status::BackendFailure);
-    EXPECT_EQ(context.counts.live, 0);
+    EXPECT_EQ(context.memory().live(), 0U);
 }
 
 TEST(Small_UsmHeap, FreesOnAQueueThatHasFailed)
 {
-    CountingContext context(true);
+    RecordingContext context;
+    CountingOrderedMemory ordered;
+    context.offer<OrderedMemoryCapability>(ordered);
     UsmHeap heap(context);
     const auto queue = queue_of(context);
     void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
-    fail(*queue);
+    fail(context, *queue);
     EXPECT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
-    EXPECT_EQ(context.counts.ordered, 0);
+    EXPECT_EQ(ordered.live(), 0);
 }
 
 TEST(Small_UsmHeap, LeavesDeviceMemoryToAStreamThatOrdersIt)
 {
-    CountingContext context(true);
+    RecordingContext context;
+    CountingOrderedMemory ordered;
+    context.offer<OrderedMemoryCapability>(ordered);
     UsmHeap heap(context);
     const auto queue = queue_of(context);
     ASSERT_TRUE(heap.allocate_on(*queue, MemoryKind::Device, 8, 0));
     ASSERT_TRUE(heap.allocate_on(*queue, MemoryKind::Host, 8, 0));
-    EXPECT_EQ(context.counts.ordered, 1);
-    EXPECT_EQ(context.counts.live, 1);
+    EXPECT_EQ(ordered.live(), 1);
+    EXPECT_EQ(context.memory().live(), 1U);
 }
 
 TEST(Small_UsmHeap, WaitsForTheQueueWhenItGetsNoMark)
 {
     const SushiLog::LogCapture capture;
-    CountingContext context;
+    RecordingContext context;
     UsmHeap heap(context);
     const auto queue = queue_of(context);
     void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
-    context.counts.makes_markers = false;
+    context.recording().marker_creation = Status::OutOfHostMemory;
     EXPECT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
-    EXPECT_EQ(context.counts.live, 0);
-    EXPECT_EQ(context.counts.waits, 1);
+    EXPECT_EQ(context.memory().live(), 0U);
+    EXPECT_EQ(context.recording().synchronisations, 1);
     EXPECT_EQ(capture.records().size(), 1U);
 }
 
 TEST(Small_UsmHeap, EndsOnlyAfterTheFreesStillToCome)
 {
-    CountingContext context;
+    RecordingContext context;
     const auto queue = queue_of(context);
     {
         UsmHeap heap(context);
         void* const pointer = heap.allocate_on(*queue, MemoryKind::Device, 8, 0).value();
         ASSERT_EQ(heap.release_on(*queue, MemoryKind::Device, pointer), Status::Ok);
     }
-    EXPECT_EQ(context.counts.live, 0);
+    EXPECT_EQ(context.memory().live(), 0U);
 }

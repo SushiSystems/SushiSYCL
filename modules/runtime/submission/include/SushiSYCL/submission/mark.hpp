@@ -38,18 +38,20 @@
 
 namespace SushiSYCL::Runtime
 {
-    class InOrderQueue;
     struct MarkRecord;
 
     /**
      * @brief Names the point behind the commands a queue had when the mark was made.
      *
-     * Copies name the same point, and each keeps the queue alive. Any thread may use a mark. One
-     * that was moved from may only be assigned to or destroyed.
+     * Copies name the same point. A mark may outlive its queue, but not the queue's context. Any
+     * thread may use one; a mark that was moved from may only be assigned to or destroyed.
      */
     class Mark final
     {
         public:
+            /// @brief Takes a share of @p record, whose type only the sources of the module know.
+            explicit Mark(MarkRecord& record) noexcept;
+
             Mark(const Mark& other) noexcept;
             Mark(Mark&& other) noexcept;
             Mark& operator=(const Mark& other) noexcept;
@@ -78,12 +80,10 @@ namespace SushiSYCL::Runtime
              */
             [[nodiscard]] Result<std::chrono::nanoseconds> elapsed_since(const Mark& earlier) const;
 
+            /// @brief Returns the record of the point for the sources of the module.
+            [[nodiscard]] const MarkRecord& record() const noexcept;
+
         private:
-            friend class InOrderQueue;
-
-            /// @brief Takes a share of @p record.
-            explicit Mark(MarkRecord& record) noexcept;
-
             /// @brief Gives the share back.
             void release() noexcept;
 
