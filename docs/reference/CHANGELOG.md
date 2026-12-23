@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — spec_headers: Added `<sycl/ext/oneapi/group_local_memory.hpp>` (`modules/api/spec_headers/`).
 - 2026-12-24 — devices: Added the questions about the vendor id, the version, caches, the place of local memory and the orders and scopes of atomics (`modules/api/devices/`).
 - 2026-12-24 — cpu_info: Added the instruction set and the largest cache of the CPU (`modules/foundation/cpu_info/`).
 - 2026-12-24 — design: Wrote down what stays with SushiRuntime: scheduling, partitioning and the residency of graph data (`docs/design/RUNTIME/README.md`).
