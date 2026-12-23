@@ -123,7 +123,7 @@ asm(R"(
     .hidden sushisycl_switch_stack
     .type sushisycl_switch_stack, %function
 sushisycl_switch_stack:
-    sub sp, sp, #160
+    sub sp, sp, #176
     stp x19, x20, [sp, #0]
     stp x21, x22, [sp, #16]
     stp x23, x24, [sp, #32]
@@ -134,9 +134,16 @@ sushisycl_switch_stack:
     stp d10, d11, [sp, #112]
     stp d12, d13, [sp, #128]
     stp d14, d15, [sp, #144]
+    mrs x10, fpcr
+    str x10, [sp, #160]
     mov x9, sp
     str x9, [x0]
     mov sp, x1
+    ldr x11, [sp, #160]
+    cmp x10, x11
+    b.eq 1f
+    msr fpcr, x11
+1:
     ldp x19, x20, [sp, #0]
     ldp x21, x22, [sp, #16]
     ldp x23, x24, [sp, #32]
@@ -147,7 +154,7 @@ sushisycl_switch_stack:
     ldp d10, d11, [sp, #112]
     ldp d12, d13, [sp, #128]
     ldp d14, d15, [sp, #144]
-    add sp, sp, #160
+    add sp, sp, #176
     ret
     .size sushisycl_switch_stack, . - sushisycl_switch_stack
 
@@ -175,13 +182,16 @@ namespace SushiSYCL
                 std::uint64_t x29 = 0;                 /**< Is the frame pointer. */
                 void (*x30)() noexcept = nullptr;      /**< Is where the switch arrives. */
                 std::uint64_t d8_to_d15[8] = {};       /**< Holds the registers of those names. */
+                std::uint64_t fpcr = 0;                /**< Holds the floating-point modes. */
+                std::uint64_t padding = 0;             /**< Keeps the stack aligned to 16 bytes. */
         };
-        static_assert(sizeof(SwitchFrame) == 160);
+        static_assert(sizeof(SwitchFrame) == 176);
 
-        /// @brief Returns the frame of a new stack.
+        /// @brief Returns the frame of a new stack, with the caller's floating-point modes.
         SwitchFrame first_frame(void (*start)(void*) noexcept, void* parameter) noexcept
         {
             SwitchFrame frame;
+            asm volatile("mrs %0, fpcr" : "=r"(frame.fpcr));
             frame.x19 = parameter;
             frame.x20 = start;
             frame.x30 = &sushisycl_start_stack;
