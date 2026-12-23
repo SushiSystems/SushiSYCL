@@ -32,10 +32,21 @@
 
 #include <type_traits>
 
+#include <SushiSYCL/device_math/float_format.hpp>
+#include <SushiSYCL/device_math/half.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 
 namespace SushiSYCL::Api
 {
+    /// @brief Says whether @p Number is a floating-point number, `half` included.
+    template <typename Number>
+    inline constexpr bool is_floating_v =
+        std::is_floating_point_v<Number> || DeviceMath::is_float_v<Number>;
+
+    /// @brief Says whether @p Number is an integer or a floating-point number.
+    template <typename Number>
+    inline constexpr bool is_number_v = std::is_integral_v<Number> || is_floating_v<Number>;
+
     /// @brief Returns the largest number of the integer type @p Number.
     template <typename Number>
     [[nodiscard]] constexpr Number largest_integer() noexcept
@@ -76,7 +87,7 @@ namespace SushiSYCL::Api
 
     /// @brief Is 0 for a sum.
     template <typename Number>
-    struct OperationIdentity<Addition, Number, std::enable_if_t<std::is_arithmetic_v<Number>>>
+    struct OperationIdentity<Addition, Number, std::enable_if_t<is_number_v<Number>>>
     {
             static constexpr bool K_IS_KNOWN = true;
             static constexpr Number K_VALUE = Number(0);
@@ -84,7 +95,7 @@ namespace SushiSYCL::Api
 
     /// @brief Is 1 for a product.
     template <typename Number>
-    struct OperationIdentity<Multiplication, Number, std::enable_if_t<std::is_arithmetic_v<Number>>>
+    struct OperationIdentity<Multiplication, Number, std::enable_if_t<is_number_v<Number>>>
     {
             static constexpr bool K_IS_KNOWN = true;
             static constexpr Number K_VALUE = Number(1);
@@ -141,7 +152,7 @@ namespace SushiSYCL::Api
 
     /// @brief Is infinity.
     template <typename Number>
-    struct OperationIdentity<Smaller, Number, std::enable_if_t<std::is_floating_point_v<Number>>>
+    struct OperationIdentity<Smaller, Number, std::enable_if_t<is_floating_v<Number>>>
     {
             static constexpr bool K_IS_KNOWN = true;
             static constexpr Number K_VALUE = static_cast<Number>(__builtin_huge_val());
@@ -159,7 +170,7 @@ namespace SushiSYCL::Api
 
     /// @brief Is minus infinity.
     template <typename Number>
-    struct OperationIdentity<Larger, Number, std::enable_if_t<std::is_floating_point_v<Number>>>
+    struct OperationIdentity<Larger, Number, std::enable_if_t<is_floating_v<Number>>>
     {
             static constexpr bool K_IS_KNOWN = true;
             static constexpr Number K_VALUE = static_cast<Number>(-__builtin_huge_val());

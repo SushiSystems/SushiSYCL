@@ -26,5 +26,5 @@ A `joint_` algorithm gives each work-item consecutive elements of the array, in 
 work-items. It starts from the identity of its operator, so the operator needs one that is known.
 A scan may write over its input.
 
-The module depends on `atomics`, `index_space`, `target_contract` and `work_groups`. The tests are
-in `tests/api/group_algorithms/`.
+The module depends on `atomics`, `device_math`, `index_space`, `target_contract` and `work_groups`.
+The tests are in `tests/api/group_algorithms/`.

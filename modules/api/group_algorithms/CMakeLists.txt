@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME group_algorithms TIER api HEADER_ONLY
-    DEPENDS atomics index_space target_contract work_groups)
+    DEPENDS atomics device_math index_space target_contract work_groups)

@@ -33,8 +33,10 @@
 #include <cstdint>
 #include <limits>
 
+#include <SushiSYCL/device_math/half.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 
+using SushiSYCL::DeviceMath::Half;
 using sycl::has_known_identity_v;
 using sycl::known_identity_v;
 
@@ -56,6 +58,12 @@ static_assert(known_identity_v<sycl::maximum<>, unsigned> == 0U);
 static_assert(known_identity_v<sycl::maximum<>, double> ==
               -std::numeric_limits<double>::infinity());
 
+static_assert(known_identity_v<sycl::plus<>, Half> == Half(0.0F));
+static_assert(known_identity_v<sycl::multiplies<>, Half> == Half(1.0F));
+static_assert(known_identity_v<sycl::minimum<>, Half> > Half(65504.0F));
+static_assert(known_identity_v<sycl::maximum<>, Half> < Half(-65504.0F));
+
 static_assert(!has_known_identity_v<sycl::bit_and<>, float>);
+static_assert(!has_known_identity_v<sycl::bit_or<>, Half>);
 static_assert(!has_known_identity_v<int, int>);
 static_assert(has_known_identity_v<sycl::plus<>, const int>);
