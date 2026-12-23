@@ -44,6 +44,7 @@ TEST(Small_Failure, HasTheCodeSyclGivesTheStatus)
     EXPECT_EQ(errc_of(Status::OutOfHostMemory), sycl::errc::memory_allocation);
     EXPECT_EQ(errc_of(Status::SelfWait), sycl::errc::invalid);
     EXPECT_EQ(errc_of(Status::Unsupported), sycl::errc::feature_not_supported);
+    EXPECT_EQ(errc_of(Status::InvalidGroupSize), sycl::errc::nd_range);
     EXPECT_EQ(errc_of(Status::NoDevice), sycl::errc::runtime);
     EXPECT_EQ(errc_of(Status::DeviceLost), sycl::errc::runtime);
 }

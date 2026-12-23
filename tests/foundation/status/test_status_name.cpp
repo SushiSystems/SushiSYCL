@@ -49,6 +49,7 @@ namespace
                                           Status::SelfWait,
                                           Status::TopologyMismatch,
                                           Status::Unsupported,
+                                          Status::InvalidGroupSize,
                                           Status::BackendFailure,
                                           Status::KernelFault,
                                           Status::DeviceLost};

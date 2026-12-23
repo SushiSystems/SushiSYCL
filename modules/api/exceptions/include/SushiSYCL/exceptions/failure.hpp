@@ -50,6 +50,7 @@ namespace SushiSYCL::Api
             case Status::SelfWait:
             case Status::TopologyMismatch: return sycl::errc::invalid;
             case Status::Unsupported: return sycl::errc::feature_not_supported;
+            case Status::InvalidGroupSize: return sycl::errc::nd_range;
             case Status::NoDevice:
             case Status::HostTaskFailed:
             case Status::BackendFailure:

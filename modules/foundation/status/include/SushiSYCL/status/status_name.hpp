@@ -49,6 +49,7 @@ namespace SushiSYCL
             case Status::SelfWait: return "SelfWait";
             case Status::TopologyMismatch: return "TopologyMismatch";
             case Status::Unsupported: return "Unsupported";
+            case Status::InvalidGroupSize: return "InvalidGroupSize";
             case Status::BackendFailure: return "BackendFailure";
             case Status::KernelFault: return "KernelFault";
             case Status::DeviceLost: return "DeviceLost";
