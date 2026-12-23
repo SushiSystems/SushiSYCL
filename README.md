@@ -3,14 +3,15 @@
 SushiSYCL is a SYCL 2020 implementation in C++26, designed for the SYCL libraries of the Sushi
 stack: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
 
-The repository holds the design and the build skeleton so far; no SYCL code exists yet. Where
-things are:
+The repository holds the design, the device image format and the compiler launcher `sushisycl++` so
+far; no SYCL header exists yet. Where things are:
 
 | Path | Holds |
 | --- | --- |
 | [`docs/design/`](docs/design/README.md) | The eight design topics: compilation, device library, API, runtime, backends, graph, extensions, and the first release |
 | [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) | What v0.1.0 contains and the runs that accept it |
-| `modules/` | The library's modules, one folder each under its tier; `foundation/version` and `foundation/device_image` today |
+| `modules/` | The library's modules, one folder each under its tier; `foundation/version`, `foundation/device_image` and the compiler driver under `compiler/` today |
+| `applications/` | The programs: `sushisycl++`, the compiler launcher |
 | `tests/` | The tests, mirroring `modules/`, and the consumer of the installed package |
 | `cli/` | The `sy` command |
 
@@ -36,9 +37,9 @@ prerequisites for both. Every build and test goes through `sy`.
 
 ## Status
 
-Version 0.0.0: the repository skeleton, the `sy` command, the version module and the device image
-format, with their tests. Every
-design topic is open with its phases planned, and the owner's decisions the first phase waits on
+Version 0.0.0: the repository skeleton, the `sy` command, the version module, the device image
+format and `sushisycl++`, which compiles kernels for the host CPU, with their tests. No SYCL header
+exists yet. Every design topic is open, and the owner's decisions the first phase waits on
 are listed by `sy backlog decisions`. `sy backlog list` prints the open work and `sy design list` the topics;
 [`docs/backlog/README.md`](docs/backlog/README.md) counts them.
 

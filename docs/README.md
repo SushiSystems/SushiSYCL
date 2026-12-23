@@ -1,7 +1,8 @@
 # SushiSYCL manual
 
 SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack. The
-repository holds its design and its build skeleton; the version module is the only code.
+repository holds its design, the device image format and the compiler launcher `sushisycl++`; no
+SYCL header exists yet.
 
 ## Getting started
 
@@ -27,4 +28,8 @@ repository holds its design and its build skeleton; the version module is the on
 
 ## Modules
 
-- foundation: [`version`](../modules/foundation/version/README.md)
+- foundation: [`version`](../modules/foundation/version/README.md),
+  [`device_image`](../modules/foundation/device_image/README.md)
+- compiler: [`driver`](../modules/compiler/driver/README.md),
+  [`host_target`](../modules/compiler/host_target/README.md)
+- The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

@@ -1,8 +1,8 @@
 # Compilation
 
-**Status:** Open — phases 1-8 to be verified
+**Status:** Open — phases 2-8 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
-**Modules:** `modules/foundation/device_image/`
+**Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
 ## Problem
 
@@ -27,13 +27,19 @@ holds them.
 
 SushiSYCL ships its own driver, `sushisycl++`, written in C++. CMake runs it as the compiler
 launcher of a SYCL target, so CMake passes the configured compiler after the launcher's own options,
-for example `sushisycl++ --front-end <clang++> <clang++> -fsycl -fsycl-targets=nvidia_gpu_sm_86,host
--c a.cpp -o a.o`. When `--front-end` is omitted in launcher form, `sushisycl++` takes the compiler
-CMake passed; typed by hand, `sushisycl++ <args>` uses the front end its configuration names. A line
-without `-fsycl` goes to the front end unchanged, chained through `--passthrough-launcher` when the
-build sets a compiler cache such as `ccache`. On Windows `sushisycl++` drives GNU-style `clang++`,
-the form sushicore's `intel-llvm` toolchain uses; `clang-cl` MSVC-style flags are refused with one
-diagnostic naming the GNU driver.
+for example `sushisycl++ --front-end <clang++> --launch <clang++> -fsycl
+-fsycl-targets=nvidia_gpu_sm_86,host -c a.cpp -o a.o`. `--launch` marks that form, so a source typed
+by hand after `sushisycl++` is never taken for a compiler. When `--front-end` is omitted in launcher
+form, `sushisycl++` takes the compiler CMake passed; typed by hand, `sushisycl++ <args>` uses the
+front end its configuration names. A line without `-fsycl` goes to its own compiler unchanged,
+chained through `--passthrough-launcher` when the build sets a compiler cache such as `ccache`. On
+Windows `sushisycl++` drives GNU-style `clang++`, the form sushicore's `intel-llvm` toolchain uses;
+`clang-cl` MSVC-style flags are refused with one diagnostic naming the GNU driver.
+
+**Ruling: a SYCL line that the driver does not fully understand is refused.** `-fsycl` without
+`-fsycl-targets=`, a target no module claims and an unknown `-fsycl-` option each stop the compile
+with one line. A default target would run kernels on the CPU of a user who forgot to name the GPU,
+and a dropped option would change a kernel without a word.
 
 The front end is clang's own SYCL support, driven at the `-cc1` level. The library marks one
 function template with `[[clang::sycl_kernel_entry_point(KernelName)]]`, in `direct/kernel_entry`.
@@ -64,6 +70,11 @@ configuration and nothing else (Open question 1). The dependency was accepted on
 the owner's delegation: no released clang has been shown to accept the variable, and the seam keeps
 the choice in one module. The front end is a build tool that sushicore provisions, and SushiSYCL's
 runtime links nothing from it. Its licence is the Apache License 2.0 with LLVM Exceptions.
+
+**Ruling: `direct/kernel_entry` refuses a clang older than 23.** Clang 21 accepts
+`sycl_kernel_entry_point` and `-fsycl-is-host`, compiles and links without a warning, and drops
+every kernel: the program of a probe ran no launch and exited with 0. The header therefore stops
+such a compile with `#error`, which costs nothing per source.
 
 **Ruling: one device image per translation unit, with no device link.** A kernel only calls
 functions visible in its own source, which the four consumers already satisfy. A changed source
@@ -148,14 +159,14 @@ plugins are in BACKENDS and their primitives in DEVICE_LIBRARY. The owner approv
 
 `sushisycl++ --front-end clang++ -fsycl -fsycl-targets=nvidia_gpu_sm_86,host -c a.cpp -o a.o`:
 
-1. **Plan.** The driver recursively expands `@<file>` response files (honouring GNU and Windows
-   quoting rules, which Ninja writes for long Windows command lines) before parsing the arguments
-   into a `CompileRequest`: sources, output, dependency file (`-MD`, `-MMD`, `-MF`), the user's
-   flags, and the target list. Each target name resolves through the target table to one
-   `DeviceTarget`; a name no target claims stops the compile.
-2. **Base line.** `FrontEnd` strips `-fsycl` and `-fsycl-targets=...` and asks the clang driver for
-   the plain host compile's `-cc1` job with `-###`. That line carries the system include paths, the
-   macros and the language flags the user chose.
+1. **Plan.** The driver recursively expands `@<file>` response files, in the GNU quoting CMake
+   writes for clang++ on every system, and takes the SYCL options out of the line. Each target name
+   resolves through the target table to one `DeviceTarget`. A line that names a GPU is also parsed
+   for its source, output and dependency file (`-MD`, `-MMD`, `-MF`). A line for `host` alone goes
+   straight to the host pass, so it costs one process beside the compiler itself.
+2. **Base line, with a GPU target.** `FrontEnd` asks the clang driver for the plain host compile's
+   `-cc1` job with `-###`. That line carries the system include paths, the macros and the language
+   flags the user chose.
 3. **Device pass, per GPU target.** `compiler/driver` turns the base line into the device base line:
    it keeps the language flags, sets `-O3`, `-ffp-contract=fast` unless the user named a mode, and
    line tables when the host has debug options, drops the host's code generation flags (page
@@ -178,12 +189,15 @@ plugins are in BACKENDS and their primitives in DEVICE_LIBRARY. The owner approv
    per target, the cubin, the PTX and the kernel names read from the PTX `.entry` lines.
 5. **Integration header.** `a.o.sushisycl/a.image.hpp` embeds the image with `#embed` (accepted by
    clang 23 in every C++ mode) and defines its registration object.
-6. **Host pass.** The base line plus `-fsycl-is-host`, the same `-fsycl-unique-prefix`, the
-   integration header through `-include` (when an image was written),
-   `-D__SUSHISYCL_TARGET_HEADER__` naming the host target's header, and
-   `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target. Every host pass names the host target's
-   header, because kernel bodies are parsed in the host pass even when no host invoker is
-   instantiated. When `-MF <depfile>` was given, the host pass writes `<object>.sushisycl/host.d`;
+6. **Host pass.** The user's own line without its SYCL options, plus `-Xclang -fsycl-is-host` and
+   `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target. A probe showed that clang's driver then
+   writes the `-cc1` line of step 2 with those two flags and nothing else changed, so the pass needs
+   no `-###` query, and precompiled headers, preprocessing and linking work as in any compile. With
+   an image it also gets the `-fsycl-unique-prefix` of the device passes and the integration header
+   through `-include`. It defines no `__SUSHISYCL_TARGET_HEADER__`: the computed include falls back
+   to the host target's header, which a source compiled without `-fsycl` needs as well, because
+   kernel bodies are parsed there even when no host invoker is instantiated. With a GPU target and
+   `-MF <depfile>`, the host pass writes `<object>.sushisycl/host.d`;
    the driver merges `host.d` and every `device_<target>.d` into `<depfile>`, deduplicates entries
    and removes every path inside `<object>.sushisycl/` before deleting that directory, so Ninja
    incremental builds neither rebuild on deleted temporaries nor miss device-only header edits. It
@@ -193,8 +207,8 @@ The prefix hashes the source path normalised relative to the working directory (
 `-ffile-prefix-map` or `-fdebug-prefix-map`) and the target list, never a raw machine-specific
 absolute path, so rebuilds and cross-directory compiler caches stay reproducible. Intermediate
 files go in `<object>.sushisycl/` and are deleted after the host pass unless `-save-temps` is
-given. On Windows, `ProcessRunner` passes long `-cc1` or `ptxas` lines through a response file
-inside `<object>.sushisycl/` whenever the command line exceeds 32,000 characters.
+given. Windows starts no program with a line over 32,766 characters, so the runner's Windows adapter
+then passes the arguments through a file of its own in the temporary folder, as clang's driver does.
 
 ### Finding a kernel
 
@@ -260,30 +274,31 @@ needs no runtime library beside it, and the linker leaves the writer out of the 
 
 ### Driver configuration
 
-Without `--front-end`, the driver reads `sushisycl.toml` beside its executable, written at install:
+Without `--front-end` and `--launch`, the driver takes the front end from `SY_FRONT_END`, else from
+`sushisycl.toml` beside its executable, which phase 4 writes at install:
 `format_version = 1`, `front_end` (the clang++ path) and `nvidia_tools` (the directory holding
 `bin/ptxas` and `nvvm/libdevice/libdevice.10.bc`, written by `sy setup`, or a CUDA toolkit's root;
-page NVIDIA_TOOLS). `SY_FRONT_END` and `SY_NVIDIA_TOOLS` override them. The file is a persistent
-format owned by `compiler/driver`.
+page NVIDIA_TOOLS). `SY_NVIDIA_TOOLS` overrides the latter. The file is a persistent format owned
+by `compiler/driver`.
 
 ### The consumer's CMake
 
 `find_package(SushiSYCL)` gives `SushiSYCL::SushiSYCL` (the runtime), `SushiSYCL::Compiler` (the
 driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>...])`, the function sushicore's
 `SushiSyclTarget.cmake` already calls for every toolchain other than intel-llvm. It sets the
-target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end`, preserving any existing
-`CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL sources
-so compiler caching is never wiped out, adds `-fsycl` and `-fsycl-targets=${SUSHISYCL_TARGETS}` to
-the listed sources, and links the runtime. The link step needs nothing else, since no device link
-exists. SushiSYCL's own tests that hold kernels build the same way, against the driver built in the
-same tree.
+target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end` and `--launch`, preserving any
+existing `CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL
+sources so compiler caching is never wiped out, adds `-fsycl` and
+`-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources, and links the runtime. The link step
+needs nothing else, since no device link exists. SushiSYCL's own tests that hold kernels build the
+same way, against the driver built in the same tree (`cmake/SushiSYCLKernels.cmake`).
 
 ### Modules and seams
 
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/device_image` | foundation | The image format: writer, reader, version table |
-| `compiler/driver` | compiler | The argument model, `CompileRequest`, the pass pipeline, the device base line, the interfaces `DeviceTarget`, `FrontEnd` and `ProcessRunner`, `sushisycl.toml` |
+| `compiler/driver` | compiler | The argument model, the pass pipeline, the device base line, the interfaces `DeviceTarget` and `ProcessRunner`, `FrontEnd`, `sushisycl.toml` |
 | `compiler/nvptx_target` | compiler | The NVPTX pass: flags, the PTX version per architecture, libdevice, `ptxas`, the `.entry` scan |
 | `compiler/amdgcn_target` | compiler | The AMD pass, after v0.1.0: flags, the device libraries, `ld.lld`, the kernel-name scan |
 | `compiler/spirv_target` | compiler | The SPIR-V pass, after v0.1.0: flags, `llvm-spirv`, the kernel-name scan |
@@ -293,11 +308,13 @@ same tree.
 A new target is a new module implementing `DeviceTarget` and one row in the target table that
 `main` builds; nothing in `compiler/driver` changes. `ProcessRunner` is the only code that starts
 a process, so the small tests run the whole pipeline over recorded `-###` lines with a runner that
-records commands and starts nothing. Medium tests compile real sources with the provisioned clang.
+records commands and starts nothing. The tests that hold kernels are built through the driver
+itself, when the build has a front end.
 
 ### Cost per source
 
-One `-###` query, one device pass and one `ptxas` per GPU architecture, one host pass. The
+One `-###` query, one device pass and one `ptxas` per GPU architecture, one host pass. A line for
+`host` alone runs the host pass only. The
 intel-llvm route runs a host pass, a device pass per target, `sycl-post-link`, `llvm-spirv` for
 `spir64`, a wrapping step, and a device link per program. Page COMPILE_SPEED says where the time of
 a source goes. FIRST_RELEASE holds the comparison to a measurement: a consumer's clean build on
@@ -307,10 +324,10 @@ SushiSYCL takes at most as long as on intel-llvm.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The device image format with its writer and reader | built |
-| 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | planned |
+| 1 | The device image format with its writer and reader | verified |
+| 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | built |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | planned |
-| 4 | The CMake package: add_sycl_to_target and the launcher form, used by consumers and by the in-tree tests | planned |
+| 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | planned |
 | 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | planned |
 | 6 | The AMD target: device pass, device libraries built at setup, `ld.lld`, code objects in the image (page AMD_TOOLS) | planned |
 | 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | planned |

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-23 — driver: Added `sushisycl++`, which compiles sources with kernels for the `host` target and hands other lines to their compiler (`modules/compiler/`, `applications/sushisycl_cxx/`).
+- 2026-12-23 — build: Added `SY_FRONT_END`, the clang 23 that compiles the tests with kernels, in C++17 and C++26 (`cmake/SushiSYCLKernels.cmake`).
+- 2026-12-23 — design: Set `--launch` to mark the launcher form, a refusal for lines the driver does not understand and for clang before 23 (`docs/design/COMPILATION/README.md`).
 - 2026-12-23 — build: Fixed the runtime library linking every internal module; it links those its own modules depend on (`cmake/SushiSYCLModule.cmake`).
 - 2026-12-23 — build: Stopped scanning sources for C++ modules, which no source is and the provisioned clang cannot do (`CMakeLists.txt`).
 - 2026-12-23 — build: Fixed `SushiSYCL::SushiSYCL` forcing C++26 on its consumers; the floor is C++17 and the package test builds both (`cmake/SushiSYCLLibrary.cmake`, `tests/package/`).

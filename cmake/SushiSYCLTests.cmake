@@ -3,8 +3,9 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# One function builds the test program of a module. The tests of a module sit in
-# tests/<tier>/<module>/, the mirror of its folder under modules/, and build one program there.
+# One function builds the test program of a module and one that of an application. The tests of a
+# module sit in tests/<tier>/<module>/, the mirror of its folder under modules/, those of an
+# application in tests/applications/<application>/, and each folder builds one program.
 #
 # A test's size is its GoogleTest suite-name prefix: Small_*, Medium_* and Large_*, registered
 # with the label small, medium or large and a timeout of 1, 10 or 120 seconds per case. The cases
@@ -47,6 +48,8 @@ set(SY_QUARANTINED_TESTS "")
 
 if(NOT SY_BUILD_TESTS)
     function(sushisycl_add_module_tests)
+    endfunction()
+    function(sushisycl_add_application_tests)
     endfunction()
     return()
 endif()
@@ -202,20 +205,18 @@ function(sushisycl_add_benchmark source)
         LABELS benchmark)
 endfunction()
 
-# sushisycl_add_module_tests(MODULE <module> SOURCES <file>... [BENCHMARKS <file>...])
+# sushisycl_add_test_program(<owner> LINK <target>... SOURCES <file>... [UNITY_SKIP <file>...])
 #
-# Called from tests/<tier>/<module>/CMakeLists.txt, with paths relative to that folder. Builds
-# sy_<module>_tests against SushiSYCL::SushiSYCL and the module's own target, with its own folder
-# and the sushicore package's test support headers on its include path, so a test reaches the
-# package's tolerance helper as "tolerance.hpp", copies the DLL beside it, refuses a suite with no
-# size prefix, and registers the cases of every size in shards. With SY_BUILD_BENCHMARKS on, each
-# BENCHMARKS file becomes a benchmark program.
-function(sushisycl_add_module_tests)
-    cmake_parse_arguments(ARG "" "MODULE" "SOURCES;BENCHMARKS;UNITY_SKIP" ${ARGN})
-    if("${ARG_MODULE}" STREQUAL "" OR NOT ARG_SOURCES)
-        message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE and SOURCES are required.")
+# Builds sy_<owner>_tests from paths relative to the calling folder, against the LINK targets, with
+# that folder and the sushicore package's test support headers on its include path, so a test
+# reaches the package's tolerance helper as "tolerance.hpp". Copies the DLLs it loads beside it,
+# refuses a suite with no size prefix, and registers the cases of every size in shards.
+function(sushisycl_add_test_program owner)
+    cmake_parse_arguments(ARG "" "" "LINK;SOURCES;UNITY_SKIP" ${ARGN})
+    if(NOT ARG_LINK OR NOT ARG_SOURCES)
+        message(FATAL_ERROR "sushisycl_add_test_program(${owner}): LINK and SOURCES are required.")
     endif()
-    set(program "sy_${ARG_MODULE}_tests")
+    set(program "sy_${owner}_tests")
     set(sources "")
     foreach(source IN LISTS ARG_SOURCES)
         list(APPEND sources "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
@@ -226,8 +227,7 @@ function(sushisycl_add_module_tests)
     endforeach()
 
     add_executable(${program} ${sources})
-    target_link_libraries(${program} PRIVATE
-        sushisycl_module_${ARG_MODULE} SushiSYCL::SushiSYCL GTest::gtest_main)
+    target_link_libraries(${program} PRIVATE ${ARG_LINK} GTest::gtest_main)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     sushi_test_support(${program})
     sushisycl_apply_build_policy(${program})
@@ -257,7 +257,30 @@ function(sushisycl_add_module_tests)
     add_custom_target(${program}_sizes DEPENDS "${stamp}")
     add_dependencies(${program} ${program}_sizes)
 
-    sushisycl_register_sized_tests(${program} ${ARG_MODULE} ${sources})
+    sushisycl_register_sized_tests(${program} ${owner} ${sources})
+endfunction()
+
+# sushisycl_add_application_tests(<application> SOURCES <file>...)
+#   Builds the test program of an application, called from tests/applications/<application>/. The
+#   application keeps its code in the library sushisycl_application_<application>.
+function(sushisycl_add_application_tests application)
+    sushisycl_add_test_program(${application}
+        LINK sushisycl_application_${application} ${ARGN})
+endfunction()
+
+# sushisycl_add_module_tests(MODULE <module> SOURCES <file>... [BENCHMARKS <file>...])
+#   Builds the test program of a module, called from tests/<tier>/<module>/, against the module and
+#   SushiSYCL::SushiSYCL. LINK adds a library only its tests use. With SY_BUILD_BENCHMARKS on, each
+#   BENCHMARKS file becomes a benchmark program.
+function(sushisycl_add_module_tests)
+    cmake_parse_arguments(ARG "" "MODULE" "SOURCES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
+    if("${ARG_MODULE}" STREQUAL "" OR NOT ARG_SOURCES)
+        message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE and SOURCES are required.")
+    endif()
+    sushisycl_add_test_program(${ARG_MODULE}
+        LINK sushisycl_module_${ARG_MODULE} SushiSYCL::SushiSYCL ${ARG_LINK}
+        SOURCES ${ARG_SOURCES}
+        UNITY_SKIP ${ARG_UNITY_SKIP})
 
     if(SY_BUILD_BENCHMARKS)
         foreach(source IN LISTS ARG_BENCHMARKS)

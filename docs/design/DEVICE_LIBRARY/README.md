@@ -31,8 +31,9 @@ work-group barrier, the sub-group barrier and shuffles, atomics by order and sco
 of local memory, the math primitives and the matrix fragment operations. The SYCL kernel-side types
 (`nd_item`, `group`, `sub_group`, `atomic_ref`, the group algorithms, the math builtins) are written
 once, over `CurrentTarget`. The driver chooses the target by defining `__SUSHISYCL_TARGET_HEADER__`
-for each pass, and one computed `#include` pulls it in, so a new target adds a module and a driver
-row and leaves every SYCL type as it is.
+for each device pass, and one computed `#include` pulls it in, so a new target adds a module and a
+driver row and leaves every SYCL type as it is. Without the macro, in the host pass and in a source
+compiled without `-fsycl`, the include names the host target's header.
 
 **NVPTX.** Ids and ranges read the PTX special registers through clang's `__nvvm_read_ptx_sreg_*`
 builtins. The work-group barrier is `__nvvm_bar_sync`, shuffles are `__nvvm_shfl_sync_*` with a

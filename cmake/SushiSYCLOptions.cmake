@@ -17,6 +17,9 @@ option(SY_BUILD_BENCHMARKS "Build the benchmark programs beside the tests" OFF)
 option(SY_BUILD_APPLICATIONS "Build the programs under applications/" ${SY_IS_TOP_LEVEL})
 option(SY_INSTALL "Add the install rules and the package files" ON)
 
+# The clang++ that compiles the sources with kernels; empty takes the compiler of the tree when it can.
+set(SY_FRONT_END "" CACHE FILEPATH "clang++ 23 or later that compiles the sources with kernels")
+
 # address: AddressSanitizer with UndefinedBehaviorSanitizer; thread: ThreadSanitizer.
 set(SY_SANITIZE "" CACHE STRING "Sanitizer build: empty, address or thread")
 set_property(CACHE SY_SANITIZE PROPERTY STRINGS "" address thread)

@@ -50,11 +50,16 @@ include("${SY_CMAKE_DIR}/SushiSYCLBuildPolicy.cmake")
 include("${SY_CMAKE_DIR}/SushiSYCLRuntimeFiles.cmake")
 include("${SY_CMAKE_DIR}/SushiSYCLModule.cmake")
 include("${SY_CMAKE_DIR}/SushiSYCLLibrary.cmake")
+include("${SY_CMAKE_DIR}/SushiSYCLKernels.cmake")
 include("${SY_CMAKE_DIR}/SushiSYCLInstall.cmake")
 include("${SY_CMAKE_DIR}/SushiSYCLTests.cmake")
 
 add_subdirectory(modules)
 sushisycl_compose_library()
+
+if(SY_BUILD_APPLICATIONS)
+    add_subdirectory(applications)
+endif()
 
 if(SY_INSTALL)
     sushisycl_install_package()

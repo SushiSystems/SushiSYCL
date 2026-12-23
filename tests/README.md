@@ -3,7 +3,9 @@
 The tests mirror `modules/`: the test of
 `modules/<tier>/<module>/include/SushiSYCL/<module>/<name>.hpp` is
 `tests/<tier>/<module>/test_<name>.cpp`. Each module's tests build one program,
-`sy_<module>_tests`, through `sushisycl_add_module_tests` in `cmake/SushiSYCLTests.cmake`.
+`sy_<module>_tests`, through `sushisycl_add_module_tests` in `cmake/SushiSYCLTests.cmake`. The tests
+of a program under `applications/` are in `tests/applications/<application>/` and build one program
+through `sushisycl_add_application_tests`.
 
 Every comparison with a tolerance derives its bound from `tolerance.hpp`, the helper the sushicore
 package ships; `sushi_test_support` puts it on each test program's include path, so a test writes

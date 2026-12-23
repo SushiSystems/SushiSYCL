@@ -11,8 +11,8 @@ Every build and test goes through `sy`; do not call CMake, Ninja or CTest yourse
 
 ## sy build
 
-Configures the tree when it needs it, then builds the library target, the tests and the header
-checks.
+Configures the tree when it needs it, then builds the library, the programs under `applications/`
+and the tests. `-D SY_HEADER_CHECKS=ON` also compiles each public header alone.
 
 ```bash
 sy build                      # debug, in build/default-debug/
@@ -20,6 +20,7 @@ sy build --type release       # its own tree, build/default-release/
 sy build --sanitize address   # ASan and UBSan, in build/asan-debug/
 sy build --sanitize thread    # ThreadSanitizer, in build/tsan-debug/
 sy build -D SY_BUILD_TESTS=OFF
+sy build -D SY_FRONT_END=<clang++>   # the clang that compiles sources with kernels
 sy build --report             # also times the edges and the memory the build used
 ```
 
@@ -116,6 +117,17 @@ SushiHub installed, else a clang++ on PATH, else CMake's platform default. The c
 needs Ninja, because the Visual Studio generator ignores the compiler, and the Visual Studio
 environment: set `vs_vcvars` to `vcvars64.bat`, or run `sy` from a developer prompt. A SushiHub
 workspace names both.
+
+## The compiler of the kernels
+
+Sources with kernels need clang 23 or later, because an older clang drops their kernels without a
+word. The configure prints which one it took: `SY_FRONT_END` when it is set, else the compiler of
+the tree when it is new enough. With neither, the tests that hold kernels are left out and
+everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that tree. The
+`intel-llvm` toolchain SushiCore pins is a clang 23.
+
+`sushisycl++` in `build/<tree>/applications/` reads the environment variable of the same name when a
+line typed by hand names no front end.
 
 ## Where GoogleTest comes from
 
