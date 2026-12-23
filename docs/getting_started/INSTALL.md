@@ -27,8 +27,8 @@ cd SushiSYCL
 pip install -e ./cli
 sy setup
 python -m pip install ~/.sushisystems/sources/*/*/cli
-sy build --type release
-sy test --label small --label medium --package
+sy build
+sy test --package
 ```
 
 The first `pip install` also installs `sushicore`, the command-line layer `sy` shares with the other

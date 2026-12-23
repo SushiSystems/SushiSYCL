@@ -1,49 +1,68 @@
 # SushiSYCL
 
-SushiSYCL is a SYCL 2020 implementation in C++26, designed for the SYCL libraries of the Sushi
-stack: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
+[![CI](https://github.com/SushiSystems/SushiSYCL/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SushiSystems/SushiSYCL/actions/workflows/ci.yml)
 
-The repository holds the design, the compiler launcher `sushisycl++` and the lower half of the
-runtime so far: plugin loading, device discovery and a backend that runs kernels on the CPU. No SYCL
-header exists yet. Where things are:
+SushiSYCL is a SYCL 2020 implementation for Windows and Linux, written in C++26 for the Sushi
+libraries that run on a GPU through SYCL: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
+
+It is under construction. The runtime runs kernels on the CPU in its own tests, but there is no
+SYCL header yet, so a SYCL program cannot use it. Version 0.1.0 will be the release on which those
+four libraries build and pass their tests, on the CPU and on an NVIDIA GPU. It is designed for
+programs in C++17 to C++26, with buffers beside USM and with memory and semaphores shared with
+Vulkan. [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) lists the runs that
+accept it.
 
 | Path | Holds |
 | --- | --- |
-| [`docs/design/`](docs/design/README.md) | The eight design topics: compilation, device library, API, runtime, backends, graph, extensions, and the first release |
-| [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) | What v0.1.0 contains and the runs that accept it |
-| `modules/` | The library's modules, one folder each under its tier; [`docs/README.md`](docs/README.md) lists them |
-| `applications/` | The programs: `sushisycl++`, the compiler launcher |
-| `tests/` | The tests, mirroring `modules/`, and the consumer of the installed package |
-| `cli/` | The `sy` command |
+| [`docs/design/`](docs/design/README.md) | What each part is meant to be, why, and which phases of it are built |
+| `modules/` | The library, one folder per module; [`docs/README.md`](docs/README.md) lists them |
+| [`applications/sushisycl_cxx/`](applications/sushisycl_cxx/README.md) | `sushisycl++`, the compiler launcher for sources with kernels |
+| [`tests/`](tests/README.md) | The tests, in the same folders as `modules/`, and a consumer of the installed package |
+| [`cli/`](cli/README.md) | `sy`, the command that builds, tests and checks |
 
 ## Build
 
 ### Standalone
 
-With Git, Python 3.11, CMake 3.29 and a compiler that accepts C++26:
+With Git, Python 3.11, CMake 3.29 and clang 17 or later:
 
 ```bash
 git clone https://github.com/SushiSystems/SushiSYCL.git
 cd SushiSYCL
-pip install -e ./cli
-sy setup                                                # fetches SushiLog at the pinned version
-python -m pip install ~/.sushisystems/sources/*/*/cli   # the command that builds it
-sy build --type release
-sy test --label small --label medium --package
+pip install -e ./cli                                    # puts sy on the path
+sy setup                                                # fetches SushiLog, the one library it links
+python -m pip install ~/.sushisystems/sources/*/*/cli   # the command that builds SushiLog
+sy build                                                # a debug build, in build/default-debug/
+sy test --package                                       # the tests and the installed package
 ```
+
+The tests that compile kernels need clang 23; without it the build leaves them out.
 
 ### With SushiHub
 
 `hub add sushisycl` and `hub install-cli sushisycl`, or `hub link sushisycl <path>` for a checkout
 you already have. [`docs/getting_started/INSTALL.md`](docs/getting_started/INSTALL.md) has the
-prerequisites for both. Every build and test goes through `sy`.
+prerequisites and the PowerShell form of both ways, and
+[`docs/getting_started/BUILD_AND_TEST.md`](docs/getting_started/BUILD_AND_TEST.md) the options of
+`sy build` and `sy test`.
 
 ## Status
 
-Version 0.0.0: the `sy` command, the device image format, `sushisycl++`, which compiles kernels for
-the host CPU, and the runtime's plugin interfaces, loader, device list and host backend, with their
-tests. The runtime library exports none of it yet, and no SYCL header exists. Every design topic is open. `sy design list` prints the topics with the phases left in
-each, and `sy backlog list` the open work; [`docs/backlog/README.md`](docs/backlog/README.md) counts it.
+Version 0.0.0; nothing is released. CI builds and tests every push on Windows and Linux, and on
+Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
+
+Built so far:
+
+- `sushisycl++` compiles C++ sources with kernels for the host CPU.
+- The runtime loads its backends as plugins and lists their devices. On the CPU it runs kernels over
+  a range, copies and sets, through an in-order queue with marks, and allocates USM.
+
+Not built: the SYCL headers, work-groups and barriers, host tasks, buffers, every GPU target and
+backend, graphs, and the extensions with Vulkan sharing among them. The installed library exports
+only its version so far.
+
+`sy design list` prints the open phases of each part. The open defects and tasks are in
+[`docs/backlog/README.md`](docs/backlog/README.md).
 
 ## Documentation
 
@@ -52,5 +71,5 @@ The manual starts at [`docs/README.md`](docs/README.md); contributors read
 
 ## Licence
 
-SushiSYCL is open source under the Apache License 2.0; see [`LICENSE`](LICENSE) and
-[`NOTICE.md`](NOTICE.md).
+SushiSYCL is open source under the Apache License 2.0; see [`LICENSE`](LICENSE). The components it
+uses are listed in [`NOTICE.md`](NOTICE.md).
