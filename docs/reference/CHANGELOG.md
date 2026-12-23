@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — shared_queue: Added commands beside the order of an in-order queue, and marks among the dependencies (`modules/api/shared_queue/`).
 - 2026-12-23 — queues: Added `handler::host_task`, whose exceptions go to the `async_handler` (`modules/api/queues/`, `modules/api/shared_queue/`).
 - 2026-12-23 — host_tasks: Added work on threads of the host behind and before the marks of queues (`modules/runtime/host_tasks/`).
 - 2026-12-23 — submission: Added points the host reaches; a queue behind one keeps its commands until then (`modules/runtime/submission/`).

@@ -10,9 +10,11 @@ sushisycl_add_module_tests(
         sushisycl_module_recording_backend
     SOURCES
         compile_empty_command.cpp
+        compile_mark_list.cpp
         test_host_task_marks.cpp
         test_queue_lane.cpp
         test_retired_queues.cpp
+        test_shared_queue/test_beside.cpp
         test_shared_queue/test_dependencies.cpp
         test_shared_queue/test_end.cpp
         test_shared_queue/test_failures.cpp

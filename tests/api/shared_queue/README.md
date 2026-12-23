@@ -4,6 +4,8 @@ Every test of this folder runs over `modules/runtime/recording_backend/`. Only t
 a command fail after it was given; no command of the host backend does.
 
 - `test_shared_queue/test_dependencies.cpp`: the lane of a command and the marks it waits for.
+- `test_shared_queue/test_beside.cpp`: a command that keeps out of the order, one behind a mark, and
+  the mark of a command's end.
 - `test_shared_queue/test_failures.cpp`: who learns of a failure, and how often.
 - `test_shared_queue/test_host_tasks.cpp`: what a host task holds back in a queue of each order, in
   which lane, what its failure skips, and that it may not wait for its own queue. A test ends each
@@ -17,6 +19,7 @@ a command fail after it was given; no command of the host backend does.
   ended.
 - `test_retired_queues.cpp`: a queue nobody holds ends after its commands, and blocks nobody.
 - `compile_empty_command.cpp`: the empty command is a command.
+- `compile_mark_list.cpp`: the list of marks is the one dependencies point to.
 
 | Helper | Holds |
 | --- | --- |

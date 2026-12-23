@@ -166,19 +166,21 @@ namespace SushiSYCL::Api
         return put;
     }
 
+    Result<std::optional<Runtime::Mark>> SharedQueue::end_of(const EventTicket& ticket)
+    {
+        const std::scoped_lock lock(mutex_);
+        return mark_behind(ticket);
+    }
+
     Status SharedQueue::wait(const EventTicket& ticket)
     {
-        std::optional<Runtime::Mark> end;
+        const Result<std::optional<Runtime::Mark>> end = end_of(ticket);
+        if (!end)
         {
-            const std::scoped_lock lock(mutex_);
-            const Result<std::optional<Runtime::Mark>> mark = mark_behind(ticket);
-            if (!mark)
-            {
-                return mark.status();
-            }
-            end = mark.value();
+            return end.status();
         }
-        return end && end->wait() == Status::SelfWait ? Status::SelfWait : Status::Ok;
+        const bool waits_for_itself = end.value() && end.value()->wait() == Status::SelfWait;
+        return waits_for_itself ? Status::SelfWait : Status::Ok;
     }
 
     Status SharedQueue::wait_for_all()
@@ -202,13 +204,12 @@ namespace SushiSYCL::Api
 
     Result<bool> SharedQueue::has_ended(const EventTicket& ticket)
     {
-        const std::scoped_lock lock(mutex_);
-        const Result<std::optional<Runtime::Mark>> mark = mark_behind(ticket);
-        if (!mark)
+        const Result<std::optional<Runtime::Mark>> end = end_of(ticket);
+        if (!end)
         {
-            return mark.status();
+            return end.status();
         }
-        return mark.value() ? mark.value()->is_reached() : true;
+        return end.value() ? end.value()->is_reached() : true;
     }
 
     bool SharedQueue::has_drained()
@@ -254,6 +255,11 @@ namespace SushiSYCL::Api
     Status SharedQueue::list_others(const Dependencies& dependencies,
                                     std::vector<Runtime::Mark>& marks)
     {
+        if (dependencies.marks != nullptr)
+        {
+            marks.insert(marks.end(), dependencies.marks->marks.begin(),
+                         dependencies.marks->marks.end());
+        }
         for (const EventReference& event : events_of(dependencies))
         {
             if (event.queue == nullptr || event.queue == this)
@@ -298,10 +304,12 @@ namespace SushiSYCL::Api
         return Status::Ok;
     }
 
-    Result<std::uint32_t> SharedQueue::lane_behind(const Dependencies& dependencies,
+    Result<std::uint32_t> SharedQueue::lane_behind(QueueOrder order,
+                                                   const Dependencies& dependencies,
                                                    const std::vector<Runtime::Mark>& others)
     {
-        const Result<std::uint32_t> lane = lane_for(dependencies);
+        const Result<std::uint32_t> lane =
+            order == QueueOrder::InOrder ? 0U : loose_lane_for(dependencies);
         if (!lane)
         {
             return lane;
@@ -322,16 +330,20 @@ namespace SushiSYCL::Api
         return lane;
     }
 
-    Result<std::uint32_t> SharedQueue::lane_for(const Dependencies& dependencies)
+    std::uint32_t SharedQueue::first_loose_lane() const noexcept
     {
-        if (order_ == QueueOrder::InOrder)
-        {
-            return 0U;
-        }
+        return order_ == QueueOrder::InOrder ? 1 : 0;
+    }
+
+    Result<std::uint32_t> SharedQueue::loose_lane_for(const Dependencies& dependencies)
+    {
         const EventTicket* newest = nullptr;
         for (const EventReference& event : events_of(dependencies))
         {
-            if (event.queue == this && event.ticket.lane != EventTicket::K_BESIDE_THE_LANES &&
+            const bool is_in_loose_lane = event.queue == this &&
+                                          event.ticket.lane != EventTicket::K_BESIDE_THE_LANES &&
+                                          event.ticket.lane >= first_loose_lane();
+            if (is_in_loose_lane &&
                 (newest == nullptr || event.ticket.submission > newest->submission))
             {
                 newest = &event.ticket;
@@ -348,7 +360,8 @@ namespace SushiSYCL::Api
 
     Result<std::uint32_t> SharedQueue::free_lane()
     {
-        for (std::size_t tried = 0; tried < K_LANES; ++tried)
+        const std::size_t in_turn = order_ == QueueOrder::InOrder ? 0 : K_LANES;
+        for (std::size_t tried = 0; tried < in_turn; ++tried)
         {
             const std::uint32_t position = next_lane_;
             next_lane_ = (next_lane_ + 1) % static_cast<std::uint32_t>(K_LANES);
@@ -357,11 +370,13 @@ namespace SushiSYCL::Api
                 return position;
             }
         }
-        const auto added = std::find_if(lanes_.begin() + K_LANES, lanes_.end(),
-                                        [](QueueLane& lane)
-                                        {
-                                            return !lane.queue().is_held();
-                                        });
+        const std::size_t taken = std::max<std::size_t>(in_turn, first_loose_lane());
+        const auto added =
+            std::find_if(lanes_.begin() + static_cast<std::ptrdiff_t>(taken), lanes_.end(),
+                         [](QueueLane& lane)
+                         {
+                             return !lane.queue().is_held();
+                         });
         const auto position = static_cast<std::uint32_t>(added - lanes_.begin());
         if (position == lanes_.size())
         {

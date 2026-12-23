@@ -35,6 +35,7 @@
 
 namespace SushiSYCL::Api
 {
+    struct MarkList;
     class SharedQueue;
 
     /// @brief Names one command of a queue.
@@ -60,5 +61,6 @@ namespace SushiSYCL::Api
     {
             const EventReference* events = nullptr; /**< Points to the first of them. */
             std::size_t count = 0;                  /**< Counts them. */
+            const MarkList* marks = nullptr;        /**< Points to marks beside them, or is null. */
     };
 } // namespace SushiSYCL::Api

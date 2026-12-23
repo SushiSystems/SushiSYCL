@@ -9,6 +9,7 @@ An internal module: the queue behind `sycl::queue`, shared by the threads and th
 | `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
 | `retired_queues.hpp` | `RetiredQueues`, where a queue nobody holds finishes its commands |
 | `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
+| `mark_list.hpp` | `MarkList`, marks a command waits for beside the events it names |
 
 ## Lanes
 
@@ -18,6 +19,13 @@ behind marks of the others, so a chain of commands stays in one lane and needs n
 
 A lane behind a host task that has not ended is held: its commands wait. A command that did not ask
 for that takes another lane, and when all are held the queue adds one, which it keeps.
+
+`issue_beside` puts a command into a lane beside those of an in-order queue, behind its dependencies
+alone. A buffer brings data back from a device that way, so the host does not wait for the commands
+the queue got since.
+
+`QueueDevice::shares_host_memory` says whether the device works in the host's memory. The queue
+makes no use of it; the buffers do.
 
 ## Host tasks
 
