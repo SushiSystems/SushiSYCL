@@ -44,7 +44,8 @@ def _plant_program(folder: Path, name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "command", ["build", "test", "bench", "run", "check", "docs", "backlog", "design", "map"])
+    "command", ["build", "test", "bench", "run", "check", "setup", "doctor", "docs", "backlog",
+                "design", "map"])
 def test_help_lists_each_command(project, command):
     result = _invoke(project, "--help")
 

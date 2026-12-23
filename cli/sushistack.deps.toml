@@ -1,8 +1,19 @@
-# SushiSYCL dependency fragment. The repository skeleton needs a C++26 compiler and CMake only,
-# so it declares no dependency yet; the fragment exists to name its CLI.
+# sushistack.deps.toml
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+# SushiSYCL dependency fragment. `sy setup` fetches what it names, and so does `hub install` inside a
+# SushiHub workspace.
 
 [module]
-depends_on = []
+depends_on = ["sushilog"]
 # The CLI sushicore runs to build and package this library for a consumer: `sy build --lean`,
 # then `sy package --no-archive`.
 cli = "sy"
+
+# SushiLog, the one logger of the process. sushicore builds its package, or reuses a built one, at
+# this tag, and `sy` hands the package to CMake as SushiLog_DIR.
+[sushisystems.sushilog]
+version = "v0.5.3"
+commit = "473a594bffeeaac5fdceff2bfc8deb515b3126d2"

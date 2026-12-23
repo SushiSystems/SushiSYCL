@@ -25,6 +25,8 @@ With Git, Python 3.11, CMake 3.29 and a compiler that accepts C++26:
 git clone https://github.com/SushiSystems/SushiSYCL.git
 cd SushiSYCL
 pip install -e ./cli
+sy setup                                                # fetches SushiLog at the pinned version
+python -m pip install ~/.sushisystems/sources/*/*/cli   # the command that builds it
 sy build --type release
 sy test --label small --label medium --package
 ```

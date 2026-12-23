@@ -1,8 +1,9 @@
 # cli
 
-The `sy` command line interface. `sushisycl/cli.py` parses the five commands, `build`, `test`,
-`bench`, `run` and `check`, registers the shared `package` command, and `sushisycl/services/project.py` does the work. The `docs` group, with its one command
-`bundle`, the config loader, the console, the process runner and the CMake driver come from
+The `sy` command line interface. `sushisycl/cli.py` parses the commands `build`, `test`, `bench`,
+`run`, `clean` and `check`, and `sushisycl/services/project.py` does their work. It also registers
+sushicore's shared `package`, `setup`, `doctor`, `link` and `unlink`. The `docs` group, with its one
+command `bundle`, the config loader, the console, the process runner and the CMake driver come from
 sushicore, at the version `pyproject.toml` pins. `tests/` is the pytest suite:
 `cd cli && python -m pytest tests -q`.
 
@@ -29,6 +30,17 @@ The `Host` port is how `sy` reads the environment and finds an executable: `envi
 `host_memory.py` answers it from two maps, for tests. `Config.resolved_compiler`, `resolved_ninja`,
 `resolved_generator` and `is_multi_config`, `load_config` and `env.load_build_env` take a `host`; none
 means the system one.
+
+## package_resolver.py
+
+SushiSYCL links SushiLog as a built package and never compiles it in its own tree. The
+`PackageResolver` port hands `sy build` the packages `sushistack.deps.toml` pins, on every build, so a
+changed SushiLog reaches the next one. `package_resolver_system.py` asks the package store sushicore
+keeps on the machine, which builds a missing package through the library's own command, `sl`.
+`package_resolver_memory.py` answers from a value, for tests. A Debug tree and a sanitizer's tree link
+the Release package. The configure gets `-DSushiLog_DIR`, and the tree remembers the folders of the
+packages' runtime libraries, which go first on the path of every program `sy` starts. A package that
+cannot be found or built is one error line and exit code 1.
 
 ## Package contract
 

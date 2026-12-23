@@ -18,18 +18,26 @@ You need:
 - GoogleTest for the tests, or network access once: with no copy installed the configure fetches a
   pinned release. `-D SY_BUILD_TESTS=OFF` builds the library without it.
 
-SushiSYCL needs no sibling repository and no library of the stack.
+SushiSYCL links one library of the stack, SushiLog, at the version `cli/sushistack.deps.toml` pins.
+`sy setup` clones it, and the first `sy build` builds its package.
 
 ```bash
 git clone https://github.com/SushiSystems/SushiSYCL.git
 cd SushiSYCL
 pip install -e ./cli
+sy setup
+python -m pip install ~/.sushisystems/sources/*/*/cli
 sy build --type release
 sy test --label small --label medium --package
 ```
 
-`pip install` also installs `sushicore`, the command-line layer `sy` shares with the other Sushi
-modules, from PyPI at the version `cli/pyproject.toml` pins.
+The first `pip install` also installs `sushicore`, the command-line layer `sy` shares with the other
+Sushi modules, from PyPI at the version `cli/pyproject.toml` pins. The second installs `sl`, the
+command of SushiLog, which `sy build` runs to build it. PowerShell expands no `*` there, so name the
+folder `sy setup` made under `~/.sushisystems/sources/sushilog/`.
+
+`sy setup` also writes the tools it finds to `cli/config.local.toml`, and `sy doctor` says what is
+missing. A SushiLog checkout beside this one is taken before the fetched one.
 
 ## With SushiHub
 

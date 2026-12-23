@@ -19,7 +19,7 @@ from sushicore.clean_command import register_clean_command
 from sushicore.command_surface import register_records_commands
 from sushicore.docs_bundle import register_docs_commands
 from sushicore.entry import run as run_app
-from sushicore.provision.commands import ModuleProvision
+from sushicore.provision.commands import ModuleProvision, register_provision_commands
 from sushicore.provision.package_command import register_package_command
 from sushicore.root_options import register_root_options
 from sushicore.run_options import list_all_option, pick_option
@@ -35,6 +35,7 @@ from .services.project import BuildType, Sanitizer
 K_PROGRAM = "sy"
 K_DISTRIBUTION = "sushisycl-cli"
 K_PANEL = "Build"
+K_ENVIRONMENT_PANEL = "Environment"
 
 K_TYPE_HELP = ("Build type: debug | release | relwithdebinfo. Defaults to debug. "
                "Each type has its own tree.")
@@ -207,13 +208,21 @@ def check(
     raise typer.Exit(project_service.check(report=report, rule=rule, workspace=ctx.obj))
 
 
-register_package_command(app, ModuleProvision(
-    profile=PROFILE,
-    project_root=find_project_root,
-    load_config=load_config,
-    console=console.current,
-    panel=K_PANEL,
-))
+
+
+def _module_provision(panel: str) -> ModuleProvision:
+    """Returns what `sy` hands sushicore's shared commands, listed under the help panel *panel*."""
+    return ModuleProvision(
+        profile=PROFILE,
+        project_root=find_project_root,
+        load_config=load_config,
+        console=console.current,
+        panel=panel,
+    )
+
+
+register_package_command(app, _module_provision(K_PANEL))
+register_provision_commands(app, _module_provision(K_ENVIRONMENT_PANEL))
 
 register_docs_commands(
     app,

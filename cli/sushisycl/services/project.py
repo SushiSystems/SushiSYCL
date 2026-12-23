@@ -21,10 +21,11 @@ from pathlib import Path
 from typing import Protocol
 
 from sushicore import build_admission, build_report, cmake_cache
-from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
+from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, package_build_type, tree_dir
 from sushicore.cmake_driver import CMakeDriver
 from sushicore.discovery import ExecutableIndex
 from sushicore.proc import CommandRunner, ConsoleLike, Runner
+from sushicore.provision.sushi_packages import PackageError, PackageSet, RunDirs
 from sushicore.run_program import run_program
 from sushicore.testing import ModuleTests, SanitizedTests, TestLabel, run_tests, select_labels
 from sushicore.testing.program_runner import ProgramRunner
@@ -34,6 +35,8 @@ from sushicore.tree_guard import refuse_unfit_tree
 from .. import console
 from ..config import PROFILE, Config, find_project_root, load_config
 from ..env import load_build_env
+from ..package_resolver import PackageResolver
+from ..package_resolver_system import StorePackages
 
 
 class BuildType(str, enum.Enum):
@@ -66,6 +69,9 @@ K_BENCHMARK_TYPE = BuildType.RELEASE
 
 K_PACKAGE_SOURCE = Path("tests", "package")
 
+#: The folders of the shared libraries a tree linked, kept in the tree for the commands that run it.
+K_RUN_DIRS = RunDirs.for_module("sushisycl")
+
 K_BENCHMARKS_VARIABLE = "SY_BUILD_BENCHMARKS"
 K_TESTS_VARIABLE = "SY_BUILD_TESTS"
 K_APPLICATIONS_VARIABLE = "SY_BUILD_APPLICATIONS"
@@ -82,6 +88,9 @@ class ServiceConsole(ConsoleLike, Protocol):
 
     def info(self, text: str) -> None:
         """Prints an information line."""
+
+    def warn(self, text: str) -> None:
+        """Prints a warning line."""
 
     def header(self, title: str) -> None:
         """Prints a section header."""
@@ -101,6 +110,7 @@ class Workspace:
         checkers: Returns the modules of the shared checkers `sy check --report` and `--rule` run
             one by one; none reads the list ``sushicore.tools.check_all`` runs.
         list_rules: Returns the rules a checker module lists; none starts it with --list-rules.
+        packages: What chooses the Sushi libraries to link; none asks the store of this machine.
     """
 
     root: Path
@@ -110,6 +120,7 @@ class Workspace:
     environment: Mapping[str, str] | None = None
     checkers: Callable[[], Sequence[str]] | None = None
     list_rules: Callable[[str], frozenset[str]] | None = None
+    packages: PackageResolver | None = None
 
     @cached_property
     def driver(self) -> CMakeDriver:
@@ -125,10 +136,28 @@ class Workspace:
         return (self.list_rules or rules_of)(module)
 
     def build_env(self, tree: Path) -> dict[str, str]:
-        """Returns the environment cmake, ctest and the programs run under for *tree*."""
-        if self.environment is not None:
-            return dict(self.environment)
-        return load_build_env(self.config, tree)
+        """Returns the environment cmake, ctest and the programs run under for *tree*.
+
+        The folders of the shared libraries the tree linked come first on the search path.
+        """
+        env = (load_build_env(self.config, tree) if self.environment is None
+               else dict(self.environment))
+        K_RUN_DIRS.prepend(env, K_RUN_DIRS.read(tree), self.config.is_windows)
+        return env
+
+    def resolve_packages(self, build_type: BuildType,
+                         sanitizer: Sanitizer | None = None) -> PackageSet:
+        """Returns a built package of every Sushi library a tree of *build_type* links.
+
+        A Debug tree and a sanitizer's tree link Release packages.
+
+        Raises:
+            sushicore.provision.sushi_packages.PackageError: A package cannot be chosen or built.
+        """
+        resolver = self.packages or StorePackages(self.config)
+        return resolver.resolve(self.root, package_build_type(build_type.value, sanitizer is not None),
+                                self.config.resolved_compiler(), self.console.info,
+                                self.console.warn)
 
 
 def current_workspace() -> Workspace:
@@ -285,6 +314,13 @@ def build(build_type: BuildType | None = None,
     root, cfg = space.root, space.config
     build_type = resolve_build_type(build_type)
     tree = build_dir(root, sanitizer, build_type, tree_path)
+    # Chosen on every build, so that a changed library reaches the link and the search path.
+    try:
+        packages = space.resolve_packages(build_type, sanitizer)
+    except PackageError as error:
+        space.console.error(str(error))
+        return 1
+    K_RUN_DIRS.save(tree, packages.run_dirs(cfg.platform))
     env = space.build_env(tree)
 
     if defines or _needs_configure(space, tree, build_type, sanitizer, switches):
@@ -292,7 +328,8 @@ def build(build_type: BuildType | None = None,
                    f"-DCMAKE_BUILD_TYPE={K_CMAKE_BUILD_TYPE[build_type]}",
                    f"-DSY_SANITIZE={sanitizer.value if sanitizer else ''}",
                    *(f"-D{name}={value}" for name, value in switches.items()),
-                   *_dependency_arguments(cfg, root), *_compiler_arguments(cfg)]
+                   *_dependency_arguments(cfg, root), *packages.definitions(),
+                   *_compiler_arguments(cfg)]
         for define in defines:
             command += ["-D", define]
         rc = _configure(space, tree, K_CMAKE_BUILD_TYPE[build_type], command, defines, env)
@@ -323,7 +360,7 @@ def test(build_type: BuildType | None = None, sizes: Sequence[TestLabel] = (),
 
     Args:
         sizes: The sizes to run; none runs small and medium.
-        filter: A ctest -R regex over the `Suite.Case` names.
+        filter: A GoogleTest filter over the `Suite.Case` names.
         sanitizer: Builds and tests that sanitizer's tree.
         jobs: Tests run at once; none leaves the count to ctest.
         package: Also installs the tree, builds tests/package/ against the install and runs

@@ -17,6 +17,9 @@ the timeout from it.
 - `test_host.py`: `HostContract`, the promises of the `Host` port, run on `MemoryHost` (small) and on
   `SystemHost` (medium, it reads the real environment).
 - `test_main.py`: medium. `python -m sushisycl --help` runs in a child process.
-- `test_package_contract.py`: medium. The `--lean` build, the `package` command and `SUSHISTACK_CXX`.
+- `test_package_contract.py`: medium. The `--lean` build, the `package` command, `SUSHISTACK_CXX` and
+  SushiLog's pin.
+- `services/test_packages.py`: medium. What a build asks of the package resolver, what reaches the
+  configure, and a package that cannot be built. The packages come from `MemoryPackages`.
 - `services/test_project.py`: medium. The command lines the project service hands cmake, ctest and the
   checkers, one test per option; a clean build removes the tree before it configures.

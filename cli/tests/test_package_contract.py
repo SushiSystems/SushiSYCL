@@ -85,3 +85,10 @@ def test_the_fragment_names_the_cli():
     fragment = deps_fragment.read(Path(__file__).resolve().parents[1] / "sushistack.deps.toml")
 
     assert fragment.cli == config.PROFILE.program
+
+
+def test_every_library_the_fragment_depends_on_is_pinned_to_a_commit():
+    fragment = deps_fragment.read(Path(__file__).resolve().parents[1] / "sushistack.deps.toml")
+
+    pinned = {pin.name for pin in fragment.pins if len(pin.commit) == 40}
+    assert pinned == set(fragment.depends_on) == {"sushilog"}

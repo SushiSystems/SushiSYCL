@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Added the setup, doctor, link and unlink commands, and linked SushiLog v0.5.3 as a package `sy build` finds or builds (`cli/sushisycl/`, `cli/sushistack.deps.toml`).
 - 2026-12-23 — ci: Built the Linux jobs with clang 23 from apt.llvm.org, whose key is checked, so the kernel tests run there (`.github/actions/setup-sy`).
 - 2026-12-23 — driver: Added `sushisycl++`, which compiles sources with kernels for the `host` target and hands other lines to their compiler (`modules/compiler/`, `applications/sushisycl_cxx/`).
 - 2026-12-23 — build: Added `SY_FRONT_END`, the clang 23 that compiles the tests with kernels, in C++17 and C++26 (`cmake/SushiSYCLKernels.cmake`).

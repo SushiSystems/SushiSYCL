@@ -17,6 +17,7 @@ from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 
 from sushisycl.config import Config
+from sushisycl.package_resolver_memory import MemoryPackages
 from sushisycl.services.project import Workspace
 
 K_SIZE_TIMEOUTS = {"small": 1, "medium": 10, "large": 120}
@@ -44,6 +45,7 @@ class Project:
     root: Path
     runner: RecordingRunner
     console: RecordingConsole
+    packages: MemoryPackages
     workspace: Workspace
 
     @property
@@ -84,5 +86,6 @@ def project(tmp_path) -> Project:
     console = RecordingConsole()
     runner = RecordingRunner(console)
     cfg = Config(cxx="clang++", generator="Ninja", ninja_exe="ninja")
-    workspace = Workspace(tmp_path, cfg, console, runner, environment={})
-    return Project(tmp_path, runner, console, workspace)
+    packages = MemoryPackages()
+    workspace = Workspace(tmp_path, cfg, console, runner, environment={}, packages=packages)
+    return Project(tmp_path, runner, console, packages, workspace)

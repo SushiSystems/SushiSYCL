@@ -9,10 +9,17 @@ pip install -e ./cli
 
 Every build and test goes through `sy`; do not call CMake, Ninja or CTest yourself.
 
+## sy setup and sy doctor
+
+`sy setup` fetches SushiLog as `cli/sushistack.deps.toml` pins it and records the tools it finds;
+`--dry-run` shows what it would do and changes nothing. `sy doctor` reports what a build needs and
+whether it is there.
+
 ## sy build
 
-Configures the tree when it needs it, then builds the library, the programs under `applications/`
-and the tests. `-D SY_HEADER_CHECKS=ON` also compiles each public header alone.
+Asks for a built SushiLog package first, and builds one when there is none for this compiler; the
+output says `reused` or `built`. Then it configures the tree when it needs it and builds the library,
+the programs under `applications/` and the tests. `-D SY_HEADER_CHECKS=ON` also compiles each public header alone.
 
 ```bash
 sy build                      # debug, in build/default-debug/
@@ -42,14 +49,15 @@ the sanitizer's report.
 ```bash
 sy test                                # small and medium
 sy test --label small --label medium   # what a pull request runs
-sy test --filter 'sy_version_tests.small'  # ctest -R over the shard names
+sy test --filter 'Small_Version.*'     # the cases a GoogleTest filter names
+sy test --filter 'Medium_Host*' --repeat 200   # again and again, until one fails
 sy test --jobs 4                       # four tests at once
 sy test --all                          # every size; the large ones need real hardware
 sy test --package                      # also the consumer of the installed package
 ```
 
-The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>`, so `--filter` is a
-regex over those names; `tests/README.md` describes the shards.
+The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>`; `--filter` reaches
+into them by the names of the cases, `<suite>.<case>`. `tests/README.md` describes the shards.
 
 `--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
 and runs its program, compiled once as C++17 and once as C++26.
