@@ -33,6 +33,9 @@
 #include <cstdio>
 #include <string_view>
 
+static_assert(CONSUMER_LANGUAGE_MODE != 17 || __cplusplus < 202002L,
+              "SushiSYCL::SushiSYCL raised the language mode of a C++17 consumer");
+
 /**
  * @brief Compares the version the library reports with the one the consumer was built for.
  * @return 0 when they match, 1 otherwise.

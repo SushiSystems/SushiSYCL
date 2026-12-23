@@ -51,7 +51,7 @@ The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>
 regex over those names; `tests/README.md` describes the shards.
 
 `--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
-and runs its one program.
+and runs its program, compiled once as C++17 and once as C++26.
 
 ## sy run
 

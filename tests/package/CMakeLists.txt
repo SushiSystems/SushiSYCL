@@ -5,13 +5,12 @@
 
 cmake_minimum_required(VERSION 3.29)
 
-# An out-of-tree consumer of an INSTALLED SushiSYCL: find_package and nothing else. It builds
-# one program against SushiSYCL::SushiSYCL and registers it as a test. `sy test --package`
-# installs the build tree, builds this project against the install and runs the test.
+# An out-of-tree consumer of an INSTALLED SushiSYCL: find_package and nothing else. It builds one
+# program per language mode against SushiSYCL::SushiSYCL and registers each as a test. `sy test
+# --package` installs the build tree, builds this project against the install and runs the tests.
 
 project(SushiSYCLPackageConsumer LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # consumer.cpp imports no C++ module, and not every clang ships the scanner that looks for one.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
@@ -44,14 +43,21 @@ endforeach()
 
 enable_testing()
 
-add_executable(sushisycl_consumer consumer.cpp)
-target_link_libraries(sushisycl_consumer PRIVATE SushiSYCL::SushiSYCL)
 # The program loads the library, which Windows looks for beside it.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/SushiSYCLRuntimeFiles.cmake")
-sushisycl_copy_runtime_files(sushisycl_consumer)
-target_compile_definitions(sushisycl_consumer PRIVATE
-    CONSUMER_EXPECTED_VERSION="${expected_version}")
-# It loads the installed library file, which a small test may not, so it is medium.
-add_test(NAME Medium_Package.ReadsTheVersionThroughTheTarget COMMAND sushisycl_consumer)
-set_tests_properties(Medium_Package.ReadsTheVersionThroughTheTarget PROPERTIES
-    LABELS medium TIMEOUT 300)
+
+# The library is C++26 inside. The lowest and the highest mode of a consumer both link it.
+foreach(mode IN ITEMS 17 26)
+    set(program "sushisycl_consumer_cxx${mode}")
+    add_executable(${program} consumer.cpp)
+    set_target_properties(${program} PROPERTIES CXX_STANDARD ${mode})
+    target_link_libraries(${program} PRIVATE SushiSYCL::SushiSYCL)
+    sushisycl_copy_runtime_files(${program})
+    target_compile_definitions(${program} PRIVATE
+        CONSUMER_LANGUAGE_MODE=${mode}
+        CONSUMER_EXPECTED_VERSION="${expected_version}")
+    # It loads the installed library file, which a small test may not, so it is medium.
+    set(test "Medium_Package.ReadsTheVersionFromCxx${mode}")
+    add_test(NAME ${test} COMMAND ${program})
+    set_tests_properties(${test} PROPERTIES LABELS medium TIMEOUT 300)
+endforeach()

@@ -7,7 +7,8 @@
 # (SushiSYCL::SushiSYCL). It is shared and only shared: a process holds one SYCL runtime, so
 # every image of the process registers its kernels with the same one.
 
-# Declares one library target over the recorded sources.
+# Declares one library target over the recorded sources. They compile as C++26; a consumer is held
+# to C++17 and later, the modes every public header compiles in.
 function(sushisycl_add_library_target target kind export_name)
     get_property(sources       GLOBAL PROPERTY SUSHISYCL_SOURCES)
     get_property(include_roots GLOBAL PROPERTY SUSHISYCL_INCLUDE_ROOTS)
@@ -22,7 +23,7 @@ function(sushisycl_add_library_target target kind export_name)
     target_include_directories(${target} PUBLIC "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
     target_include_directories(${target} PRIVATE ${source_roots})
     target_link_libraries(${target} PUBLIC Threads::Threads)
-    target_compile_features(${target} PUBLIC cxx_std_26)
+    target_compile_features(${target} PUBLIC cxx_std_17)
     sushisycl_apply_build_policy(${target})
     set_target_properties(${target} PROPERTIES
         CXX_STANDARD 26
