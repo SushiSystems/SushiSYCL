@@ -1,0 +1,79 @@
+/**************************************************************************/
+/* host_launch.hpp                                                        */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file host_launch.hpp
+ * @brief Defines how a test opens the host device and launches a callable on it.
+ * @author Mustafa Garip
+ * @see tests/backend/host/README.md
+ */
+
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <utility>
+
+#include <SushiSYCL/backend_interface/context.hpp>
+#include <SushiSYCL/backend_interface/kernel_launch.hpp>
+#include <SushiSYCL/cpu_info/cpu_info.hpp>
+#include <SushiSYCL/host/host_backend.hpp>
+#include <SushiSYCL/target_host/host_kernel.hpp>
+
+/// @brief Counts the bytes of memory of the CPU below: 1 GiB.
+inline constexpr std::uint64_t K_TEST_MEMORY = std::uint64_t{1} << 30;
+
+/// @brief Describes a CPU with @p threads hardware threads.
+inline SushiSYCL::CpuInfo test_cpu(std::uint32_t threads)
+{
+    return {"Test CPU", "Test Maker", threads, K_TEST_MEMORY};
+}
+
+/// @brief Returns an open context of a host device with @p threads workers.
+inline std::unique_ptr<SushiSYCL::Runtime::Context> open_host(std::uint32_t threads)
+{
+    SushiSYCL::HostBackend::HostBackend backend(test_cpu(threads));
+    return backend.find_platforms().at(0).devices.at(0)->open_context().value();
+}
+
+/// @brief Holds the table of the kernel type @p Kernel, called with an item's three indices.
+template <typename Kernel>
+inline constexpr SushiSYCL::TargetHost::HostKernel K_HOST_KERNEL{
+    [](const void* argument, const SushiSYCL::TargetHost::RangeChunk& chunk)
+    {
+        SushiSYCL::TargetHost::visit_chunk(chunk, *static_cast<const Kernel*>(argument));
+    }};
+
+/// @brief Returns the launch of @p kernel over @p range; the kernel outlives the launch's use.
+template <typename Kernel>
+SushiSYCL::Runtime::KernelLaunch launch_of(const Kernel& kernel, std::array<std::uint64_t, 3> range)
+{
+    SushiSYCL::Runtime::KernelLaunch launch;
+    launch.kernel = &K_HOST_KERNEL<Kernel>;
+    launch.argument = &kernel;
+    launch.argument_size = sizeof(Kernel);
+    launch.argument_alignment = alignof(Kernel);
+    launch.global_range = range;
+    return launch;
+}

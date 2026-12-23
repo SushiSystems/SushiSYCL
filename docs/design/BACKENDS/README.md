@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-4 to be verified
 **About:** The plugins that execute work: cuda over the CUDA Driver API, host over a worker pool with fibers for work-group barriers, and after v0.1.0 hip for AMD GPUs and level_zero for Intel GPUs
-**Modules:** none
+**Modules:** `modules/foundation/cpu_info/`, `modules/backend/`
 
 ## Problem
 
@@ -161,12 +161,12 @@ its own against `cuda.h`.
 | Concern | Mapping |
 | --- | --- |
 | Device | One per process; name, threads and memory from `foundation/cpu_info` |
-| Stream | A FIFO of commands run in order by the worker pool; the submitter returns at once |
-| Marker | A sequence number per stream, with a wait on the stream's condition |
+| Stream | A FIFO of commands run in order by the worker pool; the submitter returns at once. The commands sit in two batches that take turns, so their memory is reused, and an empty FIFO holds no worker |
+| Marker | A sequence number per stream, with a wait on the stream's condition. A stream that waits for another one's marker gives its worker back and is posted again when the marker is reached, so one worker is enough for any number of waiting streams |
 | Range kernel | Chunks of the range, four per worker, claimed from one atomic counter; each chunk calls the kernel's host invoker over its items |
 | `nd_range` kernel | Work-groups claimed from one atomic counter; one worker and one fiber per work-item for each group; cooperative (`use_root_sync`) launches run each work-group on its own dedicated OS worker thread to completion (so atomic spin loops such as `sushiblas`'s `ticketed_launch.hpp` never deadlock on a shared thread), reporting the worker count from `max_active_work_groups` and refusing larger grids with `Status::Unsupported` |
-| Copy, set | `std::memcpy`, row by row for a strided copy, `std::memset` and a 1/2/4-byte set loop, run in stream order (larger fills launch `FillKernel<T>` from `direct/memory_commands`) |
-| USM | Aligned allocation for all three kinds, 64-byte aligned unless more is asked |
+| Copy, set | `std::memcpy`, row by row for a strided copy, and a fill of 1-, 2- or 4-byte elements, run in stream order (larger fills launch `FillKernel<T>` from `direct/memory_commands`) |
+| USM | Aligned allocation for all three kinds, 64-byte aligned unless more is asked; a size above the `max_mem_alloc_size` the device reports is refused |
 | Buffers | The host's copy, so a buffer over a host pointer runs in place without a transfer (RUNTIME, page BUFFERS) |
 | Profiling | `std::chrono::steady_clock` readings in nanoseconds |
 | Sub-group sizes | `{32}`, as on the GPU, so a kernel tuned for warps behaves the same |
@@ -197,7 +197,7 @@ interface.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | planned |
+| 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | building |
 | 2 | The cuda plugin: primary context, streams, markers, launches, cooperative launches and occupancy queries, USM, modules and device information | planned |
 | 3 | The hip plugin, run on the owner's integrated Radeon | planned |
 | 4 | The level_zero plugin, run on an Intel GPU | planned |

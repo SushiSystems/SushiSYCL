@@ -26,11 +26,13 @@ set(SUSHISYCL_MODULE_TIERS
     cpu_info            foundation
     worker_pool         foundation
     device_image        foundation
+    target_host         device
     device_info         runtime
     backend_interface   runtime
     plugin_loader       runtime
     device_selection    runtime
     runtime_root        runtime
+    host                backend
     driver              compiler
     host_target         compiler)
 

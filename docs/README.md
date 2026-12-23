@@ -1,8 +1,8 @@
 # SushiSYCL manual
 
 SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack. The
-repository holds its design, the device image format and the compiler launcher `sushisycl++`; no
-SYCL header exists yet.
+repository holds its design, the compiler launcher `sushisycl++`, and the runtime's plugin loading,
+device discovery and host backend; no SYCL header exists yet.
 
 ## Getting started
 
@@ -35,11 +35,13 @@ SYCL header exists yet.
   [`cpu_info`](../modules/foundation/cpu_info/README.md),
   [`worker_pool`](../modules/foundation/worker_pool/README.md),
   [`device_image`](../modules/foundation/device_image/README.md)
+- device: [`target_host`](../modules/device/target_host/README.md)
 - runtime: [`device_info`](../modules/runtime/device_info/README.md),
   [`backend_interface`](../modules/runtime/backend_interface/README.md),
   [`plugin_loader`](../modules/runtime/plugin_loader/README.md),
   [`device_selection`](../modules/runtime/device_selection/README.md),
   [`runtime_root`](../modules/runtime/runtime_root/README.md)
+- backend: [`host`](../modules/backend/host/README.md)
 - compiler: [`driver`](../modules/compiler/driver/README.md),
   [`host_target`](../modules/compiler/host_target/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

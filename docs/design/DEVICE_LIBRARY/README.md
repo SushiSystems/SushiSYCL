@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-6 to be verified
 **About:** The code a kernel runs: work-item queries, barriers, sub-groups, atomics, math, half and matrix fragments, written once per device target
-**Modules:** none
+**Modules:** `modules/device/`
 
 ## Problem
 
@@ -170,6 +170,14 @@ shuffles, writes one value per sub-group to local memory, passes a barrier and r
 in the first sub-group. The same code runs on NVPTX and on the host, where the shuffles go through
 the exchange buffer.
 
+### The host range loop
+
+The host pass gives each kernel type a `HostKernel` of `device/target_host`, a table of the functions
+that run it, and the table's address is the kernel's handle on the host device. `run_range` takes the
+kernel object and a `RangeChunk`, consecutive items of the range, and calls the kernel's body for
+each. The items of a chunk are walked row by row, so the inner loop runs over the last dimension alone
+and the compiler can vectorise it. A range kernel has no barrier and takes no fiber.
+
 ### The host work-group
 
 The host backend calls the host invoker of an `nd_range` kernel once per work-group, on one of its
@@ -203,7 +211,7 @@ the compiler's sanitiser feature checks). No other module holds a platform check
 | `foundation/fiber` | foundation | User-mode execution contexts, one adapter per platform |
 | `device/target_contract` | device | The contract `TargetIntrinsics`, its trait, and the computed include of the current target |
 | `device/target_nvptx` | device | The NVPTX primitives |
-| `device/target_host` | device | The host primitives over fibers |
+| `device/target_host` | device | The host primitives over fibers, the range loop and `HostKernel` |
 | `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries, after v0.1.0 |
 | `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std, after v0.1.0 |
 | `device/device_math` | device | The SYCL math builtins over the contract's primitives |
@@ -216,7 +224,7 @@ The SYCL types that use these (`nd_item`, `atomic_ref`, the group algorithms) be
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | planned |
-| 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | planned |
+| 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | building |
 | 3 | Matrix fragments on NVPTX for half by half into float | planned |
 | 4 | Compiler-based barrier lowering for the host target | planned |
 | 5 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | planned |

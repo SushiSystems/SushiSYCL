@@ -1,0 +1,74 @@
+/**************************************************************************/
+/* test_device.cpp                                                        */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_device.cpp
+ * @brief Tests what the host backend finds and what its device answers.
+ * @author Mustafa Garip
+ * @see tests/backend/host/README.md
+ */
+
+#include <SushiSYCL/host/host_backend.hpp>
+
+#include <gtest/gtest.h>
+
+#include <vector>
+
+#include <SushiSYCL/device_info/core_aspects.hpp>
+#include <SushiSYCL/device_info/core_queries.hpp>
+
+#include "host_launch.hpp"
+
+using namespace SushiSYCL::Runtime;
+using SushiSYCL::Status;
+
+TEST(Small_HostBackend, FindsOnePlatformWithOneDevice)
+{
+    SushiSYCL::HostBackend::HostBackend backend(test_cpu(6));
+    const std::vector<Platform> platforms = backend.find_platforms();
+    ASSERT_EQ(platforms.size(), 1U);
+    EXPECT_EQ(platforms[0].devices.size(), 1U);
+    EXPECT_EQ(backend.name(), "host");
+}
+
+TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
+{
+    SushiSYCL::HostBackend::HostBackend backend(test_cpu(6));
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_EQ(ask(device, K_DEVICE_KIND).value(), DeviceKind::Cpu);
+    EXPECT_EQ(ask(device, K_DEVICE_NAME).value(), "Test CPU");
+    EXPECT_EQ(ask(device, K_DEVICE_VENDOR).value(), "Test Maker");
+    EXPECT_EQ(ask(device, K_MAX_COMPUTE_UNITS).value(), 6U);
+    EXPECT_EQ(ask(device, K_GLOBAL_MEMORY_SIZE).value(), K_TEST_MEMORY);
+    EXPECT_TRUE(ask(device, K_HOST_UNIFIED_MEMORY).value());
+    EXPECT_TRUE(ask(device, K_ASPECT_USM_SHARED).value());
+}
+
+TEST(Small_HostBackend, DoesNotKnowAQueryOfAnotherBackend)
+{
+    SushiSYCL::HostBackend::HostBackend backend(test_cpu(1));
+    const std::vector<Platform> platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), DeviceQuery<bool>("cuda::warp")).status(),
+              Status::Unsupported);
+}

@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- 2026-12-23 — host: Added the host backend as a plugin: in-order streams on a worker pool, range kernels, copies, sets, markers and USM; work-groups wait for fibers (`modules/backend/host/`).
 - 2026-12-23 — runtime: Added the plugin interfaces, plugin loading, device queries, `SY_DEVICE_FILTER` and the one runtime of the process (`modules/runtime/`).
 - 2026-12-23 — design: Set the plugin entry point to refuse another ABI version before it creates a backend, and described the host range loop (`docs/design/RUNTIME/`, `docs/design/DEVICE_LIBRARY/`).
 - 2026-12-23 — foundation: Added the modules the runtime stands on: status codes, the log front, library loading, CPU facts and a worker pool (`modules/foundation/`).
+- 2026-12-23 — build: Added plugins, shared libraries beside the runtime library that each hold one backend (`cmake/SushiSYCLPlugin.cmake`).
 - 2026-12-23 — cli: Added the setup, doctor, link and unlink commands, and linked SushiLog v0.5.3 as a package `sy build` finds or builds (`cli/sushisycl/`, `cli/sushistack.deps.toml`).
 - 2026-12-23 — ci: Built the Linux jobs with clang 23 from apt.llvm.org, whose key is checked, so the kernel tests run there (`.github/actions/setup-sy`).
 - 2026-12-23 — driver: Added `sushisycl++`, which compiles sources with kernels for the `host` target and hands other lines to their compiler (`modules/compiler/`, `applications/sushisycl_cxx/`).

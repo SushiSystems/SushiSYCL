@@ -2,8 +2,8 @@
 /* consumer.cpp                                                           */
 /**************************************************************************/
 /*                          This file is part of:                         */
-/*                              SushiSYCL                             */
-/*              https://github.com/SushiSystems/SushiSYCL             */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
 /*                         https://sushisystems.io                        */
 /**************************************************************************/
 /* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
@@ -28,6 +28,8 @@
  * @see tests/package/README.md
  */
 
+#include <SushiSYCL/status/result.hpp>
+#include <SushiSYCL/target_host/host_kernel.hpp>
 #include <SushiSYCL/version/version.hpp>
 
 #include <cstdio>

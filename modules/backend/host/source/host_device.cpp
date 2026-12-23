@@ -1,0 +1,129 @@
+/**************************************************************************/
+/* host_device.cpp                                                        */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file host_device.cpp
+ * @brief Defines what the CPU answers as a device.
+ * @author Mustafa Garip
+ * @see modules/backend/host/README.md
+ */
+
+#include "host_device.hpp"
+
+#include <chrono>
+#include <climits>
+#include <cstddef>
+#include <limits>
+#include <new>
+#include <string>
+#include <system_error>
+
+#include <SushiSYCL/device_info/core_aspects.hpp>
+#include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/version/version.hpp>
+
+#include "host_context.hpp"
+#include "host_log_category.hpp"
+
+namespace SushiSYCL::HostBackend
+{
+    namespace
+    {
+        /// @brief Returns the step of the clock that times markers, at least one nanosecond.
+        std::uint64_t clock_resolution()
+        {
+            using Period = std::chrono::steady_clock::period;
+            const std::uint64_t step = Period::num * std::nano::den / Period::den;
+            return step == 0 ? 1 : step;
+        }
+
+        /// @brief Returns the most bytes one allocation may hold: the machine's memory, or no limit
+        /// when the system does not say how much there is.
+        std::uint64_t largest_allocation_of(const CpuInfo& cpu)
+        {
+            return cpu.memory_bytes == 0 ? std::numeric_limits<std::size_t>::max()
+                                         : cpu.memory_bytes;
+        }
+
+        /// @brief Returns the answers for @p cpu.
+        Runtime::DeviceFacts facts_of(const CpuInfo& cpu)
+        {
+            Runtime::DeviceFacts facts;
+            facts.set(Runtime::K_DEVICE_KIND, Runtime::DeviceKind::Cpu)
+                .set(Runtime::K_DEVICE_NAME, cpu.name)
+                .set(Runtime::K_DEVICE_VENDOR, cpu.vendor)
+                .set(Runtime::K_DRIVER_VERSION, std::string(K_VERSION_STRING))
+                .set(Runtime::K_MAX_COMPUTE_UNITS, std::uint64_t{cpu.hardware_threads})
+                .set(Runtime::K_ADDRESS_BITS, std::uint64_t{sizeof(void*) * CHAR_BIT})
+                .set(Runtime::K_GLOBAL_MEMORY_SIZE, cpu.memory_bytes)
+                .set(Runtime::K_MAX_ALLOCATION_SIZE, largest_allocation_of(cpu))
+                .set(Runtime::K_TIMER_RESOLUTION, clock_resolution())
+                .set(Runtime::K_HOST_UNIFIED_MEMORY, true)
+                .set(Runtime::K_ASPECT_FP16, true)
+                .set(Runtime::K_ASPECT_FP64, true)
+                .set(Runtime::K_ASPECT_ATOMIC64, true)
+                .set(Runtime::K_ASPECT_QUEUE_PROFILING, true)
+                .set(Runtime::K_ASPECT_USM_DEVICE, true)
+                .set(Runtime::K_ASPECT_USM_HOST, true)
+                .set(Runtime::K_ASPECT_USM_ATOMIC_HOST, true)
+                .set(Runtime::K_ASPECT_USM_SHARED, true)
+                .set(Runtime::K_ASPECT_USM_ATOMIC_SHARED, true)
+                .set(Runtime::K_ASPECT_USM_SYSTEM, true);
+            return facts;
+        }
+    } // namespace
+
+    HostDevice::HostDevice(const CpuInfo& cpu)
+        : worker_count_(cpu.hardware_threads),
+          largest_allocation_(largest_allocation_of(cpu)),
+          facts_(facts_of(cpu))
+    {
+    }
+
+    std::optional<Runtime::DeviceValue> HostDevice::query(std::string_view name) const
+    {
+        return facts_.find(name);
+    }
+
+    Result<std::unique_ptr<Runtime::Context>> HostDevice::open_context()
+    {
+        try
+        {
+            return std::unique_ptr<Runtime::Context>(
+                std::make_unique<HostContext>(worker_count_, largest_allocation_));
+        }
+        catch (const std::bad_alloc&)
+        {
+            return Status::OutOfHostMemory;
+        }
+        catch (const std::system_error& error)
+        {
+            SY_LOG_ERROR(K_HOST_LOG_CATEGORY,
+                         "cannot start {} worker threads: {}; the device "
+                         "stays closed",
+                         worker_count_, error.what());
+            return Status::BackendFailure;
+        }
+    }
+} // namespace SushiSYCL::HostBackend
