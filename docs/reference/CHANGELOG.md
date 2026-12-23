@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — device: Added the contract a compiler target meets and the host's side of it (`modules/device/`).
 - 2026-12-23 — api: Added `<sycl/sycl.hpp>`: devices, contexts, queues, command groups, events, range kernels, copies, fills, USM and exceptions, from C++17 to C++26, on the CPU (`modules/api/`).
 - 2026-12-23 — direct: Added the launch layer under the SYCL surface: the command and shape contracts, the kernel entry point, `launch` and `fill` (`modules/direct/`).
 - 2026-12-23 — kernel_registry: Added the table that finds a kernel's code for a device and keeps it in the kernel's slot (`modules/runtime/kernel_registry/`, `modules/runtime/kernel_slots/`).

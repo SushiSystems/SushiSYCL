@@ -36,7 +36,9 @@ USM work on the CPU today; the root [`README.md`](../README.md) lists what is mi
   [`worker_pool`](../modules/foundation/worker_pool/README.md),
   [`fiber`](../modules/foundation/fiber/README.md),
   [`device_image`](../modules/foundation/device_image/README.md)
-- device: [`target_host`](../modules/device/target_host/README.md)
+- device: [`target_contract`](../modules/device/target_contract/README.md),
+  [`target_host`](../modules/device/target_host/README.md),
+  [`current_target`](../modules/device/current_target/README.md)
 - runtime: [`device_info`](../modules/runtime/device_info/README.md),
   [`backend_interface`](../modules/runtime/backend_interface/README.md),
   [`plugin_loader`](../modules/runtime/plugin_loader/README.md),

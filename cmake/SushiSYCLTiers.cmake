@@ -27,7 +27,9 @@ set(SUSHISYCL_MODULE_TIERS
     worker_pool         foundation
     device_image        foundation
     fiber               foundation
+    target_contract     device
     target_host         device
+    current_target      device
     device_info         runtime
     kernel_slots        runtime
     backend_interface   runtime
@@ -61,6 +63,9 @@ set(SUSHISYCL_MODULE_TIERS
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
+    target_host         target_contract
+    current_target      target_contract
+    current_target      target_host
     backend_interface   device_info
     plugin_loader       backend_interface
     device_selection    device_info

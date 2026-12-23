@@ -16,6 +16,9 @@ K_TIER_ORDER: tuple[str, ...] = (
 )
 K_DOMAIN_TIERS: tuple[str, ...] = ()
 K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
+    ("target_host", "target_contract"),
+    ("current_target", "target_contract"),
+    ("current_target", "target_host"),
     ("backend_interface", "device_info"),
     ("plugin_loader", "backend_interface"),
     ("device_selection", "device_info"),

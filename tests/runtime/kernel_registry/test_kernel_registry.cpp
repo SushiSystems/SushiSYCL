@@ -120,7 +120,7 @@ TEST(Small_KernelRegistry, UsesTheHostsCodeWhereTheDeviceRunsIt)
     AddressesOfHostKernels host_kernels;
     context.offer<HostKernelCapability>(host_kernels);
     KernelRegistry registry;
-    constexpr SushiSYCL::TargetHost::HostKernel K_KERNEL{nullptr};
+    constexpr SushiSYCL::TargetHost::HostKernel K_KERNEL{nullptr, nullptr};
     KernelSlot slot{"fill", &K_BINARIES[0], &K_KERNEL, {}};
     EXPECT_EQ(registry.find(slot, 0, context).value(), &K_KERNEL);
     EXPECT_TRUE(context.recording().calls.empty());

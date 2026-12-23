@@ -26,14 +26,14 @@ host target has to run all of this correctly, barriers and sub-groups included.
 ## Solution
 
 Each target is one header-only module that supplies the same set of primitives, a struct of static
-functions that meets the contract `TargetIntrinsics`: work-item and group ids and ranges, the
-work-group barrier, the sub-group barrier and shuffles, atomics by order and scope, fences, the base
-of local memory, the math primitives and the matrix fragment operations. The SYCL kernel-side types
-(`nd_item`, `group`, `sub_group`, `atomic_ref`, the group algorithms, the math builtins) are written
-once, over `CurrentTarget`. The driver chooses the target by defining `__SUSHISYCL_TARGET_HEADER__`
-for each device pass, and one computed `#include` pulls it in, so a new target adds a module and a
-driver row and leaves every SYCL type as it is. Without the macro, in the host pass and in a source
-compiled without `-fsycl`, the include names the host target's header.
+functions that meets the contract `TargetIntrinsics`: the place in the sub-group, the barrier and
+the group algorithms over either group, atomics by order and scope, fences, local memory, the math
+primitives and the matrix fragment operations. The SYCL kernel-side types (`nd_item`, `group`,
+`sub_group`, `atomic_ref`, the group algorithms, the math builtins) are written once, over
+`CurrentTarget`. The driver chooses the target by defining `__SUSHISYCL_TARGET_HEADER__` for each
+device pass, and one computed `#include` pulls it in, so a new target adds a module and a driver row
+and leaves every SYCL type as it is. Without the macro, in the host pass and in a source compiled
+without `-fsycl`, the include names the host target's header.
 
 **NVPTX.** Ids and ranges read the PTX special registers through clang's `__nvvm_read_ptx_sreg_*`
 builtins. The work-group barrier is `__nvvm_bar_sync`, shuffles are `__nvvm_shfl_sync_*` with a
@@ -45,8 +45,9 @@ calls `group_barrier(root_group)`, so grid-wide barrier lowering waits until aft
 
 **Host.** A range kernel cannot hold a barrier, so the host target runs it as a plain loop over a
 chunk of the range, which the compiler is free to vectorise. An `nd_range` work-group runs on one
-worker thread with one fiber per work-item: `group_barrier` switches to the next fiber, and the
-group passes the barrier when its last work-item arrives. A sub-group is up to 32 consecutive
+worker thread as a plain loop until a work-item waits; from then on each suspended work-item keeps a
+fiber, `group_barrier` switches to the next one, and the group passes the barrier when its last
+work-item arrives. A kernel that never waits takes no fiber. A sub-group is up to 32 consecutive
 work-items; when `local_range` is not a multiple of 32, the last sub-group holds `local_size % 32`
 active work-items (`get_local_range()` returns that active count, `get_max_local_range()` returns
 32), and its barrier and collectives wait only for those active fibers. A cooperative
@@ -58,12 +59,11 @@ orders, since `std::atomic_ref` arrived in C++20 and the headers start at C++17,
 effect on the host because all of its memory is one address space. Math calls `<cmath>` (converting
 `half` through `float`, because MSVC STL `<cmath>` provides no `_Float16` overloads).
 
-**Ruling: on the host, `nd_range` kernels run on fibers in v0.1.0.** Range kernels run as plain
-loops. An `nd_range` kernel pays a fiber switch per work-item per barrier, and a sub-group
-collective pays one for each of the sub-group's 32 work-items. Meyer et al. measured library fibers
-up to orders of magnitude behind compiler-based barrier lowering. Whether the consumers' medium
-tests stay inside their budgets at that cost is measured in phase 2 (Open question 4);
-compiler-based lowering for the host is phase 4.
+**Ruling: on the host, `nd_range` kernels that wait run on fibers in v0.1.0.** A kernel pays a fiber
+switch per work-item per barrier, and a sub-group collective pays one for each of the sub-group's 32
+work-items. Meyer et al. measured library fibers up to orders of magnitude behind compiler-based
+barrier lowering. The consumers' medium tests show whether they stay inside their budgets at that
+cost (Open question 4); compiler-based lowering for the host is phase 4.
 
 **Local memory.** A `local_accessor` holds an offset into the work-group's dynamic local memory. The
 specification constructs it with the command's handler, which aligns the next offset to
@@ -137,7 +137,7 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 - **Windows fibers**
   ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/procthread/fibers)) switch in user
   mode with no system call. On Linux, `swapcontext` executes a `rt_sigprocmask` system call on every
-  switch; `fiber_linux.cpp` uses a System V ABI callee-saved register switch in assembly, as
+  switch; `foundation/fiber` uses a System V ABI callee-saved register switch in assembly, as
   Boost.Context does, switching purely in user mode with zero system calls.
 
 ## Design
@@ -149,74 +149,95 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 
 | Group | Primitives |
 | --- | --- |
-| Constants | `K_MAX_KERNEL_PARAM_BYTES`, `K_DEFAULT_SUB_GROUP_SIZE` (0 when driver-chosen, 32 on NVPTX/RDNA/host) |
-| Index space | `local_id(d)`, `local_range(d)`, `group_id(d)`, `group_range(d)`, `sub_group_local_id()`, `sub_group_id()`, `sub_group_range()` |
-| Synchronisation | `work_group_barrier(scope)`, `sub_group_barrier()`, `fence(order, scope)` |
-| Sub-group exchange | `shuffle(x, lane)`, `shuffle_xor(x, mask)`, `shuffle_down(x, delta)`, `shuffle_up(x, delta)`, `ballot(p)` for 32-bit and 64-bit words |
+| Constants | `K_DEFAULT_SUB_GROUP_SIZE` (0 when driver-chosen, 32 on NVPTX/RDNA/host) |
+| Sub-group | `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()` |
+| Synchronisation | `barrier(group, scope)`, `fence(order, scope)` |
+| Group algorithms | `select(group, x, source)`, `reduce(group, x, op)`, `inclusive_scan(group, x, op)`, `exclusive_scan(group, x, first, op)` |
 | Atomics | `load`, `store`, `exchange`, `compare_exchange`, `fetch_add`, `fetch_min`, `fetch_max`, `fetch_and`, `fetch_or`, `fetch_xor`, each by order, scope and address space |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
 | Math | the scalar primitives the builtins expand from, for `float`, `double` and `half` |
 | Matrix | load, store, fill and multiply-add of the fragments of each supported combination |
 
-Every target module ends with `static_assert(is_target_intrinsics_v<ThisTarget>)`, and a compile
-test per target holds it there. The SYCL types never name a target; they name `CurrentTarget`.
+`group` is a `GroupScope`, the work-group or the sub-group. The trait asks today for the groups that
+are built; atomics, math and matrix join it with their phases.
+
+The place of a work-item in its group is no primitive. The target's invoker passes it to the kernel
+as a `WorkItemPlace`, the indices of the group and of the work-item within it, and the shape of the
+launch turns that into the `nd_item` (API). A read of an id is then a read of a member: on the host
+no call reaches the thread's state, and on a GPU the special registers are read once at the entry.
+
+The group algorithms belong to the target and not to shared code over shuffles. A GPU reduces with
+shuffles in a sub-group and through local memory in a work-group. On the host, one thread holds
+every value of the group, so one pass over the values is the whole reduction, and shuffles would
+only add fiber switches.
+
+`device/current_target` includes the header `__SUSHISYCL_TARGET_HEADER__` names, or the host's, and
+holds the target to the trait with a `static_assert`. The SYCL types never name a target; they name
+`CurrentTarget`.
 
 ### Kernel-side types over the contract
 
 `device/device_math` expands each SYCL math builtin over scalars, `vec` and `marray` from the
-contract's scalar primitives, so the overload sets exist once. The group algorithms are written
-over the sub-group exchange and the barrier: a work-group reduction reduces inside each sub-group by
-shuffles, writes one value per sub-group to local memory, passes a barrier and reduces those values
-in the first sub-group. The same code runs on NVPTX and on the host, where the shuffles go through
-the exchange buffer.
+contract's scalar primitives, so the overload sets exist once. `direct/work_groups` puts the
+barrier, the group algorithms and local memory behind the types `WorkGroup` and `SubGroup`, and
+derives shifts, permutes and predicates from them; `api/group_algorithms` gives those the names of
+SYCL.
 
 ### The host range loop
 
-The host pass gives each kernel type a `HostKernel` of `device/target_host`, a table of the functions
-that run it, and the table's address is the kernel's handle on the host device. `run_range` takes the
-kernel object and a `RangeChunk`, consecutive items of the range, and calls the kernel's body for
-each. The items of a chunk are walked row by row, so the inner loop runs over the last dimension alone
-and the compiler can vectorise it. A range kernel has no barrier and takes no fiber.
+The host pass gives each kernel type a `HostKernel` of `device/target_host`, a table of the
+functions that run it, and the table's address is the kernel's handle on the host device.
+`run_range` takes the kernel object and a `RangeChunk`, consecutive items of the range, and calls
+the kernel's body for each. The items of a chunk are walked row by row, so the inner loop runs over
+the last dimension alone and the compiler can vectorise it. A range kernel has no barrier and takes
+no fiber.
 
 ### The host work-group
 
-The host backend calls the host invoker of an `nd_range` kernel once per work-group, on one of its
-workers, and passes it that worker's `WorkGroupContext`, a type of `device/target_host` that holds
-the fiber cache, the local memory arena and the 32-slot exchange buffers. The invoker takes
-`local_range` fibers from the cache, starts one per work-item, and runs them in turn; a fiber gives
-up the thread at a barrier or at its end. The cache keeps fibers between groups, so the steady state
-creates none. The backend depends on `device/target_host` for the context type, and the invoker
-never names the backend.
+Each worker of the host backend has a `WorkGroupRunner` of `backend/work_group_runner`, which runs
+one work-group at a time and keeps its fibers and its local memory for the next. The kernel's code
+sees only `GroupContext` of `device/target_host`: the place of the group, three counters, and a
+table of three functions that lead back to the runner. So the code compiled into a user's binary
+names no backend, and the runner is tested without a stream.
 
-A fiber's stack reserves 256 KiB and commits pages as it grows. On Linux, each worker reserves one
-contiguous virtual slab for its fiber pool (one `mmap` per worker) instead of one `mmap` plus
-guard page per fiber, because 1,024 separate guarded mappings per worker on a 32- or 64-thread
-machine exceed Linux's default `vm.max_map_count` of 65,530 and fail with `ENOMEM`; per-fiber guard
-pages are enabled only in debug stack-probe builds with a bounded fiber cache. Twelve workers
-reserve 3 GiB of virtual address space, and the physical memory committed is a few pages per
-work-item.
+- **Turns.** `run_group` calls the kernel for the next work-items in a loop. When one waits, the
+  runner goes on with the next work-item on another fiber. When one ends while others wait, the loop
+  ends and its fiber serves whoever can go on. The runner prefers the sub-group it is in, so a
+  sub-group's exchange never mixes with another's.
+- **Exchange.** A work-item writes its value into the buffer of the barrier's next pass and waits.
+  The last one to arrive combines the values before the others read them, so a reduction over the
+  whole group costs one barrier. Two buffers per scope take turns.
+- **A barrier the others never reach** cannot be left. The runner finds no work-item that can run,
+  writes one `FATAL` line and ends the program, where a GPU would hang.
 
-`foundation/fiber` owns the context: create, switch and delete, with `fiber_windows.cpp` on
-`CreateFiberEx` and `SwitchToFiber` and `fiber_linux.cpp` on a zero-syscall System V assembly
-register switch for x86-64 and AArch64. Because CI builds and tests under both AddressSanitizer and
-ThreadSanitizer, `foundation/fiber` notifies the sanitisers across every switch using
-`__sanitizer_start_switch_fiber` / `__sanitizer_finish_fiber_switch` under ASan and
-`__tsan_create_fiber`, `__tsan_switch_to_fiber` and `__tsan_destroy_fiber` under TSan (guarded by
-the compiler's sanitiser feature checks). No other module holds a platform check.
+A fiber's stack reserves 256 KiB and commits pages as it grows. On Linux, the stacks come in slabs
+of 256, one `mmap` each, since one mapping per fiber on a machine with 64 threads would pass Linux's
+default `vm.max_map_count` of 65,530. The first 64 stacks of a worker end at a guard page; the
+others share their slab's mapping, because each guard page splits it in three. A group of the
+largest size, 1,024, takes 256 MiB of address space per worker.
+
+`foundation/fiber` owns the stacks and the switch: `CreateFiberEx` and `SwitchToFiber` on Windows,
+and on Linux a zero-syscall System V assembly register switch for x86-64 and AArch64. Because CI
+builds and tests under both AddressSanitizer and ThreadSanitizer, it notifies the sanitisers across
+every switch using `__sanitizer_start_switch_fiber` / `__sanitizer_finish_switch_fiber` under ASan
+and `__tsan_create_fiber`, `__tsan_switch_to_fiber` and `__tsan_destroy_fiber` under TSan (guarded
+by the compiler's sanitiser feature checks). No other module holds a platform check.
 
 ### Modules
 
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/fiber` | foundation | User-mode execution contexts, one adapter per platform |
-| `device/target_contract` | device | The contract `TargetIntrinsics`, its trait, and the computed include of the current target |
+| `device/target_contract` | device | The contract `TargetIntrinsics` as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `WorkItemPlace` |
+| `device/current_target` | device | `CurrentTarget`, the computed include of the target the driver names |
 | `device/target_nvptx` | device | The NVPTX primitives |
-| `device/target_host` | device | The host primitives over fibers, the range loop and `HostKernel` |
+| `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |
 | `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries, after v0.1.0 |
 | `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std, after v0.1.0 |
 | `device/device_math` | device | The SYCL math builtins over the contract's primitives |
 
-The SYCL types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to API; the
+`backend/work_group_runner`, which implements the context's functions, belongs to BACKENDS. The SYCL
+types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to API; the
 `joint_matrix` types belong to EXTENSIONS.
 
 ## Phases
@@ -224,7 +245,7 @@ The SYCL types that use these (`nd_item`, `atomic_ref`, the group algorithms) be
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | planned |
-| 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | building |
+| 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | built |
 | 3 | Matrix fragments on NVPTX for half by half into float | planned |
 | 4 | Compiler-based barrier lowering for the host target | planned |
 | 5 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | planned |
@@ -242,8 +263,10 @@ The SYCL types that use these (`nd_item`, `atomic_ref`, the group algorithms) be
    and 16 when a kernel requests them through a kernel property.
 3. Is 256 KiB enough fiber stack for every consumer kernel? A run of the consumers' tests on the
    host device with debug guard pages and stack probes answers it.
-4. Do the consumers' medium tests stay inside their 5 s budget on the host device with the
-   zero-syscall assembly fiber switch on Linux and `SwitchToFiber` on Windows? Phase 2 measures it.
+4. Do the consumers' medium tests stay inside their 5 s budget on the host device? With
+   `SwitchToFiber` on a Ryzen 5 7600X, a work-item costs about 1 ns without a barrier, 0.1 to 0.2 µs
+   with one, and 0.04 to 0.09 µs for each further one (`sy bench`, groups of 64 to 1,024, other
+   programs running). The consumers' tests answer it once they build.
 5. How much `.shared` memory do unrolled loops add to the consumers' kernels that call
    `group_local_memory_for_overwrite` in a loop? The PTX of those kernels, compiled in phase 1,
    answers it.

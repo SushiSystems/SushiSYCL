@@ -3,4 +3,6 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-sushisycl_add_module(NAME target_host TIER device HEADER_ONLY)
+sushisycl_add_module(
+    NAME target_host TIER device HEADER_ONLY
+    DEPENDS target_contract)
