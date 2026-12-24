@@ -28,7 +28,7 @@
  * @see tests/applications/sushisycl_cxx/README.md
  */
 
-#if defined(__SYCL_DEVICE_ONLY__)
+#if defined(__SYCL_DEVICE_ONLY__) && defined(__x86_64__)
 #include <string>
 
 #include <sycl/sycl.hpp>
