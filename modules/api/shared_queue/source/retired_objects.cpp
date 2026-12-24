@@ -55,6 +55,16 @@ namespace SushiSYCL::Api
         }
     } // namespace
 
+    RetiredObjects::~RetiredObjects()
+    {
+        bool has_ended_one = true;
+        while (has_ended_one)
+        {
+            // The objects end here, outside the list, because an end may retire another object.
+            has_ended_one = !take(DrainState::Held).empty();
+        }
+    }
+
     void RetiredObjects::retire(std::unique_ptr<Drainable> object) noexcept
     {
         collect();

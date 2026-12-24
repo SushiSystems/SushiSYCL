@@ -34,6 +34,7 @@
 
 #include <memory>
 #include <optional>
+#include <utility>
 
 #include "recorded_shared_queue.hpp"
 
@@ -68,6 +69,36 @@ namespace
         private:
             const DrainState& state_;
             int& ends_;
+    };
+
+    /// @brief Lets go of another object when it ends, as a graph does of its queue.
+    class ObjectWithAnother final : public Drainable
+    {
+        public:
+            /// @brief Retires @p other in @p retired at the end.
+            ObjectWithAnother(RetiredObjects& retired, std::unique_ptr<Drainable> other) noexcept
+                : retired_(retired), other_(std::move(other))
+            {
+            }
+
+            ObjectWithAnother(const ObjectWithAnother&) = delete;
+            ObjectWithAnother& operator=(const ObjectWithAnother&) = delete;
+            ObjectWithAnother(ObjectWithAnother&&) = delete;
+            ObjectWithAnother& operator=(ObjectWithAnother&&) = delete;
+
+            ~ObjectWithAnother() override
+            {
+                retired_.retire(std::move(other_));
+            }
+
+            [[nodiscard]] DrainState drain_state() override
+            {
+                return DrainState::Running;
+            }
+
+        private:
+            RetiredObjects& retired_;
+            std::unique_ptr<Drainable> other_;
     };
 
     /// @brief Retires objects the device is as far with as the test says.
@@ -130,6 +161,16 @@ TEST_F(Small_RetiredObjects, EndWhatIsLeftWithThemselves)
 {
     const DrainState state = DrainState::Held;
     retire(state);
+    retired_.reset();
+    EXPECT_EQ(ends_, 1);
+}
+
+TEST_F(Small_RetiredObjects, EndWithThemselvesWhatAnEndRetires)
+{
+    const DrainState state = DrainState::Running;
+    retired_->retire(std::make_unique<ObjectWithAnother>(
+        *retired_, std::make_unique<ToldObject>(state, ends_)));
+    EXPECT_EQ(ends_, 0);
     retired_.reset();
     EXPECT_EQ(ends_, 1);
 }

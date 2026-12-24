@@ -50,8 +50,8 @@ namespace SushiSYCL::Api
             RetiredObjects(RetiredObjects&&) = delete;
             RetiredObjects& operator=(RetiredObjects&&) = delete;
 
-            /// @brief Waits for the objects that are left.
-            ~RetiredObjects() = default;
+            /// @brief Waits for the objects that are left and for those their ends retire.
+            ~RetiredObjects();
 
             /// @brief Takes @p object, and destroys it at once when the device has done with it.
             void retire(std::unique_ptr<Drainable> object) noexcept;
