@@ -134,8 +134,19 @@ the tree when it is new enough. With neither, the tests that hold kernels are le
 everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that tree. The
 `intel-llvm` toolchain SushiCore pins is a clang 23.
 
-`sushisycl++` in `build/<tree>/applications/` reads the environment variable of the same name when a
-line typed by hand names no front end.
+Compiling kernels for a GPU takes the tools of its vendor, named in the same way:
+
+| Variable | What it names |
+| --- | --- |
+| `SY_NVIDIA_TOOLS` | The folder that holds `ptxas` in `bin/` and libdevice in `nvvm/libdevice/`, such as a CUDA toolkit |
+| `SY_AMD_TOOLS` | The `lib/llvm` folder of a ROCm |
+| `SY_GPU_TARGETS` | The GPUs the tests are compiled for, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`; empty for none |
+
+`spir64`, the target of Intel's GPUs, needs no tool beside the front end.
+
+The configure writes the first two and the front end into `sushisycl.toml` beside `sushisycl++`, in
+`build/<tree>/applications/`. The environment variables `SY_FRONT_END`, `SY_NVIDIA_TOOLS` and
+`SY_AMD_TOOLS` come before that file.
 
 ## Where GoogleTest comes from
 

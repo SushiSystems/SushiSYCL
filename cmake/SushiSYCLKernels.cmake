@@ -46,6 +46,11 @@ function(sushisycl_find_front_end out)
     set(${out} "${front_end}" PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to the path of the sushisycl++ this tree builds.
+function(sushisycl_driver_path out)
+    set(${out} "${SUSHISYCL_DRIVER_FOLDER}/sushisycl++${CMAKE_EXECUTABLE_SUFFIX}" PARENT_SCOPE)
+endfunction()
+
 # sushisycl_compile_kernels(<target> FRONT_END <clang++> TARGETS <name>...)
 #   Compiles every source of <target> through sushisycl++ for the named targets.
 function(sushisycl_compile_kernels target)
@@ -53,24 +58,26 @@ function(sushisycl_compile_kernels target)
     if("${ARG_FRONT_END}" STREQUAL "" OR NOT ARG_TARGETS OR ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "sushisycl_compile_kernels(${target}): FRONT_END and TARGETS only.")
     endif()
-    set(driver "${SUSHISYCL_DRIVER_FOLDER}/sushisycl++${CMAKE_EXECUTABLE_SUFFIX}")
-    set(launcher ${CMAKE_CXX_COMPILER_LAUNCHER} "${driver}" --front-end "${ARG_FRONT_END}" --launch)
-    set_target_properties(${target} PROPERTIES CXX_COMPILER_LAUNCHER "${launcher}")
-
-    list(JOIN ARG_TARGETS "," targets)
-    target_compile_options(${target} PRIVATE -fsycl "-fsycl-targets=${targets}")
+    sushisycl_driver_path(driver)
+    sushisycl_launch_compiler(${target}
+        DRIVER "${driver}" FRONT_END "${ARG_FRONT_END}" TARGETS ${ARG_TARGETS})
 
     get_target_property(sources ${target} SOURCES)
     set_property(SOURCE ${sources} APPEND PROPERTY OBJECT_DEPENDS "${driver}")
     add_dependencies(${target} sushisycl_cxx)
 endfunction()
 
-# sushisycl_add_kernel_objects(<name> <out> SOURCES <file>... [LINK <target>...])
+# sushisycl_add_kernel_objects(<name> <out> [ON_GPUS] SOURCES <file>... [LINK <target>...])
 #   Compiles sources that hold kernels once as C++17 and once as C++26, as the object libraries
 #   <name>_cxx17 and <name>_cxx26, and sets <out> to both. Each knows its mode as
-#   SY_LANGUAGE_NAME, InCxx17 or InCxx26. Needs SUSHISYCL_KERNEL_FRONT_END.
+#   SY_LANGUAGE_NAME, InCxx17 or InCxx26. ON_GPUS adds the targets of SY_GPU_TARGETS, whose images
+#   the program registers with the runtime library. Needs SUSHISYCL_KERNEL_FRONT_END.
 function(sushisycl_add_kernel_objects name out)
-    cmake_parse_arguments(ARG "" "" "SOURCES;LINK" ${ARGN})
+    cmake_parse_arguments(ARG "ON_GPUS" "" "SOURCES;LINK" ${ARGN})
+    set(targets host)
+    if(ARG_ON_GPUS)
+        list(APPEND targets ${SY_GPU_TARGETS})
+    endif()
     set(libraries "")
     foreach(mode IN ITEMS 17 26)
         set(library "${name}_cxx${mode}")
@@ -82,8 +89,51 @@ function(sushisycl_add_kernel_objects name out)
         target_compile_definitions(${library} PRIVATE SY_LANGUAGE_NAME=InCxx${mode})
         sushisycl_apply_build_policy(${library})
         sushisycl_compile_kernels(${library}
-            FRONT_END "${SUSHISYCL_KERNEL_FRONT_END}" TARGETS host)
+            FRONT_END "${SUSHISYCL_KERNEL_FRONT_END}" TARGETS ${targets})
         list(APPEND libraries ${library})
     endforeach()
     set(${out} "${libraries}" PARENT_SCOPE)
+endfunction()
+
+# sushisycl_add_device_checks(<name> TARGETS <target>... SOURCES <file>... LINK <module target>...)
+#   Lets the device pass of each target check SOURCES in C++17 and in C++26, as part of the build.
+#   The passes write no code, so they need the tools of no vendor.
+function(sushisycl_add_device_checks name)
+    cmake_parse_arguments(ARG "" "" "TARGETS;SOURCES;LINK" ${ARGN})
+    if(NOT ARG_TARGETS OR NOT ARG_SOURCES OR NOT ARG_LINK OR ARG_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "sushisycl_add_device_checks(${name}): TARGETS, SOURCES and LINK only.")
+    endif()
+    if(NOT SUSHISYCL_KERNEL_FRONT_END)
+        return()
+    endif()
+    # The checks see the include roots of a target that links the modules.
+    set(usage "${name}_usage")
+    add_library(${usage} INTERFACE)
+    target_link_libraries(${usage} INTERFACE ${ARG_LINK})
+    set(roots "$<TARGET_PROPERTY:${usage},INTERFACE_INCLUDE_DIRECTORIES>")
+
+    sushisycl_driver_path(driver)
+    list(JOIN ARG_TARGETS "," targets)
+    set(stamps "")
+    foreach(source IN LISTS ARG_SOURCES)
+        get_filename_component(stem "${source}" NAME_WE)
+        foreach(mode IN ITEMS 17 26)
+            set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${name}/${stem}_cxx${mode}.stamp")
+            add_custom_command(
+                OUTPUT "${stamp}"
+                COMMAND "${driver}" --front-end "${SUSHISYCL_KERNEL_FRONT_END}"
+                    -fsycl "-fsycl-targets=${targets}" -fsyntax-only -std=c++${mode} -Wall -Wextra
+                    "-I$<JOIN:${roots},;-I>" "-I${PROJECT_SOURCE_DIR}/tests/device"
+                    -MD -MT "${stamp}" -MF "${stamp}.d" "${CMAKE_CURRENT_SOURCE_DIR}/${source}"
+                COMMAND ${CMAKE_COMMAND} -E touch "${stamp}"
+                DEPENDS sushisycl_cxx "${CMAKE_CURRENT_SOURCE_DIR}/${source}"
+                DEPFILE "${stamp}.d"
+                COMMENT "Checking ${source} for ${targets} in C++${mode}"
+                COMMAND_EXPAND_LISTS
+                VERBATIM)
+            list(APPEND stamps "${stamp}")
+        endforeach()
+    endforeach()
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${name}")
+    add_custom_target(${name} ALL DEPENDS ${stamps})
 endfunction()

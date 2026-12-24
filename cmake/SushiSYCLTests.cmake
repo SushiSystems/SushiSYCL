@@ -208,7 +208,7 @@ function(sushisycl_add_benchmark source)
 endfunction()
 
 # sushisycl_add_test_program(<owner> LINK <target>... [SOURCES <file>...] [UNITY_SKIP <file>...]
-#                            [KERNEL_SOURCES <file>...])
+#                            [KERNEL_SOURCES <file>...] [ON_GPUS])
 #
 # Builds sy_<owner>_tests from paths relative to the calling folder, against the LINK targets, with
 # that folder, tests/ and the sushicore package's test support headers on its include path, so a test
@@ -216,9 +216,10 @@ endfunction()
 # refuses a suite with no size prefix, and registers the cases of every size in shards.
 #
 # KERNEL_SOURCES hold tests with kernels. sushisycl++ compiles each once as C++17 and once as
-# C++26, and both are in the program; without a front end for it they are left out.
+# C++26, and both are in the program; without a front end for it they are left out. ON_GPUS compiles
+# them for SY_GPU_TARGETS too, which the program's runtime library then runs.
 function(sushisycl_add_test_program owner)
-    cmake_parse_arguments(ARG "" "" "LINK;SOURCES;UNITY_SKIP;KERNEL_SOURCES" ${ARGN})
+    cmake_parse_arguments(ARG "ON_GPUS" "" "LINK;SOURCES;UNITY_SKIP;KERNEL_SOURCES" ${ARGN})
     if(NOT ARG_LINK OR (NOT ARG_SOURCES AND NOT ARG_KERNEL_SOURCES))
         message(FATAL_ERROR "sushisycl_add_test_program(${owner}): LINK and SOURCES are required.")
     endif()
@@ -239,7 +240,11 @@ function(sushisycl_add_test_program owner)
     endforeach()
     set(kernel_objects "")
     if(kernel_sources)
-        sushisycl_add_kernel_objects(${program}_kernels kernel_objects
+        set(on_gpus "")
+        if(ARG_ON_GPUS)
+            set(on_gpus ON_GPUS)
+        endif()
+        sushisycl_add_kernel_objects(${program}_kernels kernel_objects ${on_gpus}
             SOURCES ${kernel_sources} LINK ${ARG_LINK} GTest::gtest)
     endif()
     set(unity_skip "")
@@ -316,16 +321,19 @@ function(sushisycl_add_module_tests)
         message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE is required.")
     endif()
     set(runtime_library "")
+    set(on_gpus "")
     get_target_property(is_in_library sushisycl_module_${ARG_MODULE} SUSHISYCL_IN_RUNTIME_LIBRARY)
     if(is_in_library OR ARG_RUNTIME)
         set(runtime_library SushiSYCL::SushiSYCL)
+        set(on_gpus ON_GPUS)
     endif()
     set(libraries sushisycl_module_${ARG_MODULE} ${runtime_library} ${ARG_LINK})
     sushisycl_add_test_program(${ARG_MODULE}
         LINK ${libraries}
         SOURCES ${ARG_SOURCES}
         KERNEL_SOURCES ${ARG_KERNEL_SOURCES}
-        UNITY_SKIP ${ARG_UNITY_SKIP})
+        UNITY_SKIP ${ARG_UNITY_SKIP}
+        ${on_gpus})
     if(runtime_library AND TARGET sy_${ARG_MODULE}_tests)
         sushisycl_run_beside_the_runtime(sy_${ARG_MODULE}_tests)
     endif()
