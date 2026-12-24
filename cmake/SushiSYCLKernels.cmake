@@ -18,7 +18,8 @@ function(sushisycl_find_front_end out)
     set(front_end "")
     get_property(is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
     if(is_multi_config OR NOT SY_BUILD_APPLICATIONS)
-        message(STATUS "Kernels of this tree: off, they need the applications and a one-type generator")
+        message(STATUS
+            "Kernels of this tree: off, they need the applications and a one-type generator")
     elseif(SY_FRONT_END)
         execute_process(
             COMMAND "${SY_FRONT_END}" -dumpversion
@@ -40,8 +41,8 @@ function(sushisycl_find_front_end out)
         message(STATUS "Kernels of this tree: compiled by the compiler of the tree")
     else()
         message(STATUS
-            "Kernels of this tree: off, they need clang ${SUSHISYCL_FRONT_END_MINIMUM}; name one with "
-            "-DSY_FRONT_END=<clang++>")
+            "Kernels of this tree: off, they need clang ${SUSHISYCL_FRONT_END_MINIMUM}; name one "
+            "with -DSY_FRONT_END=<clang++>")
     endif()
     set(${out} "${front_end}" PARENT_SCOPE)
 endfunction()
@@ -94,8 +95,8 @@ function(sushisycl_compile_kernels target)
     add_dependencies(${target} sushisycl_cxx)
 endfunction()
 
-# Sets <out> to the targets sources of this tree are compiled for: the host, and with ON_GPUS those of
-# SY_GPU_TARGETS too.
+# Sets <out> to the targets sources of this tree are compiled for: the host, and with ON_GPUS
+# those of SY_GPU_TARGETS too.
 function(sushisycl_kernel_targets out)
     cmake_parse_arguments(ARG "ON_GPUS" "" "" ${ARGN})
     set(targets host)
@@ -107,10 +108,10 @@ endfunction()
 
 # sushisycl_add_kernel_objects(<name> <out> [ON_GPUS] SOURCES <file>... [LINK <target>...]
 #                              [MODES <17|26>...])
-#   Compiles sources that hold kernels once as C++17 and once as C++26, or in the MODES alone, as the
-#   object libraries <name>_cxx17 and <name>_cxx26, and sets <out> to them. Each knows its mode as
-#   SY_LANGUAGE_NAME, InCxx17 or InCxx26. ON_GPUS adds the targets of SY_GPU_TARGETS, whose images
-#   the program registers with the runtime library. Needs SUSHISYCL_KERNEL_FRONT_END.
+#   Compiles sources that hold kernels once as C++17 and once as C++26, or in the MODES alone, as
+#   the object libraries <name>_cxx17 and <name>_cxx26, and sets <out> to them. Each knows its mode
+#   as SY_LANGUAGE_NAME, InCxx17 or InCxx26. ON_GPUS adds the targets of SY_GPU_TARGETS, whose
+#   images the program registers with the runtime library. Needs SUSHISYCL_KERNEL_FRONT_END.
 function(sushisycl_add_kernel_objects name out)
     cmake_parse_arguments(ARG "ON_GPUS" "" "SOURCES;LINK;MODES" ${ARGN})
     if(NOT ARG_MODES)

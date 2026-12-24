@@ -8,14 +8,15 @@
 
 # sushisycl_launch_compiler(<target> DRIVER <path> TARGETS <name>... [FRONT_END <clang++>]
 #                           [SOURCES <file>...])
-#   Puts sushisycl++ before the compiler of <target> and asks for SYCL on SOURCES, or on every source
-#   without them. A launcher the target had, such as ccache, keeps the lines without SYCL.
+#   Puts sushisycl++ before the compiler of <target> and asks for SYCL on SOURCES, or on every
+#   source without them. A launcher the target had, such as ccache, keeps the lines without SYCL.
 #   Without SOURCES the header <target> precompiles is written for every pass. SOURCES read no
 #   precompiled header, because that of <target> is written without SYCL.
 function(sushisycl_launch_compiler target)
     cmake_parse_arguments(ARG "" "DRIVER;FRONT_END" "TARGETS;SOURCES" ${ARGN})
     if(NOT ARG_DRIVER OR NOT ARG_TARGETS OR ARG_UNPARSED_ARGUMENTS)
-        message(FATAL_ERROR "sushisycl_launch_compiler(${target}): DRIVER and TARGETS are required.")
+        message(FATAL_ERROR
+            "sushisycl_launch_compiler(${target}): DRIVER and TARGETS are required.")
     endif()
     set(launcher "${ARG_DRIVER}")
     if(ARG_FRONT_END)

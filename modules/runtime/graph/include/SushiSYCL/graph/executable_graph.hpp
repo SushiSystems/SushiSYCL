@@ -59,9 +59,9 @@ namespace SushiSYCL::Runtime
              * @brief Takes the commands of @p graph for the launches that follow; those given
              *        already keep theirs.
              *
-             * @pre @p graph has the topology of the one before and outlives this or the next update.
-             * @return What became of this one, or why the device takes the commands in no object; then
-             *         this one is as it was.
+             * @pre @p graph has the topology of the one before and outlives this or the next one.
+             * @return What became of this one, or why no object can take the commands; then this
+             *         one is as it was.
              */
             [[nodiscard]] virtual Result<UpdateOutcome> update(const Graph& graph) = 0;
     };

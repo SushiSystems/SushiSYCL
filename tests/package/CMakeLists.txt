@@ -45,8 +45,8 @@ enable_testing()
 
 # add_consumer(<program> <mode> <source> <test>)
 #   Builds <source> in the language mode C++<mode> and registers <test>, which runs it. The program
-#   loads the library from the install, as a program of a user does, so the runtime finds the plugins
-#   and SushiLog beside the library; Windows needs that folder on PATH.
+#   loads the library from the install, as a program of a user does, so the runtime finds the
+#   plugins and SushiLog beside the library; Windows needs that folder on PATH.
 function(add_consumer program mode source test)
     add_executable(${program} ${source})
     set_target_properties(${program} PROPERTIES CXX_STANDARD ${mode})
