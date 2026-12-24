@@ -154,7 +154,8 @@ TEST_F(Medium_CommandGraphRecording, RefusesALaunchOfAnotherGraph)
 
 TEST_F(Medium_CommandGraphRecording, RefusesADependencyOutsideOfTheGraph)
 {
-    const sycl::event outside = copy(queue_, first_, second_);
+    sycl::event outside = copy(queue_, first_, second_);
+    outside.wait();
     graph_.begin_recording(queue_);
     const auto record = [&]
     {
