@@ -16,5 +16,9 @@ sushisycl_add_module_tests(
 
 sushisycl_add_device_checks(sy_architectures_checks
     TARGETS nvidia_gpu_sm_86 amd_gpu_gfx1036 spir64
-    LINK sushisycl_module_architectures
+    LINK
+        sushisycl_module_architectures
+        sushisycl_module_target_amdgcn
+        sushisycl_module_target_nvptx
+        sushisycl_module_target_spirv
     SOURCES compile_architecture_conditions.cpp)

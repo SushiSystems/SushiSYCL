@@ -35,9 +35,9 @@
 namespace experimental = sycl::ext::oneapi::experimental;
 
 /// @brief Describes 64 bytes by a file descriptor.
-constexpr experimental::external_mem_descriptor<experimental::resource_fd> K_DESCRIPTION{
+constexpr experimental::external_mem_descriptor<experimental::resource_fd> K_MEMORY{
     {5}, experimental::external_mem_handle_type::opaque_fd, 64};
 
-static_assert(K_DESCRIPTION.external_resource.file_descriptor == 5);
-static_assert(K_DESCRIPTION.handle_type == experimental::external_mem_handle_type::opaque_fd);
-static_assert(K_DESCRIPTION.size_in_bytes == 64);
+static_assert(K_MEMORY.external_resource.file_descriptor == 5);
+static_assert(K_MEMORY.handle_type == experimental::external_mem_handle_type::opaque_fd);
+static_assert(K_MEMORY.size_in_bytes == 64);

@@ -8,5 +8,9 @@ sushisycl_add_application_tests(sushisycl_cxx
 
 sushisycl_add_device_checks(sy_application_sushisycl_cxx_checks
     TARGETS nvidia_gpu_sm_86 amd_gpu_gfx1036 spir64
-    LINK sushisycl_module_spec_headers
+    LINK
+        sushisycl_module_spec_headers
+        sushisycl_module_target_amdgcn
+        sushisycl_module_target_nvptx
+        sushisycl_module_target_spirv
     SOURCES device_headers/compile_wchar.cpp)

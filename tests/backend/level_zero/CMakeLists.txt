@@ -34,6 +34,7 @@ find_path(SY_LEVEL_ZERO_INCLUDE_DIR level_zero/ze_api.h HINTS ENV LEVEL_ZERO_V1_
           PATH_SUFFIXES include)
 mark_as_advanced(SY_LEVEL_ZERO_INCLUDE_DIR)
 if(SY_LEVEL_ZERO_INCLUDE_DIR)
+    # A folder of the system, so the vendor's header is not held to this project's warnings.
     set_property(SOURCE compile_driver_api.cpp APPEND PROPERTY
-        INCLUDE_DIRECTORIES "${SY_LEVEL_ZERO_INCLUDE_DIR}")
+        COMPILE_OPTIONS "-isystem${SY_LEVEL_ZERO_INCLUDE_DIR}")
 endif()

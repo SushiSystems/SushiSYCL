@@ -19,7 +19,11 @@ sushisycl_add_module_tests(
 
 sushisycl_add_device_checks(sy_matrix_checks
     TARGETS nvidia_gpu_sm_86 amd_gpu_gfx1036 spir64
-    LINK sushisycl_module_matrix
+    LINK
+        sushisycl_module_matrix
+        sushisycl_module_target_amdgcn
+        sushisycl_module_target_nvptx
+        sushisycl_module_target_spirv
     SOURCES
         compile_joint_matrix.cpp
         compile_joint_matrix_operations.cpp
@@ -28,5 +32,8 @@ sushisycl_add_device_checks(sy_matrix_checks
 # A target with matrix units has no checked load, and a call does not compile there.
 sushisycl_add_device_checks(sy_matrix_load_checks
     TARGETS amd_gpu_gfx1036 spir64
-    LINK sushisycl_module_matrix
+    LINK
+        sushisycl_module_matrix
+        sushisycl_module_target_amdgcn
+        sushisycl_module_target_spirv
     SOURCES compile_joint_matrix_load_checked.cpp)

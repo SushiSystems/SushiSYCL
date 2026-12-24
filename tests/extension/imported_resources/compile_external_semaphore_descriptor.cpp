@@ -35,9 +35,9 @@
 namespace experimental = sycl::ext::oneapi::experimental;
 
 /// @brief Describes a semaphore by a file descriptor.
-constexpr experimental::external_semaphore_descriptor<experimental::resource_fd> K_DESCRIPTION{
+constexpr experimental::external_semaphore_descriptor<experimental::resource_fd> K_TIMELINE{
     {5}, experimental::external_semaphore_handle_type::timeline_fd};
 
-static_assert(K_DESCRIPTION.external_resource.file_descriptor == 5);
-static_assert(K_DESCRIPTION.handle_type ==
+static_assert(K_TIMELINE.external_resource.file_descriptor == 5);
+static_assert(K_TIMELINE.handle_type ==
               experimental::external_semaphore_handle_type::timeline_fd);

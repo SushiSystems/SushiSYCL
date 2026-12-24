@@ -36,22 +36,22 @@ using SushiSYCL::NamedFunction;
 
 namespace
 {
-    /// @brief Returns twice @p number.
-    int twice(int number)
+    /// @brief Returns half of @p number.
+    int half(int number)
     {
-        return 2 * number;
+        return number / 2;
     }
 } // namespace
 
 TEST(Small_NamedFunction, KeepsItsNameWhenItsFunctionIsReplaced)
 {
-    NamedFunction<int(int)> function(&twice, "twice");
+    NamedFunction<int(int)> function(&half, "half");
     function = [](int number)
     {
         return number;
     };
     EXPECT_EQ(function(21), 21);
-    EXPECT_STREQ(function.name(), "twice");
+    EXPECT_STREQ(function.name(), "half");
     function = nullptr;
     EXPECT_FALSE(function);
 }

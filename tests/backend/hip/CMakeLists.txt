@@ -30,6 +30,7 @@ find_path(SY_HIP_INCLUDE_DIR hip/hip_runtime_api.h HINTS ENV ROCM_PATH ENV HIP_P
           PATHS /opt/rocm PATH_SUFFIXES include)
 mark_as_advanced(SY_HIP_INCLUDE_DIR)
 if(SY_HIP_INCLUDE_DIR)
+    # A folder of the system, so the vendor's header is not held to this project's warnings.
     set_property(SOURCE compile_driver_api.cpp APPEND PROPERTY
-        INCLUDE_DIRECTORIES "${SY_HIP_INCLUDE_DIR}")
+        COMPILE_OPTIONS "-isystem${SY_HIP_INCLUDE_DIR}")
 endif()

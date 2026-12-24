@@ -36,12 +36,12 @@
 #include <SushiSYCL/reduction/identity_source.hpp>
 
 using NoSource = SushiSYCL::Api::NoIdentity<float>;
-using Sums = sycl::reducer<float, sycl::plus<>, 1, NoSource>;
+using SumsReducer = sycl::reducer<float, sycl::plus<>, 1, NoSource>;
 using Sum = sycl::reducer<float, sycl::plus<>, 0, NoSource>;
 
-static_assert(std::is_same_v<Sums::value_type, float>);
-static_assert(std::is_same_v<Sums::binary_operation, sycl::plus<>>);
-static_assert(Sums::dimensions == 1);
-static_assert(!std::is_copy_constructible_v<Sums>);
-static_assert(std::is_same_v<decltype(std::declval<Sums&>()[0]), Sum>);
-static_assert(std::is_same_v<decltype(std::declval<Sums&>()[0] += 1.0F), Sum&>);
+static_assert(std::is_same_v<SumsReducer::value_type, float>);
+static_assert(std::is_same_v<SumsReducer::binary_operation, sycl::plus<>>);
+static_assert(SumsReducer::dimensions == 1);
+static_assert(!std::is_copy_constructible_v<SumsReducer>);
+static_assert(std::is_same_v<decltype(std::declval<SumsReducer&>()[0]), Sum>);
+static_assert(std::is_same_v<decltype(std::declval<SumsReducer&>()[0] += 1.0F), Sum&>);

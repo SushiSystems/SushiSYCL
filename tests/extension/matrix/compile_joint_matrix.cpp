@@ -38,8 +38,8 @@
 namespace matrix = sycl::ext::oneapi::experimental::matrix;
 
 using Sum = matrix::joint_matrix<sycl::sub_group, float, matrix::use::accumulator, 16, 16>;
-using Factor = matrix::joint_matrix<sycl::sub_group, sycl::half, matrix::use::a, 16, 16,
-                                    matrix::layout::row_major>;
+using Left = matrix::joint_matrix<sycl::sub_group, sycl::half, matrix::use::a, 16, 16,
+                                  matrix::layout::row_major>;
 
 /// @brief Holds matrices as a kernel does that computes a block of them.
 struct Block
@@ -48,6 +48,6 @@ struct Block
 };
 
 static_assert(std::is_default_constructible_v<Block>);
-static_assert(std::is_default_constructible_v<Factor>);
+static_assert(std::is_default_constructible_v<Left>);
 static_assert(!std::is_copy_constructible_v<Sum> && !std::is_copy_assignable_v<Sum>);
-static_assert(!std::is_copy_constructible_v<Factor> && !std::is_move_constructible_v<Factor>);
+static_assert(!std::is_copy_constructible_v<Left> && !std::is_move_constructible_v<Left>);

@@ -30,6 +30,7 @@ target_compile_definitions(sy_cuda_tests PRIVATE
 find_path(SY_CUDA_INCLUDE_DIR cuda.h HINTS ENV CUDA_PATH PATH_SUFFIXES include)
 mark_as_advanced(SY_CUDA_INCLUDE_DIR)
 if(SY_CUDA_INCLUDE_DIR)
+    # A folder of the system, so the vendor's header is not held to this project's warnings.
     set_property(SOURCE compile_driver_api.cpp APPEND PROPERTY
-        INCLUDE_DIRECTORIES "${SY_CUDA_INCLUDE_DIR}")
+        COMPILE_OPTIONS "-isystem${SY_CUDA_INCLUDE_DIR}")
 endif()
