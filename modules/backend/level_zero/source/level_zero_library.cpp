@@ -89,6 +89,7 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.driver_get_properties, "zeDriverGetProperties")
                 .find(api.device_get, "zeDeviceGet")
                 .find(api.device_get_properties, "zeDeviceGetProperties")
+                .find(api.device_get_pci_properties, "zeDevicePciGetPropertiesExt")
                 .find(api.device_get_compute_properties, "zeDeviceGetComputeProperties")
                 .find(api.device_get_module_properties, "zeDeviceGetModuleProperties")
                 .find(api.device_get_memory_properties, "zeDeviceGetMemoryProperties")

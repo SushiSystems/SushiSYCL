@@ -21,6 +21,11 @@ A program compiled with `spir64` runs on every Intel GPU, since the driver compi
 the first launch. The driver chooses the size of a kernel's sub-groups. A GPU without `double`
 refuses a module that uses it, and the log carries the driver's words.
 
+A device tells its architecture by the version of its graphics, its UUID, its PCI address and model
+number, and how many slices, subslices, execution units and threads it has. Free memory needs the
+management interface of Level Zero, which the backend does not open, so the device has no
+`aspect::ext_intel_free_memory`.
+
 ## How it fits the shared code
 
 How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`. Level
@@ -41,6 +46,6 @@ The devices of one driver share a context, so a stream on one waits for a marker
 marker of another driver is waited for on the host.
 
 The module depends on `backend_interface`, `device_image`, `gpu_driver` and `status`, and its
-sources on `dynamic_library`, `logging` and `version`.
+sources on `dynamic_library`, `logging`, `target_contract` and `version`.
 
 The tests are in `tests/backend/level_zero/`.

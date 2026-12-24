@@ -41,6 +41,7 @@
 #include <system_error>
 #include <vector>
 
+#include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
@@ -125,6 +126,7 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_DEVICE_VENDOR, cpu.vendor)
                 .set(Runtime::K_VENDOR_ID, vendor_id_of(cpu.vendor))
                 .set(Runtime::K_DEVICE_VERSION, cpu.architecture)
+                .set(Runtime::K_DEVICE_ARCHITECTURE, TargetHost::HostTarget::K_ARCHITECTURE)
                 .set(Runtime::K_DRIVER_VERSION, std::string(K_VERSION_STRING))
                 .set(Runtime::K_MAX_COMPUTE_UNITS, std::uint64_t{cpu.hardware_threads})
                 .set(Runtime::K_ADDRESS_BITS, std::uint64_t{sizeof(void*) * CHAR_BIT})

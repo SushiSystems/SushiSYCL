@@ -51,6 +51,7 @@ struct HipRecord
         std::map<int, int> attributes;       /**< Answers for the devices, by number. */
         std::vector<std::string> gpus;       /**< Names the architecture of each device. */
         int current = 0;                     /**< Is the thread's current device. */
+        std::size_t free_bytes = 0;          /**< Is the free memory of each device. */
         std::array<unsigned, 7> launch{};    /**< Holds the sizes of the last launch. */
         std::vector<std::byte> argument;     /**< Holds the bytes of its kernel object. */
         std::uintptr_t launch_end = 0;       /**< Is the word that ended its options. */
@@ -128,6 +129,22 @@ inline std::shared_ptr<const SushiSYCL::HipBackend::HipApi> fake_hip()
         const auto found = hip_record().attributes.find(attribute);
         *value = found == hip_record().attributes.end() ? 0 : found->second;
         return 0;
+    };
+    api->device_get_uuid = [](std::array<std::uint8_t, 16>* uuid, int device)
+    {
+        uuid->fill(static_cast<std::uint8_t>(0xa0 + device));
+        return answer_hip("device_get_uuid");
+    };
+    api->device_get_pci_bus_id = [](char* text, int, int)
+    {
+        std::memcpy(text, "0000:0c:00.0", sizeof "0000:0c:00.0");
+        return answer_hip("device_get_pci_bus_id");
+    };
+    api->mem_get_info = [](std::size_t* free, std::size_t* total)
+    {
+        *free = hip_record().free_bytes;
+        *total = std::size_t{1} << 30;
+        return answer_hip("mem_get_info");
     };
     api->get_device_properties = [](HipDeviceProperties* properties, int device)
     {

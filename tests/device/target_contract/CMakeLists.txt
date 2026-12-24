@@ -6,6 +6,7 @@
 sushisycl_add_module_tests(
     MODULE target_contract
     SOURCES
+        compile_architecture_number.cpp
         compile_atomic_access.cpp
         compile_group_scope.cpp
         compile_gpu_range_group.cpp

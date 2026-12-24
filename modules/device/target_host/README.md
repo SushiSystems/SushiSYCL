@@ -21,6 +21,8 @@ it. Its headers compile from C++17 on.
   `sinpi` and `cospi` take off whole quarter turns first, so they are exact there.
 - `SushiSYCL/target_host/host_half.hpp`: `HostHalf`, the conversions of 16-bit numbers without the
   compiler's helper functions, which clang does not link on Windows.
+- `SushiSYCL/target_host/host_architecture.hpp`: `K_HOST_ARCHITECTURE`, the instruction set the host
+  is compiled for, or 0 for one the architecture numbers have no family for.
 - `SushiSYCL/target_host/current_target.hpp`: makes `HostTarget` the `CurrentTarget` of a pass.
 
 The host backend calls `run_range` once per chunk and `run_group` once per group while no work-item

@@ -8,6 +8,7 @@ sushisycl_add_module(
     DEPENDS
         access_modes
         accessors
+        architectures
         atomics
         buffers
         device_copyable
@@ -18,6 +19,7 @@ sushisycl_add_module(
         feature_macros
         group_algorithms
         index_space
+        intel_descriptors
         kernel_properties
         math
         matrix

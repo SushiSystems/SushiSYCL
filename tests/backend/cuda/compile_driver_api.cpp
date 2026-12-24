@@ -90,6 +90,7 @@ static_assert(unsigned{CU_MEMORYTYPE_DEVICE} == K_MEMORY_DEVICE);
 static_assert(int{CU_JIT_ERROR_LOG_BUFFER} == K_JIT_ERROR_LOG);
 static_assert(int{CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES} == K_JIT_ERROR_LOG_SIZE);
 
+static_assert(sizeof(std::array<std::uint8_t, 16>) == sizeof(CUuuid));
 static_assert(sizeof(CudaRowCopy) == sizeof(CUDA_MEMCPY2D));
 static_assert(offsetof(CudaRowCopy, source_type) == offsetof(CUDA_MEMCPY2D, srcMemoryType));
 static_assert(offsetof(CudaRowCopy, source_host) == offsetof(CUDA_MEMCPY2D, srcHost));

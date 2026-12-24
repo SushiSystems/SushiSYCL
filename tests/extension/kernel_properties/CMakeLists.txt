@@ -4,8 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 sushisycl_add_module_tests(
-    MODULE kernel_properties
-    LINK sushisycl_module_host sushisycl_module_queues
+    MODULE kernel_properties RUNTIME
     SOURCES
         compile_device_has.cpp
         compile_sub_group_size.cpp

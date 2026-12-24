@@ -49,6 +49,8 @@ set(SUSHISYCL_MODULE_TIERS
     usm                 runtime
     runtime_root        runtime
     matrix_products     runtime
+    device_architecture runtime
+    intel_device_info   runtime
     work_group_runner   backend
     allocation_table    backend
     launch_groups       backend
@@ -99,6 +101,8 @@ set(SUSHISYCL_MODULE_TIERS
     matrix              extension
     kernel_properties   extension
     enqueue_functions   extension
+    architectures       extension
+    intel_descriptors   extension
     spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
@@ -231,7 +235,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     matrix_products     device_info
     matrix              property_lists
     kernel_properties   property_lists
-    enqueue_functions   property_lists)
+    enqueue_functions   property_lists
+    device_architecture device_info
+    intel_device_info   device_info)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

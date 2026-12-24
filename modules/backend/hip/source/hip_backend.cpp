@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/gpu_driver/gpu_device.hpp>
 #include <SushiSYCL/hip/hip_driver.hpp>
+#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
 
 #include "hip_errors.hpp"
@@ -112,12 +113,16 @@ namespace SushiSYCL::HipBackend
                             traits.name, traits.version, width, K_SUB_GROUP_SIZE);
                 continue;
             }
-            platform.devices.push_back(
-                std::make_unique<GpuBackend::GpuDevice>(GpuBackend::gpu_facts(traits),
-                                                        [api = loaded.api, device]
-                                                        {
-                                                            return HipDriver::open(api, device);
-                                                        }));
+            platform.devices.push_back(std::make_unique<GpuBackend::GpuDevice>(
+                GpuBackend::gpu_facts(traits),
+                [api = loaded.api, device]
+                {
+                    return HipDriver::open(api, device);
+                },
+                GpuBackend::LiveAnswers{{Runtime::K_FREE_MEMORY.name(), [api = loaded.api, device]
+                                         {
+                                             return read_hip_free_memory(*api, device);
+                                         }}}));
         }
         std::vector<Runtime::Platform> platforms;
         if (!platform.devices.empty())

@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include <SushiSYCL/gpu_driver/gpu_traits.hpp>
@@ -48,4 +50,8 @@ namespace SushiSYCL::HipBackend
     /// @brief Reads the traits of the device @p device, driven by @p driver_version.
     [[nodiscard]] GpuBackend::GpuTraits read_hip_traits(const HipApi& api, int device,
                                                         std::string driver_version);
+
+    /// @brief Returns how many bytes of the device @p device are free now, or nothing when HIP
+    /// refuses the question.
+    [[nodiscard]] std::optional<std::uint64_t> read_hip_free_memory(const HipApi& api, int device);
 } // namespace SushiSYCL::HipBackend

@@ -59,6 +59,7 @@ struct LevelZeroRecord
         std::map<std::string, int> failures; /**< Names the calls that fail, and with what. */
         std::uint32_t api_version = SushiSYCL::LevelZeroBackend::K_API_VERSION; /**< Is offered. */
         SushiSYCL::LevelZeroBackend::DeviceProperties device;                   /**< Is the GPU. */
+        std::uint32_t graphics = 0;                          /**< Is the version of the GPU. */
         std::uint32_t module_flags = 7;                      /**< Says what kernels may use. */
         SushiSYCL::LevelZeroBackend::QueueDescription queue; /**< Is the last list's queue. */
         std::vector<std::unique_ptr<FakeEvent>> events;      /**< Holds every event created. */
@@ -159,8 +160,19 @@ inline void add_fake_device(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     };
     api.device_get_properties = [](void*, DeviceProperties* properties)
     {
+        void* const next = properties->next;
         *properties = level_zero_record().device;
+        properties->next = next;
+        if (next != nullptr)
+        {
+            static_cast<DeviceIpVersion*>(next)->version = level_zero_record().graphics;
+        }
         return answer_level_zero("device_get_properties");
+    };
+    api.device_get_pci_properties = [](void*, PciProperties* place)
+    {
+        place->bus = 0x0b;
+        return answer_level_zero("device_get_pci_properties");
     };
     api.device_get_compute_properties = [](void*, DeviceComputeProperties* properties)
     {

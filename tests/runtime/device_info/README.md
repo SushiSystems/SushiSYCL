@@ -8,4 +8,3 @@
 
 | Helper | Holds |
 | --- | --- |
-| `distinct_names.hpp` | The compile-time check that no two names are equal |

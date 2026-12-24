@@ -14,5 +14,7 @@
   the scopes.
 - `compile_memory_space.cpp`, `compile_atomic_access.cpp`: the memories, and what an atomic
   operation is told.
+- `compile_architecture_number.cpp`: newer versions of a family have larger numbers, and a target
+  that states no architecture has 0.
 - `compile_local_alignment.cpp`: local memory is aligned for the largest vector type of SYCL.
 - `compile_gpu_range_group.cpp`: a group of a plain range holds whole sub-groups.

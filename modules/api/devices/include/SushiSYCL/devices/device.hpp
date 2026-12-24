@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <type_traits>
 #include <vector>
@@ -48,6 +49,12 @@ namespace sycl
 {
     inline namespace sushisycl_v0
     {
+        namespace ext::oneapi::experimental
+        {
+            enum class architecture : std::uint64_t;
+            enum class arch_category : std::uint8_t;
+        } // namespace ext::oneapi::experimental
+
         /// @brief Names one device; copies name the same one.
         class device
         {
@@ -147,6 +154,16 @@ namespace sycl
                 {
                     return SushiSYCL::Api::has_aspect(handle_, feature);
                 }
+
+                /// @brief Returns whether the device's architecture is @p architecture. The module
+                /// `extension/architectures` defines it.
+                [[nodiscard]] bool ext_oneapi_architecture_is(
+                    ext::oneapi::experimental::architecture architecture) const;
+
+                /// @brief Returns whether the device's architecture belongs to @p category. The
+                /// module `extension/architectures` defines it.
+                [[nodiscard]] bool
+                ext_oneapi_architecture_is(ext::oneapi::experimental::arch_category category) const;
 
                 /// @brief Answers @p Param.
                 /// @throws sycl::exception with `errc::invalid` when the device has no answer.

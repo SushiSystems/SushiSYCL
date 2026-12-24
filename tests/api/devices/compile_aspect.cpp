@@ -49,3 +49,6 @@ static_assert(question_of(sycl::aspect::usm_shared_allocations) ==
               "aspect::usm_shared_allocations");
 static_assert(question_of(sycl::aspect::usm_system_allocations) ==
               "aspect::usm_system_allocations");
+static_assert(question_of(sycl::aspect::ext_intel_gpu_eu_count_per_subslice) ==
+              "aspect::ext_intel_gpu_eu_count_per_subslice");
+static_assert(question_of(sycl::aspect::ext_intel_device_id) == "aspect::ext_intel_device_id");

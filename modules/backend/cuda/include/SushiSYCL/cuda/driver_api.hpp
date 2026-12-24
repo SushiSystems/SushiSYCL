@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -121,6 +122,8 @@ namespace SushiSYCL::CudaBackend
             int (*device_get_name)(char* name, int size, int device) = nullptr;
             int (*device_total_mem)(std::size_t* bytes, int device) = nullptr;
             int (*device_get_attribute)(int* value, int attribute, int device) = nullptr;
+            int (*device_get_uuid)(std::array<std::uint8_t, 16>* uuid, int device) = nullptr;
+            int (*device_get_pci_bus_id)(char* text, int size, int device) = nullptr;
             int (*primary_context_retain)(void** context, int device) = nullptr;
             int (*primary_context_release)(int device) = nullptr;
             int (*context_get_current)(void** context) = nullptr;
@@ -135,6 +138,7 @@ namespace SushiSYCL::CudaBackend
             int (*event_query)(void* event) = nullptr;
             int (*event_synchronize)(void* event) = nullptr;
             int (*event_elapsed_time)(float* milliseconds, void* start, void* end) = nullptr;
+            int (*mem_get_info)(std::size_t* free, std::size_t* total) = nullptr;
             int (*mem_alloc)(CudaAddress* address, std::size_t size) = nullptr;
             int (*mem_alloc_managed)(CudaAddress* address, std::size_t size,
                                      unsigned flags) = nullptr;

@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_current_target.cpp
         compile_group_context.cpp
+        compile_host_architecture.cpp
         compile_host_kernel.cpp
         compile_native_order.cpp
         test_group_items.cpp

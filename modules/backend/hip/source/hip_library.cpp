@@ -91,6 +91,8 @@ namespace SushiSYCL::HipBackend
                 .find(api.device_get_name, "hipDeviceGetName")
                 .find(api.device_total_mem, "hipDeviceTotalMem")
                 .find(api.device_get_attribute, "hipDeviceGetAttribute")
+                .find(api.device_get_uuid, "hipDeviceGetUuid")
+                .find(api.device_get_pci_bus_id, "hipDeviceGetPCIBusId")
                 .find(api.get_device_properties, "hipGetDevicePropertiesR0600")
                 .find(api.get_device, "hipGetDevice")
                 .find(api.set_device, "hipSetDevice")
@@ -104,7 +106,8 @@ namespace SushiSYCL::HipBackend
                 .find(api.event_query, "hipEventQuery")
                 .find(api.event_synchronize, "hipEventSynchronize")
                 .find(api.event_elapsed_time, "hipEventElapsedTime");
-            finder.find(api.malloc_device, "hipMalloc")
+            finder.find(api.mem_get_info, "hipMemGetInfo")
+                .find(api.malloc_device, "hipMalloc")
                 .find(api.malloc_managed, "hipMallocManaged")
                 .find(api.free_device, "hipFree")
                 .find(api.host_malloc, "hipHostMalloc")

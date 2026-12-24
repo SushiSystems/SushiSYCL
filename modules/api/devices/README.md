@@ -28,11 +28,16 @@ struct name : TextQuestion<name>
 };
 ```
 
-`TextQuestion`, `NumberQuestion`, `FlagQuestion` and `ListQuestion` read the answer. `device::get_info` takes any such type and stays as it is. A question the backend has no
-answer to throws `errc::invalid`.
+`TextQuestion`, `NumberQuestion`, `FlagQuestion` and `ListQuestion` read the answer.
+`device::get_info` takes any such type and stays as it is. A question the backend has no answer to
+throws `errc::invalid`.
+
+The aspects named `ext_intel_*` say which questions of `modules/extension/intel_descriptors/` a
+device answers. `device::ext_oneapi_architecture_is` is declared here and defined in
+`modules/extension/architectures/`, whose header a program includes to call it.
 
 Not declared yet are the questions about vector widths, floating-point features, images, built-in
 kernels, the clock's frequency and the partition of a device.
 
-The module depends on `atomics`, `exceptions`, `index_space`, `properties`, `status` and `version`, and its
-source on `backend_interface`, `device_info`, `library_boundary` and `runtime_root`.
+The module depends on `atomics`, `exceptions`, `index_space`, `properties`, `status` and `version`,
+and its source on `backend_interface`, `device_info`, `library_boundary` and `runtime_root`.

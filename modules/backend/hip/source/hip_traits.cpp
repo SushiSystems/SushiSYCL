@@ -36,8 +36,55 @@
 #include <string_view>
 #include <utility>
 
+#include <SushiSYCL/target_amdgcn/amdgcn_architecture.hpp>
+
+#include "hip_errors.hpp"
+
 namespace SushiSYCL::HipBackend
 {
+    namespace
+    {
+        /// @brief Returns the UUID of @p device, or nothing when HIP refuses the question.
+        std::optional<std::array<std::uint8_t, 16>> uuid_of(const HipApi& api, int device)
+        {
+            std::array<std::uint8_t, 16> uuid{};
+            if (api.device_get_uuid(&uuid, device) != 0)
+            {
+                return std::nullopt;
+            }
+            return uuid;
+        }
+
+        /// @brief Returns the place of @p device on the PCI bus, or an empty text.
+        std::string pci_address_of(const HipApi& api, int device)
+        {
+            std::array<char, 32> text{};
+            const int error =
+                api.device_get_pci_bus_id(text.data(), static_cast<int>(text.size() - 1), device);
+            return error == 0 ? text.data() : "";
+        }
+    } // namespace
+
+    std::optional<std::uint64_t> read_hip_free_memory(const HipApi& api, int device)
+    {
+        int previous = device;
+        static_cast<void>(api.get_device(&previous));
+        std::size_t free = 0;
+        std::size_t total = 0;
+        int error = api.set_device(device);
+        if (error == 0)
+        {
+            error = api.mem_get_info(&free, &total);
+            static_cast<void>(api.set_device(previous));
+        }
+        if (error != 0)
+        {
+            log_hip_error(api, "hipMemGetInfo", error);
+            return std::nullopt;
+        }
+        return free;
+    }
+
     std::string read_hip_architecture(const HipApi& api, int device)
     {
         const auto properties = std::make_unique<HipDeviceProperties>();
@@ -74,7 +121,11 @@ namespace SushiSYCL::HipBackend
         traits.vendor = "Advanced Micro Devices, Inc.";
         traits.vendor_id = 0x1002;
         traits.version = read_hip_architecture(api, device);
+        traits.architecture = TargetAmdgcn::amdgcn_architecture(traits.version.c_str());
         traits.driver_version = std::move(driver_version);
+        traits.pci_address = pci_address_of(api, device);
+        traits.uuid = uuid_of(api, device);
+        traits.tells_free_memory = true;
         traits.compute_units = ask(HipAttribute::ComputeUnits);
         traits.memory_bytes = memory;
         traits.allocation_bytes = memory;

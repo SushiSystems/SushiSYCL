@@ -32,6 +32,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,21 +40,36 @@
 
 namespace SushiSYCL::GpuBackend
 {
+    /// @brief Counts the parts of an Intel GPU.
+    struct IntelUnits
+    {
+            std::uint64_t width = 0;           /**< Is the width of a unit's arithmetic. */
+            std::uint64_t threads = 0;         /**< Counts the threads of a unit. */
+            std::uint64_t subslice_units = 0;  /**< Counts the units of a subslice. */
+            std::uint64_t slice_subslices = 0; /**< Counts the subslices of a slice. */
+            std::uint64_t slices = 0;          /**< Counts the slices. */
+    };
+
     /// @brief Holds what the driver tells about one GPU.
     struct GpuTraits
     {
-            std::string name;                               /**< Names the device. */
-            std::string vendor;                             /**< Names its maker. */
-            std::uint64_t vendor_id = 0;                    /**< Is the maker's PCI number. */
-            std::string version;                            /**< Names its architecture. */
-            std::string driver_version;                     /**< Names the driver. */
-            std::uint64_t compute_units = 0;                /**< Counts its processors. */
-            std::uint64_t memory_bytes = 0;                 /**< Counts its memory. */
-            std::uint64_t allocation_bytes = 0;             /**< Limits one allocation. */
-            std::uint64_t cache_bytes = 0;                  /**< Counts its last cache. */
-            std::uint64_t local_memory_bytes = 0;           /**< Counts a group's local memory. */
-            std::uint64_t group_items = 0;                  /**< Limits the items of a group. */
-            std::array<std::uint64_t, 3> group_sizes{};     /**< Limits them per dimension. */
+            std::string name;                                 /**< Names the device. */
+            std::string vendor;                               /**< Names its maker. */
+            std::uint64_t vendor_id = 0;                      /**< Is the maker's PCI number. */
+            std::string version;                              /**< Names its architecture. */
+            std::uint64_t architecture = 0;                   /**< Is its number, or 0. */
+            std::string driver_version;                       /**< Names the driver. */
+            std::string pci_address;                          /**< Is its place, or empty. */
+            std::uint64_t pci_device_id = 0;                  /**< Is the model's number, or 0. */
+            std::optional<std::array<std::uint8_t, 16>> uuid; /**< Names this one device. */
+            std::optional<IntelUnits> units;                  /**< Counts an Intel GPU's parts. */
+            std::uint64_t compute_units = 0;                  /**< Counts its processors. */
+            std::uint64_t memory_bytes = 0;                   /**< Counts its memory. */
+            std::uint64_t allocation_bytes = 0;               /**< Limits one allocation. */
+            std::uint64_t cache_bytes = 0;                    /**< Counts its last cache. */
+            std::uint64_t local_memory_bytes = 0;             /**< Counts a group's local memory. */
+            std::uint64_t group_items = 0;                    /**< Limits the items of a group. */
+            std::array<std::uint64_t, 3> group_sizes{};       /**< Limits them per dimension. */
             std::vector<std::uint64_t> sub_group_sizes{32}; /**< Lists the sizes of a sub-group. */
             std::uint64_t half_product_edge = 0;            /**< Is `K_HALF_PRODUCT_EDGE`. */
             std::uint64_t timer_step_ns = 0;                /**< Is the step of its events. */
@@ -65,6 +81,7 @@ namespace SushiSYCL::GpuBackend
             bool has_concurrent_shared_memory = false;      /**< Reaches it beside the host. */
             bool has_host_atomics = false;                  /**< Updates host memory atomically. */
             bool reaches_system_memory = false;             /**< Reads what `malloc` gave. */
+            bool tells_free_memory = false;                 /**< Answers `K_FREE_MEMORY`. */
     };
 
     /// @brief Returns the answers of a device with @p traits.

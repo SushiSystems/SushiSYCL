@@ -37,6 +37,8 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/intel_device_info/intel_aspects.hpp>
+#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 
 using namespace SushiSYCL::Runtime;
 using SushiSYCL::GpuBackend::gpu_facts;
@@ -71,6 +73,21 @@ TEST(Small_GpuTraits, CountsSubGroupsOfTheSmallestSize)
     EXPECT_EQ(answer(gpu_facts(traits), K_MAX_SUB_GROUPS), 32U);
     traits.sub_group_sizes.clear();
     EXPECT_EQ(answer(gpu_facts(traits), K_MAX_SUB_GROUPS), 512U);
+}
+
+TEST(Small_GpuTraits, HasAnAspectForWhatTheDriverTellsAlone)
+{
+    GpuTraits traits;
+    traits.pci_address = "0000:0a:00.0";
+    traits.units = {
+        .width = 8, .threads = 7, .subslice_units = 8, .slice_subslices = 3, .slices = 2};
+    const DeviceFacts facts = gpu_facts(traits);
+    EXPECT_TRUE(answer(facts, K_ASPECT_PCI_ADDRESS));
+    EXPECT_TRUE(answer(facts, K_ASPECT_UNITS));
+    EXPECT_EQ(answer(facts, K_UNITS), 48U);
+    EXPECT_FALSE(answer(facts, K_ASPECT_FREE_MEMORY));
+    EXPECT_FALSE(facts.find(K_ASPECT_DEVICE_UUID.name()).has_value());
+    EXPECT_FALSE(facts.find(K_ASPECT_PCI_DEVICE_ID.name()).has_value());
 }
 
 TEST(Small_GpuTraits, NeedsBothConcurrentAccessAndHostAtomicsToUpdateSharedMemoryAtOnce)

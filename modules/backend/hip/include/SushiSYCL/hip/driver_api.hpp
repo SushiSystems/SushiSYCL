@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -88,6 +89,8 @@ namespace SushiSYCL::HipBackend
             int (*device_get_name)(char* name, int size, int device) = nullptr;
             int (*device_total_mem)(std::size_t* bytes, int device) = nullptr;
             int (*device_get_attribute)(int* value, int attribute, int device) = nullptr;
+            int (*device_get_uuid)(std::array<std::uint8_t, 16>* uuid, int device) = nullptr;
+            int (*device_get_pci_bus_id)(char* text, int size, int device) = nullptr;
             int (*get_device_properties)(HipDeviceProperties* properties, int device) = nullptr;
             int (*get_device)(int* device) = nullptr;
             int (*set_device)(int device) = nullptr;
@@ -101,6 +104,7 @@ namespace SushiSYCL::HipBackend
             int (*event_query)(void* event) = nullptr;
             int (*event_synchronize)(void* event) = nullptr;
             int (*event_elapsed_time)(float* milliseconds, void* start, void* end) = nullptr;
+            int (*mem_get_info)(std::size_t* free, std::size_t* total) = nullptr;
             int (*malloc_device)(void** pointer, std::size_t size) = nullptr;
             int (*malloc_managed)(void** pointer, std::size_t size, unsigned flags) = nullptr;
             int (*free_device)(void* pointer) = nullptr;

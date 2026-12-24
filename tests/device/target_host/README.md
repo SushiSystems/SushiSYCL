@@ -14,4 +14,5 @@
 - `compile_native_order.cpp`: the compiler's number for each order.
 - `compile_current_target.cpp`, `compile_group_context.cpp`: the host is the target of a pass that
   takes its header, and a new context has no started work-item.
+- `compile_host_architecture.cpp`: the target states the instruction set of the host.
 - `compile_host_kernel.cpp`: the structs a plugin reads are plain.

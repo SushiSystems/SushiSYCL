@@ -39,6 +39,7 @@
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
 #include <SushiSYCL/gpu_builtins/trap_refusal.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
@@ -70,6 +71,10 @@ namespace SushiSYCL::TargetNvptx
 
             /// @brief Counts the bytes of the largest kernel object, which PTX 8.0 sets.
             static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 4352;
+
+            /// @brief Is the compute capability of this pass; the driver writes 8.6 as 860.
+            static constexpr std::uint64_t K_ARCHITECTURE = architecture_number(
+                ArchitectureFamily::Nvidia, __SYCL_CUDA_ARCH__ / 100, __SYCL_CUDA_ARCH__ / 10 % 10);
 
             /// @brief Returns the place of the work-item in the launch.
             [[nodiscard]] static WorkItemPlace place() noexcept

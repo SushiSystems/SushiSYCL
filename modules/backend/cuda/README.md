@@ -22,9 +22,13 @@ driver compiles the PTX of the image, newest first.
 A device works in its primary context, which the CUDA runtime uses too, so raw CUDA code of the same
 process can read this backend's memory. A call makes the context current only when another one is.
 
+A device tells its architecture, such as SM 8.6, its UUID and its PCI address when it is listed. Its
+free memory is asked from the driver at every question, in the primary context, and the thread gets
+its own context back.
+
 How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`.
 
 The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
-`dynamic_library`, `logging` and `version`.
+`dynamic_library`, `intel_device_info`, `logging`, `target_contract` and `version`.
 
 The tests are in `tests/backend/cuda/`.

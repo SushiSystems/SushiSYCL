@@ -6,7 +6,9 @@
 sushisycl_add_module_tests(
     MODULE level_zero
     LINK
+        sushisycl_module_device_architecture
         sushisycl_module_device_info
+        sushisycl_module_intel_device_info
         sushisycl_module_logging
         sushisycl_module_runtime_root
     SOURCES

@@ -33,8 +33,11 @@
 #include <algorithm>
 #include <vector>
 
+#include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/intel_device_info/intel_aspects.hpp>
+#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 #include <SushiSYCL/matrix_products/matrix_product_queries.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
@@ -82,6 +85,45 @@ namespace SushiSYCL::GpuBackend
             }
             return numbers;
         }
+
+        /// @brief Adds what tells the device from every other to @p facts.
+        void add_identity(Runtime::DeviceFacts& facts, const GpuTraits& traits)
+        {
+            if (!traits.pci_address.empty())
+            {
+                facts.set(Runtime::K_PCI_ADDRESS, traits.pci_address)
+                    .set(Runtime::K_ASPECT_PCI_ADDRESS, true);
+            }
+            if (traits.pci_device_id != 0)
+            {
+                facts.set(Runtime::K_PCI_DEVICE_ID, traits.pci_device_id)
+                    .set(Runtime::K_ASPECT_PCI_DEVICE_ID, true);
+            }
+            if (traits.uuid)
+            {
+                facts
+                    .set(Runtime::K_DEVICE_UUID,
+                         std::vector<std::uint64_t>(traits.uuid->begin(), traits.uuid->end()))
+                    .set(Runtime::K_ASPECT_DEVICE_UUID, true);
+            }
+        }
+
+        /// @brief Adds the counts of an Intel GPU's parts to @p facts.
+        void add_units(Runtime::DeviceFacts& facts, const IntelUnits& units)
+        {
+            facts.set(Runtime::K_UNIT_WIDTH, units.width)
+                .set(Runtime::K_ASPECT_UNIT_WIDTH, true)
+                .set(Runtime::K_UNIT_THREADS, units.threads)
+                .set(Runtime::K_ASPECT_UNIT_THREADS, true)
+                .set(Runtime::K_UNITS, units.subslice_units * units.slice_subslices * units.slices)
+                .set(Runtime::K_ASPECT_UNITS, true)
+                .set(Runtime::K_SUBSLICE_UNITS, units.subslice_units)
+                .set(Runtime::K_ASPECT_SUBSLICE_UNITS, true)
+                .set(Runtime::K_SLICE_SUBSLICES, units.slice_subslices)
+                .set(Runtime::K_ASPECT_SLICE_SUBSLICES, true)
+                .set(Runtime::K_SLICES, units.slices)
+                .set(Runtime::K_ASPECT_SLICES, true);
+        }
     } // namespace
 
     Runtime::DeviceFacts gpu_facts(const GpuTraits& traits)
@@ -92,6 +134,7 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_DEVICE_VENDOR, traits.vendor)
             .set(Runtime::K_VENDOR_ID, traits.vendor_id)
             .set(Runtime::K_DEVICE_VERSION, traits.version)
+            .set(Runtime::K_DEVICE_ARCHITECTURE, traits.architecture)
             .set(Runtime::K_DRIVER_VERSION, traits.driver_version)
             .set(Runtime::K_MAX_COMPUTE_UNITS, traits.compute_units)
             .set(Runtime::K_ADDRESS_BITS, std::uint64_t{64})
@@ -125,7 +168,13 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_ASPECT_USM_SHARED, traits.has_shared_memory)
             .set(Runtime::K_ASPECT_USM_ATOMIC_SHARED,
                  traits.has_concurrent_shared_memory && traits.has_host_atomics)
-            .set(Runtime::K_ASPECT_USM_SYSTEM, traits.reaches_system_memory);
+            .set(Runtime::K_ASPECT_USM_SYSTEM, traits.reaches_system_memory)
+            .set(Runtime::K_ASPECT_FREE_MEMORY, traits.tells_free_memory);
+        add_identity(facts, traits);
+        if (traits.units)
+        {
+            add_units(facts, *traits.units);
+        }
         return facts;
     }
 } // namespace SushiSYCL::GpuBackend

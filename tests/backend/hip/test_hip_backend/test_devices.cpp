@@ -32,10 +32,14 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <vector>
 
 #include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 
 #include "fake_hip.hpp"
 
@@ -83,6 +87,29 @@ TEST(Small_HipBackend, NamesTheArchitectureWithoutItsFeatures)
     ASSERT_EQ(platforms.size(), 1U);
     EXPECT_EQ(platforms[0].version, "HIP 6.2");
     EXPECT_EQ(ask(*platforms[0].devices.at(0), K_DEVICE_VERSION).value(), "gfx1036");
+    EXPECT_EQ(ask(*platforms[0].devices.at(0), K_DEVICE_ARCHITECTURE).value(),
+              SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Amd, 10, 3, 6));
+}
+
+TEST(Small_HipBackend, TellsOneDeviceFromAnother)
+{
+    auto backend = fake_backend();
+    hip_record().gpus = {"gfx1036", "gfx1100"};
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(1);
+    EXPECT_EQ(ask(device, K_PCI_ADDRESS).value(), "0000:0c:00.0");
+    EXPECT_EQ(ask(device, K_DEVICE_UUID).value(), std::vector<std::uint64_t>(16, 0xa1));
+}
+
+TEST(Small_HipBackend, AsksForFreeMemoryOnTheDeviceAndPutsTheOldOneBack)
+{
+    auto backend = fake_backend();
+    hip_record().gpus = {"gfx1036", "gfx1100"};
+    const std::vector<Platform> platforms = backend.find_platforms();
+    hip_record().free_bytes = 4096;
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(1), K_FREE_MEMORY).value(), 4096U);
+    EXPECT_EQ(hip_record().current, 0);
+    EXPECT_EQ(hip_calls_of("set_device"), 2U);
 }
 
 TEST(Small_HipBackend, LeavesOutAGpuWhoseWavesTheKernelsDoNotFit)

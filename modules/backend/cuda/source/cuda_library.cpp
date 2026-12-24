@@ -112,6 +112,8 @@ namespace SushiSYCL::CudaBackend
                 .find(api.device_get_name, "cuDeviceGetName")
                 .find(api.device_total_mem, "cuDeviceTotalMem")
                 .find(api.device_get_attribute, "cuDeviceGetAttribute")
+                .find(api.device_get_uuid, "cuDeviceGetUuid")
+                .find(api.device_get_pci_bus_id, "cuDeviceGetPCIBusId")
                 .find(api.primary_context_retain, "cuDevicePrimaryCtxRetain")
                 .find(api.primary_context_release, "cuDevicePrimaryCtxRelease")
                 .find(api.context_get_current, "cuCtxGetCurrent")
@@ -126,7 +128,8 @@ namespace SushiSYCL::CudaBackend
                 .find(api.event_query, "cuEventQuery")
                 .find(api.event_synchronize, "cuEventSynchronize")
                 .find(api.event_elapsed_time, "cuEventElapsedTime");
-            finder.find(api.mem_alloc, "cuMemAlloc")
+            finder.find(api.mem_get_info, "cuMemGetInfo")
+                .find(api.mem_alloc, "cuMemAlloc")
                 .find(api.mem_alloc_managed, "cuMemAllocManaged")
                 .find(api.mem_free, "cuMemFree")
                 .find(api.mem_host_alloc, "cuMemHostAlloc")

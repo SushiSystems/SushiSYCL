@@ -100,6 +100,17 @@ static_assert(static_cast<int>(K_REACH_ALL_USM) ==
                ZE_KERNEL_INDIRECT_ACCESS_FLAG_SHARED));
 static_assert(static_cast<int>(K_NOT_READY) == int{ZE_RESULT_NOT_READY});
 
+static_assert(static_cast<int>(StructureType::PciProperties) ==
+              int{ZE_STRUCTURE_TYPE_PCI_EXT_PROPERTIES});
+static_assert(static_cast<int>(StructureType::DeviceIpVersion) ==
+              int{ZE_STRUCTURE_TYPE_DEVICE_IP_VERSION_EXT});
+static_assert(sizeof(DeviceIpVersion) == sizeof(ze_device_ip_version_ext_t));
+static_assert(offsetof(DeviceIpVersion, version) ==
+              offsetof(ze_device_ip_version_ext_t, ipVersion));
+static_assert(sizeof(PciProperties) == sizeof(ze_pci_ext_properties_t));
+static_assert(offsetof(PciProperties, domain) == offsetof(ze_pci_ext_properties_t, address));
+static_assert(offsetof(PciProperties, generation) == offsetof(ze_pci_ext_properties_t, maxSpeed));
+
 static_assert(sizeof(DriverProperties) == sizeof(ze_driver_properties_t));
 static_assert(offsetof(DriverProperties, version) ==
               offsetof(ze_driver_properties_t, driverVersion));

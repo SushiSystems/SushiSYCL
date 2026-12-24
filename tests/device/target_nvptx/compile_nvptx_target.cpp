@@ -34,6 +34,7 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 #include <SushiSYCL/target_contract/has_launch_place.hpp>
 #include <SushiSYCL/target_contract/is_target_intrinsics.hpp>
 
@@ -43,6 +44,8 @@ using Target = SushiSYCL::TargetNvptx::NvptxTarget;
 
 static_assert(SushiSYCL::is_target_intrinsics_v<Target>);
 static_assert(SushiSYCL::has_launch_place_v<Target>);
+static_assert(Target::K_ARCHITECTURE ==
+              SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Nvidia, 8, 6));
 
 /// @brief Uses the group and the place of a work-item.
 __attribute__((sycl_device)) void use_places(int* results, std::uint64_t* places)

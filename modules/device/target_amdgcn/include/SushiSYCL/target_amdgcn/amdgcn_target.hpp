@@ -40,6 +40,7 @@
 #include <SushiSYCL/gpu_builtins/trap_refusal.hpp>
 #include <SushiSYCL/gpu_builtins/unused_sizes.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
+#include <SushiSYCL/target_amdgcn/amdgcn_architecture.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_math.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
@@ -68,6 +69,10 @@ namespace SushiSYCL::TargetAmdgcn
 
             /// @brief Counts the bytes of the largest kernel object HIP passes.
             static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 4096;
+
+            /// @brief Is the `gfx` version of this pass.
+            static constexpr std::uint64_t K_ARCHITECTURE =
+                amdgcn_architecture(__amdgcn_processor__);
 
             /// @brief Returns the place of the work-item in the launch.
             [[nodiscard]] static WorkItemPlace place() noexcept

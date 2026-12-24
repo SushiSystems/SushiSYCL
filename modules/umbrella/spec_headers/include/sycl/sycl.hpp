@@ -31,7 +31,6 @@
 #pragma once
 
 // It defines the version of the specification, so it comes first.
-#include <SushiSYCL/device_copyable/is_device_copyable.hpp>
 #include <SushiSYCL/feature_macros/feature_macros.hpp>
 
 #include <SushiSYCL/access_modes/access_mode.hpp>
@@ -40,6 +39,8 @@
 #include <SushiSYCL/access_modes/no_init.hpp>
 #include <SushiSYCL/accessors/accessor.hpp>
 #include <SushiSYCL/accessors/host_accessor.hpp>
+#include <SushiSYCL/architectures/architecture_descriptor.hpp>
+#include <SushiSYCL/architectures/if_architecture.hpp>
 #include <SushiSYCL/atomics/address_space.hpp>
 #include <SushiSYCL/atomics/atomic_fence.hpp>
 #include <SushiSYCL/atomics/atomic_ref.hpp>
@@ -49,6 +50,7 @@
 #include <SushiSYCL/buffers/buffer.hpp>
 #include <SushiSYCL/buffers/buffer_allocator.hpp>
 #include <SushiSYCL/buffers/buffer_properties.hpp>
+#include <SushiSYCL/device_copyable/is_device_copyable.hpp>
 #include <SushiSYCL/devices/aspect.hpp>
 #include <SushiSYCL/devices/backend.hpp>
 #include <SushiSYCL/devices/context.hpp>
@@ -78,6 +80,7 @@
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/index_space/sub_group.hpp>
+#include <SushiSYCL/intel_descriptors/intel_descriptors.hpp>
 #include <SushiSYCL/kernel_properties/device_has.hpp>
 #include <SushiSYCL/kernel_properties/embedded_properties.hpp>
 #include <SushiSYCL/kernel_properties/sub_group_size.hpp>

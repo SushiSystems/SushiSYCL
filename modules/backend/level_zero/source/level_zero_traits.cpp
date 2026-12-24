@@ -32,8 +32,11 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <utility>
 #include <vector>
+
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 
 namespace SushiSYCL::LevelZeroBackend
 {
@@ -81,6 +84,31 @@ namespace SushiSYCL::LevelZeroBackend
             return bytes;
         }
 
+        /// @brief Returns the number of the architecture of @p device, or 0 for a driver that does
+        /// not tell the version of the graphics.
+        std::uint64_t architecture_of(const LevelZeroApi& api, void* device)
+        {
+            DeviceIpVersion graphics;
+            DeviceProperties properties;
+            properties.next = &graphics;
+            const int result = api.device_get_properties(device, &properties);
+            const std::uint32_t version = graphics.version;
+            return result != 0 || version == 0
+                       ? 0
+                       : architecture_number(ArchitectureFamily::Intel, version >> 22,
+                                             version >> 14 & 0xff, version & 0x3f);
+        }
+
+        /// @brief Returns the place of @p device on the PCI bus, or an empty text.
+        std::string pci_address_of(const LevelZeroApi& api, void* device)
+        {
+            PciProperties place;
+            return api.device_get_pci_properties(device, &place) == 0
+                       ? std::format("{:04x}:{:02x}:{:02x}.{:x}", place.domain, place.bus,
+                                     place.device, place.function)
+                       : std::string();
+        }
+
         /// @brief Returns the time of one tick of a timer of @p frequency, rounded up.
         std::uint64_t nanoseconds_per_tick(std::uint64_t frequency) noexcept
         {
@@ -113,7 +141,16 @@ namespace SushiSYCL::LevelZeroBackend
         traits.vendor = properties.vendor_id == K_INTEL ? "Intel Corporation" : "unknown";
         traits.vendor_id = properties.vendor_id;
         traits.version = "device " + std::to_string(properties.device_id);
+        traits.architecture = architecture_of(api, device);
         traits.driver_version = std::move(driver_version);
+        traits.pci_address = pci_address_of(api, device);
+        traits.pci_device_id = properties.device_id;
+        traits.uuid = properties.uuid;
+        traits.units = {.width = properties.unit_width,
+                        .threads = properties.unit_threads,
+                        .subslice_units = properties.subslice_units,
+                        .slice_subslices = properties.slice_subslices,
+                        .slices = properties.slices};
         traits.compute_units = std::uint64_t{properties.subslice_units} *
                                properties.slice_subslices * properties.slices;
         traits.memory_bytes = memory_of(api, device);

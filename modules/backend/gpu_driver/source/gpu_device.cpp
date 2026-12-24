@@ -37,14 +37,15 @@
 
 namespace SushiSYCL::GpuBackend
 {
-    GpuDevice::GpuDevice(Runtime::DeviceFacts facts, DriverOpener open)
-        : facts_(std::move(facts)), open_(std::move(open))
+    GpuDevice::GpuDevice(Runtime::DeviceFacts facts, DriverOpener open, LiveAnswers live_answers)
+        : facts_(std::move(facts)), open_(std::move(open)), live_answers_(std::move(live_answers))
     {
     }
 
     std::optional<Runtime::DeviceValue> GpuDevice::query(std::string_view name) const
     {
-        return facts_.find(name);
+        const auto live = live_answers_.find(name);
+        return live == live_answers_.end() ? facts_.find(name) : live->second();
     }
 
     Result<std::unique_ptr<Runtime::Context>> GpuDevice::open_context()

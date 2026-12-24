@@ -6,6 +6,7 @@
 sushisycl_add_module_tests(
     MODULE gpu_driver
     LINK
+        sushisycl_module_intel_device_info
         sushisycl_module_logging
         sushisycl_module_usm
     SOURCES
@@ -16,6 +17,7 @@ sushisycl_add_module_tests(
         compile_memory_calls.cpp
         compile_module_calls.cpp
         compile_stream_calls.cpp
+        test_gpu_device/test_answers.cpp
         test_gpu_device/test_kernels.cpp
         test_gpu_device/test_markers.cpp
         test_gpu_device/test_memory.cpp

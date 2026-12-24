@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <vector>
 
+#include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/target_host/host_target.hpp>
@@ -63,6 +64,8 @@ TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
     EXPECT_EQ(ask(device, K_DEVICE_VENDOR).value(), "AuthenticAMD");
     EXPECT_EQ(ask(device, K_VENDOR_ID).value(), 0x1022U);
     EXPECT_EQ(ask(device, K_DEVICE_VERSION).value(), "x86_64");
+    EXPECT_EQ(ask(device, K_DEVICE_ARCHITECTURE).value(),
+              SushiSYCL::TargetHost::HostTarget::K_ARCHITECTURE);
     EXPECT_EQ(ask(device, K_MAX_COMPUTE_UNITS).value(), 6U);
     EXPECT_EQ(ask(device, K_GLOBAL_MEMORY_SIZE).value(), K_TEST_MEMORY);
     EXPECT_EQ(ask(device, K_CACHE_SIZE).value(), K_TEST_CACHE);

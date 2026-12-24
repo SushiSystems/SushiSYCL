@@ -15,6 +15,6 @@ sushisycl_add_module(
         hip_traits.cpp
         usable_hip_code.cpp
     DEPENDS backend_interface device_image gpu_driver
-    PRIVATE_DEPENDS dynamic_library logging version)
+    PRIVATE_DEPENDS dynamic_library intel_device_info logging target_amdgcn version)
 
 sushisycl_add_plugin(MODULE hip ENTRY plugin_entry.cpp)

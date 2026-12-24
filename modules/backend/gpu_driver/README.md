@@ -17,6 +17,13 @@ A backend writes a class that implements `GpuDriver`, and lists `GpuDevice` obje
 Every call of the class enters the device itself, so the shared code never asks which device is
 current. The class logs a failed call with the driver's words; the shared code returns the status.
 
+## What a device answers
+
+`gpu_facts()` turns the `GpuTraits` into facts once, when the backend lists its devices. A trait the
+driver does not tell stays empty, and the aspect that belongs to it is then absent. An answer that
+changes while the program runs, such as the free memory, is a `LiveAnswers` entry of `GpuDevice`: a
+function asked at every question, before the facts.
+
 ## How work runs
 
 - **A launch** becomes groups (`launch_groups`). Groups the device does not take and a kernel object
@@ -33,6 +40,7 @@ current. The class logs a failed call with the driver's words; the shared code r
   codes the backend names, in order, as long as the device refuses them as unfit.
 
 The module depends on `backend_interface`, `device_image`, `device_info`, `launch_groups` and
-`status`, and its sources on `allocation_table`, `logging`, `matrix_products`, `target_contract` and `usm`.
+`status`, and its sources on `allocation_table`, `device_architecture`, `intel_device_info`,
+`logging`, `matrix_products`, `target_contract` and `usm`.
 
 The tests are in `tests/backend/gpu_driver/`, over a driver that records its calls.

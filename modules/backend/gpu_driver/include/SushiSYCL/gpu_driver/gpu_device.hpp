@@ -31,6 +31,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -45,12 +46,17 @@ namespace SushiSYCL::GpuBackend
     /// @brief Opens the device and returns the driver that speaks to it.
     using DriverOpener = std::function<Result<std::unique_ptr<GpuDriver>>()>;
 
-    /// @brief Answers from facts read once and opens the device over its vendor's driver.
+    /// @brief Holds, for each question whose answer changes, the call that asks the driver again.
+    using LiveAnswers =
+        std::map<std::string_view, std::function<std::optional<Runtime::DeviceValue>()>>;
+
+    /// @brief Answers from facts read once, but for the live answers, and opens the device over its
+    /// vendor's driver.
     class GpuDevice final : public Runtime::Device
     {
         public:
-            /// @brief Answers @p facts and opens the device through @p open.
-            GpuDevice(Runtime::DeviceFacts facts, DriverOpener open);
+            /// @brief Answers @p live_answers and @p facts and opens the device through @p open.
+            GpuDevice(Runtime::DeviceFacts facts, DriverOpener open, LiveAnswers live_answers = {});
 
             [[nodiscard]] std::optional<Runtime::DeviceValue>
             query(std::string_view name) const override;
@@ -59,5 +65,6 @@ namespace SushiSYCL::GpuBackend
         private:
             Runtime::DeviceFacts facts_;
             DriverOpener open_;
+            LiveAnswers live_answers_;
     };
 } // namespace SushiSYCL::GpuBackend

@@ -55,6 +55,8 @@ namespace SushiSYCL::LevelZeroBackend
         ModuleDescription = 0x1b,           /**< MODULE_DESC */
         KernelDescription = 0x1d,           /**< KERNEL_DESC */
         KernelProperties = 0x1e,            /**< KERNEL_PROPERTIES */
+        PciProperties = 0x10008,            /**< PCI_EXT_PROPERTIES */
+        DeviceIpVersion = 0x1000f,          /**< DEVICE_IP_VERSION_EXT */
         DeviceProperties = 0x20006,         /**< DEVICE_PROPERTIES_1_2; the timer is in Hz. */
     };
 
@@ -110,6 +112,29 @@ namespace SushiSYCL::LevelZeroBackend
             std::uint32_t kernel_timer_bits = 0;                  /**< kernelTimestampValidBits */
             std::array<std::uint8_t, 16> uuid{};                  /**< uuid */
             std::array<char, 256> name{};                         /**< name */
+    };
+
+    /// @brief Holds the version of the graphics, as `ze_device_ip_version_ext_t` lays it out; it
+    /// hangs on a `DeviceProperties`.
+    struct DeviceIpVersion
+    {
+            StructureType type = StructureType::DeviceIpVersion; /**< stype */
+            const void* next = nullptr;                          /**< pNext */
+            std::uint32_t version = 0;                           /**< ipVersion */
+    };
+
+    /// @brief Holds a place on the PCI bus, as `ze_pci_ext_properties_t` lays it out.
+    struct PciProperties
+    {
+            StructureType type = StructureType::PciProperties; /**< stype */
+            void* next = nullptr;                              /**< pNext */
+            std::uint32_t domain = 0;                          /**< address.domain */
+            std::uint32_t bus = 0;                             /**< address.bus */
+            std::uint32_t device = 0;                          /**< address.device */
+            std::uint32_t function = 0;                        /**< address.function */
+            std::int32_t generation = 0;                       /**< maxSpeed.genVersion */
+            std::int32_t lanes = 0;                            /**< maxSpeed.width */
+            std::int64_t bandwidth = 0;                        /**< maxSpeed.maxBandwidth */
     };
 
     /// @brief Holds the limits of a launch, as `ze_device_compute_properties_t` lays them out.
@@ -301,6 +326,7 @@ namespace SushiSYCL::LevelZeroBackend
             int (*driver_get_properties)(void* driver, DriverProperties* properties) = nullptr;
             int (*device_get)(void* driver, std::uint32_t* count, void** devices) = nullptr;
             int (*device_get_properties)(void* device, DeviceProperties* properties) = nullptr;
+            int (*device_get_pci_properties)(void* device, PciProperties* properties) = nullptr;
             int (*device_get_compute_properties)(void* device,
                                                  DeviceComputeProperties* properties) = nullptr;
             int (*device_get_module_properties)(void* device,

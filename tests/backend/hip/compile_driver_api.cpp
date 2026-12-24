@@ -74,6 +74,7 @@ static_assert(hipHostMallocPortable == K_HOST_PORTABLE);
 static_assert(hipMemAttachGlobal == K_ATTACH_GLOBAL);
 static_assert(int{hipMemcpyDefault} == K_COPY_BY_ADDRESS);
 
+static_assert(sizeof(std::array<std::uint8_t, 16>) == sizeof(hipUUID));
 static_assert(sizeof(HipDeviceProperties) == sizeof(hipDeviceProp_tR0600));
 static_assert(alignof(HipDeviceProperties) == alignof(hipDeviceProp_tR0600));
 static_assert(offsetof(HipDeviceProperties, architecture) ==

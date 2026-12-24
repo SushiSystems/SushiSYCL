@@ -20,6 +20,7 @@ sushisycl_add_module(
     DEPENDS backend_interface cpu_info
     PRIVATE_DEPENDS
         allocation_table
+        device_architecture
         device_info
         logging
         target_contract

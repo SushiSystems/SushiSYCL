@@ -57,7 +57,9 @@ lists what is missing.
   [`recording_backend`](../modules/runtime/recording_backend/README.md),
   [`usm`](../modules/runtime/usm/README.md),
   [`runtime_root`](../modules/runtime/runtime_root/README.md),
-  [`matrix_products`](../modules/runtime/matrix_products/README.md)
+  [`matrix_products`](../modules/runtime/matrix_products/README.md),
+  [`device_architecture`](../modules/runtime/device_architecture/README.md),
+  [`intel_device_info`](../modules/runtime/intel_device_info/README.md)
 - backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
   [`allocation_table`](../modules/backend/allocation_table/README.md),
   [`launch_groups`](../modules/backend/launch_groups/README.md),
@@ -107,6 +109,8 @@ lists what is missing.
 - extension: [`property_lists`](../modules/extension/property_lists/README.md),
   [`matrix`](../modules/extension/matrix/README.md),
   [`kernel_properties`](../modules/extension/kernel_properties/README.md),
-  [`enqueue_functions`](../modules/extension/enqueue_functions/README.md)
+  [`enqueue_functions`](../modules/extension/enqueue_functions/README.md),
+  [`architectures`](../modules/extension/architectures/README.md),
+  [`intel_descriptors`](../modules/extension/intel_descriptors/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

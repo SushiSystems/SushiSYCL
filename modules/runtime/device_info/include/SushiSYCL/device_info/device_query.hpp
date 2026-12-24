@@ -30,7 +30,6 @@
 
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -43,8 +42,7 @@
 namespace SushiSYCL::Runtime
 {
     /// @brief Holds an answer in the form that crosses from a plugin to the runtime.
-    using DeviceValue = std::variant<bool, std::uint64_t, std::string, std::vector<std::uint64_t>,
-                                     std::vector<std::byte>>;
+    using DeviceValue = std::variant<bool, std::uint64_t, std::string, std::vector<std::uint64_t>>;
 
     /**
      * @brief Names one query and the type of its answer.

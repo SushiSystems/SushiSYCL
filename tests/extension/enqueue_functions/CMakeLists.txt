@@ -4,8 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 sushisycl_add_module_tests(
-    MODULE enqueue_functions
-    LINK sushisycl_module_host sushisycl_module_reduction
+    MODULE enqueue_functions RUNTIME
     SOURCES
         compile_launch_config.cpp
         test_barrier_functions.cpp

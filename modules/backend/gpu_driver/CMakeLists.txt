@@ -17,4 +17,11 @@ sushisycl_add_module(
         gpu_stream.cpp
         gpu_traits.cpp
     DEPENDS backend_interface device_image device_info launch_groups status
-    PRIVATE_DEPENDS allocation_table logging matrix_products target_contract usm)
+    PRIVATE_DEPENDS
+        allocation_table
+        device_architecture
+        intel_device_info
+        logging
+        matrix_products
+        target_contract
+        usm)

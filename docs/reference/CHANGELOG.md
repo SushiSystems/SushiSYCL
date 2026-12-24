@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-24 — intel_descriptors: Added the device descriptors `uuid`, `pci_address`, `device_id`, `free_memory` and the counts of an Intel GPU (`modules/extension/intel_descriptors/`).
+- 2026-12-24 — architectures: Added `architecture`, its descriptor and `if_architecture_is` (`modules/extension/architectures/`).
+- 2026-12-24 — devices: Added `device::ext_oneapi_architecture_is` and the aspects of the Intel device descriptors (`modules/api/devices/`).
+- 2026-12-24 — gpu_driver: Added the architecture, the UUID, the PCI address and the free memory to what a GPU answers (`modules/backend/gpu_driver/`).
 - 2026-12-24 — enqueue_functions: Added the functions of the oneAPI extension that give a command and return no event (`modules/extension/enqueue_functions/`).
 - 2026-12-24 — kernel_properties: Added the properties a kernel type states about itself, such as `work_group_size` and `sub_group_size` (`modules/extension/kernel_properties/`).
 - 2026-12-24 — queues: Added the hints `prefetch` and `mem_advise` to `queue` and `handler` (`modules/api/queues/`).

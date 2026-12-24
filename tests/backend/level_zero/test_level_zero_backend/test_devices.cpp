@@ -37,8 +37,12 @@
 
 #include <SushiLog/log/log_capture.hpp>
 #include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/intel_device_info/intel_aspects.hpp>
+#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 
 #include "fake_level_zero.hpp"
 
@@ -66,6 +70,35 @@ TEST(Small_LevelZeroBackend, ListsAGpuWithWhatTheDriverTells)
     EXPECT_EQ(ask(device, K_SUB_GROUP_SIZES).value(), (std::vector<std::uint64_t>{16, 32}));
     EXPECT_EQ(ask(device, K_MAX_WORK_ITEM_SIZES).value(),
               (std::vector<std::uint64_t>{256, 512, 512}));
+}
+
+TEST(Small_LevelZeroBackend, NamesTheArchitectureByTheVersionOfTheGraphics)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().graphics = 12U << 22 | 55U << 14 | 8U;
+    std::vector<Platform> platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_DEVICE_ARCHITECTURE).value(),
+              SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Intel, 12, 55, 8));
+    level_zero_record().graphics = 0;
+    platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_DEVICE_ARCHITECTURE).value(), 0U);
+}
+
+TEST(Small_LevelZeroBackend, CountsThePartsOfAGpu)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().device.device_id = 0x56a0;
+    level_zero_record().device.slices = 8;
+    level_zero_record().device.slice_subslices = 4;
+    level_zero_record().device.subslice_units = 16;
+    level_zero_record().device.unit_threads = 8;
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_EQ(ask(device, K_UNITS).value(), 512U);
+    EXPECT_EQ(ask(device, K_UNIT_THREADS).value(), 8U);
+    EXPECT_EQ(ask(device, K_PCI_DEVICE_ID).value(), 0x56a0U);
+    EXPECT_EQ(ask(device, K_PCI_ADDRESS).value(), "0000:0b:00.0");
+    EXPECT_FALSE(ask(device, K_ASPECT_FREE_MEMORY).value());
 }
 
 TEST(Small_LevelZeroBackend, SaysWhenAGpuHasNoDouble)

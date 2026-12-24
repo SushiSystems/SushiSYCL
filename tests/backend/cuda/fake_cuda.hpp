@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -51,6 +52,7 @@ struct CudaRecord
         std::map<SushiSYCL::CudaBackend::CudaAddress, unsigned>
             memory_types;                         /**< Knows the memory of the driver. */
         int device_count = 1;                     /**< Counts the devices. */
+        std::size_t free_bytes = 0;               /**< Is the free memory of each. */
         void* current = nullptr;                  /**< Is the thread's current context. */
         std::array<unsigned, 7> launch{};         /**< Holds the sizes of the last launch. */
         std::vector<std::byte> argument;          /**< Holds the bytes of its kernel object. */
@@ -134,6 +136,22 @@ inline std::shared_ptr<const SushiSYCL::CudaBackend::CudaApi> fake_cuda()
         const auto found = cuda_record().attributes.find(attribute);
         *value = found == cuda_record().attributes.end() ? 0 : found->second;
         return 0;
+    };
+    api->device_get_uuid = [](std::array<std::uint8_t, 16>* uuid, int device)
+    {
+        uuid->fill(static_cast<std::uint8_t>(0xf0 + device));
+        return answer_cuda("device_get_uuid");
+    };
+    api->device_get_pci_bus_id = [](char* text, int, int)
+    {
+        std::memcpy(text, "0000:0A:00.0", sizeof "0000:0A:00.0");
+        return answer_cuda("device_get_pci_bus_id");
+    };
+    api->mem_get_info = [](std::size_t* free, std::size_t* total)
+    {
+        *free = cuda_record().free_bytes;
+        *total = std::size_t{1} << 30;
+        return answer_cuda("mem_get_info");
     };
     api->primary_context_retain = [](void** context, int)
     {

@@ -17,6 +17,7 @@ headers compile from C++17 on.
 | `has_launch_place.hpp` | `has_launch_place_v<Target>`, true for a target whose device starts the kernel |
 | `takes_fixed_sizes.hpp` | `takes_fixed_sizes_v<Target>`, true for a target a kernel can tell the sizes of its groups |
 | `gpu_range_group.hpp` | `K_GPU_RANGE_GROUP_SIZE`, the work-items of the groups a GPU runs a plain range in |
+| `architecture_number.hpp` | `architecture_number()`, one number for the maker and the version of a processor, and `target_architecture_v<Target>` |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
 
 ## What a target offers
@@ -57,6 +58,9 @@ kernel's entry point asks the target, which offers three things more there:
 - `place()`, the `WorkItemPlace` of the work-item.
 - `range_item()`, its number in a launch of a plain range.
 - `K_MAX_KERNEL_PARAM_BYTES`, the bytes of the largest kernel object the device takes.
+
+A target compiled for one architecture states it as `K_ARCHITECTURE`. A target without it, such as
+SPIR-V, has the architecture 0.
 
 `docs/design/DEVICE_LIBRARY/README.md` says why.
 

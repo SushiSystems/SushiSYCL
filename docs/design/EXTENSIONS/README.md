@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-4 to be verified
 **About:** The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability
-**Modules:** `modules/extension/`, `modules/runtime/matrix_products/`
+**Modules:** `modules/extension/`, `modules/runtime/device_architecture/`, `modules/runtime/intel_device_info/`, `modules/runtime/matrix_products/`
 
 ## Problem
 
@@ -50,13 +50,19 @@ written for DPC++ would read the macro as a promise of images that SushiSYCL lac
 defines `SUSHISYCL_EXT_EXTERNAL_MEMORY` and `SUSHISYCL_EXT_EXTERNAL_SEMAPHORE` instead, and
 sushiruntime tests either macro (FIRST_RELEASE). Where a version of an extension holds queries
 a device cannot answer, as `sycl_ext_intel_device_info` holds Intel GPU counts, the specification
-gates each query by an aspect, and SushiSYCL defines the macro and reports those aspects absent.
+gates each query by an aspect, and SushiSYCL defines the macro and reports those aspects absent. The
+macro is 5, the version the consumers test for. The names version 5 calls deprecated are left out.
 
 **Ruling: Vulkan and SYCL share memory and order on the GPU.** SushiSYCL imports both the memory and
 the semaphore a Vulkan program exports, so neither the data nor the wait passes through the host.
 The owner named this as the interoperation the stack needs. Page
 [EXTERNAL_RESOURCES](EXTERNAL_RESOURCES.md) holds the calls, the handle rules and what happens to a
 signal after a failure.
+
+**Ruling: a module name is used once.** The runtime module of an extension and its public module sit
+in different tiers and still need different names, because a module's name is its build target and
+its include folder. The runtime module is named for the capability, the public one for what it gives
+the program.
 
 **Ruling: a property states what it asks for.** Each kernel property has a function that adds its
 part to the needs of the kernel, and the launch reads the sum. A new property is one more type, and
@@ -104,15 +110,15 @@ lists no product, and sushiblas takes its path without matrices there.
 | `runtime/external_memory` | runtime | The `ExternalMemoryCapability` interface: import a handle, map it, release it |
 | `runtime/external_semaphore` | runtime | The `ExternalSemaphoreCapability` interface: import a handle, wait and signal on a stream, release it |
 | `runtime/forward_progress` | runtime | `CooperativeLaunchCapability` (`max_active_work_groups` and `launch_cooperative`) and the keys of the progress capabilities |
-| `runtime/intel_device_info` | runtime | The keys of the Intel device descriptors |
+| `runtime/intel_device_info` | runtime | The keys and the aspects of the Intel device descriptors |
 | `runtime/device_architecture` | runtime | The key of the device's architecture |
 | `runtime/matrix_products` | runtime | The key of the fragments a device multiplies |
 | `extension/property_lists` | extension | `properties`, `property_value`, and the sorting that makes two lists of the same properties one type |
 | `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for`, `barrier` and the other functions without an event |
 | `extension/external_memory` | extension | The import, map, unmap and release calls, `supports_importing_handle_type`, the handle types, the aspect |
 | `extension/external_semaphore` | extension | The import and release calls, the wait and signal commands of `queue` and `handler`, the aspect |
-| `extension/intel_device_info` | extension | The Intel device descriptors and their aspects |
-| `extension/device_architecture` | extension | The `architecture` enumeration and `ext_oneapi_architecture_is` |
+| `extension/intel_descriptors` | extension | The Intel device descriptors |
+| `extension/architectures` | extension | The `architecture` enumeration, its descriptor and `if_architecture_is` |
 | `extension/forward_progress` | extension | The progress capabilities, root groups, `use_root_sync` |
 | `extension/kernel_properties` | extension | `properties_tag`, `sub_group_size` and the other kernel properties, and what they ask of a launch |
 | `extension/matrix` | extension | `joint_matrix` and its operations over the target's matrix primitives, `matrix_combinations`, the prefetch hint |
@@ -126,8 +132,8 @@ lists no product, and sushiblas takes its path without matrices there.
 | Peer access | `PeerAccessCapability` on the context; `cuda` answers it, `host` does not have it. On the single-GPU development machine, phase 3 tests single-device queries, fake multi-device capability unit tests and `cuda.h` ABI checks; physical two-GPU transfer stays unverified until run on a two-GPU host |
 | External memory | `ExternalMemoryCapability`; `cuda` imports Win32 NT handles (tested on Windows) and POSIX opaque file descriptors (Linux GPU verification awaits a native Linux GPU or a confirmed WSL2 probe; BACKENDS, Open question 5) |
 | External semaphores | `ExternalSemaphoreCapability`; `cuda` waits and signals on the queue's stream (page EXTERNAL_RESOURCES) |
-| Intel device info | Keys of `runtime/intel_device_info`; `cuda` answers `uuid`, `pci_address` and `free_memory` |
-| Device architecture | The key of `runtime/device_architecture`: `nvidia_gpu_sm_86` on the RTX 3080 Ti, `x86_64` on the host |
+| Intel device info | Keys of `runtime/intel_device_info`, each beside an aspect. `cuda` and `hip` answer `uuid`, `pci_address` and `free_memory`; `level_zero` answers `uuid`, `pci_address`, `device_id` and the counts of an Intel GPU's units. The free memory is asked from the driver at every call, the rest once |
+| Device architecture | The key of `runtime/device_architecture`, a number made of the vendor and the three parts of its version, so enumerators of a family compare as versions do and nobody keeps a table: `nvidia_gpu_sm_86` on the RTX 3080 Ti, `amd_gpu_gfx1036` on the integrated Radeon, `x86_64` on the host. A target states the same number at compile time, which `if_architecture_is` reads. SPIR-V states none, because the driver compiles it for the GPU it finds, so every condition is false there |
 | Forward progress | `use_root_sync` validates residency through `CooperativeLaunchCapability::max_active_work_groups` and launches concurrently (`cuLaunchCooperativeKernel` on `cuda`, one dedicated OS worker thread per work-group on `host` so atomic spin loops in `ticketed_launch.hpp` never deadlock); `kernel::ext_oneapi_get_info` exposes `max_num_work_groups` on kernels from `api/kernel_bundles` (API). `group_barrier(root_group)` is deferred after v0.1.0 since no consumer calls it; progress capabilities are keys of `runtime/forward_progress` |
 | Kernel properties | Read at compile time from `get(properties_tag)` of the kernel's type, through `KernelNeeds` of the direct tier (API, page DIRECT), so the queue knows no extension. A size of a work-group is a constant in the kernel, `.reqntid` in the PTX and `LocalSize` in SPIR-V; `sub_group_size<N>` is `SubgroupSize` in SPIR-V (COMPILATION, page CODE_GENERATION). Groups the kernel does not take throw `errc::nd_range`, and a device without the size or an aspect throws `errc::kernel_not_supported` |
 | Group local memory | `api/memory_spaces`, over the contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
@@ -148,13 +154,10 @@ lists no product, and sushiblas takes its path without matrices there.
    documentation does not say. Phase 3's large test signals once, makes no further CUDA call and
    lets Vulkan wait with a timeout; if the wait times out, the plugin follows each signal with a
    `cuStreamQuery` (BACKENDS, On Windows).
-2. Which version of `sycl_ext_intel_device_info` should SushiSYCL define? The consumers test for
-   versions 2 and 5, and every query a version adds either has an answer or an aspect that says it
-   has none.
-3. How does a consumer ask whether a semaphore handle type can be imported? The header of the
+2. How does a consumer ask whether a semaphore handle type can be imported? The header of the
    nightly of 2026-07-26 has `supports_importing_handle_type` for memory handles alone, while
    sushiruntime's plan calls it for semaphores. The specification at the time of phase 3 settles
    whether the call exists; the aspect answers in any case.
-4. Does a Vulkan allocation made as a dedicated one need CUDA's dedicated flag at the import? The
+3. Does a Vulkan allocation made as a dedicated one need CUDA's dedicated flag at the import? The
    extension's descriptor has no field for it. The large test of phase 3 imports one allocation of
    each kind.

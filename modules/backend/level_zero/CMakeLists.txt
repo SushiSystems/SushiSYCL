@@ -20,6 +20,6 @@ sushisycl_add_module(
         level_zero_traits.cpp
         usable_spirv.cpp
     DEPENDS backend_interface device_image gpu_driver status
-    PRIVATE_DEPENDS dynamic_library logging version)
+    PRIVATE_DEPENDS dynamic_library logging target_contract version)
 
 sushisycl_add_plugin(MODULE level_zero ENTRY plugin_entry.cpp)

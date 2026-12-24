@@ -39,25 +39,36 @@ namespace sycl
         /// @brief Names a feature of a device.
         enum class aspect : unsigned int
         {
-            cpu,                           /**< It is a CPU. */
-            gpu,                           /**< It is a GPU. */
-            accelerator,                   /**< It is another processor. */
-            custom,                        /**< It runs fixed functions only. */
-            emulated,                      /**< It stands in for another device. */
-            host_debuggable,               /**< A debugger of the host stops in its kernels. */
-            fp16,                          /**< Kernels may use `half`. */
-            fp64,                          /**< Kernels may use `double`. */
-            atomic64,                      /**< Kernels may use 64-bit atomics. */
-            image,                         /**< It has images. */
-            online_compiler,               /**< It compiles kernels while the program runs. */
-            online_linker,                 /**< It links kernels while the program runs. */
-            queue_profiling,               /**< Its queues can time their commands. */
-            usm_device_allocations,        /**< It has device USM. */
-            usm_host_allocations,          /**< It has host USM. */
-            usm_atomic_host_allocations,   /**< Host USM takes atomics from both sides. */
-            usm_shared_allocations,        /**< It has shared USM. */
-            usm_atomic_shared_allocations, /**< Shared USM takes atomics from both sides. */
-            usm_system_allocations,        /**< It reaches memory of the system allocator. */
+            cpu,                               /**< It is a CPU. */
+            gpu,                               /**< It is a GPU. */
+            accelerator,                       /**< It is another processor. */
+            custom,                            /**< It runs fixed functions only. */
+            emulated,                          /**< It stands in for another device. */
+            host_debuggable,                   /**< A debugger of the host stops in its kernels. */
+            fp16,                              /**< Kernels may use `half`. */
+            fp64,                              /**< Kernels may use `double`. */
+            atomic64,                          /**< Kernels may use 64-bit atomics. */
+            image,                             /**< It has images. */
+            online_compiler,                   /**< It compiles kernels while the program runs. */
+            online_linker,                     /**< It links kernels while the program runs. */
+            queue_profiling,                   /**< Its queues can time their commands. */
+            usm_device_allocations,            /**< It has device USM. */
+            usm_host_allocations,              /**< It has host USM. */
+            usm_atomic_host_allocations,       /**< Host USM takes atomics from both sides. */
+            usm_shared_allocations,            /**< It has shared USM. */
+            usm_atomic_shared_allocations,     /**< Shared USM takes atomics from both sides. */
+            usm_system_allocations,            /**< It reaches memory of the system allocator. */
+            ext_intel_pci_address,             /**< It tells its place on the PCI bus. */
+            ext_intel_gpu_eu_simd_width,       /**< It tells the width of its units. */
+            ext_intel_gpu_eu_count,            /**< It counts its execution units. */
+            ext_intel_gpu_slices,              /**< It counts its slices. */
+            ext_intel_gpu_subslices_per_slice, /**< It counts a slice's subslices. */
+            ext_intel_gpu_eu_count_per_subslice, /**< It counts a subslice's units. */
+            ext_intel_gpu_hw_threads_per_eu,     /**< It counts a unit's threads. */
+            ext_intel_max_mem_bandwidth,         /**< It tells the bandwidth of its memory. */
+            ext_intel_device_info_uuid,          /**< It tells its UUID. */
+            ext_intel_free_memory,               /**< It tells how much memory is free. */
+            ext_intel_device_id,                 /**< It tells the number of its model. */
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -85,13 +96,23 @@ namespace SushiSYCL::Api
         "aspect::usm_shared_allocations",
         "aspect::usm_atomic_shared_allocations",
         "aspect::usm_system_allocations",
+        "aspect::ext_intel_pci_address",
+        "aspect::ext_intel_gpu_eu_simd_width",
+        "aspect::ext_intel_gpu_eu_count",
+        "aspect::ext_intel_gpu_slices",
+        "aspect::ext_intel_gpu_subslices_per_slice",
+        "aspect::ext_intel_gpu_eu_count_per_subslice",
+        "aspect::ext_intel_gpu_hw_threads_per_eu",
+        "aspect::ext_intel_max_mem_bandwidth",
+        "aspect::ext_intel_device_info_uuid",
+        "aspect::ext_intel_free_memory",
+        "aspect::ext_intel_device_id",
     };
 
     /// @brief Counts the aspects.
     inline constexpr std::size_t K_ASPECT_COUNT =
         sizeof(K_ASPECT_QUERIES) / sizeof(K_ASPECT_QUERIES[0]);
 
-    static_assert(K_ASPECT_COUNT ==
-                      static_cast<std::size_t>(sycl::aspect::usm_system_allocations) + 1,
+    static_assert(K_ASPECT_COUNT == static_cast<std::size_t>(sycl::aspect::ext_intel_device_id) + 1,
                   "Every aspect has its question.");
 } // namespace SushiSYCL::Api

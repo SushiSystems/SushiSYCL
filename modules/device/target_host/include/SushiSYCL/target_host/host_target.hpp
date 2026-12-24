@@ -36,6 +36,7 @@
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_host/group_context.hpp>
+#include <SushiSYCL/target_host/host_architecture.hpp>
 #include <SushiSYCL/target_host/host_atomics.hpp>
 #include <SushiSYCL/target_host/host_half.hpp>
 #include <SushiSYCL/target_host/host_math.hpp>
@@ -54,6 +55,9 @@ namespace SushiSYCL::TargetHost
             /// @brief Counts the work-items of a group that serves a plain range: one takes a whole
             /// part of the range in a loop and never waits.
             static constexpr std::uint32_t K_RANGE_GROUP_SIZE = 1;
+
+            /// @brief Is the instruction set of this pass.
+            static constexpr std::uint64_t K_ARCHITECTURE = K_HOST_ARCHITECTURE;
 
             /// @brief Returns the number of the sub-group in its work-group.
             [[nodiscard]] static std::uint32_t sub_group_id() noexcept

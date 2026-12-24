@@ -37,8 +37,12 @@
 #include <vector>
 
 #include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/intel_device_info/intel_aspects.hpp>
+#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 #include <SushiSYCL/matrix_products/matrix_product_queries.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 
 #include "fake_cuda.hpp"
 
@@ -86,6 +90,45 @@ TEST(Small_CudaBackend, ListsEachDeviceWithWhatTheDriverTells)
     const Device& device = *platforms[0].devices[1];
     EXPECT_EQ(ask(device, K_DEVICE_NAME).value(), "Test GPU");
     EXPECT_EQ(ask(device, K_DEVICE_VERSION).value(), "8.6");
+    EXPECT_EQ(ask(device, K_DEVICE_ARCHITECTURE).value(),
+              SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Nvidia, 8, 6));
+    EXPECT_EQ(ask(device, K_PCI_ADDRESS).value(), "0000:0A:00.0");
+    EXPECT_EQ(ask(device, K_DEVICE_UUID).value(), std::vector<std::uint64_t>(16, 0xf1));
+}
+
+TEST(Small_CudaBackend, LacksTheAspectOfWhatTheDriverRefusesToTell)
+{
+    CudaBackend backend(
+        [api = fake_cuda()]
+        {
+            return LoadedCudaApi{api, {}};
+        });
+    cuda_record().failures = {{"device_get_uuid", 801}};
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_FALSE(ask(device, K_ASPECT_DEVICE_UUID).has_value());
+    EXPECT_FALSE(ask(device, K_DEVICE_UUID).has_value());
+    EXPECT_TRUE(ask(device, K_ASPECT_PCI_ADDRESS).value());
+}
+
+TEST(Small_CudaBackend, AsksTheDriverForFreeMemoryEachTime)
+{
+    CudaBackend backend(
+        [api = fake_cuda()]
+        {
+            return LoadedCudaApi{api, {}};
+        });
+    int own_context = 0;
+    cuda_record().current = &own_context;
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_TRUE(ask(device, K_ASPECT_FREE_MEMORY).value());
+    cuda_record().free_bytes = 4096;
+    EXPECT_EQ(ask(device, K_FREE_MEMORY).value(), 4096U);
+    cuda_record().free_bytes = 1024;
+    EXPECT_EQ(ask(device, K_FREE_MEMORY).value(), 1024U);
+    EXPECT_EQ(cuda_record().current, &own_context);
+    EXPECT_EQ(cuda_calls_of("primary_context_release"), cuda_calls_of("primary_context_retain"));
 }
 
 TEST(Small_CudaBackend, OffersMatrixProductsFromComputeCapability7On)

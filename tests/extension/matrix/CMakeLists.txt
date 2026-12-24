@@ -4,8 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 sushisycl_add_module_tests(
-    MODULE matrix
-    LINK sushisycl_module_host
+    MODULE matrix RUNTIME
     SOURCES
         compile_joint_matrix.cpp
         compile_joint_matrix_load_checked.cpp

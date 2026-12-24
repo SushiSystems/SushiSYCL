@@ -1,8 +1,8 @@
 # hip
 
-The backend that runs kernels on AMD GPUs, built as the plugin `sushisycl_backend_hip`. The code is an
-internal module, so its tests reach it without the plugin; `source/plugin_entry.cpp` alone belongs to
-the plugin.
+The backend that runs kernels on AMD GPUs, built as the plugin `sushisycl_backend_hip`. The code is
+an internal module, so its tests reach it without the plugin; `source/plugin_entry.cpp` alone
+belongs to the plugin.
 
 | Header | Holds |
 | --- | --- |
@@ -21,10 +21,13 @@ A code object runs on the architecture it was compiled for and on no other, so a
 with `amd_gpu_gfx<NNNN>` for each architecture it runs on. The kernels need sub-groups of 32
 work-items, as RDNA GPUs have; a GPU with waves of 64 is not listed.
 
-How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`. HIP does
-not tell the size of a kernel's object, so a launch is not checked against it.
+A device tells its architecture, its UUID and its PCI address when it is listed. Its free memory is
+asked from HIP at every question, and the thread's current device stays what it was.
+
+How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`. HIP
+does not tell the size of a kernel's object, so a launch is not checked against it.
 
 The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
-`dynamic_library`, `logging` and `version`.
+`dynamic_library`, `intel_device_info`, `logging`, `target_amdgcn` and `version`.
 
 The tests are in `tests/backend/hip/`.

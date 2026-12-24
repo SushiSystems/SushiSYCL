@@ -23,21 +23,27 @@ Every comparison with a tolerance derives its bound from `tolerance.hpp`, the he
 package ships; `sushi_test_support` puts it on each test program's include path, so a test writes
 `#include "tolerance.hpp"`.
 
-`SY_GPU_TARGETS` names GPUs, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`. The sources of a program that
-loads the runtime library are then compiled for those GPUs as well.
+`SY_GPU_TARGETS` names GPUs, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`. The sources of a program
+that loads the runtime library are then compiled for those GPUs as well.
 
 ## Sources only a device pass reads
 
-`sushisycl_add_device_checks` lets the device pass of a GPU check a source while the tests are built, in
-C++17 and in C++26. The pass writes no code, so no vendor's tool is needed. Such a source is inside
-`#if defined(__SYCL_DEVICE_ONLY__)`, because the host pass of the same line cannot parse it.
-`device/target_uses.hpp` and `device/atomic_uses.hpp` hold the calls the three GPU targets share.
+`sushisycl_add_device_checks` lets the device pass of a GPU check a source while the tests are
+built, in C++17 and in C++26. The pass writes no code, so no vendor's tool is needed. Such a source
+is inside `#if defined(__SYCL_DEVICE_ONLY__)`, because the host pass of the same line cannot parse
+it. `device/target_uses.hpp` and `device/atomic_uses.hpp` hold the calls the three GPU targets
+share.
 
 ## Kernels without a queue
 
 `one_group.hpp` runs a callable as the kernel of one work-group on the test's own thread, with the
 barriers and the local memory of the host backend. A test of kernel-side code uses it to stay
 `Small_` and needs neither the front end nor the runtime library.
+
+## Names of questions
+
+`distinct_names.hpp` checks while compiling that no two names are equal. The tests of every runtime
+module that declares questions to a device use it.
 
 ## Sizes
 
