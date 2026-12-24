@@ -13,7 +13,7 @@ the plugins below include them, and neither includes the other.
 | `group_limits.hpp` | `GroupLimits`, how large a device's work-groups may be, and `has_fitting_groups()` |
 | `marker.hpp` | `Marker`, a point in a stream's order |
 | `memory.hpp` | `Memory`, which allocates USM and tells what a pointer is |
-| `kernel_loader.hpp` | `KernelCode`, every form in which a program carries a kernel, and `KernelLoader`, which makes the form its device runs ready |
+| `kernel_loader.hpp` | `KernelCode`, every form in which a program carries a kernel, and `KernelLoader`, which makes the form its device runs ready and describes a kernel |
 | `module_cache.hpp` | `ModuleCache`, the loader of a backend that runs device images alone |
 | `plugin_entry.hpp` | `K_PLUGIN_ABI_VERSION` and the function a plugin exports |
 

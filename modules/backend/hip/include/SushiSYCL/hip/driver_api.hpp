@@ -56,6 +56,13 @@ namespace SushiSYCL::HipBackend
         HasMemoryPools = 88,      /**< hipDeviceAttributeMemoryPoolsSupported */
     };
 
+    /// @brief Names a property of a kernel.
+    enum class HipFunctionAttribute : int
+    {
+        GroupItems = 0,   /**< HIP_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK */
+        PrivateBytes = 3, /**< HIP_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES */
+    };
+
     inline constexpr unsigned K_STREAM_NON_BLOCKING = 1; /**< hipStreamNonBlocking */
     inline constexpr unsigned K_EVENT_TIMED = 0;         /**< hipEventDefault */
     inline constexpr unsigned K_EVENT_UNTIMED = 2;       /**< hipEventDisableTiming */
@@ -127,6 +134,7 @@ namespace SushiSYCL::HipBackend
             int (*module_load_data)(void** module, const void* image) = nullptr;
             int (*module_unload)(void* module) = nullptr;
             int (*module_get_function)(void** function, void* module, const char* name) = nullptr;
+            int (*func_get_attribute)(int* value, int attribute, void* function) = nullptr;
             int (*launch_kernel)(void* function, unsigned count_x, unsigned count_y,
                                  unsigned count_z, unsigned size_x, unsigned size_y,
                                  unsigned size_z, unsigned shared_bytes, void* stream,

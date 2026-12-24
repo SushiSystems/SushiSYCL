@@ -35,7 +35,6 @@
 
 #include <SushiSYCL/device_image/image_reader.hpp>
 #include <SushiSYCL/logging/log.hpp>
-#include <SushiSYCL/status/status_name.hpp>
 
 #include "kernel_registry_log_category.hpp"
 
@@ -117,13 +116,7 @@ namespace SushiSYCL::Runtime
         {
             unload_removed();
             const Result<KernelHandle> handle = load(slot, context.kernels());
-            if (!handle)
-            {
-                SY_LOG_ERROR(K_KERNEL_REGISTRY_LOG_CATEGORY,
-                             "the kernel {} has no code for device {}: {}; the launch is refused",
-                             slot.name, position, status_name(handle.status()));
-            }
-            else if (position < KernelSlot::K_DEVICES)
+            if (handle && position < KernelSlot::K_DEVICES)
             {
                 std::atomic_ref<KernelHandle>(slot.handles[position])
                     .store(handle.value(), std::memory_order_release);

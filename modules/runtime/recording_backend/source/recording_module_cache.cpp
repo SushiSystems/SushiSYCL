@@ -56,6 +56,11 @@ namespace SushiSYCL::RecordingBackend
         return static_cast<Runtime::KernelHandle>(&image);
     }
 
+    Result<Runtime::KernelFacts> RecordingModuleCache::describe(Runtime::KernelHandle /*kernel*/)
+    {
+        return recording_.kernel_facts;
+    }
+
     void RecordingModuleCache::release(const DeviceImage::Image& /*image*/) noexcept
     {
         const std::scoped_lock lock(recording_.writing);

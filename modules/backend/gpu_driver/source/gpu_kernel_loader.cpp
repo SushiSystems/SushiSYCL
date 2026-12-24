@@ -86,6 +86,11 @@ namespace SushiSYCL::GpuBackend
         }
     }
 
+    Result<Runtime::KernelFacts> GpuKernelLoader::describe(Runtime::KernelHandle kernel)
+    {
+        return calls_.describe(static_cast<const LoadedKernel*>(kernel)->function);
+    }
+
     void GpuKernelLoader::release(const DeviceImage::Image& image) noexcept
     {
         const std::lock_guard lock(mutex_);

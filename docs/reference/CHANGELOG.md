@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — kernel_bundles: Added `get_kernel_id`, executable `kernel_bundle` objects and `kernel` with its questions to a device (`modules/api/kernel_bundles/`).
+- 2026-12-24 — forward_progress: Added `max_num_work_groups`, the most groups of a launch with `use_root_sync` (`modules/extension/forward_progress/`).
+- 2026-12-24 — gpu_driver: Added what a GPU tells about one kernel: its largest work-group, sub-group and private memory (`modules/backend/gpu_driver/`).
 - 2026-12-24 — forward_progress: Added the promises a device makes about progress, the properties that ask for them and `use_root_sync` (`modules/extension/forward_progress/`).
 - 2026-12-24 — queues: Added launches whose work-groups wait for each other, on every backend that can run them at once (`modules/api/queues/`).
 - 2026-12-24 — launch_options: Added `Cooperative`, which runs all work-groups of a launch at once (`modules/direct/launch_options/`).

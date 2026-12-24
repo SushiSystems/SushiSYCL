@@ -105,6 +105,7 @@ lists what is missing.
   [`buffers`](../modules/api/buffers/README.md),
   [`accessors`](../modules/api/accessors/README.md),
   [`reduction`](../modules/api/reduction/README.md),
+  [`kernel_bundles`](../modules/api/kernel_bundles/README.md),
   [`queues`](../modules/api/queues/README.md),
   [`usm_allocation`](../modules/api/usm_allocation/README.md)
 - extension: [`property_lists`](../modules/extension/property_lists/README.md),

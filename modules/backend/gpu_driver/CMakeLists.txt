@@ -18,7 +18,7 @@ sushisycl_add_module(
         gpu_stream.cpp
         gpu_traits.cpp
         grid_launch.cpp
-    DEPENDS backend_interface device_image device_info group_progress launch_groups status
+    DEPENDS backend_interface device_image device_info group_progress kernel_slots launch_groups status
     PRIVATE_DEPENDS
         allocation_table
         device_architecture

@@ -405,7 +405,14 @@ inline void add_fake_modules(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     api.kernel_get_properties = [](void*, KernelProperties* properties)
     {
         properties->argument_count = level_zero_record().argument_count;
-        return 0;
+        properties->largest_sub_group = 32;
+        properties->private_bytes = 48;
+        if (auto* const preferred = static_cast<KernelPreferredGroupSize*>(properties->next))
+        {
+            preferred->multiple = 16;
+            static_cast<KernelLargestGroup*>(preferred->next)->items = 512;
+        }
+        return answer_level_zero("kernel_get_properties");
     };
     api.kernel_suggest_cooperative_groups = [](void*, std::uint32_t* count)
     {

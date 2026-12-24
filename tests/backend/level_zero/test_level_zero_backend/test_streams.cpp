@@ -116,6 +116,16 @@ TEST_F(Small_LevelZeroStream, GivesLocalMemoryToAKernelThatTakesIt)
     EXPECT_EQ(level_zero_record().arguments.at(1), 1U);
 }
 
+TEST_F(Small_LevelZeroStream, AsksTheDriverHowAKernelRuns)
+{
+    const auto facts = context_->kernels().describe(load().value());
+    ASSERT_TRUE(facts);
+    EXPECT_EQ(facts.value().largest_group, 512U);
+    EXPECT_EQ(facts.value().group_multiple, 16U);
+    EXPECT_EQ(facts.value().largest_sub_group, 32U);
+    EXPECT_EQ(facts.value().private_bytes, 48U);
+}
+
 TEST_F(Small_LevelZeroStream, CopiesRowsAsOneRegion)
 {
     std::array<std::byte, 64> memory{};

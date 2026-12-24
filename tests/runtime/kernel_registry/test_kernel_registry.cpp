@@ -81,6 +81,11 @@ namespace
                 return static_cast<KernelHandle>(code.host_kernel);
             }
 
+            Result<KernelFacts> describe(KernelHandle /*kernel*/) override
+            {
+                return KernelFacts{};
+            }
+
             void release(const Image& /*image*/) noexcept override
             {
             }
@@ -148,21 +153,18 @@ TEST(Small_KernelRegistry, GivesTheBackendTheProgramsOwnCodeAndTheImages)
     EXPECT_EQ(loader.images(), 1U);
 }
 
-TEST(Small_KernelRegistry, RefusesAKernelWithoutCodeForTheDeviceAndSaysSo)
+TEST(Small_KernelRegistry, RefusesAKernelWithoutCodeForTheDevice)
 {
-    const SushiLog::LogCapture capture;
     RecordingContext context;
     ProgramCodeLoader loader;
     context.load_with(loader);
     KernelRegistry registry;
     KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     EXPECT_EQ(registry.find(slot, 0, context).status(), Status::Unsupported);
-    EXPECT_EQ(capture.records().size(), 1U);
 }
 
 TEST(Small_KernelRegistry, LeavesTheImagesOfOtherSourcesOut)
 {
-    const SushiLog::LogCapture capture;
     RecordingContext context;
     KernelRegistry registry;
     const std::vector<std::byte> image = image_with("fill");

@@ -456,4 +456,27 @@ namespace SushiSYCL::CudaBackend
         }
         return size;
     }
+
+    Result<Runtime::KernelFacts> CudaDriver::describe(FunctionHandle function)
+    {
+        int largest_group = 0;
+        int private_bytes = 0;
+        Status status =
+            call("cuFuncGetAttribute", api_->func_get_attribute, &largest_group,
+                 static_cast<int>(CudaFunctionAttribute::GroupItems), object_of<void*>(function));
+        if (status == Status::Ok)
+        {
+            status = call("cuFuncGetAttribute", api_->func_get_attribute, &private_bytes,
+                          static_cast<int>(CudaFunctionAttribute::PrivateBytes),
+                          object_of<void*>(function));
+        }
+        if (status != Status::Ok)
+        {
+            return status;
+        }
+        Runtime::KernelFacts facts;
+        facts.largest_group = static_cast<std::uint64_t>(largest_group);
+        facts.private_bytes = static_cast<std::uint64_t>(private_bytes);
+        return facts;
+    }
 } // namespace SushiSYCL::CudaBackend

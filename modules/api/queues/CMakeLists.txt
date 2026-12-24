@@ -11,7 +11,8 @@ sushisycl_add_module(
         met_needs.cpp
         queue_access.cpp
         row_copy.cpp
-    DEPENDS access_modes accessors buffers commands devices event_tickets events exceptions index_space item_shapes launch
+    DEPENDS access_modes accessors buffers commands devices event_tickets events exceptions index_space item_shapes kernel_bundles
+        launch
         launch_options memory_commands memory_spaces properties reduction status version
     PRIVATE_DEPENDS backend_interface device_info group_progress host_tasks library_boundary logging runtime_root shared_queue
         submission usm)

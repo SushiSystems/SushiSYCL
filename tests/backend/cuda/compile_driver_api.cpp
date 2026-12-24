@@ -42,6 +42,10 @@ static_assert(std::is_standard_layout_v<SushiSYCL::CudaBackend::CudaRowCopy>);
 
 using namespace SushiSYCL::CudaBackend;
 
+static_assert(int{CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
+              static_cast<int>(CudaFunctionAttribute::GroupItems));
+static_assert(int{CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
+              static_cast<int>(CudaFunctionAttribute::PrivateBytes));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
               static_cast<int>(CudaAttribute::GroupItems));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X} ==

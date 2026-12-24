@@ -113,3 +113,15 @@ TEST(Small_GpuKernels, UnloadsAReleasedImageAndLoadsItAnew)
     ASSERT_TRUE(load(*context, image, "a"));
     EXPECT_EQ(record.calls, (Calls{"unload_module", "load_module code", "find_function a"}));
 }
+
+TEST(Small_GpuKernels, DescribeTheFunctionBehindTheHandle)
+{
+    DriverRecord record;
+    const std::unique_ptr<Context> context = open_recorded(record);
+    const std::vector<std::string_view> codes{"code"};
+    const Image image = image_of(codes);
+    const KernelHandle kernel = load(*context, image, "a").value();
+    EXPECT_EQ(context->kernels().describe(kernel).value().largest_group, 128U);
+    record.failures["describe"] = Status::BackendFailure;
+    EXPECT_EQ(context->kernels().describe(kernel).status(), Status::BackendFailure);
+}

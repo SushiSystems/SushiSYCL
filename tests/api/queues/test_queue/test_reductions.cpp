@@ -38,6 +38,7 @@
 
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 #include <SushiSYCL/group_algorithms/group_barrier.hpp>
+#include <SushiSYCL/kernel_bundles/kernel_id.hpp>
 #include <SushiSYCL/memory_spaces/local_accessor.hpp>
 #include <SushiSYCL/reduction/reduction.hpp>
 
@@ -63,6 +64,16 @@ namespace
             constexpr Peak operator()(const Peak& earlier, const Peak& later) const
             {
                 return earlier.number < later.number ? later : earlier;
+            }
+    };
+
+    /// @brief Adds up the indices of a range.
+    struct AddsIndices
+    {
+            template <typename Reducer>
+            void operator()(sycl::id<1> index, Reducer& total) const
+            {
+                total += index[0];
             }
     };
 } // namespace
@@ -222,4 +233,15 @@ TEST(Medium_QueueReductions, SY_IN_MODE(GiveTheSameSumInEveryRun))
     queue.wait();
     EXPECT_EQ(sums, std::vector<float>(sums.size(), sums[0]));
     EXPECT_NEAR(sums[0], 11.39700F, 0.001F);
+}
+
+TEST(Medium_QueueReductions, SY_IN_MODE(AreFoundByTheTypeOfTheKernelTheProgramGave))
+{
+    sycl::queue queue;
+    std::uint64_t sum = 0;
+    queue.parallel_for(sycl::range<1>(10), sycl::reduction(&sum, sycl::plus<>()), AddsIndices{})
+        .wait();
+    EXPECT_EQ(sum, 45U);
+    EXPECT_NO_THROW(static_cast<void>(sycl::get_kernel_id<AddsIndices>()));
+    EXPECT_NO_THROW(static_cast<void>(sycl::get_kernel_id<NamedQueueReduction>()));
 }

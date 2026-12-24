@@ -40,6 +40,7 @@
 #include <SushiSYCL/commands/may_copy_bytes.hpp>
 #include <SushiSYCL/kernel_entry/front_end.hpp>
 #include <SushiSYCL/kernel_entry/kernel_entry.hpp>
+#include <SushiSYCL/kernel_entry/kernel_name.hpp>
 #include <SushiSYCL/kernel_entry/launch_argument.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -87,7 +88,6 @@ namespace SushiSYCL
         }
 #if SUSHISYCL_COMPILES_KERNELS
         using Argument = LaunchArgument<Shape, Kernel>;
-        using KernelName = std::conditional_t<std::is_void_v<Name>, Argument, Name>;
         KernelEntry entry(
             &commands,
             [](void* receiver, const LaunchRequest& filled)
@@ -95,7 +95,7 @@ namespace SushiSYCL
                 return static_cast<Commands*>(receiver)->launch(filled);
             },
             request);
-        entry.template enter<KernelName>(Argument{shape, kernel});
+        entry.template enter<KernelName<Name, Argument>>(Argument{shape, kernel});
         return entry.status();
 #else
         static_assert(!std::is_same_v<Shape, Shape>,

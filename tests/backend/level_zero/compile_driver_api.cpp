@@ -77,6 +77,10 @@ static_assert(static_cast<int>(StructureType::KernelDescription) ==
               int{ZE_STRUCTURE_TYPE_KERNEL_DESC});
 static_assert(static_cast<int>(StructureType::KernelProperties) ==
               int{ZE_STRUCTURE_TYPE_KERNEL_PROPERTIES});
+static_assert(static_cast<int>(StructureType::KernelPreferredGroupSize) ==
+              int{ZE_STRUCTURE_TYPE_KERNEL_PREFERRED_GROUP_SIZE_PROPERTIES});
+static_assert(static_cast<int>(StructureType::KernelLargestGroup) ==
+              int{ZE_STRUCTURE_TYPE_KERNEL_MAX_GROUP_SIZE_EXT_PROPERTIES});
 static_assert(static_cast<int>(K_API_VERSION) == int{ZE_API_VERSION_1_7});
 static_assert(static_cast<int>(K_INIT_GPU_ONLY) == int{ZE_INIT_FLAG_GPU_ONLY});
 static_assert(static_cast<int>(K_DEVICE_GPU) == int{ZE_DEVICE_TYPE_GPU});
@@ -209,6 +213,18 @@ static_assert(offsetof(KernelDescription, name) == offsetof(ze_kernel_desc_t, pK
 static_assert(sizeof(KernelProperties) == sizeof(ze_kernel_properties_t));
 static_assert(offsetof(KernelProperties, argument_count) ==
               offsetof(ze_kernel_properties_t, numKernelArgs));
+static_assert(offsetof(KernelProperties, largest_sub_group) ==
+              offsetof(ze_kernel_properties_t, maxSubgroupSize));
+static_assert(offsetof(KernelProperties, private_bytes) ==
+              offsetof(ze_kernel_properties_t, privateMemSize));
+
+static_assert(sizeof(KernelPreferredGroupSize) ==
+              sizeof(ze_kernel_preferred_group_size_properties_t));
+static_assert(offsetof(KernelPreferredGroupSize, multiple) ==
+              offsetof(ze_kernel_preferred_group_size_properties_t, preferredMultiple));
+static_assert(sizeof(KernelLargestGroup) == sizeof(ze_kernel_max_group_size_properties_ext_t));
+static_assert(offsetof(KernelLargestGroup, items) ==
+              offsetof(ze_kernel_max_group_size_properties_ext_t, maxGroupSize));
 
 static_assert(sizeof(CopyRegion) == sizeof(ze_copy_region_t));
 static_assert(offsetof(CopyRegion, width) == offsetof(ze_copy_region_t, width));

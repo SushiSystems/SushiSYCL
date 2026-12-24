@@ -41,6 +41,10 @@ namespace SushiSYCL::HostBackend
             [[nodiscard]] Result<Runtime::KernelHandle>
             load(const Runtime::KernelCode& code) override;
 
+            /// @brief Says nothing: every kernel of the host runs as the device does.
+            [[nodiscard]] Result<Runtime::KernelFacts>
+            describe(Runtime::KernelHandle kernel) override;
+
             /// @brief Does nothing: no kernel of the host comes from an image.
             void release(const DeviceImage::Image& image) noexcept override;
     };

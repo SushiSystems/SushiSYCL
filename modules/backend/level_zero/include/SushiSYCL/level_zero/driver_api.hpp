@@ -55,8 +55,10 @@ namespace SushiSYCL::LevelZeroBackend
         ModuleDescription = 0x1b,           /**< MODULE_DESC */
         KernelDescription = 0x1d,           /**< KERNEL_DESC */
         KernelProperties = 0x1e,            /**< KERNEL_PROPERTIES */
+        KernelPreferredGroupSize = 0x21,    /**< KERNEL_PREFERRED_GROUP_SIZE_PROPERTIES */
         PciProperties = 0x10008,            /**< PCI_EXT_PROPERTIES */
         DeviceIpVersion = 0x1000f,          /**< DEVICE_IP_VERSION_EXT */
+        KernelLargestGroup = 0x10013,       /**< KERNEL_MAX_GROUP_SIZE_EXT_PROPERTIES */
         DeviceProperties = 0x20006,         /**< DEVICE_PROPERTIES_1_2; the timer is in Hz. */
     };
 
@@ -299,6 +301,23 @@ namespace SushiSYCL::LevelZeroBackend
             std::uint32_t private_bytes = 0;                      /**< privateMemSize */
             std::uint32_t spill_bytes = 0;                        /**< spillMemSize */
             std::array<std::uint8_t, 32> uuid{};                  /**< uuid */
+    };
+
+    /// @brief Holds `ze_kernel_preferred_group_size_properties_t`.
+    struct KernelPreferredGroupSize
+    {
+            StructureType type = StructureType::KernelPreferredGroupSize; /**< stype */
+            void* next = nullptr;                                         /**< pNext */
+            std::uint32_t multiple = 0;                                   /**< preferredMultiple */
+    };
+
+    /// @brief Holds `ze_kernel_max_group_size_properties_ext_t`; a driver without the extension
+    /// leaves the size as it is.
+    struct KernelLargestGroup
+    {
+            StructureType type = StructureType::KernelLargestGroup; /**< stype */
+            void* next = nullptr;                                   /**< pNext */
+            std::uint32_t items = 0;                                /**< maxGroupSize */
     };
 
     /// @brief Holds the part of an array a copy touches, as `ze_copy_region_t` lays it out.

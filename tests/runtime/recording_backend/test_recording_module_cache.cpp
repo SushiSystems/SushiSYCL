@@ -50,6 +50,14 @@ TEST(Small_RecordingModuleCache, FindsEveryKernelUntilItIsToldNotTo)
     EXPECT_TRUE(modules.find_kernel(image, "fill"));
 }
 
+TEST(Small_RecordingModuleCache, DescribesAKernelAsTheRecordingSays)
+{
+    Recording recording;
+    RecordingModuleCache modules(recording);
+    recording.kernel_facts.largest_group = 96;
+    EXPECT_EQ(modules.describe(nullptr).value().largest_group, 96U);
+}
+
 TEST(Small_RecordingModuleCache, WritesDownWhatItIsAsked)
 {
     Recording recording;

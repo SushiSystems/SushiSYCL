@@ -1,7 +1,7 @@
 # recording_backend
 
-An internal module: a context that runs nothing. It writes down what it is given and answers as a test
-says. The tests of the runtime's modules share it; no library and no program links it.
+An internal module: a context that runs nothing. It writes down what it is given and answers as a
+test says. The tests of the runtime's modules share it; no library and no program links it.
 
 | Header | Holds |
 | --- | --- |
@@ -10,7 +10,7 @@ says. The tests of the runtime's modules share it; no library and no program lin
 | `recording_stream.hpp` | `RecordingStream`, which writes each command down as a line such as `copy 16` |
 | `recording_marker.hpp` | `RecordingMarker`, which is reached when the recording says so; its number is its time |
 | `recording_memory.hpp` | `RecordingMemory`, which counts its allocations and runs out at a chosen one |
-| `recording_module_cache.hpp` | `RecordingModuleCache`, which knows the kernels a test puts into the recording |
+| `recording_module_cache.hpp` | `RecordingModuleCache`, which knows the kernels a test puts into the recording and describes them alike |
 
 A new recording agrees to everything, and its markers are not reached. A test changes the fields it
 needs:

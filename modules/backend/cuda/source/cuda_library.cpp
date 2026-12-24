@@ -145,6 +145,7 @@ namespace SushiSYCL::CudaBackend
                 .find(api.module_load_data_ex, "cuModuleLoadDataEx")
                 .find(api.module_unload, "cuModuleUnload")
                 .find(api.module_get_function, "cuModuleGetFunction")
+                .find(api.func_get_attribute, "cuFuncGetAttribute")
                 .find(api.launch_kernel, "cuLaunchKernel")
                 .find(api.launch_cooperative_kernel, "cuLaunchCooperativeKernel")
                 .find(api.occupancy_max_active_blocks,

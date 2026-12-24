@@ -8,6 +8,7 @@ to take commands or to shape a launch.
 | `launch_request.hpp` | `LaunchRequest`, one launch: its kernel slot, its argument and its sizes |
 | `scratch_request.hpp` | `ScratchRequest`, the memory a kernel borrows from its queue, and `ScratchMemory`, where it is |
 | `range_division.hpp` | `RangeDivision`, how a device wants a range to be cut into work-groups |
+| `user_kernel.hpp` | `UserKernel<Kernel>`, the type a program gave when a kernel wraps another |
 | `kernel_needs.hpp` | `KernelNeeds<Kernel>`, what every launch of a kernel must offer |
 | `group_needs.hpp` | `GroupNeeds`, the sizes of work-groups a kernel takes |
 | `device_needs.hpp` | `DeviceNeeds`, what a device must have to run a kernel |

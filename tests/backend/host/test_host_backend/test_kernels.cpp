@@ -76,6 +76,7 @@ TEST(Medium_HostKernels, AreLaunchedByTheHandleTheContextGivesThem)
     const SushiSYCL::Runtime::KernelCode code{
         "count", &SushiSYCL::TargetHost::K_RANGE_KERNEL<std::remove_const_t<decltype(kernel)>>, {}};
     launch.kernel = context->kernels().load(code).value();
+    EXPECT_EQ(context->kernels().describe(launch.kernel).value().largest_group, 0U);
     ASSERT_EQ(stream->launch(launch), Status::Ok);
     ASSERT_EQ(stream->synchronise(), Status::Ok);
     EXPECT_EQ(runs, 1);

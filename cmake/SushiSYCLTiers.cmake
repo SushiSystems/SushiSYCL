@@ -96,6 +96,7 @@ set(SUSHISYCL_MODULE_TIERS
     buffers             api
     accessors           api
     reduction           api
+    kernel_bundles      api
     queues              api
     usm_allocation      api
     property_lists      extension
@@ -243,7 +244,13 @@ set(SUSHISYCL_SAME_TIER_EDGES
     group_progress      backend_interface
     group_progress      device_info
     group_progress      submission
-    forward_progress    property_lists)
+    forward_progress    property_lists
+    kernel_bundles      devices
+    kernel_bundles      exceptions
+    kernel_bundles      library_boundary
+    queues              kernel_bundles
+    backend_interface   kernel_slots
+    recording_backend   kernel_slots)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

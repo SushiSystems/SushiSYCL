@@ -41,11 +41,8 @@ namespace SushiSYCL::GpuBackend
 
     Result<std::uint64_t> GpuCooperation::most_groups(const Runtime::KernelLaunch& launch)
     {
-        // One group of the launch says all the driver wants to know.
-        Runtime::KernelLaunch one_group = launch;
-        one_group.global_range = launch.local_range;
-        const Result<GridLaunch> grid = grid_launch_of(one_group, driver_.grid_limits());
-        return grid ? driver_.resident_groups(grid.value()) : grid.status();
+        const Result<GridLaunch> group = one_group_of(launch, driver_.grid_limits());
+        return group ? driver_.resident_groups(group.value()) : group.status();
     }
 
     Status GpuCooperation::launch(Runtime::Stream& stream, const Runtime::KernelLaunch& launch)

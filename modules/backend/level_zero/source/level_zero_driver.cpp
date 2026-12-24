@@ -423,4 +423,9 @@ namespace SushiSYCL::LevelZeroBackend
     {
         return std::nullopt;
     }
+
+    Result<Runtime::KernelFacts> LevelZeroDriver::describe(FunctionHandle function)
+    {
+        return object_of<LevelZeroKernel*>(function)->describe();
+    }
 } // namespace SushiSYCL::LevelZeroBackend

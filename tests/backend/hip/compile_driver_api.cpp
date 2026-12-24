@@ -44,6 +44,10 @@ static_assert(std::is_standard_layout_v<SushiSYCL::HipBackend::HipDeviceProperti
 
 using namespace SushiSYCL::HipBackend;
 
+static_assert(int{HIP_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
+              static_cast<int>(HipFunctionAttribute::GroupItems));
+static_assert(int{HIP_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
+              static_cast<int>(HipFunctionAttribute::PrivateBytes));
 static_assert(int{hipDeviceAttributeConcurrentManagedAccess} ==
               static_cast<int>(HipAttribute::HasConcurrentAccess));
 static_assert(int{hipDeviceAttributeCooperativeLaunch} ==

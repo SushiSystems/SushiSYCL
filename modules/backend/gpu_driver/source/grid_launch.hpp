@@ -45,4 +45,9 @@ namespace SushiSYCL::GpuBackend
      */
     [[nodiscard]] Result<GridLaunch> grid_launch_of(const Runtime::KernelLaunch& launch,
                                                     const Runtime::GridLimits& limits);
+
+    /// @brief Returns one work-group of @p launch, whose kernel object is not looked at.
+    /// @pre @p launch has work-groups.
+    [[nodiscard]] Result<GridLaunch> one_group_of(const Runtime::KernelLaunch& launch,
+                                                  const Runtime::GridLimits& limits);
 } // namespace SushiSYCL::GpuBackend

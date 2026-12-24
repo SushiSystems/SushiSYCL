@@ -35,6 +35,7 @@
 
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/device_image/image.hpp>
+#include <SushiSYCL/kernel_slots/kernel_facts.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::TargetHost
@@ -69,6 +70,10 @@ namespace SushiSYCL::Runtime
              * @return `Status::Unsupported` when the device runs none of the forms.
              */
             [[nodiscard]] virtual Result<KernelHandle> load(const KernelCode& code) = 0;
+
+            /// @brief Returns how the kernel behind @p kernel, a handle of `load`, runs on the
+            /// device.
+            [[nodiscard]] virtual Result<KernelFacts> describe(KernelHandle kernel) = 0;
 
             /// @brief Forgets what came from @p image, if anything; its handles are no longer valid.
             virtual void release(const DeviceImage::Image& image) noexcept = 0;

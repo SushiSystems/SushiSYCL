@@ -64,6 +64,7 @@
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/exception_list.hpp>
 #include <SushiSYCL/forward_progress/forward_progress.hpp>
+#include <SushiSYCL/forward_progress/kernel_queue_queries.hpp>
 #include <SushiSYCL/forward_progress/use_root_sync.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 #include <SushiSYCL/group_algorithms/group_barrier.hpp>
@@ -83,6 +84,7 @@
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/index_space/sub_group.hpp>
 #include <SushiSYCL/intel_descriptors/intel_descriptors.hpp>
+#include <SushiSYCL/kernel_bundles/find_kernel_bundle.hpp>
 #include <SushiSYCL/kernel_properties/device_has.hpp>
 #include <SushiSYCL/kernel_properties/embedded_properties.hpp>
 #include <SushiSYCL/kernel_properties/sub_group_size.hpp>

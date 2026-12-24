@@ -13,5 +13,6 @@ sushisycl_add_module_tests(
         test_progress_descriptors.cpp
     KERNEL_SOURCES
         compile_progress_rules.cpp
+        test_kernel_queue_queries.cpp
         test_progress_properties.cpp
         test_use_root_sync.cpp)

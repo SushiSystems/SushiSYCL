@@ -35,6 +35,8 @@
 #include <array>
 #include <cstdint>
 
+#include <SushiLog/log/log_capture.hpp>
+
 #include <SushiSYCL/events/shared_queue_access.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
 #include <SushiSYCL/target_host/host_kernel.hpp>
@@ -103,12 +105,14 @@ TEST_F(Medium_QueueAccess, LaunchesAKernelTheHostHasCodeFor)
     EXPECT_EQ(numbers.back(), 1);
 }
 
-TEST_F(Medium_QueueAccess, RefusesAKernelWithoutCodeForTheDevice)
+TEST_F(Medium_QueueAccess, RefusesAKernelWithoutCodeForTheDeviceAndSaysSo)
 {
+    const SushiLog::LogCapture capture;
     SushiSYCL::Runtime::KernelSlot slot{"no code", &slot, nullptr, {}};
     LaunchRequest request;
     request.kernel = &slot;
     EXPECT_EQ(issue_launch(*queue_, request, {}, ticket_, times_), Status::Unsupported);
+    EXPECT_EQ(capture.records().size(), 1U);
 }
 
 TEST_F(Medium_QueueAccess, RefusesWorkGroupsThatDoNotDivideTheRange)
@@ -154,7 +158,8 @@ TEST_F(Medium_QueueAccess, RunsAndDestroysTheTaskOfARequest)
 
 TEST_F(Medium_QueueAccess, NamesABarrier)
 {
-    ASSERT_EQ(issue_barrier(*queue_, BarrierKind::BehindEverything, {}, ticket_, times_), Status::Ok);
+    ASSERT_EQ(issue_barrier(*queue_, BarrierKind::BehindEverything, {}, ticket_, times_),
+              Status::Ok);
     EXPECT_EQ(ticket_.submission, 1U);
     EXPECT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
 }

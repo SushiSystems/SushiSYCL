@@ -66,6 +66,8 @@ namespace SushiSYCL::GpuBackend
 
             [[nodiscard]] Result<Runtime::KernelHandle> find_kernel(const DeviceImage::Image& image,
                                                                     std::string_view name) override;
+            [[nodiscard]] Result<Runtime::KernelFacts>
+            describe(Runtime::KernelHandle kernel) override;
             void release(const DeviceImage::Image& image) noexcept override;
 
         private:

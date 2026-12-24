@@ -48,6 +48,10 @@ namespace SushiSYCL::RecordingBackend
             [[nodiscard]] Result<Runtime::KernelHandle> find_kernel(const DeviceImage::Image& image,
                                                                     std::string_view name) override;
 
+            /// @brief Returns the facts the recording holds, whatever @p kernel is.
+            [[nodiscard]] Result<Runtime::KernelFacts>
+            describe(Runtime::KernelHandle kernel) override;
+
             void release(const DeviceImage::Image& image) noexcept override;
 
         private:

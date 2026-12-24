@@ -11,4 +11,4 @@ sushisycl_add_module(
         recording_memory.cpp
         recording_module_cache.cpp
         recording_stream.cpp
-    DEPENDS backend_interface status)
+    DEPENDS backend_interface kernel_slots status)

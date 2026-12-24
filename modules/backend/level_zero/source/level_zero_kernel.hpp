@@ -36,6 +36,7 @@
 #include <string_view>
 
 #include <SushiSYCL/gpu_driver/stream_calls.hpp>
+#include <SushiSYCL/kernel_slots/kernel_facts.hpp>
 #include <SushiSYCL/level_zero/driver_api.hpp>
 #include <SushiSYCL/status/result.hpp>
 
@@ -59,6 +60,9 @@ namespace SushiSYCL::LevelZeroBackend
             /// @brief Gives @p launch of this kernel to the command list @p list.
             Status launch(void* list, const GpuBackend::GridLaunch& launch);
 
+            /// @brief Returns how the kernel runs on the device.
+            [[nodiscard]] Result<Runtime::KernelFacts> describe() const;
+
             /// @brief Returns how many groups of the sizes of @p launch the device runs at once.
             [[nodiscard]] Result<std::uint64_t>
             resident_groups(const GpuBackend::GridLaunch& launch);
@@ -72,6 +76,9 @@ namespace SushiSYCL::LevelZeroBackend
 
             /// @brief Lets the kernel reach USM behind pointers and asks for its arguments.
             Status prepare();
+
+            /// @brief Sets the size and the local memory of the groups of @p launch.
+            Status set_groups(const GpuBackend::GridLaunch& launch);
 
             /// @brief Sets the size of the groups and the arguments of @p launch.
             Status set_up(const GpuBackend::GridLaunch& launch);

@@ -41,6 +41,11 @@ namespace SushiSYCL::HostBackend
         return static_cast<Runtime::KernelHandle>(code.host_kernel);
     }
 
+    Result<Runtime::KernelFacts> HostKernelLoader::describe(Runtime::KernelHandle /*kernel*/)
+    {
+        return Runtime::KernelFacts{};
+    }
+
     void HostKernelLoader::release(const DeviceImage::Image& /*image*/) noexcept
     {
     }

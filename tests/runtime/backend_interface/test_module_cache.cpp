@@ -59,6 +59,11 @@ namespace
                 return &image == image_ && name == "fill" ? answer_ : Status::Unsupported;
             }
 
+            Result<KernelFacts> describe(KernelHandle /*kernel*/) override
+            {
+                return KernelFacts{};
+            }
+
             void release(const Image& /*image*/) noexcept override
             {
             }

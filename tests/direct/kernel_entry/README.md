@@ -6,6 +6,7 @@
   volume, and a number past the end runs nothing.
 - `compile_device_invoker.cpp`: a device pass for each GPU compiles a launch over a range, one with
   work-groups and one of a kernel that fixes its sizes.
+- `compile_kernel_name.cpp`: a kernel without a name is named by its argument.
 - `compile_source_anchor.cpp`: the anchor's address is a constant.
 - `test_launch_argument.cpp`: the shape gives the kernel its index.
 - `compile_front_end.cpp`: a source without `-fsycl` compiles no kernels.

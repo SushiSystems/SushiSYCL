@@ -7,6 +7,7 @@ kernel, and the slot that names the kernel to the library.
 | --- | --- |
 | `kernel_entry.hpp` | `KernelEntry`, with the entry point and the `sycl_kernel_launch` the front end calls in its place |
 | `kernel_slot_of.hpp` | `kernel_slot_of<Name, Argument>`, the slot of a kernel in the source that launches it |
+| `kernel_name.hpp` | `KernelName<Name, Argument>`, the type that names a kernel to the front end |
 | `source_anchor.hpp` | `K_SOURCE_ANCHOR`, whose address names a source and its device image |
 | `device_invoker.hpp` | `run_on_device()`, the body of every kernel in a device pass |
 | `range_item.hpp` | `run_range_item()`, which turns the number of a work-item into the indices of a range |

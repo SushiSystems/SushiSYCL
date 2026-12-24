@@ -156,7 +156,7 @@ links a program whose sources use different modes against the C++26 runtime.
 | Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins and `native::` | `ext::oneapi::bfloat16`, `half_precision::`, `SYCL_DEVICE_COPYABLE` (clang 23 cannot look into a lambda's captures) |
 | Errors | `exception`, `errc`, `exception_list`, `async_handler` | |
 | Memory objects | `buffer` and sub-buffers, `accessor` for `target::device` and `target::host_task`, `host_accessor`, placeholders, `no_init`, `use_host_ptr`, `context_bound`, `handler::copy`, `fill` and `update_host` on accessors | Images, samplers, `property::buffer::use_mutex`, the targets and modes SYCL 2020 deprecated (`constant_buffer`, `local`, `atomic`, `discard_*`) |
-| Kernel bundles | `kernel_id`, `get_kernel_id<KernelName>()`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle<bundle_state::executable>()`, `kernel` (for occupancy queries such as `max_num_work_groups` in `sushiblas`'s `ticketed_launch.hpp`) | `bundle_state::input`, `bundle_state::object`, `compile`, `link`, `build`, `use_kernel_bundle`, online compilation, specialization constants |
+| Kernel bundles | `kernel_id`, `get_kernel_id<KernelName>()`, `kernel_bundle<bundle_state::executable>`, `get_kernel_bundle<bundle_state::executable>()`, `has_kernel_bundle`, `is_compatible`, `kernel` with the questions of `info::kernel_device_specific`, and `max_num_work_groups` (EXTENSIONS) | `bundle_state::input`, `bundle_state::object`, `compile`, `link`, `build`, `use_kernel_bundle`, online compilation, specialization constants |
 | Interoperation | Memory and semaphores shared with Vulkan (EXTENSIONS, page EXTERNAL_RESOURCES) | `get_native`, `make_*`, `interop_handle`, which the specification makes optional |
 
 The left-out areas have no declarations, so a source that uses one fails to compile at the line that
@@ -169,6 +169,18 @@ largest parameter a target takes, and `submit` issues the command when the comma
 returns. A `depends_on` or `require` written after the kernel therefore counts, and the kernel
 object outlives the statement that made it. The kernel shortcuts of a queue have no command-group
 function and issue the kernel object in place.
+
+### Kernels by name
+
+`sycl::get_kernel_id<T>()` may stand in another source than the launch, so the compiler cannot
+resolve it. Each launch through a queue therefore makes one object with static storage, whose
+constructor puts the name and the `KernelSlot` into the runtime's list when the binary loads. Its
+cost is one constructor call per kernel at the start and one string in the binary; a launch does not
+touch it. A kernel without a name is listed under the type the program gave, which `UserKernel`
+finds inside a reduction. Kernels of the direct tier are not listed, since it has no names of SYCL.
+
+The device image names kernels too, and could have been searched instead. It holds the symbol of the
+launch argument's type for an unnamed kernel, and a program that runs on the CPU alone has no image.
 
 ### Buffers and accessors
 
@@ -332,7 +344,7 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | building |
-| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | building |
+| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | built |
 | 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | verified |
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | planned |

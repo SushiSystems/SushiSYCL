@@ -34,6 +34,7 @@
 #include <SushiSYCL/commands/group_needs.hpp>
 #include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/scratch_request.hpp>
+#include <SushiSYCL/commands/user_kernel.hpp>
 #include <SushiSYCL/current_target/current_target.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/item.hpp>
@@ -153,6 +154,18 @@ namespace SushiSYCL
     /// @brief Hands on everything the kernel of an `nd_range` asks for.
     template <int Dimensions, typename Kernel, typename Terms>
     struct KernelNeeds<Api::NdRangeReduction<Dimensions, Kernel, Terms>> : KernelNeeds<Kernel>
+    {
+    };
+
+    /// @brief Names the kernel the reductions over a range are part of.
+    template <int Dimensions, typename Kernel, typename Terms>
+    struct UserKernel<Api::RangeReduction<Dimensions, Kernel, Terms>> : UserKernel<Kernel>
+    {
+    };
+
+    /// @brief Names the kernel the reductions of an `nd_range` are part of.
+    template <int Dimensions, typename Kernel, typename Terms>
+    struct UserKernel<Api::NdRangeReduction<Dimensions, Kernel, Terms>> : UserKernel<Kernel>
     {
     };
 } // namespace SushiSYCL

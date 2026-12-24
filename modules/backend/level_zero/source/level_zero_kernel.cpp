@@ -109,10 +109,31 @@ namespace SushiSYCL::LevelZeroBackend
                        api_.list_launch(list, kernel_, &groups, nullptr, 0, nullptr));
     }
 
+    Result<Runtime::KernelFacts> LevelZeroKernel::describe() const
+    {
+        KernelLargestGroup largest;
+        KernelPreferredGroupSize preferred;
+        preferred.next = &largest;
+        KernelProperties properties;
+        properties.next = &preferred;
+        const Status status =
+            checked("zeKernelGetProperties", api_.kernel_get_properties(kernel_, &properties));
+        if (status != Status::Ok)
+        {
+            return status;
+        }
+        Runtime::KernelFacts facts;
+        facts.largest_group = largest.items;
+        facts.group_multiple = preferred.multiple;
+        facts.largest_sub_group = properties.largest_sub_group;
+        facts.private_bytes = properties.private_bytes;
+        return facts;
+    }
+
     Result<std::uint64_t> LevelZeroKernel::resident_groups(const GpuBackend::GridLaunch& launch)
     {
         const std::lock_guard lock(mutex_);
-        const Status status = set_up(launch);
+        const Status status = set_groups(launch);
         if (status != Status::Ok)
         {
             return status;
@@ -142,19 +163,23 @@ namespace SushiSYCL::LevelZeroBackend
 
     Status LevelZeroKernel::set_up(const GpuBackend::GridLaunch& launch)
     {
+        const Status grouped = set_groups(launch);
+        if (grouped != Status::Ok)
+        {
+            return grouped;
+        }
+        return checked("zeKernelSetArgumentValue",
+                       api_.kernel_set_argument(kernel_, 0, launch.argument_size, launch.argument));
+    }
+
+    Status LevelZeroKernel::set_groups(const GpuBackend::GridLaunch& launch)
+    {
         const Status sized = checked(
             "zeKernelSetGroupSize",
             api_.kernel_set_group_size(kernel_, launch.sizes[2], launch.sizes[1], launch.sizes[0]));
-        if (sized != Status::Ok)
+        if (sized != Status::Ok || !has_local_argument_)
         {
             return sized;
-        }
-        const Status given =
-            checked("zeKernelSetArgumentValue",
-                    api_.kernel_set_argument(kernel_, 0, launch.argument_size, launch.argument));
-        if (given != Status::Ok || !has_local_argument_)
-        {
-            return given;
         }
         // Local memory is an argument with a size and no value, and the size is never 0.
         const std::size_t local_bytes = std::max<std::size_t>(launch.dynamic_local_size, 1);

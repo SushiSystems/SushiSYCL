@@ -38,6 +38,7 @@
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/kernel_slots/kernel_facts.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::RecordingBackend
@@ -57,12 +58,13 @@ namespace SushiSYCL::RecordingBackend
             Status marker_creation = Status::Ok; /**< Answers a request for a marker. */
             Status marker = Status::Ok;          /**< Answers a question to a marker. */
             std::deque<Status> kernels; /**< Answers the next requests for a kernel; then `Ok`. */
-            Status end = Status::Ok;    /**< Answers `synchronise`. */
-            bool is_reached = false;    /**< Says whether the markers are reached. */
-            int markers = 0;            /**< Counts the markers created. */
-            std::atomic<int> questions = 0; /**< Counts the calls of `Marker::is_reached`. */
-            std::atomic<int> waits = 0;     /**< Counts the calls of `Marker::wait`. */
-            int synchronisations = 0;       /**< Counts the calls of `synchronise`. */
+            Runtime::KernelFacts kernel_facts; /**< Describes every kernel. */
+            Status end = Status::Ok;           /**< Answers `synchronise`. */
+            bool is_reached = false;           /**< Says whether the markers are reached. */
+            int markers = 0;                   /**< Counts the markers created. */
+            std::atomic<int> questions = 0;    /**< Counts the calls of `Marker::is_reached`. */
+            std::atomic<int> waits = 0;        /**< Counts the calls of `Marker::wait`. */
+            int synchronisations = 0;          /**< Counts the calls of `synchronise`. */
             /** Bounds the allocations alive at once; one more finds no memory. */
             std::size_t most_allocations = std::numeric_limits<std::size_t>::max();
     };

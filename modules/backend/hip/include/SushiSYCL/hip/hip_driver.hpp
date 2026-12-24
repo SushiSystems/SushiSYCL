@@ -108,6 +108,8 @@ namespace SushiSYCL::HipBackend
             find_function(GpuBackend::ModuleHandle module, std::string_view name) override;
             [[nodiscard]] std::optional<std::size_t>
             argument_size(GpuBackend::FunctionHandle function) override;
+            [[nodiscard]] Result<Runtime::KernelFacts>
+            describe(GpuBackend::FunctionHandle function) override;
 
         private:
             /// @brief Holds what the calls need to know about the device.

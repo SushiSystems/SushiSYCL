@@ -8,5 +8,7 @@
   and work-items nothing, and each question goes to the key of `runtime/group_progress`.
 - `test_progress_properties.cpp`: a kernel that asks for more than the device promises is refused
   with `errc::feature_not_supported`.
+- `test_kernel_queue_queries.cpp`: the host runs one group per thread at once, and none of a size it
+  does not take.
 - `test_use_root_sync.cpp`: groups that wait for a group behind them end, and one group more than
   runs at once is refused with `errc::nd_range`.

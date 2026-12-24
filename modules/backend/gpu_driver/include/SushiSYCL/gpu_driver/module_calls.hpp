@@ -38,6 +38,7 @@
 
 #include <SushiSYCL/device_image/image.hpp>
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
+#include <SushiSYCL/kernel_slots/kernel_facts.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::GpuBackend
@@ -71,5 +72,9 @@ namespace SushiSYCL::GpuBackend
             /// driver does not tell.
             [[nodiscard]] virtual std::optional<std::size_t>
             argument_size(FunctionHandle function) = 0;
+
+            /// @brief Returns how @p function runs on the device.
+            [[nodiscard]] virtual Result<Runtime::KernelFacts>
+            describe(FunctionHandle function) = 0;
     };
 } // namespace SushiSYCL::GpuBackend

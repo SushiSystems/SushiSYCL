@@ -199,6 +199,15 @@ TEST_F(Small_CudaDriver, LaunchesGroupsTogetherWithTheAddressOfTheKernelObject)
     EXPECT_EQ(cuda_record().parameter, &argument);
 }
 
+TEST_F(Small_CudaDriver, TellsHowLargeTheGroupsOfAKernelMayBe)
+{
+    const auto facts = driver_->describe(FunctionHandle{});
+    ASSERT_TRUE(facts);
+    EXPECT_EQ(facts.value().largest_group, 640U);
+    EXPECT_EQ(facts.value().private_bytes, 16U);
+    EXPECT_EQ(facts.value().largest_sub_group, 0U);
+}
+
 TEST(Small_CudaCooperation, CountsTheGroupsOfAllProcessors)
 {
     const std::shared_ptr<const CudaApi> api = fake_cuda();

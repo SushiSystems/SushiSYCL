@@ -44,12 +44,14 @@
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/group_progress/cooperative_launch_commands.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
+#include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/runtime_root/process_runtime.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
 #include <SushiSYCL/shared_queue/empty_command.hpp>
 #include <SushiSYCL/shared_queue/retired_queues.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
+#include <SushiSYCL/status/status_name.hpp>
 #include <SushiSYCL/submission/in_order_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 #include <SushiSYCL/usm/queue_scratch.hpp>
@@ -58,6 +60,7 @@
 #include "group_launch.hpp"
 #include "met_needs.hpp"
 #include "program_task.hpp"
+#include "queues_log_category.hpp"
 #include "row_copy.hpp"
 #include "timed_commands.hpp"
 
@@ -195,6 +198,10 @@ namespace SushiSYCL::Api
                                                               *device.context);
                 if (!kernel)
                 {
+                    SY_LOG_ERROR(K_QUEUES_LOG_CATEGORY,
+                                 "the kernel {} cannot run on device {}: {}; the launch is refused",
+                                 request.kernel->name, device.position,
+                                 status_name(kernel.status()));
                     return kernel.status();
                 }
                 const Runtime::KernelLaunch launch = kernel_launch_of(request, kernel.value());

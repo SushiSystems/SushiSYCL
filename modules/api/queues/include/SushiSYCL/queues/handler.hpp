@@ -412,9 +412,8 @@ namespace sycl
                         if (!SushiSYCL::Api::is_contiguous_block(shape, extent))
                         {
                             using Fill = SushiSYCL::Api::RegionFill<Value, K_DIMENSIONS>;
-                            queue.template run_kernel<void>(
-                                SushiSYCL::Api::ItemShape<K_DIMENSIONS>(shape),
-                                Fill{first, extent, value});
+                            queue.run_unlisted(SushiSYCL::Api::ItemShape<K_DIMENSIONS>(shape),
+                                               Fill{first, extent, value});
                             return;
                         }
                     }

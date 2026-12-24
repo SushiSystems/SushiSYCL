@@ -247,6 +247,16 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
             return record_.argument_size;
         }
 
+        Result<SushiSYCL::Runtime::KernelFacts> describe(FunctionHandle) override
+        {
+            const Status status = note("describe");
+            if (status != Status::Ok)
+            {
+                return status;
+            }
+            return SushiSYCL::Runtime::KernelFacts{128, 0, 0, 0};
+        }
+
     private:
         /// @brief Writes @p call down and returns how it ends.
         Status note(const std::string& call, const std::string& details = {})

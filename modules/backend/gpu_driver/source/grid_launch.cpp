@@ -50,25 +50,43 @@ namespace SushiSYCL::GpuBackend
             return {static_cast<std::uint32_t>(values[0]), static_cast<std::uint32_t>(values[1]),
                     static_cast<std::uint32_t>(values[2])};
         }
+
+        /// @brief Returns @p launch as a driver takes it, or refuses one over @p limits.
+        Result<GridLaunch> sized_launch(const Runtime::KernelLaunch& launch,
+                                        const Runtime::GridLimits& limits)
+        {
+            const Runtime::LaunchGroups groups = Runtime::launch_groups(launch);
+            if (groups.is_empty())
+            {
+                return GridLaunch{};
+            }
+            if (!Runtime::is_within(groups, limits) ||
+                launch.dynamic_local_size > std::numeric_limits<std::uint32_t>::max())
+            {
+                SY_LOG_ERROR(
+                    K_GPU_DRIVER_LOG_CATEGORY,
+                    "{}x{}x{} groups of {}x{}x{} work-items with {} bytes of local memory are "
+                    "more than one launch of the device takes; the launch is refused",
+                    groups.counts[0], groups.counts[1], groups.counts[2], groups.sizes[0],
+                    groups.sizes[1], groups.sizes[2], launch.dynamic_local_size);
+                return Status::Unsupported;
+            }
+            return GridLaunch{static_cast<const LoadedKernel*>(launch.kernel)->function,
+                              narrow(groups.counts),
+                              narrow(groups.sizes),
+                              launch.argument,
+                              launch.argument_size,
+                              static_cast<std::uint32_t>(launch.dynamic_local_size)};
+        }
     } // namespace
 
     Result<GridLaunch> grid_launch_of(const Runtime::KernelLaunch& launch,
                                       const Runtime::GridLimits& limits)
     {
-        const Runtime::LaunchGroups groups = Runtime::launch_groups(launch);
-        if (groups.is_empty())
+        const Result<GridLaunch> grid = sized_launch(launch, limits);
+        if (!grid || grid.value().is_empty())
         {
-            return GridLaunch{};
-        }
-        if (!Runtime::is_within(groups, limits) ||
-            launch.dynamic_local_size > std::numeric_limits<std::uint32_t>::max())
-        {
-            SY_LOG_ERROR(K_GPU_DRIVER_LOG_CATEGORY,
-                         "{}x{}x{} groups of {}x{}x{} work-items with {} bytes of local memory are "
-                         "more than one launch of the device takes; the launch is refused",
-                         groups.counts[0], groups.counts[1], groups.counts[2], groups.sizes[0],
-                         groups.sizes[1], groups.sizes[2], launch.dynamic_local_size);
-            return Status::Unsupported;
+            return grid;
         }
         const auto& kernel = *static_cast<const LoadedKernel*>(launch.kernel);
         if (kernel.argument_size && *kernel.argument_size != launch.argument_size)
@@ -79,9 +97,14 @@ namespace SushiSYCL::GpuBackend
                          *kernel.argument_size, launch.argument_size);
             return Status::BackendFailure;
         }
-        return GridLaunch{
-            kernel.function,      narrow(groups.counts),
-            narrow(groups.sizes), launch.argument,
-            launch.argument_size, static_cast<std::uint32_t>(launch.dynamic_local_size)};
+        return grid;
+    }
+
+    Result<GridLaunch> one_group_of(const Runtime::KernelLaunch& launch,
+                                    const Runtime::GridLimits& limits)
+    {
+        Runtime::KernelLaunch one_group = launch;
+        one_group.global_range = launch.local_range;
+        return sized_launch(one_group, limits);
     }
 } // namespace SushiSYCL::GpuBackend

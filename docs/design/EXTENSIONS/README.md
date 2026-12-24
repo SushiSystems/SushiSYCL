@@ -151,7 +151,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | built |
-| 2 | Device architecture, Intel device information, forward progress and root groups | planned |
+| 2 | Device architecture, Intel device information, forward progress and root groups | built |
 | 3 | Peer access, external memory and external semaphores on cuda (page EXTERNAL_RESOURCES) | planned |
 | 4 | Property lists and joint_matrix on NVPTX | built |
 

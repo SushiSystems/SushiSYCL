@@ -90,6 +90,9 @@ that promises less progress than the kernel asks for is refused with
 
 ## What a kernel may be
 
+A launch lists its kernel for `sycl::get_kernel_id` (`modules/api/kernel_bundles/`). The fills of
+the library itself go through `run_unlisted` and stay out of the list.
+
 A kernel object is trivially copyable. `parallel_for` over a `range` takes a kernel of an `item`, an
 `id` or, in one dimension, a number, and over an `nd_range` a kernel of an `nd_item`.
 

@@ -69,6 +69,13 @@ namespace SushiSYCL::CudaBackend
         HasMemoryPools = 115,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED */
     };
 
+    /// @brief Names a property of a kernel.
+    enum class CudaFunctionAttribute : int
+    {
+        GroupItems = 0,   /**< CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK */
+        PrivateBytes = 3, /**< CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES */
+    };
+
     inline constexpr int K_ERROR_INVALID_VALUE = 1;      /**< CUDA_ERROR_INVALID_VALUE */
     inline constexpr int K_ERROR_LAUNCH_TIMEOUT = 702;   /**< CUDA_ERROR_LAUNCH_TIMEOUT */
     inline constexpr unsigned K_STREAM_NON_BLOCKING = 1; /**< CU_STREAM_NON_BLOCKING */
@@ -162,6 +169,7 @@ namespace SushiSYCL::CudaBackend
                                        int* options, void** values) = nullptr;
             int (*module_unload)(void* module) = nullptr;
             int (*module_get_function)(void** function, void* module, const char* name) = nullptr;
+            int (*func_get_attribute)(int* value, int attribute, void* function) = nullptr;
             int (*launch_kernel)(void* function, unsigned count_x, unsigned count_y,
                                  unsigned count_z, unsigned size_x, unsigned size_y,
                                  unsigned size_z, unsigned shared_bytes, void* stream,

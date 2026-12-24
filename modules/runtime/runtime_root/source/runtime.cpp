@@ -98,6 +98,11 @@ namespace SushiSYCL::Runtime
         return kernels_;
     }
 
+    KernelNames& Runtime::kernel_names() noexcept
+    {
+        return kernel_names_;
+    }
+
     HostTasks& Runtime::host_tasks() noexcept
     {
         return host_tasks_;

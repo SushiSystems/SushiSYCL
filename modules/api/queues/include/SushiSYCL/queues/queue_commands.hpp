@@ -43,6 +43,7 @@
 #include <SushiSYCL/events/times_share.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
+#include <SushiSYCL/kernel_bundles/register_kernel.hpp>
 #include <SushiSYCL/launch/launch.hpp>
 #include <SushiSYCL/memory_commands/fill.hpp>
 #include <SushiSYCL/queues/byte_rows.hpp>
@@ -98,11 +99,20 @@ namespace SushiSYCL::Api
                 return range_division_of(*queue_.get());
             }
 
-            /// @brief Runs @p kernel over @p shape, with the options of a launch.
+            /// @brief Runs @p kernel of the program over @p shape, with the options of a launch, and
+            /// makes it known to `sycl::get_kernel_id`.
             /// @throws sycl::exception with `errc::kernel_not_supported` for a kernel the device
             /// cannot run, and with `errc::nd_range` for work-groups that do not fit.
             template <typename Name, typename Shape, typename Kernel, typename... Options>
             void run_kernel(const Shape& shape, const Kernel& kernel, const Options&... options)
+            {
+                register_kernel<Name, Shape, Kernel>();
+                run_unlisted<Name>(shape, kernel, options...);
+            }
+
+            /// @brief Runs a @p kernel of the library as `run_kernel` does.
+            template <typename Name = void, typename Shape, typename Kernel, typename... Options>
+            void run_unlisted(const Shape& shape, const Kernel& kernel, const Options&... options)
             {
                 const Status status = SushiSYCL::launch<Name>(*this, shape, kernel, options...);
                 if (status == Status::Unsupported)

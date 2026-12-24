@@ -5,4 +5,4 @@
 
 sushisycl_add_module(
     NAME backend_interface TIER runtime INTERNAL HEADER_ONLY
-    DEPENDS status device_image device_info)
+    DEPENDS device_image device_info kernel_slots status)

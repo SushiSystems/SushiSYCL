@@ -21,6 +21,7 @@ sushisycl_add_module(
         group_algorithms
         index_space
         intel_descriptors
+        kernel_bundles
         kernel_properties
         math
         matrix

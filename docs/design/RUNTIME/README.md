@@ -264,8 +264,9 @@ it, and the images that hold the kernel. The backend decides which form it runs,
 knows no kind of backend. `host` takes the code in the program and reads no image. A GPU backend
 derives its loader from `ModuleCache`, which goes through the images and asks for one kernel of one
 image: the cubin whose architecture matches, else the PTX, which the driver compiles for a newer
-GPU. Resolution serves both the launch path's `KernelSlot` and `api/kernel_bundles`'s executable
-bundle lookup and `max_num_work_groups` occupancy query (API, EXTENSIONS). A slot has room for 16
+GPU. Resolution serves the launch path and the executable bundles of `api/kernel_bundles` alike,
+which reach a slot by the kernel's name (`KernelNames`, API). `KernelLoader::describe` tells how a
+kernel runs on the device. A slot has room for 16
 devices; a kernel on a device behind them is looked up at each launch, which costs a lock and a
 search and leaves no array to free. Unregistering drops the image's records and hands its modules to
 the release list (Solution). Registration and resolution take the registry's lock, never across a

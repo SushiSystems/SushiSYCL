@@ -5,4 +5,5 @@
 
 sushisycl_add_module(
     NAME forward_progress TIER extension HEADER_ONLY
-    DEPENDS commands devices property_lists status)
+    DEPENDS commands devices exceptions index_space item_shapes kernel_bundles property_lists queues
+        status)

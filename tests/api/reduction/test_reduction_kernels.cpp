@@ -101,3 +101,11 @@ TEST(Small_ReductionKernels, HandOnWhatTheirKernelAsksFor)
     EXPECT_TRUE(GroupedNeeds::K_GROUPS.fixes_size());
     EXPECT_EQ(GroupedNeeds::K_DEVICE.sub_group_size, 32U);
 }
+
+TEST(Small_ReductionKernels, AreKnownAsTheKernelTheProgramGave)
+{
+    using Ranged = SushiSYCL::UserKernel<RangeReduction<1, FixedSizes, TermPack<>>>;
+    using Grouped = SushiSYCL::UserKernel<NdRangeReduction<1, FixedSizes, TermPack<>>>;
+    EXPECT_TRUE((std::is_same_v<Ranged::Type, FixedSizes>));
+    EXPECT_TRUE((std::is_same_v<Grouped::Type, FixedSizes>));
+}

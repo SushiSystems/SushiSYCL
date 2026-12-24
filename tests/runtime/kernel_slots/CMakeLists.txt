@@ -5,4 +5,7 @@
 
 sushisycl_add_module_tests(
     MODULE kernel_slots
-    SOURCES compile_kernel_slot.cpp)
+    SOURCES
+        compile_kernel_facts.cpp
+        compile_kernel_slot.cpp
+        compile_named_kernel.cpp)

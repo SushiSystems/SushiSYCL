@@ -165,6 +165,15 @@ TEST_F(Small_HipDriver, LaunchesGroupsTogetherWithTheAddressOfTheKernelObject)
     EXPECT_EQ(hip_record().parameter, &argument);
 }
 
+TEST_F(Small_HipDriver, TellsHowLargeTheGroupsOfAKernelMayBe)
+{
+    const auto facts = driver_->describe(FunctionHandle{});
+    ASSERT_TRUE(facts);
+    EXPECT_EQ(facts.value().largest_group, 640U);
+    EXPECT_EQ(facts.value().private_bytes, 16U);
+    EXPECT_EQ(facts.value().largest_sub_group, 0U);
+}
+
 TEST(Small_HipCooperation, CountsTheGroupsOfAllProcessors)
 {
     const std::shared_ptr<const HipApi> api = fake_hip();

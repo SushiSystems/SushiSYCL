@@ -234,6 +234,12 @@ inline std::shared_ptr<const SushiSYCL::HipBackend::HipApi> fake_hip()
         record.parameter = parameters[0];
         return answer_hip("launch_cooperative_kernel");
     };
+    api->func_get_attribute = [](int* value, int attribute, void*)
+    {
+        // Every kernel takes groups of 640 work-items that keep 16 bytes each.
+        *value = attribute == 0 ? 640 : 16;
+        return answer_hip("func_get_attribute");
+    };
     api->occupancy_max_active_blocks = [](int* count, void*, int block_size, std::size_t)
     {
         // A compute unit holds 256 work-items of any kernel.
