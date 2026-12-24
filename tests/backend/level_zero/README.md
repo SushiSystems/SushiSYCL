@@ -8,6 +8,9 @@
 - `test_level_zero_backend/test_imports.cpp`: memory of Vulkan is allocated once and mapped in
   parts, a semaphore is waited for and signalled with its value, and a driver without the extension
   offers none.
+- `test_level_zero_backend/test_graphs.cpp`: a graph is a list that is filled once and given with
+  one call, a launch beside a running one takes another list, and a driver without the extension
+  offers no graphs.
 - `test_level_zero_backend/test_markers.cpp`: events are used again, and never while a stream may
   still wait for one; times across the end of the timer.
 - `test_usable_spirv.cpp`: the SPIR-V of an image is found and other code is left out.

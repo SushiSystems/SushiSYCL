@@ -109,6 +109,8 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.context_create, "zeContextCreate")
                 .find(api.context_destroy, "zeContextDestroy")
                 .find(api.list_create_immediate, "zeCommandListCreateImmediate")
+                .find(api.list_create, "zeCommandListCreate")
+                .find(api.list_close, "zeCommandListClose")
                 .find(api.list_destroy, "zeCommandListDestroy")
                 .find(api.list_synchronize, "zeCommandListHostSynchronize")
                 .find(api.list_wait_on_events, "zeCommandListAppendWaitOnEvents")
@@ -142,7 +144,9 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.kernel_set_group_size, "zeKernelSetGroupSize")
                 .find(api.kernel_set_argument, "zeKernelSetArgumentValue")
                 .find(api.kernel_set_indirect_access, "zeKernelSetIndirectAccess");
-            finder.find_optional(api.device_import_semaphore, "zeDeviceImportExternalSemaphoreExt")
+            finder
+                .find_optional(api.list_append_lists, "zeCommandListImmediateAppendCommandListsExp")
+                .find_optional(api.device_import_semaphore, "zeDeviceImportExternalSemaphoreExt")
                 .find_optional(api.device_release_semaphore, "zeDeviceReleaseExternalSemaphoreExt")
                 .find_optional(api.list_signal_semaphore,
                                "zeCommandListAppendSignalExternalSemaphoreExt")

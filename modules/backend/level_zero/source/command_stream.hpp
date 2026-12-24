@@ -62,12 +62,19 @@ namespace SushiSYCL::LevelZeroBackend
             /// @brief Signals @p use behind the commands given so far, with the time if it is timed.
             Status signal(EventUse& use, Runtime::MarkerTiming timing);
 
+            /// @brief Runs the filled list @p list behind the commands given so far; @p done is
+            /// signalled at its end.
+            Status run(void* list, EventUse& done);
+
             /// @brief Blocks the calling thread until every command given so far has ended.
             Status synchronise();
 
         private:
             /// @brief Counts the uses the stream keeps before it signals an event to let them go.
             static constexpr std::size_t K_MOST_WAITS = 64;
+
+            /// @brief Notes that the stream signals @p use, which ends the waits so far.
+            Status note_signal(EventUse& use);
 
             /// @brief Signals an event of its own, which ends the waits so far.
             Status let_go();

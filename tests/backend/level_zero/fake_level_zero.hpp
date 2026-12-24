@@ -79,7 +79,9 @@ struct LevelZeroRecord
         std::size_t fill_bytes = 0;                     /**< Counts the bytes of the last fill. */
         std::uint32_t memory_imports = 5;               /**< Says which memory it imports. */
         bool has_semaphores = true;                     /**< Says it has their extension. */
-        const void* imported = nullptr;                 /**< Is the last file or NT handle. */
+        bool runs_lists = true;                         /**< Says it runs filled lists. */
+        SushiSYCL::LevelZeroBackend::ListDescription list; /**< Is the last list to fill. */
+        const void* imported = nullptr;                    /**< Is the last file or NT handle. */
         SushiSYCL::LevelZeroBackend::SemaphoreDescription semaphore; /**< Is the last import. */
         SushiSYCL::LevelZeroBackend::SemaphoreValue semaphore_value; /**< Is the last use. */
 
@@ -157,10 +159,19 @@ inline void add_fake_device(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     };
     api.driver_get_extensions = [](void*, std::uint32_t* count, ExtensionProperties* extensions)
     {
-        *count = level_zero_record().has_semaphores ? 1 : 0;
-        if (extensions != nullptr && *count == 1)
+        std::vector<std::string_view> names;
+        if (level_zero_record().has_semaphores)
         {
-            std::ranges::copy(std::string_view(K_SEMAPHORE_EXTENSION), extensions->name.begin());
+            names.emplace_back(K_SEMAPHORE_EXTENSION);
+        }
+        if (level_zero_record().runs_lists)
+        {
+            names.emplace_back(K_LIST_APPEND_EXTENSION);
+        }
+        *count = static_cast<std::uint32_t>(names.size());
+        for (std::size_t place = 0; extensions != nullptr && place < names.size(); ++place)
+        {
+            std::ranges::copy(names[place], extensions[place].name.begin());
         }
         return 0;
     };
@@ -324,6 +335,21 @@ inline void add_fake_lists(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
         level_zero_record().queue = *description;
         *list = &handle;
         return answer_level_zero("list_create_immediate");
+    };
+    api.list_create = [](void*, void*, const ListDescription* description, void** list)
+    {
+        level_zero_record().list = *description;
+        *list = &handle;
+        return answer_level_zero("list_create");
+    };
+    api.list_close = [](void*)
+    {
+        return answer_level_zero("list_close");
+    };
+    api.list_append_lists = [](void*, std::uint32_t, void**, void* signal, std::uint32_t, void**)
+    {
+        signal_later(signal);
+        return answer_level_zero("list_append_lists");
     };
     api.list_destroy = [](void*)
     {

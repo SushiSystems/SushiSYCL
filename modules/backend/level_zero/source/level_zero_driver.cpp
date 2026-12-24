@@ -31,7 +31,6 @@
 #include "level_zero_driver.hpp"
 
 #include <algorithm>
-#include <limits>
 #include <new>
 #include <utility>
 
@@ -39,9 +38,11 @@
 #include <SushiSYCL/level_zero/usable_spirv.hpp>
 
 #include "command_stream.hpp"
+#include "driver_extensions.hpp"
 #include "importable_kinds.hpp"
 #include "level_zero_errors.hpp"
 #include "level_zero_module.hpp"
+#include "list_commands.hpp"
 
 namespace SushiSYCL::LevelZeroBackend
 {
@@ -144,6 +145,8 @@ namespace SushiSYCL::LevelZeroBackend
         traits.limits.items = {K_NO_LIMIT, K_NO_LIMIT, K_NO_LIMIT};
         traits.imports_memory = !importable_memory(api, device).empty();
         traits.imports_semaphores = !importable_semaphores(api, context->driver()).empty();
+        traits.runs_lists = api.list_append_lists != nullptr &&
+                            has_extension(api, context->driver(), K_LIST_APPEND_EXTENSION);
         return std::unique_ptr<GpuBackend::GpuDriver>(
             new LevelZeroDriver(std::move(context), device, traits));
     }
@@ -155,7 +158,8 @@ namespace SushiSYCL::LevelZeroBackend
           device_(device),
           traits_(traits),
           external_memory_(context_, device),
-          external_semaphores_(context_, device)
+          external_semaphores_(context_, device),
+          graphs_(context_, device, traits.queue_group)
     {
     }
 
@@ -199,50 +203,24 @@ namespace SushiSYCL::LevelZeroBackend
 
     Status LevelZeroDriver::launch(StreamHandle stream, const GpuBackend::GridLaunch& launch)
     {
-        return object_of<LevelZeroKernel*>(launch.kernel)->launch(stream_of(stream).list(), launch);
+        return ListCommands(api_, stream_of(stream).list()).launch(launch);
     }
 
     Status LevelZeroDriver::copy(StreamHandle stream, void* destination, const void* source,
                                  std::size_t size)
     {
-        return checked("zeCommandListAppendMemoryCopy",
-                       api_.list_copy(stream_of(stream).list(), destination, source, size, nullptr,
-                                      0, nullptr));
+        return ListCommands(api_, stream_of(stream).list()).copy({destination, source, size});
     }
 
     Status LevelZeroDriver::copy_rows(StreamHandle stream, const GpuBackend::RowCopy& rows)
     {
-        // A region counts its rows in 32 bits, so more of them take another command.
-        constexpr std::size_t K_MOST_ROWS = std::numeric_limits<std::uint32_t>::max();
-        for (std::size_t first = 0; first < rows.row_count; first += K_MOST_ROWS)
-        {
-            CopyRegion region;
-            region.width = static_cast<std::uint32_t>(rows.row_size);
-            region.height =
-                static_cast<std::uint32_t>(std::min(rows.row_count - first, K_MOST_ROWS));
-            const Status status = checked(
-                "zeCommandListAppendMemoryCopyRegion",
-                api_.list_copy_region(
-                    stream_of(stream).list(),
-                    static_cast<std::byte*>(rows.destination) + first * rows.destination_stride,
-                    &region, static_cast<std::uint32_t>(rows.destination_stride), 0,
-                    static_cast<const std::byte*>(rows.source) + first * rows.source_stride,
-                    &region, static_cast<std::uint32_t>(rows.source_stride), 0, nullptr, 0,
-                    nullptr));
-            if (status != Status::Ok)
-            {
-                return status;
-            }
-        }
-        return Status::Ok;
+        return ListCommands(api_, stream_of(stream).list()).copy_rows(rows);
     }
 
     Status LevelZeroDriver::set(StreamHandle stream, void* destination, Runtime::SetPattern pattern,
                                 std::size_t count)
     {
-        return checked("zeCommandListAppendMemoryFill",
-                       api_.list_fill(stream_of(stream).list(), destination, &pattern.bits,
-                                      pattern.size, count * pattern.size, nullptr, 0, nullptr));
+        return ListCommands(api_, stream_of(stream).list()).set({destination, pattern, count});
     }
 
     Status LevelZeroDriver::wait_for(StreamHandle stream, EventHandle event)
@@ -445,5 +423,10 @@ namespace SushiSYCL::LevelZeroBackend
     GpuBackend::ExternalSemaphoreCalls* LevelZeroDriver::external_semaphores() noexcept
     {
         return traits_.imports_semaphores ? &external_semaphores_ : nullptr;
+    }
+
+    GpuBackend::GraphCalls* LevelZeroDriver::graphs() noexcept
+    {
+        return traits_.runs_lists ? &graphs_ : nullptr;
     }
 } // namespace SushiSYCL::LevelZeroBackend

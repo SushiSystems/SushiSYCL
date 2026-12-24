@@ -30,38 +30,14 @@
 
 #include "importable_kinds.hpp"
 
-#include <algorithm>
 #include <cstdint>
-#include <string_view>
 
 #include <SushiSYCL/gpu_driver/platform_handles.hpp>
 
+#include "driver_extensions.hpp"
+
 namespace SushiSYCL::LevelZeroBackend
 {
-    namespace
-    {
-        /// @brief Returns whether @p driver names the extension for semaphores.
-        bool has_semaphores(const LevelZeroApi& api, void* driver)
-        {
-            std::uint32_t count = 0;
-            if (api.driver_get_extensions(driver, &count, nullptr) != 0)
-            {
-                return false;
-            }
-            std::vector<ExtensionProperties> extensions(count);
-            if (api.driver_get_extensions(driver, &count, extensions.data()) != 0)
-            {
-                return false;
-            }
-            return std::ranges::any_of(extensions,
-                                       [](const ExtensionProperties& extension)
-                                       {
-                                           return std::string_view(extension.name.data()) ==
-                                                  K_SEMAPHORE_EXTENSION;
-                                       });
-        }
-    } // namespace
-
     std::vector<Runtime::ExternalMemoryKind> importable_memory(const LevelZeroApi& api,
                                                                void* device)
     {
@@ -83,7 +59,7 @@ namespace SushiSYCL::LevelZeroBackend
         const bool has_functions =
             api.device_import_semaphore != nullptr && api.device_release_semaphore != nullptr &&
             api.list_signal_semaphore != nullptr && api.list_wait_semaphore != nullptr;
-        if (!has_functions || !has_semaphores(api, driver))
+        if (!has_functions || !has_extension(api, driver, K_SEMAPHORE_EXTENSION))
         {
             return {};
         }

@@ -49,6 +49,7 @@ namespace SushiSYCL::LevelZeroBackend
         ExternalMemoryProperties = 0xc,     /**< DEVICE_EXTERNAL_MEMORY_PROPERTIES */
         ContextDescription = 0xd,           /**< CONTEXT_DESC */
         QueueDescription = 0xe,             /**< COMMAND_QUEUE_DESC */
+        ListDescription = 0xf,              /**< COMMAND_LIST_DESC */
         EventPoolDescription = 0x10,        /**< EVENT_POOL_DESC */
         EventDescription = 0x11,            /**< EVENT_DESC */
         DeviceMemoryDescription = 0x15,     /**< DEVICE_MEM_ALLOC_DESC */
@@ -83,6 +84,7 @@ namespace SushiSYCL::LevelZeroBackend
     inline constexpr std::uint32_t K_GROUP_COMPUTES = 1;    /**< ..._GROUP_PROPERTY_FLAG_COMPUTE */
     inline constexpr std::uint32_t K_GROUP_COOPERATES = 4;  /**< ..._FLAG_COOPERATIVE_KERNELS */
     inline constexpr std::uint32_t K_QUEUE_IN_ORDER = 2;    /**< COMMAND_QUEUE_FLAG_IN_ORDER */
+    inline constexpr std::uint32_t K_LIST_IN_ORDER = 8;     /**< COMMAND_LIST_FLAG_IN_ORDER */
     inline constexpr std::uint32_t K_QUEUE_ASYNCHRONOUS = 2; /**< COMMAND_QUEUE_MODE_ASYNCHRONOUS */
     inline constexpr std::uint32_t K_EVENT_HOST_VISIBLE = 1; /**< EVENT_POOL_FLAG_HOST_VISIBLE */
     inline constexpr std::uint32_t K_SCOPE_HOST = 4;         /**< EVENT_SCOPE_FLAG_HOST */
@@ -94,6 +96,8 @@ namespace SushiSYCL::LevelZeroBackend
     inline constexpr std::uint32_t K_SEMAPHORE_WIN32 = 2; /**< ..._EXT_FLAG_OPAQUE_WIN32 */
     inline constexpr std::uint32_t K_TIMELINE_FD = 0x80;  /**< ..._VK_TIMELINE_SEMAPHORE_FD */
     inline constexpr std::uint32_t K_TIMELINE_WIN32 = 0x100; /**< ..._VK_TIMELINE_..._WIN32 */
+    inline constexpr const char* K_LIST_APPEND_EXTENSION =
+        "ZE_experimental_immediate_command_list_append"; /**< ..._APPEND_EXP_NAME */
     inline constexpr const char* K_SEMAPHORE_EXTENSION =
         "ZE_extension_external_semaphores"; /**< ZE_EXTERNAL_SEMAPHORES_EXTENSION_NAME */
     inline constexpr std::uint64_t K_NO_TIME_LIMIT = ~std::uint64_t{0}; /**< UINT64_MAX */
@@ -231,6 +235,15 @@ namespace SushiSYCL::LevelZeroBackend
             StructureType type = StructureType::ContextDescription; /**< stype */
             const void* next = nullptr;                             /**< pNext */
             std::uint32_t flags = 0;                                /**< flags */
+    };
+
+    /// @brief Describes a command list that is filled first and run later.
+    struct ListDescription
+    {
+            StructureType type = StructureType::ListDescription; /**< stype */
+            const void* next = nullptr;                          /**< pNext */
+            std::uint32_t ordinal = 0;                           /**< commandQueueGroupOrdinal */
+            std::uint32_t flags = 0;                             /**< flags */
     };
 
     /// @brief Describes a queue, as `ze_command_queue_desc_t` lays it out.
@@ -462,6 +475,11 @@ namespace SushiSYCL::LevelZeroBackend
             int (*list_create_immediate)(void* context, void* device,
                                          const QueueDescription* description,
                                          void** list) = nullptr;
+            int (*list_create)(void* context, void* device, const ListDescription* description,
+                               void** list) = nullptr;
+            int (*list_close)(void* list) = nullptr;
+            int (*list_append_lists)(void* list, std::uint32_t list_count, void** lists,
+                                     void* signal, std::uint32_t count, void** waits) = nullptr;
             int (*list_destroy)(void* list) = nullptr;
             int (*list_synchronize)(void* list, std::uint64_t nanoseconds) = nullptr;
             int (*list_wait_on_events)(void* list, std::uint32_t count, void** events) = nullptr;

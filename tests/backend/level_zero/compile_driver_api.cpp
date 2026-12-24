@@ -399,6 +399,20 @@ static_assert(SameCall<decltype(LevelZeroApi::list_signal_semaphore),
 static_assert(SameCall<decltype(LevelZeroApi::list_wait_semaphore),
                        decltype(&zeCommandListAppendWaitExternalSemaphoreExt)>::value);
 
+static_assert(static_cast<int>(StructureType::ListDescription) ==
+              int{ZE_STRUCTURE_TYPE_COMMAND_LIST_DESC});
+static_assert(static_cast<int>(K_LIST_IN_ORDER) == int{ZE_COMMAND_LIST_FLAG_IN_ORDER});
+static_assert(std::string_view(ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME) ==
+              K_LIST_APPEND_EXTENSION);
+static_assert(sizeof(ListDescription) == sizeof(ze_command_list_desc_t));
+static_assert(offsetof(ListDescription, ordinal) ==
+              offsetof(ze_command_list_desc_t, commandQueueGroupOrdinal));
+static_assert(offsetof(ListDescription, flags) == offsetof(ze_command_list_desc_t, flags));
+static_assert(SameCall<decltype(LevelZeroApi::list_create), decltype(&zeCommandListCreate)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_close), decltype(&zeCommandListClose)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_append_lists),
+                       decltype(&zeCommandListImmediateAppendCommandListsExp)>::value);
+
 #endif
 
 #endif

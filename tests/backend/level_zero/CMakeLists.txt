@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     LINK
         sushisycl_module_device_architecture
         sushisycl_module_device_info
+        sushisycl_module_graph
         sushisycl_module_intel_device_info
         sushisycl_module_logging
         sushisycl_module_runtime_root
@@ -15,6 +16,7 @@ sushisycl_add_module_tests(
         compile_driver_api.cpp
         compile_level_zero_status.cpp
         test_level_zero_backend/test_devices.cpp
+        test_level_zero_backend/test_graphs.cpp
         test_level_zero_backend/test_imports.cpp
         test_level_zero_backend/test_markers.cpp
         test_level_zero_backend/test_plugin.cpp

@@ -6,6 +6,7 @@
 - 2026-12-24 — queues: Added `ext_oneapi_graph` to `queue` and `handler`, and queues whose commands a graph gets in place of the device (`modules/api/queues/`).
 - 2026-12-24 — devices: Fixed `device_has<aspect::gpu>` and its like, which refused a kernel on a device of that very kind (`modules/api/queues/`).
 - 2026-12-24 — devices: Added the aspects `ext_oneapi_graph` and `ext_oneapi_limited_graph`, which every device has (`modules/api/devices/`).
+- 2026-12-24 — level_zero: Added graphs as closed command lists, which a launch appends to its queue (`modules/backend/level_zero/`).
 - 2026-12-24 — hip: Added native graphs, updated in place (`modules/backend/hip/`).
 - 2026-12-24 — cuda: Added native graphs, updated in place (`modules/backend/cuda/`).
 - 2026-12-24 — graph: Added graphs of commands, which any backend can run, and the interface of those with graphs of their own (`modules/runtime/graph/`).

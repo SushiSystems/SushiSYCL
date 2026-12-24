@@ -87,12 +87,15 @@ namespace SushiSYCL::LevelZeroBackend
                           api_.list_write_timestamp(list_, use.ticks, use.event, 0, nullptr))
                 : checked("zeCommandListAppendSignalEvent",
                           api_.list_signal_event(list_, use.event));
-        if (status == Status::Ok)
-        {
-            use.is_given = true;
-            return events_.end_waits(waits_, use);
-        }
-        return status;
+        return status == Status::Ok ? note_signal(use) : status;
+    }
+
+    Status CommandStream::run(void* list, EventUse& done)
+    {
+        const Status status =
+            checked("zeCommandListImmediateAppendCommandListsExp",
+                    api_.list_append_lists(list_, 1, &list, done.event, 0, nullptr));
+        return status == Status::Ok ? note_signal(done) : status;
     }
 
     Status CommandStream::synchronise()
@@ -104,6 +107,12 @@ namespace SushiSYCL::LevelZeroBackend
             waits_.clear();
         }
         return status;
+    }
+
+    Status CommandStream::note_signal(EventUse& use)
+    {
+        use.is_given = true;
+        return events_.end_waits(waits_, use);
     }
 
     Status CommandStream::let_go()

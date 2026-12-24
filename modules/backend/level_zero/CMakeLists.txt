@@ -7,6 +7,7 @@ sushisycl_add_module(
     NAME level_zero TIER backend INTERNAL
     SOURCES
         command_stream.cpp
+        driver_extensions.cpp
         event_pool.cpp
         importable_kinds.cpp
         level_zero_backend.cpp
@@ -15,12 +16,14 @@ sushisycl_add_module(
         level_zero_errors.cpp
         level_zero_external_memory.cpp
         level_zero_external_semaphores.cpp
+        level_zero_graphs.cpp
         level_zero_kernel.cpp
         level_zero_library.cpp
         level_zero_library_name_linux.cpp
         level_zero_library_name_windows.cpp
         level_zero_module.cpp
         level_zero_traits.cpp
+        list_commands.cpp
         usable_spirv.cpp
     DEPENDS backend_interface device_image gpu_driver status
     PRIVATE_DEPENDS dynamic_library external_resources kernel_slots logging target_contract version)
