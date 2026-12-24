@@ -31,28 +31,18 @@
 #include <SushiSYCL/usm/queue_scratch.hpp>
 
 #include <algorithm>
-#include <cstddef>
 #include <utility>
 
 #include <SushiSYCL/backend_interface/memory.hpp>
 #include <SushiSYCL/submission/in_order_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
+#include <SushiSYCL/usm/scratch_layout.hpp>
 #include <SushiSYCL/usm/usm_heap.hpp>
 
 namespace SushiSYCL::Runtime
 {
     namespace
     {
-        /// @brief Aligns the bytes behind the counters.
-        constexpr std::uint64_t K_ALIGNMENT = 64;
-
-        /// @brief Returns how many bytes @p counters take, up to where the other bytes begin.
-        constexpr std::uint64_t counter_bytes(std::uint64_t counters) noexcept
-        {
-            const std::uint64_t size = counters * sizeof(std::uint32_t);
-            return (size + K_ALIGNMENT - 1) / K_ALIGNMENT * K_ALIGNMENT;
-        }
-
         /// @brief Returns a size that holds @p needed and saves the next few allocations.
         constexpr std::uint64_t grown(std::uint64_t held, std::uint64_t needed) noexcept
         {
@@ -89,18 +79,13 @@ namespace SushiSYCL::Runtime
                 return status;
             }
         }
-        if (memory_ == nullptr)
-        {
-            return ScratchBlock{};
-        }
-        return ScratchBlock{static_cast<std::uint32_t*>(memory_),
-                            static_cast<std::byte*>(memory_) + counter_bytes(counters_)};
+        return memory_ == nullptr ? ScratchBlock{} : scratch_block(memory_, counters_);
     }
 
     Status QueueScratch::grow(std::uint64_t counters, std::uint64_t bytes)
     {
         const Result<void*> allocated = heap_.allocate_on(
-            queue_, MemoryKind::Device, counter_bytes(counters) + bytes, K_ALIGNMENT);
+            queue_, MemoryKind::Device, scratch_size(counters, bytes), K_SCRATCH_ALIGNMENT);
         if (!allocated)
         {
             return allocated.status();

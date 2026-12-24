@@ -33,18 +33,12 @@
 #include <cstdint>
 
 #include <SushiSYCL/status/result.hpp>
+#include <SushiSYCL/usm/scratch_block.hpp>
 
 namespace SushiSYCL::Runtime
 {
     class InOrderQueue;
     class UsmHeap;
-
-    /// @brief Points to the two parts of a queue's scratch memory.
-    struct ScratchBlock
-    {
-            std::uint32_t* counters = nullptr; /**< Points to the counters. */
-            void* bytes = nullptr;             /**< Points to the bytes, aligned to 64. */
-    };
 
     /**
      * @brief Keeps device memory for the kernels of one queue and lets it grow.
