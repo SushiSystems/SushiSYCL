@@ -63,6 +63,10 @@ sushisycl_compose_library()
 # The clang++ that compiles the tests and benchmarks with kernels; empty when none can.
 if(SY_BUILD_APPLICATIONS OR SY_BUILD_TESTS)
     sushisycl_find_front_end(SUSHISYCL_KERNEL_FRONT_END)
+    if(SUSHISYCL_KERNEL_FRONT_END)
+        sushisycl_reads_headers_for_spirv(
+            "${SUSHISYCL_KERNEL_FRONT_END}" SUSHISYCL_CHECKS_SPIRV)
+    endif()
 endif()
 
 if(SY_BUILD_APPLICATIONS)

@@ -48,7 +48,8 @@ A kernel of such a suite reaches only memory its device can: the elements of a `
 built, in C++17 and in C++26. The pass writes no code, so no vendor's tool is needed. Such a source
 is inside `#if defined(__SYCL_DEVICE_ONLY__)`, because the host pass of the same line cannot parse
 it. `device/target_uses.hpp` and `device/atomic_uses.hpp` hold the calls the three GPU targets
-share.
+share. On Windows the checks for `spir64` need Intel's clang: LLVM's own gives `std::size_t` another
+type there than Microsoft's headers, and the configuration says that it leaves them out.
 
 ## Kernels without a queue
 

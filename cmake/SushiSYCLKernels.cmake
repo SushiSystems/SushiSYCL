@@ -46,6 +46,30 @@ function(sushisycl_find_front_end out)
     set(${out} "${front_end}" PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to whether a device pass of <front_end> for SPIR-V reads the headers of this host. It
+# needs the host's std::size_t. On Windows LLVM's own clang gives it another type, Intel's does not.
+function(sushisycl_reads_headers_for_spirv front_end out)
+    set(reads TRUE)
+    if(WIN32)
+        set(source "${PROJECT_BINARY_DIR}/size_type_for_spirv.cpp")
+        file(CONFIGURE OUTPUT "${source}"
+            CONTENT "static_assert(__is_same(__SIZE_TYPE__, unsigned long long));\n")
+        execute_process(
+            COMMAND "${front_end}" -cc1 -triple spir64-unknown-unknown
+                -aux-triple x86_64-pc-windows-msvc -fsycl-is-device -std=c++17 -fsyntax-only
+                "${source}"
+            RESULT_VARIABLE result
+            OUTPUT_QUIET ERROR_QUIET)
+        if(NOT result EQUAL 0)
+            set(reads FALSE)
+            message(STATUS
+                "Device checks for spir64: off, ${front_end} gives std::size_t another type there "
+                "than the headers of Windows")
+        endif()
+    endif()
+    set(${out} ${reads} PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to the path of the sushisycl++ this tree builds.
 function(sushisycl_driver_path out)
     set(${out} "${SUSHISYCL_DRIVER_FOLDER}/sushisycl++${CMAKE_EXECUTABLE_SUFFIX}" PARENT_SCOPE)
@@ -101,13 +125,20 @@ endfunction()
 
 # sushisycl_add_device_checks(<name> TARGETS <target>... SOURCES <file>... LINK <module target>...)
 #   Lets the device pass of each target check SOURCES in C++17 and in C++26, as part of the build.
-#   The passes write no code, so they need the tools of no vendor.
+#   The passes write no code, so they need the tools of no vendor. spir64 is left out where
+#   SUSHISYCL_CHECKS_SPIRV is false.
 function(sushisycl_add_device_checks name)
     cmake_parse_arguments(ARG "" "" "TARGETS;SOURCES;LINK" ${ARGN})
     if(NOT ARG_TARGETS OR NOT ARG_SOURCES OR NOT ARG_LINK OR ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "sushisycl_add_device_checks(${name}): TARGETS, SOURCES and LINK only.")
     endif()
     if(NOT SUSHISYCL_KERNEL_FRONT_END)
+        return()
+    endif()
+    if(NOT SUSHISYCL_CHECKS_SPIRV)
+        list(REMOVE_ITEM ARG_TARGETS spir64)
+    endif()
+    if(NOT ARG_TARGETS)
         return()
     endif()
     # The checks see the include roots of a target that links the modules.
