@@ -55,6 +55,11 @@
 #include <SushiSYCL/submission/mark.hpp>
 #include <SushiSYCL/usm/queue_scratch.hpp>
 
+namespace SushiSYCL::Runtime
+{
+    class Device;
+} // namespace SushiSYCL::Runtime
+
 namespace SushiSYCL::Api
 {
     class RetiredQueues;
@@ -69,6 +74,7 @@ namespace SushiSYCL::Api
             Runtime::GroupLimits groups;         /**< Says how large its work-groups may be. */
             RangeDivision division;              /**< Says how it wants a range to be cut. */
             bool shares_host_memory = false;     /**< Says whether it works in the host's memory. */
+            const Runtime::Device* device = nullptr; /**< Answers queries about itself. */
     };
 
     /// @brief Says in which order a queue runs its commands.

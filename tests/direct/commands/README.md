@@ -2,11 +2,13 @@
 
 Every check of this folder runs in the compiler.
 
-- `compile_is_commands.cpp`, `compile_is_launch_shape.cpp`: what counts as a receiver of commands and
-  as an index space.
+- `compile_is_commands.cpp`, `compile_is_launch_shape.cpp`: what counts as a receiver of commands
+  and as an index space.
 - `compile_launch_request.cpp`, `compile_work_size.cpp`: the structs a launch hands to the library.
 - `compile_scratch_request.cpp`, `compile_range_division.cpp`: the memory a kernel borrows, and how
   many groups serve a range.
+- `compile_group_needs.cpp`, `compile_device_needs.cpp`, `compile_kernel_needs.cpp`: which groups
+  and devices a kernel takes, and that most kernels take any.
 - `compile_declared_value.cpp`: the type of a declared value.
 - `compile_may_copy_bytes.cpp`: a value that owns something is refused, a `std::tuple` of numbers is
   not.

@@ -10,6 +10,7 @@ their bodies.
 | `scoped_operations.hpp` | `ScopedOperations`, clang's `__scoped_atomic` built-ins, which the code generators of NVIDIA and AMD GPUs take |
 | `native_half.hpp` | `NativeHalf`, the conversions of 16-bit numbers through `_Float16` |
 | `trap_refusal.hpp` | `TrapRefusal`, the end of a kernel that asks for what the device lacks |
+| `unused_sizes.hpp` | `UnusedSizes`, for a target whose compiler takes no group sizes |
 | `front_end_memory.hpp` | `FrontEndMemory`, local memory through the two functions the front end replaces |
 
 `SpacedAtomics` casts an address into the memory its `AtomicAccess` names, so the device does not

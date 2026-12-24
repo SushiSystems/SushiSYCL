@@ -8,9 +8,12 @@ sushisycl_add_module_tests(
     LINK sushisycl_module_target_host
     SOURCES
         compile_declared_value.cpp
+        compile_device_needs.cpp
+        compile_group_needs.cpp
         compile_is_commands.cpp
         compile_is_launch_option.cpp
         compile_is_launch_shape.cpp
+        compile_kernel_needs.cpp
         compile_launch_request.cpp
         compile_may_copy_bytes.cpp
         compile_range_division.cpp

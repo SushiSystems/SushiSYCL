@@ -164,11 +164,13 @@ FIRST_RELEASE checks that with sushiblas's tests.
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
 | Math | the scalar functions for `float` and `double`, and the conversions `widen_half` and `narrow_to_half` |
 | Refusal | `refuse(operation)`, which ends a kernel that asks for what the device lacks: one FATAL line and the end of the program on the host, a trap on a GPU |
+| Fixed sizes, for a target whose device starts the kernel | `fix_group_size<Slices, Rows, Columns>()` and `fix_sub_group_size<Size>()`, which hand the compiler of the device what the kernel fixes (COMPILATION, page CODE_GENERATION); AMD's takes neither |
 | Matrix, for a target that has it | `K_FRAGMENT_EDGE`, the types `HalfFragment` and `SumFragment`, and the loads, the store, the fills and the multiply-add of 16-bit factors into a sum of `float` |
 
 `group` is a `GroupScope`, the work-group or the sub-group. Every target offers all rows but the
-last, for which the trait `has_half_products_v<T>` asks alone: only NVIDIA's target has it. A
-subtraction adds the negated operand, so it is no primitive.
+last two. The host needs no fixed sizes, and `takes_fixed_sizes_v<T>` asks for them; the trait
+`has_half_products_v<T>` asks for the last row: only NVIDIA's target has it. A subtraction adds the
+negated operand, so it is no primitive.
 
 **Ruling: a target without products refuses them when the kernel runs.** One source holds the
 kernels of every device, and a launch picks among them by the device's architecture, so an operation

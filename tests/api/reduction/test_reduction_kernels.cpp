@@ -34,6 +34,7 @@
 
 #include <type_traits>
 
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 #include <SushiSYCL/reduction/reduction.hpp>
 #include <SushiSYCL/reduction/term_pack.hpp>
@@ -74,4 +75,29 @@ TEST(Small_NdRangeReduction, CombinesWhatTheWorkItemsGive)
 TEST(Small_NdRangeReduction, RunsNoKernelForAnEmptyRange)
 {
     EXPECT_EQ(sum_of_one_group(true), 100);
+}
+
+namespace
+{
+    /// @brief Asks for groups of 8 and sub-groups of 32.
+    struct FixedSizes
+    {
+    };
+} // namespace
+
+template <>
+struct SushiSYCL::KernelNeeds<FixedSizes>
+{
+        static constexpr GroupNeeds K_GROUPS{1, {{1, 1, 8}}, {{0, 0, 0}}, 0};
+        static constexpr DeviceNeeds K_DEVICE{32, nullptr, 0};
+};
+
+TEST(Small_ReductionKernels, HandOnWhatTheirKernelAsksFor)
+{
+    using RangeNeeds = SushiSYCL::KernelNeeds<RangeReduction<1, FixedSizes, TermPack<>>>;
+    using GroupedNeeds = SushiSYCL::KernelNeeds<NdRangeReduction<1, FixedSizes, TermPack<>>>;
+    EXPECT_FALSE(RangeNeeds::K_GROUPS.fixes_size());
+    EXPECT_EQ(RangeNeeds::K_DEVICE.sub_group_size, 32U);
+    EXPECT_TRUE(GroupedNeeds::K_GROUPS.fixes_size());
+    EXPECT_EQ(GroupedNeeds::K_DEVICE.sub_group_size, 32U);
 }

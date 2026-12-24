@@ -30,6 +30,9 @@
 
 #pragma once
 
+#include <SushiSYCL/commands/device_needs.hpp>
+#include <SushiSYCL/commands/group_needs.hpp>
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/scratch_request.hpp>
 #include <SushiSYCL/current_target/current_target.hpp>
 #include <SushiSYCL/index_space/id.hpp>
@@ -135,3 +138,21 @@ namespace SushiSYCL::Api
             GroupTotal<Terms> total_;
     };
 } // namespace SushiSYCL::Api
+
+namespace SushiSYCL
+{
+    /// @brief Hands on which devices the kernel over a range takes; it sees no work-groups.
+    template <int Dimensions, typename Kernel, typename Terms>
+    struct KernelNeeds<Api::RangeReduction<Dimensions, Kernel, Terms>>
+    {
+            static constexpr GroupNeeds K_GROUPS{}; /**< Leaves the groups to the reduction. */
+            static constexpr DeviceNeeds K_DEVICE =
+                KernelNeeds<Kernel>::K_DEVICE; /**< Says which devices the kernel takes. */
+    };
+
+    /// @brief Hands on everything the kernel of an `nd_range` asks for.
+    template <int Dimensions, typename Kernel, typename Terms>
+    struct KernelNeeds<Api::NdRangeReduction<Dimensions, Kernel, Terms>> : KernelNeeds<Kernel>
+    {
+    };
+} // namespace SushiSYCL

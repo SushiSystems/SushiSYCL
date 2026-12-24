@@ -33,6 +33,7 @@
 #include <cstddef>
 
 #include <SushiSYCL/commands/is_launch_shape.hpp>
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/index_space/item.hpp>
 
 using SushiSYCL::is_launch_shape_v;
@@ -57,6 +58,17 @@ namespace NdItemShapeChecks
             void operator()(sycl::item<2> item) const;
     };
 
+    /// @brief Fixes its groups to 2 by 4 work-items and keeps the size it sees.
+    struct KeepFixedSize
+    {
+            constexpr void operator()(sycl::nd_item<2> item) const
+            {
+                *size = item.get_local_range(0) * 10 + item.get_local_range(1);
+            }
+
+            std::size_t* size;
+    };
+
     inline constexpr NdItemShape<2> K_SHAPE({{4, 10}, {2, 5}});
 
     /// @brief Returns whether the kernel gets the work-item at the last two of the three indices.
@@ -68,9 +80,28 @@ namespace NdItemShapeChecks
     }
 } // namespace NdItemShapeChecks
 
+template <>
+struct SushiSYCL::KernelNeeds<NdItemShapeChecks::KeepFixedSize>
+{
+        static constexpr GroupNeeds K_GROUPS{2, {{1, 2, 4}}, {{0, 0, 0}}, 0};
+        static constexpr DeviceNeeds K_DEVICE{};
+};
+
+namespace NdItemShapeChecks
+{
+    /// @brief Returns whether a kernel sees the size it fixes, which needs no read of the launch.
+    constexpr bool gives_the_fixed_size()
+    {
+        std::size_t size = 0;
+        K_SHAPE.run_item(KeepFixedSize{&size}, {{0, 0, 0}, {0, 0, 0}});
+        return size == 24;
+    }
+} // namespace NdItemShapeChecks
+
 using NdItemShapeChecks::K_SHAPE;
 
 static_assert(NdItemShapeChecks::gives_the_work_item_at_the_place());
+static_assert(NdItemShapeChecks::gives_the_fixed_size());
 static_assert(K_SHAPE.global_size().counts[0] == 1 && K_SHAPE.global_size().counts[2] == 10);
 static_assert(K_SHAPE.local_size().counts[0] == 1 && K_SHAPE.local_size().counts[1] == 2);
 static_assert(is_launch_shape_v<NdItemShape<2>, NdItemShapeChecks::KeepGlobalLinearId>);

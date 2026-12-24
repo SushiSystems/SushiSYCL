@@ -35,6 +35,7 @@
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/is_launch_option.hpp>
 #include <SushiSYCL/commands/is_launch_shape.hpp>
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
 #include <SushiSYCL/commands/may_copy_bytes.hpp>
 #include <SushiSYCL/kernel_entry/front_end.hpp>
@@ -47,8 +48,8 @@ namespace SushiSYCL
     /**
      * @brief Runs @p kernel once for each work-item of @p shape, as a command of @p commands.
      *
-     * A shape without one gives no command, and a work-group size of 0 returns
-     * `Status::InvalidGroupSize`. The kernel object is copied before the call returns.
+     * A shape without one gives no command. A work-group size of 0, or one the kernel does not take,
+     * returns `Status::InvalidGroupSize`. The kernel object is copied before the call returns.
      * @tparam Name The kernel's name, or `void` to name it by its type.
      * @tparam Options Types that model `is_launch_option_v`, applied from left to right.
      */
@@ -68,13 +69,19 @@ namespace SushiSYCL
         request.global_size = shape.global_size();
         request.local_size = shape.local_size();
         (options.apply_to(request), ...);
-        if (runs_group_items_v<Shape, Kernel> && request.local_size.is_empty())
+        if (runs_group_items_v<Shape, Kernel> &&
+            (request.local_size.is_empty() ||
+             !KernelNeeds<Kernel>::K_GROUPS.takes(request.local_size)))
         {
             return Status::InvalidGroupSize;
         }
         if (request.global_size.is_empty())
         {
             return Status::Ok;
+        }
+        if constexpr (!KernelNeeds<Kernel>::K_DEVICE.is_empty())
+        {
+            request.device_needs = &KernelNeeds<Kernel>::K_DEVICE;
         }
 #if SUSHISYCL_COMPILES_KERNELS
         using Argument = LaunchArgument<Shape, Kernel>;

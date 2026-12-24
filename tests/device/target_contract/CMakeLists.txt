@@ -17,4 +17,5 @@ sushisycl_add_module_tests(
         compile_matrix_order.cpp
         compile_memory_order.cpp
         compile_memory_space.cpp
+        compile_takes_fixed_sizes.cpp
         compile_work_item_place.cpp)

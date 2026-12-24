@@ -32,6 +32,7 @@
 
 #include <cstddef>
 
+#include <SushiSYCL/commands/device_needs.hpp>
 #include <SushiSYCL/commands/scratch_request.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
@@ -51,5 +52,7 @@ namespace SushiSYCL
             std::size_t dynamic_local_size = 0;    /**< Counts a group's bytes of local memory that
                                                       the launch sizes. */
             ScratchRequest scratch;                /**< Asks for memory of the queue. */
+            const DeviceNeeds* device_needs = nullptr; /**< Says what the device must have; null for
+                                                          nothing. */
     };
 } // namespace SushiSYCL

@@ -33,8 +33,10 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 #include <SushiSYCL/group_algorithms/group_barrier.hpp>
@@ -47,6 +49,31 @@ class NamedQueueGroups;
 
 namespace
 {
+    /// @brief Asks for sub-groups of @p Size work-items and does nothing.
+    template <std::uint32_t Size>
+    struct NeedsSubGroupsOf
+    {
+            void operator()(sycl::nd_item<1>) const
+            {
+            }
+    };
+
+    /// @brief Returns the code of the exception a launch of @p kernel throws.
+    template <typename Kernel>
+    std::error_code refusal_of(const Kernel& kernel)
+    {
+        sycl::queue queue;
+        try
+        {
+            queue.parallel_for(sycl::nd_range<1>(64, 64), kernel).wait();
+        }
+        catch (const sycl::exception& error)
+        {
+            return error.code();
+        }
+        return {};
+    }
+
     /// @brief Returns the code of the exception a launch of groups of @p local in @p global throws.
     std::error_code refusal_of(sycl::range<2> global, sycl::range<2> local)
     {
@@ -65,6 +92,14 @@ namespace
         return {};
     }
 } // namespace
+
+/// @brief Says what the kernels above ask for.
+template <std::uint32_t Size>
+struct SushiSYCL::KernelNeeds<NeedsSubGroupsOf<Size>>
+{
+        static constexpr GroupNeeds K_GROUPS{};
+        static constexpr DeviceNeeds K_DEVICE{Size, nullptr, 0};
+};
 
 TEST(Medium_QueueGroups, SY_IN_MODE(RunEachWorkItemOnceWithItsPlace))
 {
@@ -129,4 +164,10 @@ TEST(Medium_QueueGroups, SY_IN_MODE(RunNothingOverAnEmptyRange))
                       })
         .wait();
     EXPECT_EQ(runs, 0);
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWithSubGroupsTheDeviceDoesNotHave))
+{
+    EXPECT_EQ(refusal_of(NeedsSubGroupsOf<32>{}), std::error_code());
+    EXPECT_EQ(refusal_of(NeedsSubGroupsOf<7>{}), sycl::errc::kernel_not_supported);
 }

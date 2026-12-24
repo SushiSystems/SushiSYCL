@@ -6,4 +6,5 @@ C++26. It writes no code.
 - `compile_nvptx_target.cpp`: the target keeps the contract, and everything it offers compiles.
 - `compile_nvptx_math.cpp`: every math function, for `float` and `double`.
 - `compile_nvptx_matrix.cpp`: the products of matrix fragments in every order.
+- `compile_nvptx_sizes.cpp`: the comment with a block size.
 - `compile_current_target.cpp`: the header names the target of the pass.

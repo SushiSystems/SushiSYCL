@@ -8,14 +8,19 @@ What the device pass for SPIR-V compiles a kernel against. Intel GPUs take it th
 - `SushiSYCL/target_spirv/spirv_operations.hpp`: `SpirvOperations`, the atomic instructions, and
   `spirv_words.hpp`, SPIR-V's numbers for scopes and memory orders.
 - `SushiSYCL/target_spirv/spirv_variables.hpp`: the variables that tell a work-item its place.
-- `SushiSYCL/target_spirv/current_target.hpp`: makes `SpirvTarget` the `CurrentTarget` of a pass. The
-  driver names this header.
+- `SushiSYCL/target_spirv/spirv_sizes.hpp`: `SpirvSizes`, which calls an empty function named for
+  each size a kernel fixes. `sushisycl++` turns the calls into the execution modes `LocalSize` and
+  `SubgroupSize`.
+- `SushiSYCL/target_spirv/current_target.hpp`: makes `SpirvTarget` the `CurrentTarget` of a pass.
+  The driver names this header.
 
-The GPU's driver chooses the size of a sub-group when it compiles the kernel, 8, 16 or 32, so
+The GPU's driver chooses the size of a sub-group when it compiles a kernel that fixes none, 8, 16 or
+32, so
 `sub_group_max_size()` is known at run time alone. A work-group has at most 128 sub-groups.
 
 The kernel object has at most 2,048 bytes, the limit of Intel's GPUs.
 
 The module depends on `gpu_builtins`, `shuffle_groups` and `target_contract`.
 
-The checks are in `tests/device/target_spirv/`. `docs/design/DEVICE_LIBRARY/README.md` holds the design.
+The checks are in `tests/device/target_spirv/`. `docs/design/DEVICE_LIBRARY/README.md` holds the
+design.

@@ -7,6 +7,7 @@ sushisycl_add_module(
     NAME queues TIER api
     SOURCES
         failure_end.cpp
+        met_needs.cpp
         queue_access.cpp
         row_copy.cpp
     DEPENDS access_modes accessors buffers commands devices event_tickets events exceptions index_space item_shapes launch

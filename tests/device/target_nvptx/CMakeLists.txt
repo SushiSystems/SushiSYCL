@@ -10,4 +10,5 @@ sushisycl_add_device_checks(sy_target_nvptx_checks
         compile_current_target.cpp
         compile_nvptx_math.cpp
         compile_nvptx_matrix.cpp
+        compile_nvptx_sizes.cpp
         compile_nvptx_target.cpp)

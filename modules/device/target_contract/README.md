@@ -15,6 +15,7 @@ headers compile from C++17 on.
 | `has_half_products.hpp` | `has_half_products_v<Target>`, true for a target that multiplies fragments of matrices |
 | `matrix_order.hpp` | `MatrixOrder`: by rows or by columns |
 | `has_launch_place.hpp` | `has_launch_place_v<Target>`, true for a target whose device starts the kernel |
+| `takes_fixed_sizes.hpp` | `takes_fixed_sizes_v<Target>`, true for a target a kernel can tell the sizes of its groups |
 | `gpu_range_group.hpp` | `K_GPU_RANGE_GROUP_SIZE`, the work-items of the groups a GPU runs a plain range in |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
 
@@ -24,8 +25,8 @@ A target is a type with static functions:
 
 - `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()` and
   `sub_group_max_size()`, the size of a full sub-group.
-- `K_RANGE_GROUP_SIZE`, how many work-items a group has that serves a plain range. The backend of the
-  target reports the same number.
+- `K_RANGE_GROUP_SIZE`, how many work-items a group has that serves a plain range. The backend of
+  the target reports the same number.
 - `barrier(group, visibility)` and `fence(order, visibility)`.
 - `select`, `reduce`, `inclusive_scan` and `exclusive_scan` over a `GroupScope`. A reduction
   combines from the first work-item to the last.
@@ -38,8 +39,8 @@ A target is a type with static functions:
 
 - For `float` and `double`: the functions of `<cmath>` that SYCL has too, and `sinpi`, `cospi`,
   `sincos`, `exp10`, `pown` and `rsqrt`.
-- `widen_half(bits)` and `narrow_to_half(number)`, between the bits of a 16-bit number and a `float`,
-  and from a `double`, rounded once to the nearest number and to the even one of two.
+- `widen_half(bits)` and `narrow_to_half(number)`, between the bits of a 16-bit number and a
+  `float`, and from a `double`, rounded once to the nearest number and to the even one of two.
 
 - `refuse(operation)`, which ends a kernel that asks for what the device lacks and never returns.
 

@@ -45,6 +45,7 @@
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 #include <SushiSYCL/target_nvptx/nvptx_math.hpp>
 #include <SushiSYCL/target_nvptx/nvptx_matrix.hpp>
+#include <SushiSYCL/target_nvptx/nvptx_sizes.hpp>
 
 namespace SushiSYCL::TargetNvptx
 {
@@ -55,6 +56,7 @@ namespace SushiSYCL::TargetNvptx
                          GpuBuiltins::TrapRefusal,
                          NvptxMath,
                          NvptxMatrix,
+                         NvptxSizes,
                          ShuffleGroups<NvptxTarget>
     {
             /// @brief Counts the work-items of a full sub-group.

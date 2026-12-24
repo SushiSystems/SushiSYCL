@@ -99,8 +99,8 @@ namespace SushiSYCL::Api
             }
 
             /// @brief Runs @p kernel over @p shape, with the options of a launch.
-            /// @throws sycl::exception with `errc::kernel_not_supported` for a kernel that was not
-            /// compiled for the device, and with `errc::nd_range` for work-groups that do not fit.
+            /// @throws sycl::exception with `errc::kernel_not_supported` for a kernel the device
+            /// cannot run, and with `errc::nd_range` for work-groups that do not fit.
             template <typename Name, typename Shape, typename Kernel, typename... Options>
             void run_kernel(const Shape& shape, const Kernel& kernel, const Options&... options)
             {
@@ -109,7 +109,8 @@ namespace SushiSYCL::Api
                 {
                     throw sycl::exception(
                         sycl::make_error_code(sycl::errc::kernel_not_supported),
-                        "the kernel was not compiled for the device of the queue");
+                        "the kernel was not compiled for the device of the queue, or asks for "
+                        "something the device does not have");
                 }
                 require(status, "a launch");
             }

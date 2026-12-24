@@ -18,17 +18,19 @@ of `sycl_kernel_launch<Name>(symbol, argument)`. `KernelEntry` fills the launch 
 passes it to the receiver through a plain function pointer: the front end allows one entry point per
 kernel name, and a kernel may be launched through several receivers.
 
-The slot has hidden visibility, so two binaries that contain the same kernel keep a slot each. It names
-its source by the address of `K_SOURCE_ANCHOR`, which every source has of its own. Two sources of one
-program may hold kernels of one symbol, for example unnamed lambdas in functions of one name in
-unnamed namespaces, and each launch then finds the image its own source was compiled to. Sources
+The slot has hidden visibility, so two binaries that contain the same kernel keep a slot each. It
+names its source by the address of `K_SOURCE_ANCHOR`, which every source has of its own. Two sources
+of one program may hold kernels of one symbol, for example unnamed lambdas in functions of one name
+in unnamed namespaces, and each launch then finds the image its own source was compiled to. Sources
 that launch the same kernel share a slot, and either image serves it.
 
 In a device pass the entry point is the kernel. `run_on_device()` asks the `CurrentTarget` which
 work-item it is and runs that one. A launch with work-groups hands the kernel its `WorkItemPlace`. A
-plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so the
-work-items past the end of the range leave at once, and the others divide their number into the
-indices of the range. A kernel object the device cannot take stops the compiler with one line.
+plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so
+the work-items past the end of the range leave at once, and the others divide their number into the
+indices of the range. A kernel object the device cannot take stops the compiler with one line. The
+sizes a kernel fixes through `KernelNeeds` go to the target's `fix_group_size` and
+`fix_sub_group_size` first.
 
 A source compiled by any other compiler sees `LaunchArgument` alone.
 

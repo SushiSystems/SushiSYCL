@@ -54,6 +54,7 @@
 #include <SushiSYCL/usm/queue_scratch.hpp>
 #include <SushiSYCL/usm/usm_heap.hpp>
 
+#include "met_needs.hpp"
 #include "program_task.hpp"
 #include "row_copy.hpp"
 #include "timed_commands.hpp"
@@ -159,7 +160,7 @@ namespace SushiSYCL::Api
                                    {context.value(), heap.value(), device->backend().number(),
                                     device->position(), group_limits_of(device->device()),
                                     range_division_of(device->device()),
-                                    shares_host_memory(device->device())},
+                                    shares_host_memory(device->device()), &device->device()},
                                    settings_of(request), callbacks, retired);
                                queue = created ? created.value() : nullptr;
                                return created.status();
@@ -180,6 +181,11 @@ namespace SushiSYCL::Api
             [&]
             {
                 const QueueDevice& device = queue.device();
+                if (request.device_needs != nullptr &&
+                    !meets_needs(*device.device, *request.device_needs))
+                {
+                    return Status::Unsupported;
+                }
                 const Result<Runtime::KernelHandle> kernel =
                     Runtime::process_runtime().kernels().find(*request.kernel, device.position,
                                                               *device.context);

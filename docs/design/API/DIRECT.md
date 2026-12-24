@@ -36,7 +36,7 @@ with the device's `maxGridSize.x` and the entry point strides across the remaini
 
 A group size fixed at compile time, which a program states with the kernel property
 `work_group_size<N...>` (EXTENSIONS), reaches the backend as the kernel's required size, `.reqntid`
-in PTX ([performance-tuning
+in PTX and `LocalSize` in SPIR-V ([performance-tuning
 directives](https://docs.nvidia.com/cuda/parallel-thread-execution/#performance-tuning-directives)),
 which lets `ptxas` assume the block size. COMPILATION's page CODE_GENERATION says how the size gets
 there.

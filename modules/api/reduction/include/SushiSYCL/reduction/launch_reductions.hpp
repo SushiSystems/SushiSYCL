@@ -37,7 +37,6 @@
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
-#include <SushiSYCL/index_space/uniform_range.hpp>
 #include <SushiSYCL/item_shapes/nd_item_shape.hpp>
 #include <SushiSYCL/launch_options/kernel_scratch.hpp>
 #include <SushiSYCL/launch_shapes/place_shape.hpp>
@@ -72,7 +71,7 @@ namespace SushiSYCL::Api
     /**
      * @brief Runs @p kernel in each work-item of @p extent and finishes @p terms.
      *
-     * An empty range still finishes them, and the options are those above.
+     * An empty range still finishes them, in one work-group. The options are those above.
      */
     template <typename Name, typename Commands, int Dimensions, typename Kernel, typename Terms,
               typename... Options>
@@ -86,9 +85,7 @@ namespace SushiSYCL::Api
         const bool has_groups = local.size() != 0;
         const bool is_empty = has_groups && extent.get_global_range().size() == 0;
         const std::uint64_t groups = has_groups && !is_empty ? extent.get_group_range().size() : 1;
-        const Shape shape(is_empty ? sycl::nd_range<Dimensions>(uniform_range<Dimensions>(1),
-                                                                uniform_range<Dimensions>(1))
-                                   : extent);
+        const Shape shape(is_empty ? sycl::nd_range<Dimensions>(local, local) : extent);
         const GroupTotal<Terms> total(terms, groups);
         commands.template run_kernel<Name>(shape, Reduction(is_empty, kernel, total),
                                            KernelScratch<Shape, Reduction>{total.scratch_size()},

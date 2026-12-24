@@ -8,6 +8,9 @@ to take commands or to shape a launch.
 | `launch_request.hpp` | `LaunchRequest`, one launch: its kernel slot, its argument and its sizes |
 | `scratch_request.hpp` | `ScratchRequest`, the memory a kernel borrows from its queue, and `ScratchMemory`, where it is |
 | `range_division.hpp` | `RangeDivision`, how a device wants a range to be cut into work-groups |
+| `kernel_needs.hpp` | `KernelNeeds<Kernel>`, what every launch of a kernel must offer |
+| `group_needs.hpp` | `GroupNeeds`, the sizes of work-groups a kernel takes |
+| `device_needs.hpp` | `DeviceNeeds`, what a device must have to run a kernel |
 | `work_size.hpp` | `WorkSize`, the work-items in each of three dimensions, the slowest first |
 | `is_commands.hpp` | `is_commands_v<T>`, which holds for an object that takes commands |
 | `is_launch_shape.hpp` | `is_launch_shape_v<T, Kernel>`, which holds for the index space of a launch |
@@ -24,15 +27,21 @@ change in `modules/direct/launch/`:
 - An option has `apply_to(LaunchRequest&)`.
 
 A kernel that borrows memory learns where it is before its object is copied: the receiver of the
-launch calls `ScratchRequest::place` with the object. The counters are 0 when the kernel begins, and it
-leaves them at 0; the bytes hold anything.
+launch calls `ScratchRequest::place` with the object. The counters are 0 when the kernel begins, and
+it leaves them at 0; the bytes hold anything.
+
+A kernel type says through a specialisation of `KernelNeeds` which work-groups and which devices it
+takes. `launch` refuses other groups with `Status::InvalidGroupSize`, and the request carries the
+device's part to the receiver, which refuses with `Status::Unsupported`. A size the kernel fixes is
+a constant in its code, and the device pass hands it to the target. A kernel without a
+specialisation asks for nothing and pays nothing.
 
 The contracts are C++17 traits, so a header states them with a `static_assert` in every language
 mode. A kernel's device pass reads these headers, so they include only the four standard headers of
 the header budget (`docs/design/COMPILATION/COMPILE_SPEED.md`); `declared_value` is there because
 `std::declval` would bring `<utility>`.
 
-`may_copy_bytes_v<Value>` says whether a command takes a value to copy its bytes: its destructor does
-nothing. The copy constructor is not asked, because MSVC writes out that of `std::tuple`.
+`may_copy_bytes_v<Value>` says whether a command takes a value to copy its bytes: its destructor
+does nothing. The copy constructor is not asked, because MSVC writes out that of `std::tuple`.
 
 The module depends on `kernel_slots`, `status` and `target_contract`.

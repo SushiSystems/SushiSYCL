@@ -6,7 +6,8 @@
 - `test_reduction.cpp`: the property, an identity of the program, and the refusal without one.
 - `test_buffer_reduction.cpp`: what a reduction over a buffer asks of it.
 - `test_group_total.cpp`: the last of 40 groups writes the variable, and none before it.
-- `test_reduction_kernels.cpp`: the work-items of one group of an `nd_range`, and an empty range.
+- `test_reduction_kernels.cpp`: the work-items of one group of an `nd_range`, an empty range,
+  and what the kernel asks for.
 - `test_launch_reductions.cpp`: one launch visits each place once, in as many groups as the device
   wants; an empty range finishes too. It is a kernel source, compiled in C++17 and in C++26.
 - `compile_range_slice.cpp`: groups of 1, 4 and 16 visit each place of a range once, in one to three

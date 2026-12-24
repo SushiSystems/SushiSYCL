@@ -10,6 +10,7 @@ sushisycl_add_device_checks(sy_target_spirv_checks
         compile_current_target.cpp
         compile_spirv_math.cpp
         compile_spirv_operations.cpp
+        compile_spirv_sizes.cpp
         compile_spirv_target.cpp
         compile_spirv_variables.cpp
         compile_spirv_words.cpp)

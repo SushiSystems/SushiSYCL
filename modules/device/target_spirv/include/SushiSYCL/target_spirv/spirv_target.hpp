@@ -44,6 +44,7 @@
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 #include <SushiSYCL/target_spirv/spirv_math.hpp>
 #include <SushiSYCL/target_spirv/spirv_operations.hpp>
+#include <SushiSYCL/target_spirv/spirv_sizes.hpp>
 #include <SushiSYCL/target_spirv/spirv_variables.hpp>
 #include <SushiSYCL/target_spirv/spirv_words.hpp>
 
@@ -55,6 +56,7 @@ namespace SushiSYCL::TargetSpirv
                          GpuBuiltins::SpacedAtomics<SpirvOperations>,
                          GpuBuiltins::TrapRefusal,
                          SpirvMath,
+                         SpirvSizes,
                          ShuffleGroups<SpirvTarget>
     {
             /// @brief Counts the sub-groups of the largest work-group: 1,024 work-items by eights.

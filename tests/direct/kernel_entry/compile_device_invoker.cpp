@@ -32,6 +32,7 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/kernel_entry/launch_argument.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -41,6 +42,9 @@ class RangeKernel;
 
 /// @brief Names the kernel with work-groups.
 class GroupKernel;
+
+/// @brief Names the kernel that fixes its sizes.
+class FixedKernel;
 
 namespace
 {
@@ -93,13 +97,27 @@ namespace
                 results[place.group[2]] = place.local[2];
             }
     };
+    /// @brief Does the same with fixed sizes.
+    struct WriteFixedItem : WriteItem
+    {
+    };
 } // namespace
 
-/// @brief Launches both kernels, which makes the front end compile them.
-void launch_both(SushiSYCL::KernelEntry& entry, std::uint64_t* results)
+/// @brief Fixes groups of 4 by 32 work-items and sub-groups of 32.
+template <>
+struct SushiSYCL::KernelNeeds<WriteFixedItem>
+{
+        static constexpr GroupNeeds K_GROUPS{2, {{1, 4, 32}}, {{0, 0, 0}}, 0};
+        static constexpr DeviceNeeds K_DEVICE{32, nullptr, 0};
+};
+
+/// @brief Launches each kernel, which makes the front end compile them.
+void launch_each(SushiSYCL::KernelEntry& entry, std::uint64_t* results)
 {
     entry.enter<RangeKernel>(
         SushiSYCL::LaunchArgument<PlaneShape, WriteItem>{{{{1, 4, 4}}}, {results}});
     entry.enter<GroupKernel>(
         SushiSYCL::LaunchArgument<GroupShape, WriteItem>{{{{{1, 4, 4}}}}, {results}});
+    entry.enter<FixedKernel>(
+        SushiSYCL::LaunchArgument<GroupShape, WriteFixedItem>{{{{{1, 4, 32}}}}, {{results}}});
 }

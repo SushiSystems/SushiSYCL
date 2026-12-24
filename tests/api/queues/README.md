@@ -2,8 +2,8 @@
 
 - `test_queue/test_kernels.cpp`, `test_handler.cpp`: kernels, with and without a command group. They
   are kernel sources, compiled in C++17 and in C++26.
-- `test_queue/test_groups.cpp`: kernels with work-groups, their barriers and reductions, and the
-  sizes a launch refuses, compiled in both modes.
+- `test_queue/test_groups.cpp`: kernels with work-groups, their barriers and reductions, the sizes a
+  launch refuses and the sub-groups a device does not have, compiled in both modes.
 - `test_queue/test_reductions.cpp`: reductions over a range and in work-groups, several in one
   kernel, over an empty range, with an operator without an identity and 60 at a time, compiled in
   both modes.

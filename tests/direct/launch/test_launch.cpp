@@ -36,6 +36,7 @@
 #include <string_view>
 #include <vector>
 
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/launch_options/dynamic_local.hpp>
 #include <SushiSYCL/launch_shapes/range64.hpp>
@@ -77,11 +78,27 @@ namespace
             }
     };
 
+    /// @brief Runs in groups of 4 work-items with sub-groups of 16.
+    struct FixedSizes
+    {
+            void operator()(std::uint64_t, std::uint64_t) const
+            {
+            }
+    };
+
     /// @brief Takes the same commands as `LoopedCommands` and is another type.
     struct OtherCommands : LoopedCommands
     {
     };
 } // namespace
+
+/// @brief Says what `FixedSizes` asks for.
+template <>
+struct SushiSYCL::KernelNeeds<FixedSizes>
+{
+        static constexpr GroupNeeds K_GROUPS{1, {{1, 1, 4}}, {{0, 0, 0}}, 0};
+        static constexpr DeviceNeeds K_DEVICE{16, nullptr, 0};
+};
 
 TEST(Small_Launch, SY_IN_MODE(RunsTheKernelOncePerItem))
 {
@@ -174,6 +191,30 @@ TEST(Small_Launch, SY_IN_MODE(RefusesAGroupWithoutWorkItems))
                                 }),
               Status::InvalidGroupSize);
     EXPECT_EQ(commands.launches, 0);
+}
+
+TEST(Small_Launch, SY_IN_MODE(RefusesGroupsTheKernelDoesNotTake))
+{
+    LoopedCommands commands;
+    EXPECT_EQ(SushiSYCL::launch(commands, TestGroups{8, 2}, FixedSizes{}),
+              Status::InvalidGroupSize);
+    EXPECT_EQ(commands.launches, 0);
+    EXPECT_EQ(SushiSYCL::launch(commands, TestGroups{8, 4}, FixedSizes{}), Status::Ok);
+    EXPECT_EQ(commands.launches, 1);
+}
+
+TEST(Small_Launch, SY_IN_MODE(HandsOnWhatTheKernelAsksOfTheDevice))
+{
+    LoopedCommands commands;
+    ASSERT_EQ(SushiSYCL::launch(commands, TestGroups{4, 4}, FixedSizes{}), Status::Ok);
+    ASSERT_NE(commands.last.device_needs, nullptr);
+    EXPECT_EQ(commands.last.device_needs->sub_group_size, 16U);
+    ASSERT_EQ(SushiSYCL::launch(commands, TestGroups{4, 4},
+                                [](std::uint64_t, std::uint64_t)
+                                {
+                                }),
+              Status::Ok);
+    EXPECT_EQ(commands.last.device_needs, nullptr);
 }
 
 TEST(Small_Launch, SY_IN_MODE(PassesItsOptionsOn))

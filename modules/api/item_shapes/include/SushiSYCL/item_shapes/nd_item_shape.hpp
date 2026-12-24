@@ -34,10 +34,13 @@
 #include <type_traits>
 
 #include <SushiSYCL/commands/declared_value.hpp>
+#include <SushiSYCL/commands/group_needs.hpp>
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/nd_item.hpp>
 #include <SushiSYCL/index_space/nd_range.hpp>
+#include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/item_shapes/work_size_of.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 
@@ -79,10 +82,30 @@ namespace SushiSYCL::Api
                     group[dimension] = static_cast<std::size_t>(place.group[position]);
                     local[dimension] = static_cast<std::size_t>(place.local[position]);
                 }
-                kernel(sycl::nd_item<Dimensions>(extent_, group, local));
+                kernel(sycl::nd_item<Dimensions>(extent_for<Kernel>(), group, local));
             }
 
         private:
+            /// @brief Returns the extent, whose groups have a constant size when @p Kernel fixes it.
+            template <typename Kernel>
+            [[nodiscard]] constexpr sycl::nd_range<Dimensions> extent_for() const noexcept
+            {
+                constexpr GroupNeeds groups = KernelNeeds<Kernel>::K_GROUPS;
+                static_assert(groups.dimensions == 0 || groups.dimensions == Dimensions,
+                              "A kernel fixes the size of its groups in the dimensions it is "
+                              "launched with.");
+                sycl::range<Dimensions> local = extent_.get_local_range();
+                if constexpr (groups.fixes_size())
+                {
+                    for (int dimension = 0; dimension < Dimensions; ++dimension)
+                    {
+                        local[dimension] = static_cast<std::size_t>(
+                            groups.size.counts[3 - Dimensions + dimension]);
+                    }
+                }
+                return {extent_.get_global_range(), local};
+            }
+
             sycl::nd_range<Dimensions> extent_;
     };
 } // namespace SushiSYCL::Api

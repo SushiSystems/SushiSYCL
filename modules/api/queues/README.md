@@ -77,6 +77,12 @@ A host task may use queues and wait for events. A wait for something behind itse
 A launch with work-groups throws `errc::nd_range` when a group has no work-item, does not divide the
 range or is larger than the device allows. The queue reads that limit once, when it is made.
 
+## What a kernel asks for
+
+A kernel type may fix the size of its groups and sub-groups and name aspects it needs
+(`modules/direct/commands/`, `KernelNeeds`). Groups it does not take are refused with
+`errc::nd_range`, and a device without what it asks for with `errc::kernel_not_supported`.
+
 ## What a kernel may be
 
 A kernel object is trivially copyable. `parallel_for` over a `range` takes a kernel of an `item`, an

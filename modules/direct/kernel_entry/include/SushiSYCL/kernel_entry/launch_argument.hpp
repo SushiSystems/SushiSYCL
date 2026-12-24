@@ -33,6 +33,7 @@
 #include <cstdint>
 
 #include <SushiSYCL/commands/is_launch_shape.hpp>
+#include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 
 namespace SushiSYCL
@@ -43,6 +44,9 @@ namespace SushiSYCL
     {
             /// @brief Says whether the work-items stand in work-groups the launch sizes.
             static constexpr bool K_HAS_WORK_GROUPS = runs_group_items_v<Shape, Kernel>;
+
+            /// @brief Says what the kernel asks of its launch.
+            using Needs = KernelNeeds<Kernel>;
 
             Shape shape;   /**< Turns indices into what the kernel receives. */
             Kernel kernel; /**< Holds the kernel with its captures. */

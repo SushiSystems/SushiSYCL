@@ -1,7 +1,7 @@
 # item_shapes
 
-The shapes of the SYCL launches: how `launch` of the direct tier turns a range of SYCL into sizes and
-a place into the index a kernel receives.
+The shapes of the SYCL launches: how `launch` of the direct tier turns a range of SYCL into sizes
+and a place into the index a kernel receives.
 
 | Header | Holds |
 | --- | --- |
@@ -9,6 +9,9 @@ a place into the index a kernel receives.
 | `nd_item_shape.hpp` | `NdItemShape`, for a `sycl::nd_range`; the kernel gets a `sycl::nd_item` |
 | `single_task_shape.hpp` | `SingleTaskShape`, for `single_task`; the kernel gets nothing |
 | `work_size_of.hpp` | `work_size_of()`, a range of SYCL as the size of a launch |
+
+`NdItemShape` gives a kernel that fixes the size of its groups (`KernelNeeds`) that size as a
+constant, so `get_local_range` reads nothing.
 
 Each models `is_launch_shape_v` of `modules/direct/commands/`. An `item` converts to an `id` and, in
 one dimension, to a number, so a kernel may take any of the three.

@@ -11,4 +11,5 @@ sushisycl_add_device_checks(sy_gpu_builtins_checks
         compile_native_half.cpp
         compile_scoped_operations.cpp
         compile_spaced_atomics.cpp
-        compile_trap_refusal.cpp)
+        compile_trap_refusal.cpp
+        compile_unused_sizes.cpp)

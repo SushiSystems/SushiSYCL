@@ -30,12 +30,38 @@
 
 #pragma once
 
+#include <cstdint>
+
+#include <SushiSYCL/commands/device_needs.hpp>
+#include <SushiSYCL/commands/group_needs.hpp>
 #include <SushiSYCL/current_target/current_target.hpp>
 #include <SushiSYCL/kernel_entry/range_item.hpp>
 #include <SushiSYCL/target_contract/has_launch_place.hpp>
+#include <SushiSYCL/target_contract/takes_fixed_sizes.hpp>
 
 namespace SushiSYCL
 {
+    /// @brief Tells the target the sizes the kernel of @p Argument fixes.
+    template <typename Argument>
+    [[gnu::always_inline]] inline void fix_launch_sizes()
+    {
+        static_assert(takes_fixed_sizes_v<CurrentTarget>,
+                      "The target of this device pass takes no group sizes from a kernel.");
+        constexpr GroupNeeds groups = Argument::Needs::K_GROUPS;
+        constexpr DeviceNeeds device = Argument::Needs::K_DEVICE;
+        if constexpr (Argument::K_HAS_WORK_GROUPS && groups.fixes_size())
+        {
+            CurrentTarget::template fix_group_size<
+                static_cast<std::uint32_t>(groups.size.counts[0]),
+                static_cast<std::uint32_t>(groups.size.counts[1]),
+                static_cast<std::uint32_t>(groups.size.counts[2])>();
+        }
+        if constexpr (device.sub_group_size != 0)
+        {
+            CurrentTarget::template fix_sub_group_size<device.sub_group_size>();
+        }
+    }
+
     /// @brief Runs the calling work-item of the device's launch.
     template <typename Argument>
     [[gnu::always_inline]] inline void run_on_device(const Argument& argument)
@@ -44,6 +70,7 @@ namespace SushiSYCL
                       "The target of this device pass does not say which work-item runs.");
         static_assert(sizeof(Argument) <= CurrentTarget::K_MAX_KERNEL_PARAM_BYTES,
                       "The kernel captures more bytes than this device takes as an argument.");
+        fix_launch_sizes<Argument>();
         if constexpr (Argument::K_HAS_WORK_GROUPS)
         {
             argument(CurrentTarget::place());
