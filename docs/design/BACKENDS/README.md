@@ -218,9 +218,9 @@ or on the SYCL interface.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | building |
-| 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | planned |
-| 3 | The hip plugin, run on the owner's integrated Radeon | planned |
-| 4 | The level_zero plugin, run on an Intel GPU | planned |
+| 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | built |
+| 3 | The hip plugin, run on the owner's integrated Radeon | built |
+| 4 | The level_zero plugin, run on an Intel GPU | built |
 
 ## Open questions
 
