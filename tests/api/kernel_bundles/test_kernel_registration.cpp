@@ -32,22 +32,20 @@
 
 #include <gtest/gtest.h>
 
-#include <SushiSYCL/kernel_registry/kernel_names.hpp>
+#include <SushiSYCL/kernel_bundles/kernel_access.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
-#include <SushiSYCL/runtime_root/process_runtime.hpp>
 
 using SushiSYCL::Status;
-using namespace SushiSYCL::Runtime;
+using namespace SushiSYCL::Api;
 
 TEST(Small_KernelRegistration, ListsTheKernelUntilItEnds)
 {
-    KernelNames& names = process_runtime().kernel_names();
-    KernelSlot slot{"fill", &slot, nullptr, {}};
+    SushiSYCL::Runtime::KernelSlot slot{"fill", &slot, nullptr, {}};
+    KernelReference found = nullptr;
     {
-        const SushiSYCL::Api::KernelRegistration registration(NamedKernel{"Fill", &slot});
-        const auto found = names.find("Fill", &slot);
-        ASSERT_TRUE(found);
-        EXPECT_EQ(found.value()->slot, &slot);
+        const KernelRegistration registration({"Fill", &slot});
+        ASSERT_EQ(find_kernel("Fill", &slot, found), Status::Ok);
+        EXPECT_EQ(found->slot, &slot);
     }
-    EXPECT_EQ(names.find("Fill", &slot).status(), Status::Unsupported);
+    EXPECT_EQ(find_kernel("Fill", &slot, found), Status::Unsupported);
 }

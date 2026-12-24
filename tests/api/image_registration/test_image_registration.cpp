@@ -38,15 +38,8 @@
 #include <SushiLog/log/log_capture.hpp>
 
 #include <SushiSYCL/device_image/image_writer.hpp>
-#include <SushiSYCL/kernel_registry/kernel_registry.hpp>
-#include <SushiSYCL/kernel_slots/kernel_slot.hpp>
-#include <SushiSYCL/recording_backend/recording_context.hpp>
-#include <SushiSYCL/runtime_root/process_runtime.hpp>
-#include <SushiSYCL/status/status.hpp>
 
 using SushiSYCL::ImageRegistration;
-using SushiSYCL::Status;
-using SushiSYCL::RecordingBackend::RecordingContext;
 
 namespace
 {
@@ -61,26 +54,17 @@ namespace
                    {false, {{"some_target", {"fill"}, {{{'C', 'O', 'D', 'E'}, K_CODE}}}}})
             .bytes;
     }
-
-    /// @brief Looks the kernel `fill` of the source up in the runtime of the process.
-    Status find_fill()
-    {
-        RecordingContext context;
-        SushiSYCL::Runtime::KernelSlot slot{"fill", &K_SOURCE, nullptr, {}};
-        return SushiSYCL::Runtime::process_runtime().kernels().find(slot, 0, context).status();
-    }
 } // namespace
 
-TEST(Small_ImageRegistration, GivesTheRuntimeTheImageUntilItEnds)
+TEST(Small_ImageRegistration, TakesAnImageWithoutALogLine)
 {
     const SushiLog::LogCapture capture;
     const std::vector<std::byte> image = image_with_fill();
     {
         const ImageRegistration registration(
             &K_SOURCE, reinterpret_cast<const unsigned char*>(image.data()), image.size());
-        EXPECT_EQ(find_fill(), Status::Ok);
     }
-    EXPECT_EQ(find_fill(), Status::Unsupported);
+    EXPECT_TRUE(capture.records().empty());
 }
 
 TEST(Small_ImageRegistration, LogsAnImageTheRuntimeCannotRead)

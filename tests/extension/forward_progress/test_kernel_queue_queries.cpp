@@ -55,46 +55,52 @@ namespace
     };
 
     /// @brief Holds the kernel and a queue of the host device.
-    class Medium_KernelQueueQueries : public ::testing::Test
+    struct HostKernel
     {
-        protected:
-            void SetUp() override
+            sycl::queue queue{sycl::cpu_selector_v};
+            sycl::kernel kernel =
+                sycl::get_kernel_bundle<GroupedKernel, sycl::bundle_state::executable>(
+                    queue.get_context())
+                    .get_kernel<GroupedKernel>();
+
+            /// @brief Launches the kernel, without which the program would not have it.
+            HostKernel()
             {
-                queue_.parallel_for(sycl::nd_range<2>({2, 2}, {1, 2}), GroupedKernel{}).wait();
+                queue.parallel_for(sycl::nd_range<2>({2, 2}, {1, 2}), GroupedKernel{}).wait();
             }
 
-            sycl::queue queue_{sycl::cpu_selector_v};
-            sycl::kernel kernel_ =
-                sycl::get_kernel_bundle<GroupedKernel, sycl::bundle_state::executable>(
-                    queue_.get_context())
-                    .get_kernel<GroupedKernel>();
+            /// @brief Returns how many groups like @p group run at once.
+            template <typename... Group>
+            [[nodiscard]] std::size_t groups_at_once(const Group&... group) const
+            {
+                return kernel.ext_oneapi_get_info<max_num_work_groups>(queue, group...);
+            }
     };
 } // namespace
 
-TEST_F(Medium_KernelQueueQueries, SY_IN_MODE(CountAGroupPerThreadOfTheHost))
+TEST(Medium_KernelQueueQueries, SY_IN_MODE(CountAGroupPerThreadOfTheHost))
 {
+    const HostKernel on_host;
     const std::size_t threads =
-        queue_.get_device().get_info<sycl::info::device::max_compute_units>();
-    EXPECT_EQ(kernel_.ext_oneapi_get_info<max_num_work_groups>(queue_, sycl::range<2>(1, 2)),
-              threads);
-    EXPECT_EQ(kernel_.ext_oneapi_get_info<max_num_work_groups>(queue_, sycl::range<1>(8), 256),
-              threads);
+        on_host.queue.get_device().get_info<sycl::info::device::max_compute_units>();
+    EXPECT_EQ(on_host.groups_at_once(sycl::range<2>(1, 2)), threads);
+    EXPECT_EQ(on_host.groups_at_once(sycl::range<1>(8), 256), threads);
 }
 
-TEST_F(Medium_KernelQueueQueries, SY_IN_MODE(CountNoGroupOfASizeTheDeviceDoesNotTake))
+TEST(Medium_KernelQueueQueries, SY_IN_MODE(CountNoGroupOfASizeTheDeviceDoesNotTake))
 {
+    const HostKernel on_host;
     const std::size_t most =
-        queue_.get_device().get_info<sycl::info::device::max_work_group_size>();
-    EXPECT_EQ(kernel_.ext_oneapi_get_info<max_num_work_groups>(queue_, sycl::range<1>(most + 1)),
-              0U);
+        on_host.queue.get_device().get_info<sycl::info::device::max_work_group_size>();
+    EXPECT_EQ(on_host.groups_at_once(sycl::range<1>(most + 1)), 0U);
 }
 
-TEST_F(Medium_KernelQueueQueries, SY_IN_MODE(RefuseAGroupWithoutAWorkItem))
+TEST(Medium_KernelQueueQueries, SY_IN_MODE(RefuseAGroupWithoutAWorkItem))
 {
+    const HostKernel on_host;
     try
     {
-        static_cast<void>(
-            kernel_.ext_oneapi_get_info<max_num_work_groups>(queue_, sycl::range<1>(0)));
+        static_cast<void>(on_host.groups_at_once(sycl::range<1>(0)));
         FAIL() << "an empty group was counted";
     }
     catch (const sycl::exception& error)

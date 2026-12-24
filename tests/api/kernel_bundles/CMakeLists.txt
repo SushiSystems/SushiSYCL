@@ -6,9 +6,7 @@
 sushisycl_add_module_tests(
     MODULE kernel_bundles
     LINK
-        sushisycl_module_kernel_registry
         sushisycl_module_launch_shapes
-        sushisycl_module_runtime_root
         sushisycl_module_target_host
     SOURCES
         compile_bundle_state.cpp

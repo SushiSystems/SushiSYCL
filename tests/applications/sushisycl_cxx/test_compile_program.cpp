@@ -23,7 +23,7 @@
 
 /**
  * @file test_compile_program.cpp
- * @brief Tests that `sushisycl++` knows its targets, prints one line for a refusal and exits with 1.
+ * @brief Tests that `sushisycl++` knows its targets and refuses with one line and exit code 1.
  * @author Mustafa Garip
  * @see tests/applications/sushisycl_cxx/README.md
  */
@@ -51,8 +51,9 @@ TEST(Small_CompileProgram, PrintsOneLineAndFailsForAnUnknownTarget)
 {
     std::ostringstream errors;
 
-    const int exit_code =
-        compile_program({"-fsycl", "-fsycl-targets=moon", "-c", "a.cpp"}, "", no_variable, errors);
+    const int exit_code = compile_program(
+        {"--front-end", "clang++", "-fsycl", "-fsycl-targets=moon", "-c", "a.cpp"}, "",
+        no_variable, errors);
 
     EXPECT_EQ(exit_code, 1);
     EXPECT_EQ(errors.str(), "sushisycl++: error: unknown target 'moon'; the targets are: host, "

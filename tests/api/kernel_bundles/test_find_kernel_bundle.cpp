@@ -45,45 +45,49 @@ using sycl::bundle_state;
 namespace
 {
     /// @brief Holds the host device and a context of it.
-    class Medium_FindKernelBundle : public ::testing::Test
+    struct HostContext
     {
-        protected:
-            sycl::device host_{sycl::cpu_selector_v};
-            sycl::context owner_{host_};
+            sycl::device host{sycl::cpu_selector_v};
+            sycl::context owner{host};
     };
 } // namespace
 
-TEST_F(Medium_FindKernelBundle, SY_IN_MODE(TakesEveryKernelOfTheProgramWithoutAList))
+TEST(Medium_FindKernelBundle, SY_IN_MODE(TakesEveryKernelOfTheProgramWithoutAList))
 {
-    const auto bundle = sycl::get_kernel_bundle<bundle_state::executable>(owner_);
+    const HostContext on;
+    const auto bundle = sycl::get_kernel_bundle<bundle_state::executable>(on.owner);
     EXPECT_TRUE(bundle.has_kernel<TypedKernel>());
     EXPECT_TRUE(bundle.has_kernel<GivenName>());
-    EXPECT_TRUE(sycl::has_kernel_bundle<bundle_state::executable>(owner_));
+    EXPECT_TRUE(sycl::has_kernel_bundle<bundle_state::executable>(on.owner));
 }
 
-TEST_F(Medium_FindKernelBundle, SY_IN_MODE(TakesEachDeviceAndKernelOnce))
+TEST(Medium_FindKernelBundle, SY_IN_MODE(TakesEachDeviceAndKernelOnce))
 {
+    const HostContext on;
     const sycl::kernel_id id = sycl::get_kernel_id<GivenName>();
     const auto bundle =
-        sycl::get_kernel_bundle<bundle_state::executable>(owner_, {host_, host_}, {id, id});
+        sycl::get_kernel_bundle<bundle_state::executable>(on.owner, {on.host, on.host}, {id, id});
     EXPECT_EQ(bundle.get_devices().size(), 1U);
     EXPECT_EQ(bundle.get_kernel_ids().size(), 1U);
 }
 
-TEST_F(Medium_FindKernelBundle, SY_IN_MODE(SaysWhereAKernelRuns))
+TEST(Medium_FindKernelBundle, SY_IN_MODE(SaysWhereAKernelRuns))
 {
-    EXPECT_TRUE(sycl::is_compatible<TypedKernel>(host_));
-    EXPECT_TRUE(sycl::is_compatible({sycl::get_kernel_id<GivenName>()}, host_));
-    EXPECT_TRUE((sycl::has_kernel_bundle<TypedKernel, bundle_state::executable>(owner_)));
-    EXPECT_FALSE((sycl::has_kernel_bundle<TypedKernel, bundle_state::input>(owner_)));
+    const HostContext on;
+    EXPECT_TRUE(sycl::is_compatible<TypedKernel>(on.host));
+    EXPECT_TRUE(sycl::is_compatible({sycl::get_kernel_id<GivenName>()}, on.host));
+    EXPECT_TRUE((sycl::has_kernel_bundle<TypedKernel, bundle_state::executable>(on.owner)));
+    EXPECT_FALSE((sycl::has_kernel_bundle<TypedKernel, bundle_state::input>(on.owner)));
 }
 
-TEST_F(Medium_FindKernelBundle, SY_IN_MODE(RefusesAnEmptyListOfDevices))
+TEST(Medium_FindKernelBundle, SY_IN_MODE(RefusesAnEmptyListOfDevices))
 {
+    const HostContext on;
     try
     {
         static_cast<void>(
-            sycl::get_kernel_bundle<bundle_state::executable>(owner_, std::vector<sycl::device>{}));
+            sycl::get_kernel_bundle<bundle_state::executable>(on.owner,
+                                                              std::vector<sycl::device>{}));
         FAIL() << "a bundle was made for no device";
     }
     catch (const sycl::exception& error)

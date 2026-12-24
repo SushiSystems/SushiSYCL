@@ -47,31 +47,33 @@ using namespace SushiSYCL::KernelBundlesTests;
 namespace
 {
     /// @brief Holds a kernel that is ready for the host device.
-    class Medium_Kernel : public ::testing::Test
+    struct ReadyKernel
     {
-        protected:
-            sycl::device host_{sycl::cpu_selector_v};
-            sycl::context owner_{host_};
-            sycl::kernel kernel_ =
-                sycl::get_kernel_bundle<TypedKernel, sycl::bundle_state::executable>(owner_)
+            sycl::device host{sycl::cpu_selector_v};
+            sycl::context owner{host};
+            sycl::kernel kernel =
+                sycl::get_kernel_bundle<TypedKernel, sycl::bundle_state::executable>(owner)
                     .get_kernel<TypedKernel>();
     };
 } // namespace
 
-TEST_F(Medium_Kernel, SY_IN_MODE(TakesTheGroupsOfTheHostDevice))
+TEST(Medium_Kernel, SY_IN_MODE(TakesTheGroupsOfTheHostDevice))
 {
+    const ReadyKernel ready;
     namespace questions = sycl::info::kernel_device_specific;
-    EXPECT_EQ(kernel_.get_info<questions::work_group_size>(host_),
-              host_.get_info<sycl::info::device::max_work_group_size>());
-    EXPECT_EQ(kernel_.get_info<questions::preferred_work_group_size_multiple>(host_), 32U);
-    EXPECT_EQ(kernel_.get_info<questions::max_sub_group_size>(host_), 32U);
+    EXPECT_EQ(ready.kernel.get_info<questions::work_group_size>(ready.host),
+              ready.host.get_info<sycl::info::device::max_work_group_size>());
+    EXPECT_EQ(ready.kernel.get_info<questions::preferred_work_group_size_multiple>(ready.host),
+              32U);
+    EXPECT_EQ(ready.kernel.get_info<questions::max_sub_group_size>(ready.host), 32U);
 }
 
-TEST_F(Medium_Kernel, SY_IN_MODE(KnowsItsBundle))
+TEST(Medium_Kernel, SY_IN_MODE(KnowsItsBundle))
 {
-    EXPECT_EQ(kernel_.get_context(), owner_);
-    EXPECT_EQ(kernel_.get_backend(), host_.get_backend());
-    const sycl::kernel same = kernel_.get_kernel_bundle().get_kernel<TypedKernel>();
-    EXPECT_EQ(same, kernel_);
-    EXPECT_EQ(std::hash<sycl::kernel>()(same), std::hash<sycl::kernel>()(kernel_));
+    const ReadyKernel ready;
+    EXPECT_EQ(ready.kernel.get_context(), ready.owner);
+    EXPECT_EQ(ready.kernel.get_backend(), ready.host.get_backend());
+    const sycl::kernel same = ready.kernel.get_kernel_bundle().get_kernel<TypedKernel>();
+    EXPECT_EQ(same, ready.kernel);
+    EXPECT_EQ(std::hash<sycl::kernel>()(same), std::hash<sycl::kernel>()(ready.kernel));
 }

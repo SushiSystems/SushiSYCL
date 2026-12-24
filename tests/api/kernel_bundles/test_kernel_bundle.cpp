@@ -46,36 +46,37 @@ using namespace SushiSYCL::KernelBundlesTests;
 namespace
 {
     /// @brief Holds a bundle of one kernel for the host device.
-    class Medium_KernelBundle : public ::testing::Test
+    struct HostBundle
     {
-        protected:
-            sycl::device host_{sycl::cpu_selector_v};
-            sycl::context owner_{host_};
-            sycl::kernel_id id_ = sycl::get_kernel_id<TypedKernel>();
-            sycl::kernel_bundle<sycl::bundle_state::executable> bundle_ =
-                sycl::get_kernel_bundle<sycl::bundle_state::executable>(owner_, {host_}, {id_});
+            sycl::device host{sycl::cpu_selector_v};
+            sycl::context owner{host};
+            sycl::kernel_id id = sycl::get_kernel_id<TypedKernel>();
+            sycl::kernel_bundle<sycl::bundle_state::executable> bundle =
+                sycl::get_kernel_bundle<sycl::bundle_state::executable>(owner, {host}, {id});
     };
 } // namespace
 
-TEST_F(Medium_KernelBundle, SY_IN_MODE(TellsWhatItWasMadeOf))
+TEST(Medium_KernelBundle, SY_IN_MODE(TellsWhatItWasMadeOf))
 {
-    EXPECT_FALSE(bundle_.empty());
-    EXPECT_EQ(bundle_.get_context(), owner_);
-    EXPECT_EQ(bundle_.get_backend(), host_.get_backend());
-    EXPECT_EQ(bundle_.get_devices(), std::vector<sycl::device>{host_});
-    EXPECT_EQ(bundle_.get_kernel_ids(), std::vector<sycl::kernel_id>{id_});
+    const HostBundle made;
+    EXPECT_FALSE(made.bundle.empty());
+    EXPECT_EQ(made.bundle.get_context(), made.owner);
+    EXPECT_EQ(made.bundle.get_backend(), made.host.get_backend());
+    EXPECT_EQ(made.bundle.get_devices(), std::vector<sycl::device>{made.host});
+    EXPECT_EQ(made.bundle.get_kernel_ids(), std::vector<sycl::kernel_id>{made.id});
 }
 
-TEST_F(Medium_KernelBundle, SY_IN_MODE(HasTheKernelsItWasAskedForAlone))
+TEST(Medium_KernelBundle, SY_IN_MODE(HasTheKernelsItWasAskedForAlone))
 {
-    EXPECT_TRUE(bundle_.has_kernel(id_));
-    EXPECT_TRUE(bundle_.has_kernel(id_, host_));
-    EXPECT_TRUE(bundle_.has_kernel<TypedKernel>(host_));
-    EXPECT_FALSE(bundle_.has_kernel<GivenName>());
-    EXPECT_EQ(bundle_.get_kernel<TypedKernel>(), bundle_.get_kernel(id_));
+    const HostBundle made;
+    EXPECT_TRUE(made.bundle.has_kernel(made.id));
+    EXPECT_TRUE(made.bundle.has_kernel(made.id, made.host));
+    EXPECT_TRUE(made.bundle.has_kernel<TypedKernel>(made.host));
+    EXPECT_FALSE(made.bundle.has_kernel<GivenName>());
+    EXPECT_EQ(made.bundle.get_kernel<TypedKernel>(), made.bundle.get_kernel(made.id));
     try
     {
-        static_cast<void>(bundle_.get_kernel<GivenName>());
+        static_cast<void>(made.bundle.get_kernel<GivenName>());
         FAIL() << "the bundle gave a kernel it does not have";
     }
     catch (const sycl::exception& error)
@@ -84,11 +85,12 @@ TEST_F(Medium_KernelBundle, SY_IN_MODE(HasTheKernelsItWasAskedForAlone))
     }
 }
 
-TEST_F(Medium_KernelBundle, SY_IN_MODE(IsEqualToItsCopiesAlone))
+TEST(Medium_KernelBundle, SY_IN_MODE(IsEqualToItsCopiesAlone))
 {
-    const auto copy = bundle_;
-    EXPECT_EQ(copy, bundle_);
-    EXPECT_EQ(std::hash<decltype(bundle_)>()(copy), std::hash<decltype(bundle_)>()(bundle_));
-    EXPECT_NE(sycl::get_kernel_bundle<sycl::bundle_state::executable>(owner_, {host_}, {id_}),
-              bundle_);
+    const HostBundle made;
+    const auto copy = made.bundle;
+    EXPECT_EQ(copy, made.bundle);
+    const std::hash<sycl::kernel_bundle<sycl::bundle_state::executable>> hash;
+    EXPECT_EQ(hash(copy), hash(made.bundle));
+    EXPECT_NE(HostBundle().bundle, made.bundle);
 }

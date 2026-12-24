@@ -33,12 +33,58 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <vector>
 
+#include <SushiLog/log/log_calls.hpp>
 #include <SushiLog/log/log_capture.hpp>
+
+#include <SushiSYCL/logging/sushisycl_log_project.hpp>
 
 #include "fake_vendor.hpp"
 
 using SushiSYCL::CudaInterface::count_devices;
+
+namespace
+{
+    /// @brief Captures what the module logs, from the level an empty list is told at.
+    class ListingCapture final
+    {
+        public:
+            /// @brief Lowers the level of the module.
+            ListingCapture()
+            {
+                SushiLog::set_log_level(K_CATEGORY, SushiLog::LogLevel::Info);
+            }
+
+            ListingCapture(const ListingCapture&) = delete;
+            ListingCapture& operator=(const ListingCapture&) = delete;
+            ListingCapture(ListingCapture&&) = delete;
+            ListingCapture& operator=(ListingCapture&&) = delete;
+
+            /// @brief Puts the level back.
+            ~ListingCapture()
+            {
+                SushiLog::set_log_level(K_CATEGORY, SushiLog::LogLevel::Warn);
+            }
+
+            /// @brief Returns the text of each line so far.
+            [[nodiscard]] std::vector<std::string> lines() const
+            {
+                std::vector<std::string> lines;
+                for (const SushiLog::CapturedRecord& record : capture_.records())
+                {
+                    lines.push_back(record.message);
+                }
+                return lines;
+            }
+
+        private:
+            static constexpr SushiLog::LogCategory K_CATEGORY =
+                SushiLog::make_log_category(SushiSYCL::K_SUSHISYCL_LOG_PROJECT, "cuda_interface");
+
+            SushiLog::LogCapture capture_;
+    };
+} // namespace
 
 TEST_F(Small_CudaInterface, ListingCountsTheDevicesOfTheDriver)
 {
@@ -49,21 +95,21 @@ TEST_F(Small_CudaInterface, ListingCountsTheDevicesOfTheDriver)
 
 TEST_F(Small_CudaInterface, ListingWithoutADriverIsEmptyAndSaysWhy)
 {
-    const SushiLog::LogCapture capture;
+    const ListingCapture capture;
 
     EXPECT_EQ(count_devices<FakeVendor>({nullptr, "the library is missing"}), 0);
-    ASSERT_EQ(capture.records().size(), 1U);
-    const std::string message = capture.records()[0].message;
-    EXPECT_NE(message.find("the library is missing"), std::string::npos);
+    const std::vector<std::string> lines = capture.lines();
+    ASSERT_EQ(lines.size(), 1U);
+    EXPECT_NE(lines[0].find("the library is missing"), std::string::npos);
 }
 
 TEST_F(Small_CudaInterface, ListingOfADriverThatDoesNotStartIsEmpty)
 {
     fake_record().failures["init"] = 100;
-    const SushiLog::LogCapture capture;
+    const ListingCapture capture;
 
     EXPECT_EQ(count_devices<FakeVendor>({api_, {}}), 0);
-    ASSERT_EQ(capture.records().size(), 1U);
-    const std::string message = capture.records()[0].message;
-    EXPECT_NE(message.find("ERROR_OF_THE_TEST"), std::string::npos);
+    const std::vector<std::string> lines = capture.lines();
+    ASSERT_EQ(lines.size(), 1U);
+    EXPECT_NE(lines[0].find("ERROR_OF_THE_TEST"), std::string::npos);
 }
