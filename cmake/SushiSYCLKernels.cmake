@@ -86,9 +86,23 @@ function(sushisycl_compile_kernels target)
     sushisycl_launch_compiler(${target}
         DRIVER "${driver}" FRONT_END "${ARG_FRONT_END}" TARGETS ${ARG_TARGETS})
 
+    # The last one is the source CMake generates for the header a target precompiles, if it does.
     get_target_property(sources ${target} SOURCES)
-    set_property(SOURCE ${sources} APPEND PROPERTY OBJECT_DEPENDS "${driver}")
+    set_property(SOURCE ${sources}
+        "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${target}.dir/cmake_pch.hxx.cxx"
+        APPEND PROPERTY OBJECT_DEPENDS "${driver}")
     add_dependencies(${target} sushisycl_cxx)
+endfunction()
+
+# Sets <out> to the targets sources of this tree are compiled for: the host, and with ON_GPUS those of
+# SY_GPU_TARGETS too.
+function(sushisycl_kernel_targets out)
+    cmake_parse_arguments(ARG "ON_GPUS" "" "" ${ARGN})
+    set(targets host)
+    if(ARG_ON_GPUS)
+        list(APPEND targets ${SY_GPU_TARGETS})
+    endif()
+    set(${out} "${targets}" PARENT_SCOPE)
 endfunction()
 
 # sushisycl_add_kernel_objects(<name> <out> [ON_GPUS] SOURCES <file>... [LINK <target>...]
@@ -102,10 +116,11 @@ function(sushisycl_add_kernel_objects name out)
     if(NOT ARG_MODES)
         set(ARG_MODES 17 26)
     endif()
-    set(targets host)
+    set(on_gpus "")
     if(ARG_ON_GPUS)
-        list(APPEND targets ${SY_GPU_TARGETS})
+        set(on_gpus ON_GPUS)
     endif()
+    sushisycl_kernel_targets(targets ${on_gpus})
     set(libraries "")
     foreach(mode IN LISTS ARG_MODES)
         set(library "${name}_cxx${mode}")

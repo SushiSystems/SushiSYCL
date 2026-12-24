@@ -11,7 +11,9 @@ through `sushisycl_add_application_tests`.
 
 `KERNEL_SOURCES` of `sushisycl_add_module_tests` names the test sources that launch kernels.
 `sushisycl++` compiles each of them twice, as C++17 and as C++26, and both objects are linked into
-the module's one program. A test in such a source is named through `SY_IN_MODE(name)` of
+the module's one program. They read GoogleTest and the common standard headers from a precompiled
+header, one for each mode and pass; SushiSYCL's own headers stay out of it, so a source still
+includes each one it uses. A test in such a source is named through `SY_IN_MODE(name)` of
 `language_mode.hpp`, which adds the mode, so the two copies are two tests. Without a front end
 (`docs/getting_started/BUILD_AND_TEST.md`) the build leaves these sources out.
 

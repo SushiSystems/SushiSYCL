@@ -268,6 +268,35 @@ function(sushisycl_add_benchmark source)
         LABELS benchmark)
 endfunction()
 
+# sushisycl_precompile_kernel_tests(<library>... [ON_GPUS])
+#   Gives object libraries with kernel tests, compiled with the same ON_GPUS, the headers of
+#   sushisycl_test_pch. Each language mode has its own donor, whose header is written once per pass.
+function(sushisycl_precompile_kernel_tests)
+    cmake_parse_arguments(ARG "ON_GPUS" "" "" ${ARGN})
+    set(suffix "")
+    set(on_gpus "")
+    if(ARG_ON_GPUS AND SY_GPU_TARGETS)
+        set(suffix "_on_gpus")
+        set(on_gpus ON_GPUS)
+    endif()
+    foreach(library IN LISTS ARG_UNPARSED_ARGUMENTS)
+        get_target_property(mode ${library} CXX_STANDARD)
+        set(donor "sushisycl_kernel_test_pch${suffix}_cxx${mode}")
+        if(NOT TARGET ${donor})
+            sushi_precompile_headers_donor(${donor}
+                EXTRA <gtest/gtest.h>
+                LINK $<COMPILE_ONLY:SushiSYCL::SushiSYCL> GTest::gtest
+                DEFINITIONS SY_LANGUAGE_NAME=InCxx${mode})
+            set_target_properties(${donor} PROPERTIES CXX_STANDARD ${mode})
+            sushisycl_apply_build_policy(${donor})
+            sushisycl_kernel_targets(targets ${on_gpus})
+            sushisycl_compile_kernels(${donor}
+                FRONT_END "${SUSHISYCL_KERNEL_FRONT_END}" TARGETS ${targets})
+        endif()
+        sushi_precompile_headers(${library} REUSE_FROM ${donor})
+    endforeach()
+endfunction()
+
 # sushisycl_add_test_program(<owner> LINK <target>... [SOURCES <file>...] [UNITY_SKIP <file>...]
 #                            [KERNEL_SOURCES <file>...] [ON_GPUS [GPU_SUITES <suite>...]])
 #
@@ -322,6 +351,7 @@ function(sushisycl_add_test_program owner)
         endif()
         sushisycl_add_kernel_objects(${program}_kernels kernel_objects ${on_gpus}
             SOURCES ${kernel_sources} LINK ${ARG_LINK} GTest::gtest)
+        sushisycl_precompile_kernel_tests(${kernel_objects} ${on_gpus})
     endif()
     set(unity_skip "")
     foreach(source IN LISTS ARG_UNITY_SKIP)

@@ -82,6 +82,21 @@ precompiled header the two take about the same: 4.22 s of the 4.65 s are the two
 `<sycl/sycl.hpp>`. So the gain is the precompiled header, whose two files take 4.1 to 4.6 s once
 and 37 MB. DPC++'s driver wrote none for a GPU target: its bundler refused the file type `pch`.
 
+### SushiSYCL's own kernel tests, built by CMake
+
+The 57 objects of the tests with kernels, all rebuilt by `sy build` at 12 jobs in a Debug tree on
+the owner's machine. With the donors of `sushisycl_precompile_kernel_tests` the precompiled header
+holds `<gtest/gtest.h>` and the common standard headers, and its own time is in the numbers. Each
+row has every run that was taken.
+
+| Targets | Elapsed, without | Elapsed, with | Sum of the jobs, without | With |
+| --- | --- | --- | --- | --- |
+| The host | 38.4 s, 35.7 s | 22.0 s, 25.4 s | 385 s, 353 s | 180 s, 196 s |
+| The host, `nvidia_gpu_sm_86`, `amd_gpu_gfx1036` and `spir64` | 124.0 s | 74.7 s, 65.3 s | 1,301 s | 660 s, 601 s |
+
+One header for the three GPU targets and the host takes 12.1 s in C++17 and 21.5 s in C++26 while
+the machine is busy, and 74 MB and 103 MB.
+
 ### SushiSYCL's own header
 
 The host pass over `<sycl/sycl.hpp>` as phase 2 of API left it, with devices, queues, events and
@@ -153,7 +168,10 @@ pass. A missing or outdated device file is an error that names it, never a silen
 CMake writes one precompiled header per target with the target's own flags, so `-fsycl` has to be a
 flag of the target, and the SYCL sources then sit in a target of their own. sushicore's
 `sushi_precompile_headers` leaves device sources out today through its `SKIP` list; under SushiSYCL
-a consumer stops listing them there. A CMake build with such a target is untested until phase 8.
+a consumer stops listing them there. `tests/package/` builds such a target against the installed
+package, and SushiSYCL's own kernel tests are built this way for every GPU target. Sources chosen
+with `add_sycl_to_target(... SOURCES ...)` read no precompiled header, as their target's is not
+theirs.
 
 The driver builds and reads every one of these files with `-fpch-instantiate-templates`, so the
 templates a header uses are instantiated once, in the file, and not again in every source. On
