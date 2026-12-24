@@ -1,0 +1,12 @@
+# tests/extension/forward_progress
+
+- `compile_forward_progress_guarantee.cpp`, `compile_execution_scope.cpp`,
+  `compile_forward_progress.cpp`: the numbers of the enumerators and the version of the extension.
+- `compile_progress_rules.cpp`: a promise relative to a broader scope counts for every scope on the
+  way.
+- `test_progress_descriptors.cpp`: the CPU keeps started groups running and promises its sub-groups
+  and work-items nothing, and each question goes to the key of `runtime/group_progress`.
+- `test_progress_properties.cpp`: a kernel that asks for more than the device promises is refused
+  with `errc::feature_not_supported`.
+- `test_use_root_sync.cpp`: groups that wait for a group behind them end, and one group more than
+  runs at once is refused with `errc::nd_range`.

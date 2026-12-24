@@ -63,6 +63,8 @@
 #include <SushiSYCL/exceptions/errc.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/exception_list.hpp>
+#include <SushiSYCL/forward_progress/forward_progress.hpp>
+#include <SushiSYCL/forward_progress/use_root_sync.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 #include <SushiSYCL/group_algorithms/group_barrier.hpp>
 #include <SushiSYCL/group_algorithms/group_exchange.hpp>

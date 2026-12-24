@@ -112,6 +112,7 @@ lists what is missing.
   [`kernel_properties`](../modules/extension/kernel_properties/README.md),
   [`enqueue_functions`](../modules/extension/enqueue_functions/README.md),
   [`architectures`](../modules/extension/architectures/README.md),
-  [`intel_descriptors`](../modules/extension/intel_descriptors/README.md)
+  [`intel_descriptors`](../modules/extension/intel_descriptors/README.md),
+  [`forward_progress`](../modules/extension/forward_progress/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

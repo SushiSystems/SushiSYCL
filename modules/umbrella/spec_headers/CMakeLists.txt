@@ -17,6 +17,7 @@ sushisycl_add_module(
         events
         exceptions
         feature_macros
+        forward_progress
         group_algorithms
         index_space
         intel_descriptors

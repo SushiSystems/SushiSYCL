@@ -104,6 +104,7 @@ set(SUSHISYCL_MODULE_TIERS
     enqueue_functions   extension
     architectures       extension
     intel_descriptors   extension
+    forward_progress    extension
     spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
@@ -241,7 +242,8 @@ set(SUSHISYCL_SAME_TIER_EDGES
     intel_device_info   device_info
     group_progress      backend_interface
     group_progress      device_info
-    group_progress      submission)
+    group_progress      submission
+    forward_progress    property_lists)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

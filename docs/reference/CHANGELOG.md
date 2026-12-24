@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — forward_progress: Added the promises a device makes about progress, the properties that ask for them and `use_root_sync` (`modules/extension/forward_progress/`).
 - 2026-12-24 — queues: Added launches whose work-groups wait for each other, on every backend that can run them at once (`modules/api/queues/`).
 - 2026-12-24 — launch_options: Added `Cooperative`, which runs all work-groups of a launch at once (`modules/direct/launch_options/`).
 - 2026-12-24 — status: Added `WeakerProgress`, for a kernel that asks for more progress than its device promises (`modules/foundation/status/`).
