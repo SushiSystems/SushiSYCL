@@ -146,6 +146,15 @@ namespace SushiSYCL::Api
                 }
             }
 
+            /// @brief Holds every later command of the queue until the dependencies have ended and,
+            /// as @p kind says, all commands before this one.
+            void block(BarrierKind kind)
+            {
+                require(note(issue_barrier(*queue_.get(), kind, dependencies_, ticket_,
+                                           times_.receive())),
+                        "a barrier");
+            }
+
             /// @brief Holds @p owner until the command has ended, if there is one.
             template <typename Owner>
             void keep_until_end(Owner owner)

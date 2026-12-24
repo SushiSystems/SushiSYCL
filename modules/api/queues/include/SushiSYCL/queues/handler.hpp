@@ -58,6 +58,7 @@
 #include <SushiSYCL/queues/command_slot.hpp>
 #include <SushiSYCL/queues/copy_side.hpp>
 #include <SushiSYCL/queues/held_accesses.hpp>
+#include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
 #include <SushiSYCL/queues/region_fill.hpp>
 #include <SushiSYCL/reduction/launch_reductions.hpp>
@@ -200,6 +201,31 @@ namespace sycl
                                   {
                                       queue.run_on_host(std::move(bound));
                                   });
+                }
+
+                /// @brief Holds the commands that follow in the queue until those before have ended.
+                void ext_oneapi_barrier()
+                {
+                    command_.keep(
+                        [](SushiSYCL::Api::QueueCommands& queue)
+                        {
+                            queue.block(SushiSYCL::Api::BarrierKind::BehindEverything);
+                        });
+                }
+
+                /// @brief Holds the commands that follow in the queue until those @p earlier names
+                /// have ended; without a name it holds nothing.
+                void ext_oneapi_barrier(const std::vector<event>& earlier)
+                {
+                    depends_on(earlier);
+                    command_.keep(
+                        [is_barrier = !earlier.empty()](SushiSYCL::Api::QueueCommands& queue)
+                        {
+                            if (is_barrier)
+                            {
+                                queue.block(SushiSYCL::Api::BarrierKind::BehindDependencies);
+                            }
+                        });
                 }
 
                 /// @brief Copies @p size bytes from @p source to @p destination.

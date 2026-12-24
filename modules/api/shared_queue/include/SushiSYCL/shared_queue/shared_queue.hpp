@@ -78,6 +78,13 @@ namespace SushiSYCL::Api
         OutOfOrder, /**< As their dependencies allow. */
     };
 
+    /// @brief Says what a barrier waits for.
+    enum class BarrierReach : std::uint8_t
+    {
+        Dependencies, /**< The commands it names. */
+        Everything,   /**< Every command the queue has. */
+    };
+
     /// @brief Says how a queue treats its commands.
     struct QueueSettings
     {
@@ -161,7 +168,7 @@ namespace SushiSYCL::Api
                                               const Dependencies& dependencies, EventTicket& ticket)
             {
                 return issue_in(
-                    QueueOrder::OutOfOrder,
+                    Place::Beside,
                     [&command](Runtime::InOrderQueue& queue, Runtime::QueueScratch& /*scratch*/)
                     {
                         return queue.issue(command);
@@ -176,11 +183,30 @@ namespace SushiSYCL::Api
              *        returns the failure of the command.
              */
             template <typename Give>
-            requires std::is_invocable_r_v<Status, const Give&, Runtime::InOrderQueue&,
-                                           Runtime::QueueScratch&> [[nodiscard]] Status
-            issue_through(const Give& give, const Dependencies& dependencies, EventTicket& ticket)
+                requires std::is_invocable_r_v<Status, const Give&, Runtime::InOrderQueue&,
+                                               Runtime::QueueScratch&>
+            [[nodiscard]] Status issue_through(const Give& give, const Dependencies& dependencies,
+                                               EventTicket& ticket)
             {
-                return issue_in(settings_.order, give, dependencies, ticket);
+                return issue_in(is_in_order() ? Place::InOrder : Place::AnyLane, give, dependencies,
+                                ticket);
+            }
+
+            /**
+             * @brief Lets @p give issue a command, as `issue_through` does, and holds every command
+             *        that follows until it has ended, host tasks included.
+             *
+             * It waits for @p dependencies and, as @p reach says, for every command so far.
+             */
+            template <typename Give>
+            [[nodiscard]] Status block_through(const Give& give, BarrierReach reach,
+                                               const Dependencies& dependencies,
+                                               EventTicket& ticket)
+            {
+                const Place barrier =
+                    reach == BarrierReach::Everything ? Place::FullBarrier : Place::Barrier;
+                return issue_in(is_in_order() ? Place::InOrder : barrier, give, dependencies,
+                                ticket);
             }
 
             /**
@@ -217,12 +243,32 @@ namespace SushiSYCL::Api
             [[nodiscard]] std::size_t take_failures(Status* failures, std::size_t capacity);
 
         private:
+            /// @brief Says which lane a command takes and what it waits for beside its dependencies.
+            enum class Place : std::uint8_t
+            {
+                InOrder,     /**< The one lane with an order, behind every command there. */
+                AnyLane,     /**< Any lane, behind the last barrier. */
+                Beside,      /**< A lane without an order, behind nothing else. */
+                Barrier,     /**< As `AnyLane`, and it is the last barrier from now on. */
+                FullBarrier, /**< As `Barrier`, behind every command of the queue. */
+            };
+
+            /// @brief Names the last barrier of an out-of-order queue.
+            struct LastBarrier
+            {
+                    std::uint64_t number = 0; /**< Counts the barriers. */
+                    EventTicket ticket;       /**< Is its name, when there is one. */
+            };
+
             SharedQueue(const QueueDevice& device, QueueSettings settings,
                         const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept;
 
-            /// @brief Issues what @p give gives in a lane for commands of the order @p order.
+            /// @brief Returns whether the commands run one after the other.
+            [[nodiscard]] bool is_in_order() const noexcept;
+
+            /// @brief Issues what @p give gives in the place @p place.
             template <typename Give>
-            [[nodiscard]] Status issue_in(QueueOrder order, const Give& give,
+            [[nodiscard]] Status issue_in(Place place, const Give& give,
                                           const Dependencies& dependencies, EventTicket& ticket)
             {
                 std::vector<Runtime::Mark> others;
@@ -231,7 +277,7 @@ namespace SushiSYCL::Api
                     return listed;
                 }
                 const std::scoped_lock lock(mutex_);
-                const Result<std::uint32_t> lane = lane_behind(order, dependencies, others);
+                const Result<std::uint32_t> lane = lane_behind(place, dependencies, others);
                 if (!lane)
                 {
                     return lane.status();
@@ -243,6 +289,7 @@ namespace SushiSYCL::Api
                 ticket = {++submissions_, queue.issued(), position};
                 if (is_skipped || given == Status::Ok)
                 {
+                    note_barrier(place, ticket);
                     return Status::Ok;
                 }
                 static_cast<void>(queue.take_failure());
@@ -264,27 +311,41 @@ namespace SushiSYCL::Api
             Status list_own(const Dependencies& dependencies, std::optional<std::uint32_t> left_out,
                             std::vector<Runtime::Mark>& marks);
 
-            /// @brief Returns the lane for a command of the order @p order behind @p dependencies,
-            /// put behind them and behind @p others.
+            /// @brief Returns the lane for a command in the place @p place, put behind @p dependencies,
+            /// behind @p others and behind what the place waits for.
             [[nodiscard]] Result<std::uint32_t>
-            lane_behind(QueueOrder order, const Dependencies& dependencies,
+            lane_behind(Place place, const Dependencies& dependencies,
                         const std::vector<Runtime::Mark>& others);
 
             /// @brief Returns the lane in which a command behind @p dependencies waits for nothing
             /// else that the host has yet to do; in an in-order queue that is a lane beside the
             /// commands with an order.
-            [[nodiscard]] Result<std::uint32_t> loose_lane_for(const Dependencies& dependencies);
+            [[nodiscard]] Result<std::uint32_t> loose_lane_for(Place place,
+                                                               const Dependencies& dependencies);
 
-            /// @brief Returns a lane that waits for nothing the host has yet to do.
-            [[nodiscard]] Result<std::uint32_t> free_lane();
+            /// @brief Returns a lane a command in the place @p place can take without dependencies.
+            [[nodiscard]] Result<std::uint32_t> free_lane(Place place);
+
+            /// @brief Returns whether a command in the place @p place that takes @p lane waits for
+            /// nothing the host has yet to do, but for barriers where the place is behind them.
+            [[nodiscard]] static bool takes_loose(Place place, QueueLane& lane) noexcept;
+
+            /// @brief Puts the lane @p lane behind the last barrier, once.
+            [[nodiscard]] Status put_behind_barrier(std::uint32_t lane);
+
+            /// @brief Makes the command @p ticket names, given in the place @p place, the last
+            /// barrier if it is one.
+            void note_barrier(Place place, const EventTicket& ticket) noexcept;
 
             /// @brief Returns a mark behind the command @p ticket names, or nothing once it has
             /// ended without a failure.
             [[nodiscard]] Result<std::optional<Runtime::Mark>>
             mark_behind(const EventTicket& ticket);
 
-            /// @brief Adds marks behind every command that may not have ended to @p marks.
-            Status list_all(std::vector<Runtime::Mark>& marks);
+            /// @brief Adds marks behind every command that may not have ended to @p marks, except for
+            /// those in the lane @p left_out, if any.
+            Status list_all(std::optional<std::uint32_t> left_out,
+                            std::vector<Runtime::Mark>& marks);
 
             /// @brief Moves the failures the commands have shown by now to the list.
             void gather();
@@ -302,5 +363,6 @@ namespace SushiSYCL::Api
             std::vector<Status> failures_;
             std::uint64_t submissions_ = 0;
             std::uint32_t next_lane_ = 0;
+            LastBarrier barrier_;
     };
 } // namespace SushiSYCL::Api

@@ -49,29 +49,43 @@
 
 namespace SushiSYCL::Api
 {
-    /// @brief Lets @p give issue a command, and in a timed queue between two marks whose times
-    /// @p times gets.
-    template <typename Give>
-    Status issue_through(SharedQueue& queue, const Give& give, const Dependencies& dependencies,
-                         EventTicket& ticket, CommandTimes*& times)
+    /// @brief Calls @p issue with @p give, and in a timed queue with one that gives the command
+    /// between two marks whose times @p times gets.
+    template <typename Issue, typename Give>
+    Status issue_timed(const SharedQueue& queue, const Issue& issue, const Give& give,
+                       CommandTimes*& times)
     {
         times = nullptr;
         if (!queue.is_timed())
         {
-            return queue.issue_through(give, dependencies, ticket);
+            return issue(give);
         }
         TimesShare noted(new CommandTimes());
-        const Status given = queue.issue_through(
+        const Status given = issue(
             [&give, &noted](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
             {
                 Result<Runtime::Mark> start = lane.mark();
                 const Status issued = give(lane, scratch);
                 noted.get()->note_marks(std::move(start), lane.mark());
                 return issued;
-            },
-            dependencies, ticket);
+            });
         times = given == Status::Ok ? noted.give_up() : nullptr;
         return given;
+    }
+
+    /// @brief Lets @p give issue a command, and in a timed queue between two marks whose times
+    /// @p times gets.
+    template <typename Give>
+    Status issue_through(SharedQueue& queue, const Give& give, const Dependencies& dependencies,
+                         EventTicket& ticket, CommandTimes*& times)
+    {
+        return issue_timed(
+            queue,
+            [&](const auto& timed)
+            {
+                return queue.issue_through(timed, dependencies, ticket);
+            },
+            give, times);
     }
 
     /// @brief Gives @p command to a lane, as `issue_through` does.

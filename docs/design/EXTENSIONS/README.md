@@ -103,8 +103,6 @@ lists no product, and sushiblas takes its path without matrices there.
 | `runtime/matrix_products` | runtime | The key of the fragments a device multiplies |
 | `extension/property_lists` | extension | `properties`, `property_value`, and the sorting that makes two lists of the same properties one type |
 | `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for` and the other launch functions without an event |
-| `extension/enqueue_barrier` | extension | `ext_oneapi_submit_barrier`, with and without a list of events |
-| `extension/peer_access` | extension | The peer access queries and calls on `device` |
 | `extension/external_memory` | extension | The import, map, unmap and release calls, `supports_importing_handle_type`, the handle types, the aspect |
 | `extension/external_semaphore` | extension | The import and release calls, the wait and signal commands of `queue` and `handler`, the aspect |
 | `extension/intel_device_info` | extension | The Intel device descriptors and their aspects |
@@ -119,7 +117,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | Extension | Runtime path |
 | --- | --- |
 | Enqueue functions | The in-order queue's launch path with no event object made |
-| Enqueue barrier | On an in-order queue, waits on given events in stream order; on an out-of-order queue, an empty wait list joins every active lane into `last_barrier_mark` and blocks subsequent commands across all lanes, while a non-empty wait list returns an event waiting only on the given events (API) |
+| Enqueue barrier | Members of `queue` and `handler`. On an in-order queue, a command without work behind the given events; on an out-of-order queue, the last barrier that every later command goes behind (API). A list that is given and empty holds nothing, as the specification says |
 | Peer access | `PeerAccessCapability` on the context; `cuda` answers it, `host` does not have it. On the single-GPU development machine, phase 3 tests single-device queries, fake multi-device capability unit tests and `cuda.h` ABI checks; physical two-GPU transfer stays unverified until run on a two-GPU host |
 | External memory | `ExternalMemoryCapability`; `cuda` imports Win32 NT handles (tested on Windows) and POSIX opaque file descriptors (Linux GPU verification awaits a native Linux GPU or a confirmed WSL2 probe; BACKENDS, Open question 5) |
 | External semaphores | `ExternalSemaphoreCapability`; `cuda` waits and signals on the queue's stream (page EXTERNAL_RESOURCES) |

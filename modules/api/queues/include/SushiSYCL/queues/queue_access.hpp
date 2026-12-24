@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 
 #include <SushiSYCL/commands/is_commands.hpp>
 #include <SushiSYCL/commands/launch_request.hpp>
@@ -97,6 +98,20 @@ namespace SushiSYCL::Api
 
     /// @brief Gives a command that does nothing, whose event ends after @p dependencies.
     [[nodiscard]] SUSHISYCL_API Status issue_nothing(SharedQueue& queue,
+                                                     const Dependencies& dependencies,
+                                                     EventTicket& ticket,
+                                                     CommandTimes*& times) noexcept;
+
+    /// @brief Says which commands of its queue a barrier waits for.
+    enum class BarrierKind : std::uint32_t
+    {
+        BehindDependencies, /**< Those it names. */
+        BehindEverything,   /**< All before it. */
+    };
+
+    /// @brief Gives a command that does nothing, whose event ends after @p dependencies and what
+    /// @p kind says, and which every later command of the queue waits for.
+    [[nodiscard]] SUSHISYCL_API Status issue_barrier(SharedQueue& queue, BarrierKind kind,
                                                      const Dependencies& dependencies,
                                                      EventTicket& ticket,
                                                      CommandTimes*& times) noexcept;

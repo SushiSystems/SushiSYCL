@@ -71,6 +71,26 @@ namespace SushiSYCL::Api
             /// @return The failure to mark the commands before it.
             Status put_behind(const Runtime::Mark& mark);
 
+            /**
+             * @brief Holds the commands that follow until the end of the barrier numbered @p barrier.
+             *
+             * @param end Is its mark, or nothing when it has ended.
+             * @return As `put_behind` does.
+             */
+            Status put_behind_barrier(std::uint64_t barrier,
+                                      const std::optional<Runtime::Mark>& end);
+
+            /// @brief Notes that the last command is the barrier numbered @p barrier, so that what
+            /// the lane waits for is what the barrier does.
+            void note_barrier(std::uint64_t barrier) noexcept;
+
+            /// @brief Returns the number of the last barrier the lane is behind, or 0.
+            [[nodiscard]] std::uint64_t barrier() const noexcept;
+
+            /// @brief Returns whether a command put here now waits for nothing the host has yet to
+            /// do, or for barriers alone.
+            [[nodiscard]] bool is_open() const noexcept;
+
         private:
             /// @brief Returns the kept mark nearest behind the command @p sequence, or null; one
             /// with a failure the queue has handed over does not count.
@@ -84,5 +104,7 @@ namespace SushiSYCL::Api
             std::size_t next_mark_ = 0;
             // The commands behind each of them wait for the host.
             std::vector<Runtime::Mark> seals_;
+            std::uint64_t barrier_ = 0;
+            bool waits_for_barriers_alone_ = false;
     };
 } // namespace SushiSYCL::Api

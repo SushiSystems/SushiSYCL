@@ -15,6 +15,7 @@ sushisycl_add_module_tests(
         test_host_task_marks.cpp
         test_queue_lane.cpp
         test_retired_queues.cpp
+        test_shared_queue/test_barriers.cpp
         test_shared_queue/test_beside.cpp
         test_shared_queue/test_dependencies.cpp
         test_shared_queue/test_end.cpp

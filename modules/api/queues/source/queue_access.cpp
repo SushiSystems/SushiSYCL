@@ -284,4 +284,28 @@ namespace SushiSYCL::Api
                                                     times);
                            });
     }
+
+    Status issue_barrier(SharedQueue& queue, BarrierKind kind, const Dependencies& dependencies,
+                         EventTicket& ticket, CommandTimes*& times) noexcept
+    {
+        const BarrierReach reach = kind == BarrierKind::BehindEverything
+                                       ? BarrierReach::Everything
+                                       : BarrierReach::Dependencies;
+        return at_boundary(
+            "a barrier",
+            [&]
+            {
+                return issue_timed(
+                    queue,
+                    [&](const auto& give)
+                    {
+                        return queue.block_through(give, reach, dependencies, ticket);
+                    },
+                    [](Runtime::InOrderQueue& lane, Runtime::QueueScratch& /*scratch*/)
+                    {
+                        return lane.issue(EmptyCommand{});
+                    },
+                    times);
+            });
+    }
 } // namespace SushiSYCL::Api

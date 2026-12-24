@@ -30,6 +30,12 @@ kernel object.
 A command without work, such as a copy of zero bytes or an empty range, still gets an event, which
 ends after its dependencies.
 
+## Barriers
+
+`queue::ext_oneapi_submit_barrier` and `handler::ext_oneapi_barrier` of the oneAPI extension hold
+every later command of the queue: without an argument behind all commands before, with a list of
+events behind those. An empty list holds nothing. `SYCL_EXT_ONEAPI_ENQUEUE_BARRIER` is 1.
+
 ## Times
 
 In a queue with `enable_profiling` the exported functions also return the times of the command
@@ -81,8 +87,8 @@ over an `nd_range` gets that memory once per work-group; a kernel without work-g
 with `errc::kernel_argument` once the group has made an accessor with elements.
 
 One or more objects of `sycl::reduction` may stand between the extent and the kernel
-(`modules/api/reduction/`). The exported `issue_launch` lends such a kernel memory of its lane, which
-the kernels of the lane use one after the other.
+(`modules/api/reduction/`). The exported `issue_launch` lends such a kernel memory of its lane,
+which the kernels of the lane use one after the other.
 
 The two USM hints and kernel bundles are not declared yet.
 

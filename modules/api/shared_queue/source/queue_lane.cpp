@@ -81,12 +81,45 @@ namespace SushiSYCL::Api
 
     Status QueueLane::put_behind(const Runtime::Mark& mark)
     {
-        const Status sealed = mark.is_issued() ? Status::Ok : seal();
-        if (sealed == Status::Ok)
+        if (!mark.is_issued())
         {
-            queue_->after(mark);
+            if (const Status sealed = seal(); sealed != Status::Ok)
+            {
+                return sealed;
+            }
+            waits_for_barriers_alone_ = false;
         }
-        return sealed;
+        queue_->after(mark);
+        return Status::Ok;
+    }
+
+    Status QueueLane::put_behind_barrier(std::uint64_t barrier,
+                                         const std::optional<Runtime::Mark>& end)
+    {
+        const bool was_open = is_open();
+        if (const Status put = end ? put_behind(*end) : Status::Ok; put != Status::Ok)
+        {
+            return put;
+        }
+        barrier_ = barrier;
+        waits_for_barriers_alone_ = was_open;
+        return Status::Ok;
+    }
+
+    void QueueLane::note_barrier(std::uint64_t barrier) noexcept
+    {
+        barrier_ = barrier;
+        waits_for_barriers_alone_ = true;
+    }
+
+    std::uint64_t QueueLane::barrier() const noexcept
+    {
+        return barrier_;
+    }
+
+    bool QueueLane::is_open() const noexcept
+    {
+        return waits_for_barriers_alone_ || !queue_->is_held();
     }
 
     const Runtime::Mark* QueueLane::nearest_mark(std::uint64_t sequence) const noexcept

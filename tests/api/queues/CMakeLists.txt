@@ -17,6 +17,7 @@ sushisycl_add_module_tests(
         test_failure_handler.cpp
         test_held_accesses.cpp
         test_kept_host_task.cpp
+        test_queue/test_barriers.cpp
         test_queue/test_identity.cpp
         test_queue/test_memory.cpp
         test_queue/test_threads.cpp

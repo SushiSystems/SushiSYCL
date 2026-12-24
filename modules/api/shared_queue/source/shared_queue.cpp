@@ -66,7 +66,7 @@ namespace SushiSYCL::Api
                                   },
                                   nullptr};
         std::unique_ptr<SharedQueue> queue(new SharedQueue(device, settings, none, retired));
-        const std::size_t count = settings.order == QueueOrder::InOrder ? 1 : K_LANES;
+        const std::size_t count = queue->is_in_order() ? 1 : K_LANES;
         while (queue->lanes_.size() < count)
         {
             if (const Status added = queue->add_lane(); added != Status::Ok)
@@ -133,6 +133,11 @@ namespace SushiSYCL::Api
         return callbacks_;
     }
 
+    bool SharedQueue::is_in_order() const noexcept
+    {
+        return settings_.order == QueueOrder::InOrder;
+    }
+
     bool SharedQueue::is_timed() const noexcept
     {
         return settings_.timing == Runtime::MarkerTiming::Timed;
@@ -147,10 +152,14 @@ namespace SushiSYCL::Api
             return listed;
         }
         const std::scoped_lock lock(mutex_);
-        const bool is_in_order = settings_.order == QueueOrder::InOrder;
         // Everything an in-order queue has is a dependency, so its events need no marks.
-        const Status listed =
-            is_in_order ? list_all(behind) : list_own(dependencies, std::nullopt, behind);
+        Status listed = is_in_order() ? list_all(std::nullopt, behind)
+                                      : list_own(dependencies, std::nullopt, behind);
+        if (listed == Status::Ok && barrier_.number != 0)
+        {
+            const EventReference barrier{this, barrier_.ticket};
+            listed = list_own({&barrier, 1}, std::nullopt, behind);
+        }
         if (listed != Status::Ok)
         {
             return listed;
@@ -160,7 +169,7 @@ namespace SushiSYCL::Api
         {
             return end.status();
         }
-        if (!is_in_order)
+        if (!is_in_order())
         {
             host_tasks_.add(++submissions_, end.value());
             ticket = {submissions_, 0, EventTicket::K_BESIDE_THE_LANES};
@@ -193,7 +202,7 @@ namespace SushiSYCL::Api
         std::vector<Runtime::Mark> marks;
         {
             const std::scoped_lock lock(mutex_);
-            if (const Status listed = list_all(marks); listed != Status::Ok)
+            if (const Status listed = list_all(std::nullopt, marks); listed != Status::Ok)
             {
                 return listed;
             }
@@ -221,7 +230,7 @@ namespace SushiSYCL::Api
     {
         const std::scoped_lock lock(mutex_);
         std::vector<Runtime::Mark> marks;
-        if (list_all(marks) != Status::Ok)
+        if (list_all(std::nullopt, marks) != Status::Ok)
         {
             return false;
         }
@@ -309,18 +318,26 @@ namespace SushiSYCL::Api
         return Status::Ok;
     }
 
-    Result<std::uint32_t> SharedQueue::lane_behind(QueueOrder order,
-                                                   const Dependencies& dependencies,
+    Result<std::uint32_t> SharedQueue::lane_behind(Place place, const Dependencies& dependencies,
                                                    const std::vector<Runtime::Mark>& others)
     {
         const Result<std::uint32_t> lane =
-            order == QueueOrder::InOrder ? 0U : loose_lane_for(dependencies);
+            place == Place::InOrder ? 0U : loose_lane_for(place, dependencies);
         if (!lane)
         {
             return lane;
         }
+        const bool is_behind_barrier = place != Place::InOrder && place != Place::Beside;
+        if (const Status put = is_behind_barrier ? put_behind_barrier(lane.value()) : Status::Ok;
+            put != Status::Ok)
+        {
+            return put;
+        }
         std::vector<Runtime::Mark> marks;
-        if (const Status listed = list_own(dependencies, lane.value(), marks); listed != Status::Ok)
+        const Status listed = place == Place::FullBarrier
+                                  ? list_all(lane.value(), marks)
+                                  : list_own(dependencies, lane.value(), marks);
+        if (listed != Status::Ok)
         {
             return listed;
         }
@@ -337,10 +354,10 @@ namespace SushiSYCL::Api
 
     std::uint32_t SharedQueue::first_loose_lane() const noexcept
     {
-        return settings_.order == QueueOrder::InOrder ? 1 : 0;
+        return is_in_order() ? 1 : 0;
     }
 
-    Result<std::uint32_t> SharedQueue::loose_lane_for(const Dependencies& dependencies)
+    Result<std::uint32_t> SharedQueue::loose_lane_for(Place place, const Dependencies& dependencies)
     {
         const EventTicket* newest = nullptr;
         for (const EventReference& event : events_of(dependencies))
@@ -356,21 +373,47 @@ namespace SushiSYCL::Api
         }
         if (newest == nullptr)
         {
-            return free_lane();
+            return free_lane(place);
         }
         // Behind the last command of a held lane there is nothing to wait for but that command.
-        Runtime::InOrderQueue& queue = lanes_[newest->lane].queue();
-        return !queue.is_held() || newest->sequence == queue.issued() ? newest->lane : free_lane();
+        QueueLane& lane = lanes_[newest->lane];
+        return takes_loose(place, lane) || newest->sequence == lane.queue().issued()
+                   ? newest->lane
+                   : free_lane(place);
     }
 
-    Result<std::uint32_t> SharedQueue::free_lane()
+    bool SharedQueue::takes_loose(Place place, QueueLane& lane) noexcept
     {
-        const std::size_t in_turn = settings_.order == QueueOrder::InOrder ? 0 : K_LANES;
+        return place == Place::Beside ? !lane.queue().is_held() : lane.is_open();
+    }
+
+    Status SharedQueue::put_behind_barrier(std::uint32_t lane)
+    {
+        if (lanes_[lane].barrier() == barrier_.number)
+        {
+            return Status::Ok;
+        }
+        const Result<std::optional<Runtime::Mark>> end = mark_behind(barrier_.ticket);
+        return end ? lanes_[lane].put_behind_barrier(barrier_.number, end.value()) : end.status();
+    }
+
+    void SharedQueue::note_barrier(Place place, const EventTicket& ticket) noexcept
+    {
+        if (place == Place::Barrier || place == Place::FullBarrier)
+        {
+            barrier_ = {barrier_.number + 1, ticket};
+            lanes_[ticket.lane].note_barrier(barrier_.number);
+        }
+    }
+
+    Result<std::uint32_t> SharedQueue::free_lane(Place place)
+    {
+        const std::size_t in_turn = is_in_order() ? 0 : K_LANES;
         for (std::size_t tried = 0; tried < in_turn; ++tried)
         {
             const std::uint32_t position = next_lane_;
             next_lane_ = (next_lane_ + 1) % static_cast<std::uint32_t>(K_LANES);
-            if (!lanes_[position].queue().is_held())
+            if (takes_loose(place, lanes_[position]))
             {
                 return position;
             }
@@ -378,9 +421,9 @@ namespace SushiSYCL::Api
         const std::size_t taken = std::max<std::size_t>(in_turn, first_loose_lane());
         const auto added =
             std::find_if(lanes_.begin() + static_cast<std::ptrdiff_t>(taken), lanes_.end(),
-                         [](QueueLane& lane)
+                         [place](QueueLane& lane)
                          {
-                             return !lane.queue().is_held();
+                             return takes_loose(place, lane);
                          });
         const auto position = static_cast<std::uint32_t>(added - lanes_.begin());
         if (position == lanes_.size())
@@ -400,10 +443,16 @@ namespace SushiSYCL::Api
                    : lanes_[ticket.lane].mark_behind(ticket.sequence);
     }
 
-    Status SharedQueue::list_all(std::vector<Runtime::Mark>& marks)
+    Status SharedQueue::list_all(std::optional<std::uint32_t> left_out,
+                                 std::vector<Runtime::Mark>& marks)
     {
-        for (QueueLane& lane : lanes_)
+        for (std::uint32_t position = 0; position < lanes_.size(); ++position)
         {
+            if (position == left_out)
+            {
+                continue;
+            }
+            QueueLane& lane = lanes_[position];
             const Result<std::optional<Runtime::Mark>> mark =
                 lane.mark_behind(lane.queue().issued());
             if (!mark)

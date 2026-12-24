@@ -219,17 +219,23 @@ ended, at once or when another queue is made or let go. The end of the program w
 
 ### Out-of-order queues
 
-An out-of-order `sycl::queue` owns four `InOrderQueue` lanes plus a `last_barrier_mark` epoch. A
+An out-of-order `sycl::queue` owns four `InOrderQueue` lanes and the name of its last barrier. A
 command without dependencies picks the next unheld lane among the four. When host tasks hold all of
 them it takes a lane the queue adds then and keeps, since a held lane could make a host task wait
 for itself; a queue has as many streams as commands ever waited for host tasks at once. A command
 with dependencies takes the lane of the newest one, unless that lane is held and has a later
 command, and runs `after` the marks of the others, so a chain of commands stays in one lane and
-records no marker. An `ext_oneapi_submit_barrier()` with an empty wait list joins every active lane
-into `last_barrier_mark`, and each lane executes `after(last_barrier_mark)` before taking its next
-command. A `host_task` on an out-of-order queue takes no lane: it runs behind the marks of its
-dependencies (and `last_barrier_mark` if any), and the queue keeps the mark of its end by the number
-of its submission, so an independent GPU command never waits for it.
+records no marker. A `host_task` on an out-of-order queue takes no lane: it runs behind the marks of
+its dependencies and of the last barrier, and the queue keeps the mark of its end by the number of
+its submission, so an independent GPU command never waits for it.
+
+`ext_oneapi_submit_barrier()` puts an empty command into one lane, behind marks of all the others
+and of the host tasks; with a list of events, behind those alone. The queue counts its barriers, and
+a lane whose number is behind goes behind the last one before it takes its next command, so a
+barrier costs each lane one wait. Commands behind a barrier that waits for a host task share the
+four lanes: the barrier is all they wait for, so none of them can hold another back that a host task
+needs. A buffer's own copies go beside the barriers, since a host task before the barrier may wait
+for them.
 
 ### Failures
 

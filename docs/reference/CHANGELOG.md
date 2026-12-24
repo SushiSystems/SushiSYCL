@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — queues: Added the barriers of the oneAPI extension to `queue` and `handler` (`modules/api/queues/`).
 - 2026-12-24 — matrix: Added `joint_matrix`, its operations and `matrix_combinations`, which lists products on NVIDIA GPUs (`modules/extension/matrix/`).
 - 2026-12-24 — property_lists: Added `properties`, the compile-time lists that oneAPI extensions take (`modules/extension/property_lists/`).
 - 2026-12-24 — matrix_products: Added the question which matrix fragments a device multiplies (`modules/runtime/matrix_products/`).

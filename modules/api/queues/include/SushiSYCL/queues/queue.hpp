@@ -67,6 +67,9 @@
 #include <SushiSYCL/reduction/launch_reductions.hpp>
 #include <SushiSYCL/reduction/reduction_arguments.hpp>
 
+/// @brief Says that queues have the barriers of the oneAPI extension.
+#define SYCL_EXT_ONEAPI_ENQUEUE_BARRIER 1
+
 namespace SushiSYCL::Api
 {
     /// @brief Marks a question to a queue: a type with `return_type` and `read(queue)`.
@@ -253,6 +256,25 @@ namespace sycl
                 {
                     return SushiSYCL::Api::HandlerAccess::submit(record_->share, record_->target,
                                                                  group);
+                }
+
+                /// @brief Holds the commands that follow until those before have ended.
+                /// @return An event that ends with those before.
+                event ext_oneapi_submit_barrier()
+                {
+                    return block({}, SushiSYCL::Api::BarrierKind::BehindEverything);
+                }
+
+                /// @brief Holds the commands that follow until those @p earlier names have ended;
+                /// without a name it holds nothing.
+                /// @return An event that ends with those @p earlier names.
+                event ext_oneapi_submit_barrier(const std::vector<event>& earlier)
+                {
+                    if (earlier.empty())
+                    {
+                        return SushiSYCL::Api::QueueCommands(record_->share, {}).finish();
+                    }
+                    return block(List(earlier), SushiSYCL::Api::BarrierKind::BehindDependencies);
                 }
 
                 /// @brief Blocks the calling thread until every command of the queue has ended.
@@ -642,6 +664,14 @@ namespace sycl
                                                                           terms);
                         },
                         rest...);
+                    return commands.finish();
+                }
+
+                /// @brief Holds the commands that follow behind @p earlier and what @p kind says.
+                event block(const List& earlier, SushiSYCL::Api::BarrierKind kind)
+                {
+                    SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
+                    commands.block(kind);
                     return commands.finish();
                 }
 

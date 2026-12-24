@@ -151,3 +151,34 @@ TEST(Small_QueueLane, ForgetsAMarkWithAFailureThatWasTaken)
     ASSERT_EQ(lane.queue().take_failure(), Status::BackendFailure);
     EXPECT_EQ(lane.mark_behind(command).value()->status(), Status::Ok);
 }
+
+TEST(Small_QueueLane, IsOpenBehindABarrierButNotBehindAnotherPointOfTheHost)
+{
+    RecordingContext context;
+    QueueLane lane = lane_of(context);
+    HostPoint barrier = HostPoint::create({}).value();
+    HostPoint other = HostPoint::create({}).value();
+    EXPECT_TRUE(lane.is_open());
+    ASSERT_EQ(lane.put_behind_barrier(1, barrier.mark()), Status::Ok);
+    EXPECT_TRUE(lane.queue().is_held());
+    EXPECT_TRUE(lane.is_open());
+    EXPECT_EQ(lane.barrier(), 1U);
+    ASSERT_EQ(lane.put_behind(other.mark()), Status::Ok);
+    EXPECT_FALSE(lane.is_open());
+    barrier.reach(Status::Ok);
+    other.reach(Status::Ok);
+    EXPECT_TRUE(lane.is_open());
+}
+
+TEST(Small_QueueLane, IsOpenBehindABarrierOfItsOwnThatWaits)
+{
+    RecordingContext context;
+    QueueLane lane = lane_of(context);
+    HostPoint point = HostPoint::create({}).value();
+    ASSERT_EQ(lane.put_behind(point.mark()), Status::Ok);
+    EXPECT_FALSE(lane.is_open());
+    static_cast<void>(issue_on(lane));
+    lane.note_barrier(1);
+    EXPECT_TRUE(lane.is_open());
+    point.reach(Status::Ok);
+}

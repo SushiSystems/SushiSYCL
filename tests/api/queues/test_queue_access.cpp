@@ -152,6 +152,13 @@ TEST_F(Medium_QueueAccess, RunsAndDestroysTheTaskOfARequest)
     EXPECT_EQ(counts.ends, 1);
 }
 
+TEST_F(Medium_QueueAccess, NamesABarrier)
+{
+    ASSERT_EQ(issue_barrier(*queue_, BarrierKind::BehindEverything, {}, ticket_, times_), Status::Ok);
+    EXPECT_EQ(ticket_.submission, 1U);
+    EXPECT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
+}
+
 TEST_F(Medium_QueueAccess, NamesACommandWithoutWork)
 {
     ASSERT_EQ(issue_nothing(*queue_, {}, ticket_, times_), Status::Ok);

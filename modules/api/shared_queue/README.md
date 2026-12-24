@@ -1,6 +1,7 @@
 # shared_queue
 
-An internal module: the queue behind `sycl::queue`, shared by the threads and the events of a program.
+An internal module: the queue behind `sycl::queue`, shared by the threads and the events of a
+program.
 
 | Header | Holds |
 | --- | --- |
@@ -28,6 +29,13 @@ the queue got since.
 `QueueDevice::shares_host_memory` says whether the device works in the host's memory. The queue
 makes no use of it; the buffers do.
 
+`block_through` gives a command that every later one waits for, a barrier. The queue counts its
+barriers, and a lane goes behind the last one before its next command, once. Commands behind a held
+barrier share the lanes, because the barrier is all they wait for; a lane that waits for something
+else besides is left to the commands that asked. A barrier waits for the commands it names or for
+everything the queue has, host tasks included, and later host tasks wait for it. `issue_beside` does
+not.
+
 ## Host tasks
 
 `run_on_host` puts work behind the marks of its dependencies. In an in-order queue it runs behind
@@ -43,14 +51,14 @@ earlier command uses that mark, so it never waits for the host task.
 ## Memory of kernels
 
 Each lane has a `QueueScratch`, memory its kernels use one after the other. `issue_through` hands it
-to the caller together with the lane's queue, under the lock of the queue, so no other thread can put
-a kernel or a larger memory between the two.
+to the caller together with the lane's queue, under the lock of the queue, so no other thread can
+put a kernel or a larger memory between the two.
 
 ## Events
 
 A command's name is its lane and its number there. No marker is recorded for it until somebody waits
-for the command, asks for its state or puts a command of another lane or queue behind it. A lane keeps
-its last 16 marks and uses the one at or behind the command that is asked for.
+for the command, asks for its state or puts a command of another lane or queue behind it. A lane
+keeps its last 16 marks and uses the one at or behind the command that is asked for.
 
 ## Times
 
@@ -62,8 +70,8 @@ them.
 ## Threads
 
 One mutex guards a queue. Marks of other queues are taken before the queue's own lock, one lock at a
-time, so two threads whose queues wait for each other's commands do not block each other. Waiting for
-a mark holds no lock.
+time, so two threads whose queues wait for each other's commands do not block each other. Waiting
+for a mark holds no lock.
 
 ## Failures
 
@@ -74,10 +82,10 @@ when the queue ends is logged as one `ERROR` line.
 
 ## End
 
-The last share of a queue hands it to `RetiredQueues`. A queue whose commands have ended is destroyed
-at once; another one is destroyed when a later queue is made or ends. Letting go of a queue blocks
-nobody. The list of the process is never destroyed, so the end of the program waits for no queue: a
-program that needs its last commands waits for them itself.
+The last share of a queue hands it to `RetiredQueues`. A queue whose commands have ended is
+destroyed at once; another one is destroyed when a later queue is made or ends. Letting go of a
+queue blocks nobody. The list of the process is never destroyed, so the end of the program waits for
+no queue: a program that needs its last commands waits for them itself.
 
 The module depends on `backend_interface`, `commands`, `event_tickets`, `host_tasks`, `status`,
 `submission` and `usm`, and its sources on `logging`.
