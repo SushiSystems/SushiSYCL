@@ -52,6 +52,7 @@ set(SUSHISYCL_MODULE_TIERS
     launch_groups       backend
     gpu_driver          backend
     cuda                backend
+    hip                 backend
     host                backend
     driver              compiler
     host_target         compiler
@@ -133,6 +134,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     gpu_driver          allocation_table
     gpu_driver          launch_groups
     cuda                gpu_driver
+    hip                 gpu_driver
     host_target         driver
     nvptx_target        driver
     amdgcn_target       driver

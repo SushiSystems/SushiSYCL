@@ -1,0 +1,152 @@
+/**************************************************************************/
+/* test_hip_driver.cpp                                                    */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_hip_driver.cpp
+ * @brief Tests what the HIP backend tells HIP, over a runtime that runs nothing.
+ * @author Mustafa Garip
+ * @see tests/backend/hip/README.md
+ */
+
+#include <SushiSYCL/hip/hip_driver.hpp>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstddef>
+#include <memory>
+#include <vector>
+
+#include <SushiLog/log/log_capture.hpp>
+
+#include "fake_hip.hpp"
+
+using namespace SushiSYCL::HipBackend;
+using namespace SushiSYCL::GpuBackend;
+using SushiSYCL::Status;
+using SushiSYCL::Runtime::MemoryKind;
+
+namespace
+{
+    /// @brief Opens a device of the fake runtime for each test.
+    class Small_HipDriver : public testing::Test
+    {
+        protected:
+            std::shared_ptr<const HipApi> api_ = fake_hip();
+            std::unique_ptr<GpuDriver> driver_ = HipDriver::open(api_, 0).value();
+            StreamHandle stream_{};
+    };
+} // namespace
+
+TEST_F(Small_HipDriver, NamesTheDimensionThatVariesFastestFirst)
+{
+    const int argument = 5;
+    GridLaunch launch;
+    launch.counts = {1, 2, 3};
+    launch.sizes = {4, 5, 6};
+    launch.argument = &argument;
+    launch.argument_size = sizeof argument;
+    launch.dynamic_local_size = 7;
+    ASSERT_EQ(driver_->launch(stream_, launch), Status::Ok);
+    EXPECT_EQ(hip_record().launch, (std::array<unsigned, 7>{3, 2, 1, 6, 5, 4, 7}));
+}
+
+TEST_F(Small_HipDriver, EndsTheOptionsOfALaunchWithHipsOwnWord)
+{
+    const std::array<std::byte, 2> argument{std::byte{1}, std::byte{2}};
+    GridLaunch launch;
+    launch.argument = argument.data();
+    launch.argument_size = argument.size();
+    ASSERT_EQ(driver_->launch(stream_, launch), Status::Ok);
+    EXPECT_EQ(hip_record().argument, std::vector<std::byte>(argument.begin(), argument.end()));
+    // HIP_LAUNCH_PARAM_END is 3, where CUDA's word is 0.
+    EXPECT_EQ(hip_record().launch_end, 3U);
+}
+
+TEST_F(Small_HipDriver, EntersItsDeviceOnlyWhenAnotherIsCurrent)
+{
+    hip_record().calls.clear();
+    ASSERT_TRUE(driver_->create_stream());
+    EXPECT_EQ(hip_calls_of("set_device"), 0U);
+    hip_record().current = 1;
+    ASSERT_TRUE(driver_->create_stream());
+    EXPECT_EQ(hip_calls_of("set_device"), 1U);
+    EXPECT_EQ(hip_record().current, 0);
+}
+
+TEST_F(Small_HipDriver, TellsAnUnreachedEventFromABrokenOne)
+{
+    EXPECT_TRUE(driver_->is_reached(EventHandle{}).value());
+    hip_record().failures["event_query"] = 600;
+    EXPECT_FALSE(driver_->is_reached(EventHandle{}).value());
+    hip_record().failures["event_query"] = 700;
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(driver_->is_reached(EventHandle{}).status(), Status::KernelFault);
+}
+
+TEST_F(Small_HipDriver, CopiesRowsWithBothPitches)
+{
+    std::array<std::byte, 8> from{};
+    std::array<std::byte, 8> to{};
+    ASSERT_EQ(driver_->copy_rows(stream_, {to.data(), 4, from.data(), 2, 1, 2}), Status::Ok);
+    EXPECT_EQ(hip_record().rows, (std::array<std::size_t, 4>{4, 2, 1, 2}));
+}
+
+TEST_F(Small_HipDriver, SetsInUnitsOfThePattern)
+{
+    std::array<std::byte, 8> memory{};
+    EXPECT_EQ(driver_->set(stream_, memory.data(), {1, 1}, 8), Status::Ok);
+    EXPECT_EQ(driver_->set(stream_, memory.data(), {1, 2}, 4), Status::Ok);
+    EXPECT_EQ(driver_->set(stream_, memory.data(), {1, 4}, 2), Status::Ok);
+    EXPECT_EQ(hip_calls_of("memset_d8_async"), 1U);
+    EXPECT_EQ(hip_calls_of("memset_d16_async"), 1U);
+    EXPECT_EQ(hip_calls_of("memset_d32_async"), 1U);
+}
+
+TEST_F(Small_HipDriver, FreesEachKindWithTheCallThatAllocatesIt)
+{
+    for (const MemoryKind kind : {MemoryKind::Device, MemoryKind::Shared, MemoryKind::Host})
+    {
+        EXPECT_EQ(driver_->release(kind, driver_->allocate(kind, 64).value()), Status::Ok);
+    }
+    EXPECT_EQ(hip_calls_of("malloc_device"), 1U);
+    EXPECT_EQ(hip_calls_of("malloc_managed"), 1U);
+    EXPECT_EQ(hip_calls_of("free_device"), 2U);
+    EXPECT_EQ(hip_calls_of("host_malloc"), 1U);
+    EXPECT_EQ(hip_calls_of("host_free"), 1U);
+}
+
+TEST_F(Small_HipDriver, SaysWhichMemoryRanOut)
+{
+    hip_record().failures = {{"malloc_device", 2}, {"host_malloc", 2}};
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(driver_->allocate(MemoryKind::Device, 64).status(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(driver_->allocate(MemoryKind::Host, 64).status(), Status::OutOfHostMemory);
+}
+
+TEST_F(Small_HipDriver, OpensNoDeviceHipRefuses)
+{
+    hip_record().failures["set_device"] = 101;
+    const SushiLog::LogCapture capture;
+    EXPECT_FALSE(HipDriver::open(api_, 3));
+}

@@ -1,0 +1,130 @@
+/**************************************************************************/
+/* driver_api.hpp                                                         */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file driver_api.hpp
+ * @brief Declares the part of HIP 6 this backend calls.
+ * @author Mustafa Garip
+ * @see modules/backend/hip/README.md
+ */
+
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+namespace SushiSYCL::HipBackend
+{
+    /// @brief Names a property of a device.
+    enum class HipAttribute : int
+    {
+        HasConcurrentAccess = 9,  /**< hipDeviceAttributeConcurrentManagedAccess */
+        HasHostAtomics = 15,      /**< hipDeviceAttributeHostNativeAtomicSupported */
+        IsIntegrated = 16,        /**< hipDeviceAttributeIntegrated */
+        CacheSize = 19,           /**< hipDeviceAttributeL2CacheSize */
+        HasManagedMemory = 24,    /**< hipDeviceAttributeManagedMemory */
+        GroupSizeX = 26,          /**< hipDeviceAttributeMaxBlockDimX */
+        GroupSizeY = 27,          /**< hipDeviceAttributeMaxBlockDimY */
+        GroupSizeZ = 28,          /**< hipDeviceAttributeMaxBlockDimZ */
+        GroupItems = 56,          /**< hipDeviceAttributeMaxThreadsPerBlock */
+        ComputeUnits = 63,        /**< hipDeviceAttributeMultiprocessorCount */
+        ReachesSystemMemory = 65, /**< hipDeviceAttributePageableMemoryAccess */
+        LocalMemory = 74,         /**< hipDeviceAttributeMaxSharedMemoryPerBlock */
+        SubGroupSize = 87,        /**< hipDeviceAttributeWarpSize */
+        HasMemoryPools = 88,      /**< hipDeviceAttributeMemoryPoolsSupported */
+    };
+
+    inline constexpr unsigned K_STREAM_NON_BLOCKING = 1; /**< hipStreamNonBlocking */
+    inline constexpr unsigned K_EVENT_TIMED = 0;         /**< hipEventDefault */
+    inline constexpr unsigned K_EVENT_UNTIMED = 2;       /**< hipEventDisableTiming */
+    inline constexpr unsigned K_HOST_PORTABLE = 1;       /**< hipHostMallocPortable */
+    inline constexpr unsigned K_ATTACH_GLOBAL = 1;       /**< hipMemAttachGlobal */
+    inline constexpr int K_COPY_BY_ADDRESS = 4;          /**< hipMemcpyDefault */
+    inline constexpr std::uintptr_t K_LAUNCH_BUFFER = 1; /**< HIP_LAUNCH_PARAM_BUFFER_POINTER */
+    inline constexpr std::uintptr_t K_LAUNCH_SIZE = 2;   /**< HIP_LAUNCH_PARAM_BUFFER_SIZE */
+    inline constexpr std::uintptr_t K_LAUNCH_END = 3;    /**< HIP_LAUNCH_PARAM_END */
+
+    /// @brief Holds `hipDeviceProp_tR0600`, of which the name of the architecture is read.
+    struct alignas(8) HipDeviceProperties
+    {
+            char before[1160];      /**< Holds the fields before `gcnArchName`. */
+            char architecture[256]; /**< Holds `gcnArchName`, such as `gfx1036`. */
+            char after[56];         /**< Holds the fields after it. */
+    };
+
+    /**
+     * @brief Holds the address of each function of HIP that is called.
+     *
+     * A stream, an event, a module and a function of HIP are opaque pointers here. Every function
+     * returns the number of a `hipError_t`.
+     */
+    struct HipApi
+    {
+            int (*init)(unsigned flags) = nullptr;
+            int (*runtime_get_version)(int* version) = nullptr;
+            int (*get_error_name)(int error, const char** name) = nullptr;
+            int (*get_error_string)(int error, const char** text) = nullptr;
+            int (*get_device_count)(int* count) = nullptr;
+            int (*device_get_name)(char* name, int size, int device) = nullptr;
+            int (*device_total_mem)(std::size_t* bytes, int device) = nullptr;
+            int (*device_get_attribute)(int* value, int attribute, int device) = nullptr;
+            int (*get_device_properties)(HipDeviceProperties* properties, int device) = nullptr;
+            int (*get_device)(int* device) = nullptr;
+            int (*set_device)(int device) = nullptr;
+            int (*stream_create)(void** stream, unsigned flags) = nullptr;
+            int (*stream_destroy)(void* stream) = nullptr;
+            int (*stream_synchronize)(void* stream) = nullptr;
+            int (*stream_wait_event)(void* stream, void* event, unsigned flags) = nullptr;
+            int (*event_create)(void** event, unsigned flags) = nullptr;
+            int (*event_destroy)(void* event) = nullptr;
+            int (*event_record)(void* event, void* stream) = nullptr;
+            int (*event_query)(void* event) = nullptr;
+            int (*event_synchronize)(void* event) = nullptr;
+            int (*event_elapsed_time)(float* milliseconds, void* start, void* end) = nullptr;
+            int (*malloc_device)(void** pointer, std::size_t size) = nullptr;
+            int (*malloc_managed)(void** pointer, std::size_t size, unsigned flags) = nullptr;
+            int (*free_device)(void* pointer) = nullptr;
+            int (*host_malloc)(void** pointer, std::size_t size, unsigned flags) = nullptr;
+            int (*host_free)(void* pointer) = nullptr;
+            int (*malloc_async)(void** pointer, std::size_t size, void* stream) = nullptr;
+            int (*free_async)(void* pointer, void* stream) = nullptr;
+            int (*memcpy_async)(void* destination, const void* source, std::size_t size, int kind,
+                                void* stream) = nullptr;
+            int (*memcpy_2d_async)(void* destination, std::size_t destination_pitch,
+                                   const void* source, std::size_t source_pitch, std::size_t width,
+                                   std::size_t height, int kind, void* stream) = nullptr;
+            int (*memset_d8_async)(void* destination, unsigned char value, std::size_t count,
+                                   void* stream) = nullptr;
+            int (*memset_d16_async)(void* destination, unsigned short value, std::size_t count,
+                                    void* stream) = nullptr;
+            int (*memset_d32_async)(void* destination, int value, std::size_t count,
+                                    void* stream) = nullptr;
+            int (*module_load_data)(void** module, const void* image) = nullptr;
+            int (*module_unload)(void* module) = nullptr;
+            int (*module_get_function)(void** function, void* module, const char* name) = nullptr;
+            int (*launch_kernel)(void* function, unsigned count_x, unsigned count_y,
+                                 unsigned count_z, unsigned size_x, unsigned size_y,
+                                 unsigned size_z, unsigned shared_bytes, void* stream,
+                                 void** parameters, void** extra) = nullptr;
+    };
+} // namespace SushiSYCL::HipBackend

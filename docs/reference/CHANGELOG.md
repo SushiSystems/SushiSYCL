@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — hip: Added the backend for AMD's RDNA GPUs over HIP 6 and 7 (`modules/backend/hip/`).
 - 2026-12-24 — cuda: Added the backend for NVIDIA GPUs over the CUDA driver of version 12.0 or later (`modules/backend/cuda/`).
 - 2026-12-24 — package: Added `add_sycl_to_target()` and `SushiSYCL::Compiler`, the installed `sushisycl++` (`cmake/`).
 - 2026-12-24 — image_registration: Added the object that gives the image of a source to the runtime and takes it back (`modules/api/image_registration/`).

@@ -1,0 +1,30 @@
+# hip
+
+The backend that runs kernels on AMD GPUs, built as the plugin `sushisycl_backend_hip`. The code is an
+internal module, so its tests reach it without the plugin; `source/plugin_entry.cpp` alone belongs to
+the plugin.
+
+| Header | Holds |
+| --- | --- |
+| `hip_backend.hpp` | `HipBackend`, which lists the GPUs of the machine as one platform |
+| `hip_driver.hpp` | `HipDriver`, the `GpuDriver` of one GPU |
+| `usable_hip_code.hpp` | The code object of an image that fits a GPU |
+| `hip_library.hpp` | `load_hip_api()`, which finds HIP's functions |
+| `driver_api.hpp` | The types, numbers and functions of HIP that are called |
+
+The plugin builds with no file from AMD. It loads HIP 7 or HIP 6 at run time: `amdhip64_7.dll` or
+`amdhip64_6.dll` on Windows, `libamdhip64.so.7` or `libamdhip64.so.6` on Linux. On a machine without
+either it lists no device and writes one `INFO` line. HIP 5, whose library is `amdhip64.dll`, is not
+loaded, since its device properties are laid out differently; a newer AMD driver replaces it.
+
+A code object runs on the architecture it was compiled for and on no other, so a program is compiled
+with `amd_gpu_gfx<NNNN>` for each architecture it runs on. The kernels need sub-groups of 32
+work-items, as RDNA GPUs have; a GPU with waves of 64 is not listed.
+
+How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`. HIP does
+not tell the size of a kernel's object, so a launch is not checked against it.
+
+The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
+`dynamic_library`, `logging` and `version`.
+
+The tests are in `tests/backend/hip/`.

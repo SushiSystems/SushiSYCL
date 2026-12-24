@@ -1,0 +1,211 @@
+/**************************************************************************/
+/* fake_hip.hpp                                                           */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file fake_hip.hpp
+ * @brief Declares a HIP runtime for tests that writes its calls down and runs nothing.
+ * @author Mustafa Garip
+ * @see tests/backend/hip/README.md
+ */
+
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <SushiSYCL/hip/driver_api.hpp>
+
+/// @brief Holds what the fake runtime was asked and what it answers.
+struct HipRecord
+{
+        std::vector<std::string> calls;      /**< Lists the calls in order. */
+        std::map<std::string, int> failures; /**< Names the calls that fail, and with what. */
+        std::map<int, int> attributes;       /**< Answers for the devices, by number. */
+        std::vector<std::string> gpus;       /**< Names the architecture of each device. */
+        int current = 0;                     /**< Is the thread's current device. */
+        std::array<unsigned, 7> launch{};    /**< Holds the sizes of the last launch. */
+        std::vector<std::byte> argument;     /**< Holds the bytes of its kernel object. */
+        std::uintptr_t launch_end = 0;       /**< Is the word that ended its options. */
+        std::array<std::size_t, 4> rows{};   /**< Holds pitches, width and height of a copy. */
+};
+
+/// @brief Returns the record of the running test.
+inline HipRecord& hip_record()
+{
+    static HipRecord record;
+    return record;
+}
+
+/// @brief Writes @p call down and returns how it ends.
+inline int answer_hip(const char* call)
+{
+    HipRecord& record = hip_record();
+    record.calls.emplace_back(call);
+    const auto failure = record.failures.find(call);
+    return failure == record.failures.end() ? 0 : failure->second;
+}
+
+/// @brief Counts how often @p call was made.
+inline std::size_t hip_calls_of(std::string_view call)
+{
+    return static_cast<std::size_t>(std::ranges::count(hip_record().calls, call));
+}
+
+/// @brief Clears the record and returns the functions that write to it, for one `gfx1036`.
+inline std::shared_ptr<const SushiSYCL::HipBackend::HipApi> fake_hip()
+{
+    using SushiSYCL::HipBackend::HipAttribute;
+    using SushiSYCL::HipBackend::HipDeviceProperties;
+    static int handles = 0;
+    hip_record() = {};
+    hip_record().gpus = {"gfx1036"};
+    hip_record().attributes = {{static_cast<int>(HipAttribute::SubGroupSize), 32}};
+    auto api = std::make_shared<SushiSYCL::HipBackend::HipApi>();
+    api->init = [](unsigned)
+    {
+        return answer_hip("init");
+    };
+    api->runtime_get_version = [](int* version)
+    {
+        *version = 60241133;
+        return 0;
+    };
+    api->get_error_name = [](int, const char** name)
+    {
+        *name = "hipErrorOfTheTest";
+        return 0;
+    };
+    api->get_error_string = [](int, const char** text)
+    {
+        *text = "words of the test";
+        return 0;
+    };
+    api->get_device_count = [](int* count)
+    {
+        *count = static_cast<int>(hip_record().gpus.size());
+        return 0;
+    };
+    api->device_get_name = [](char* name, int, int)
+    {
+        std::memcpy(name, "Test GPU", sizeof "Test GPU");
+        return 0;
+    };
+    api->device_total_mem = [](std::size_t* bytes, int)
+    {
+        *bytes = std::size_t{1} << 30;
+        return 0;
+    };
+    api->device_get_attribute = [](int* value, int attribute, int)
+    {
+        const auto found = hip_record().attributes.find(attribute);
+        *value = found == hip_record().attributes.end() ? 0 : found->second;
+        return 0;
+    };
+    api->get_device_properties = [](HipDeviceProperties* properties, int device)
+    {
+        const std::string& name = hip_record().gpus[static_cast<std::size_t>(device)];
+        std::memcpy(properties->architecture, name.c_str(), name.size() + 1);
+        return 0;
+    };
+    api->get_device = [](int* device)
+    {
+        *device = hip_record().current;
+        return 0;
+    };
+    api->set_device = [](int device)
+    {
+        hip_record().current = device;
+        return answer_hip("set_device");
+    };
+    api->stream_create = [](void** stream, unsigned)
+    {
+        *stream = &handles;
+        return answer_hip("stream_create");
+    };
+    api->event_query = [](void*)
+    {
+        return answer_hip("event_query");
+    };
+    api->malloc_device = [](void** pointer, std::size_t)
+    {
+        *pointer = &handles;
+        return answer_hip("malloc_device");
+    };
+    api->malloc_managed = [](void** pointer, std::size_t, unsigned)
+    {
+        *pointer = &handles;
+        return answer_hip("malloc_managed");
+    };
+    api->free_device = [](void*)
+    {
+        return answer_hip("free_device");
+    };
+    api->host_malloc = [](void** pointer, std::size_t, unsigned)
+    {
+        *pointer = &handles;
+        return answer_hip("host_malloc");
+    };
+    api->host_free = [](void*)
+    {
+        return answer_hip("host_free");
+    };
+    api->memcpy_2d_async = [](void*, std::size_t destination_pitch, const void*,
+                              std::size_t source_pitch, std::size_t width, std::size_t height, int,
+                              void*)
+    {
+        hip_record().rows = {destination_pitch, source_pitch, width, height};
+        return answer_hip("memcpy_2d_async");
+    };
+    api->memset_d8_async = [](void*, unsigned char, std::size_t, void*)
+    {
+        return answer_hip("memset_d8_async");
+    };
+    api->memset_d16_async = [](void*, unsigned short, std::size_t, void*)
+    {
+        return answer_hip("memset_d16_async");
+    };
+    api->memset_d32_async = [](void*, int, std::size_t, void*)
+    {
+        return answer_hip("memset_d32_async");
+    };
+    api->launch_kernel = [](void*, unsigned count_x, unsigned count_y, unsigned count_z,
+                            unsigned size_x, unsigned size_y, unsigned size_z,
+                            unsigned shared_bytes, void*, void**, void** extra)
+    {
+        HipRecord& record = hip_record();
+        record.launch = {count_x, count_y, count_z, size_x, size_y, size_z, shared_bytes};
+        const auto* const bytes = static_cast<const std::byte*>(extra[1]);
+        record.argument.assign(bytes, bytes + *static_cast<const std::size_t*>(extra[3]));
+        record.launch_end = reinterpret_cast<std::uintptr_t>(extra[4]);
+        return answer_hip("launch_kernel");
+    };
+    return api;
+}
