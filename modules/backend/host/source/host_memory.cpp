@@ -31,7 +31,6 @@
 #include "host_memory.hpp"
 
 #include <algorithm>
-#include <mutex>
 #include <new>
 #include <utility>
 
@@ -66,12 +65,11 @@ namespace SushiSYCL::HostBackend
         try
         {
             // A size of 0 still gets a pointer of its own.
-            std::unique_ptr<void, AlignedDelete> memory(
+            Block memory(
                 ::operator new(std::max<std::size_t>(size, 1), std::align_val_t{used_alignment}),
                 AlignedDelete{used_alignment});
             void* const pointer = memory.get();
-            const std::unique_lock lock(mutex_);
-            allocations_.try_emplace(pointer, Allocation{std::move(memory), size, kind});
+            allocations_.add(pointer, {std::move(memory), size, kind});
             return pointer;
         }
         catch (const std::bad_alloc&)
@@ -85,8 +83,7 @@ namespace SushiSYCL::HostBackend
 
     Status HostMemory::release(void* pointer)
     {
-        const std::unique_lock lock(mutex_);
-        if (allocations_.erase(pointer) == 0)
+        if (!allocations_.take(pointer))
         {
             SY_LOG_ERROR(K_HOST_LOG_CATEGORY,
                          "{} is not the start of a USM allocation of the host device; nothing is "
@@ -99,19 +96,6 @@ namespace SushiSYCL::HostBackend
 
     std::optional<Runtime::PointerInfo> HostMemory::describe(const void* pointer) const
     {
-        const std::shared_lock lock(mutex_);
-        const auto after = allocations_.upper_bound(pointer);
-        if (after == allocations_.begin())
-        {
-            return std::nullopt;
-        }
-        const auto& [base, allocation] = *std::prev(after);
-        const auto offset =
-            static_cast<const std::byte*>(pointer) - static_cast<const std::byte*>(base);
-        if (pointer != base && static_cast<std::size_t>(offset) >= allocation.size)
-        {
-            return std::nullopt;
-        }
-        return Runtime::PointerInfo{allocation.kind, base, allocation.size};
+        return allocations_.find(pointer);
     }
 } // namespace SushiSYCL::HostBackend

@@ -34,6 +34,7 @@ A call that finds no memory for its command returns `Status::OutOfHostMemory` an
 as it was. A worker that finds none while it hands a lane on ends the program, since nobody is left
 to report to.
 
-The module depends on `backend_interface`, `device_info`, `target_host`, `work_group_runner`, `cpu_info`, `worker_pool`, `logging` and `version`.
+The module depends on `allocation_table`, `backend_interface`, `device_info`, `target_host`,
+`work_group_runner`, `cpu_info`, `worker_pool`, `logging` and `version`.
 
 The tests are in `tests/backend/host/`.

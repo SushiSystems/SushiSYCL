@@ -32,12 +32,10 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <map>
 #include <memory>
 #include <optional>
-#include <shared_mutex>
 
+#include <SushiSYCL/allocation_table/allocation_table.hpp>
 #include <SushiSYCL/backend_interface/memory.hpp>
 
 namespace SushiSYCL::HostBackend
@@ -68,16 +66,10 @@ namespace SushiSYCL::HostBackend
                     void operator()(void* memory) const noexcept;
             };
 
-            /// @brief Holds one allocation.
-            struct Allocation
-            {
-                    std::unique_ptr<void, AlignedDelete> memory; /**< Owns the bytes. */
-                    std::size_t size;                            /**< Counts the bytes asked for. */
-                    Runtime::MemoryKind kind;                    /**< Is the kind asked for. */
-            };
+            /// @brief Owns the bytes of one allocation.
+            using Block = std::unique_ptr<void, AlignedDelete>;
 
             std::uint64_t largest_allocation_;
-            mutable std::shared_mutex mutex_;
-            std::map<const void*, Allocation, std::less<>> allocations_;
+            Runtime::AllocationTable<Block> allocations_;
     };
 } // namespace SushiSYCL::HostBackend

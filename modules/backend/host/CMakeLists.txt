@@ -19,6 +19,7 @@ sushisycl_add_module(
         stream_progress.cpp
     DEPENDS backend_interface cpu_info
     PRIVATE_DEPENDS
+        allocation_table
         device_info
         logging
         target_contract
