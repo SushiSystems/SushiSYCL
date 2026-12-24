@@ -100,6 +100,7 @@ set(SUSHISYCL_MODULE_TIERS
     shared_buffer       api
     buffers             api
     accessors           api
+    span                api
     reduction           api
     kernel_bundles      api
     queues              api

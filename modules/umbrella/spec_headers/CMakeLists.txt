@@ -33,5 +33,6 @@ sushisycl_add_module(
         property_lists
         queues
         reduction
+        span
         usm_allocation
         vector_types)

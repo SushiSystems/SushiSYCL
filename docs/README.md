@@ -109,6 +109,7 @@ lists what is missing.
   [`shared_buffer`](../modules/api/shared_buffer/README.md),
   [`buffers`](../modules/api/buffers/README.md),
   [`accessors`](../modules/api/accessors/README.md),
+  [`span`](../modules/api/span/README.md),
   [`reduction`](../modules/api/reduction/README.md),
   [`kernel_bundles`](../modules/api/kernel_bundles/README.md),
   [`queues`](../modules/api/queues/README.md),

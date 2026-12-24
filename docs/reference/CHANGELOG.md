@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — span: Added `sycl::span` and `sycl::dynamic_extent`, one class in every mode of the language (`modules/api/span/`).
 - 2026-12-24 — benchmarks: Added `launch`, which times the direct functions and SYCL's ways to launch beside `cuLaunchKernel` (`applications/benchmarks/launch/`).
 - 2026-12-24 — cli: Added `sy bench <name> -- <options>`, which runs one program of `applications/benchmarks/` (`cli/`).
 - 2026-12-24 — driver: Changed device passes on Windows to leave out the x86 vector intrinsics a source did not ask for (`applications/sushisycl_cxx/device_headers/`).
