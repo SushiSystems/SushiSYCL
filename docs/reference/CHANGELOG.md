@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — matrix: Added `joint_matrix`, its operations and `matrix_combinations`, which lists products on NVIDIA GPUs (`modules/extension/matrix/`).
+- 2026-12-24 — property_lists: Added `properties`, the compile-time lists that oneAPI extensions take (`modules/extension/property_lists/`).
+- 2026-12-24 — matrix_products: Added the question which matrix fragments a device multiplies (`modules/runtime/matrix_products/`).
 - 2026-12-24 — target_nvptx: Added products of 16 by 16 fragments of 16-bit numbers into `float` (`modules/device/target_nvptx/`).
 - 2026-12-24 — target_contract: Added `refuse`, which ends a kernel that asks for what its device lacks (`modules/device/target_contract/`).
 - 2026-12-24 — spec_headers: Moved the headers under `sycl/` above the extensions, whose names `<sycl/sycl.hpp>` has to bring (`modules/umbrella/spec_headers/`).

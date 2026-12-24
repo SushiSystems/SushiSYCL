@@ -25,7 +25,7 @@
  * @file sycl.hpp
  * @brief Includes the whole SYCL interface.
  * @author Mustafa Garip
- * @see modules/api/spec_headers/README.md
+ * @see modules/umbrella/spec_headers/README.md
  */
 
 #pragma once
@@ -84,11 +84,14 @@
 #include <SushiSYCL/math/integer_functions.hpp>
 #include <SushiSYCL/math/math_functions.hpp>
 #include <SushiSYCL/math/relational_functions.hpp>
+#include <SushiSYCL/matrix/matrix_combinations.hpp>
+#include <SushiSYCL/matrix/prefetch_hints.hpp>
 #include <SushiSYCL/memory_spaces/decorated.hpp>
 #include <SushiSYCL/memory_spaces/group_local_memory.hpp>
 #include <SushiSYCL/memory_spaces/local_accessor.hpp>
 #include <SushiSYCL/memory_spaces/multi_ptr.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
+#include <SushiSYCL/property_lists/properties.hpp>
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/queue.hpp>
 #include <SushiSYCL/queues/queue_properties.hpp>

@@ -55,6 +55,7 @@ namespace SushiSYCL::GpuBackend
             std::uint64_t group_items = 0;                  /**< Limits the items of a group. */
             std::array<std::uint64_t, 3> group_sizes{};     /**< Limits them per dimension. */
             std::vector<std::uint64_t> sub_group_sizes{32}; /**< Lists the sizes of a sub-group. */
+            std::uint64_t half_product_edge = 0;            /**< Is `K_HALF_PRODUCT_EDGE`. */
             std::uint64_t timer_step_ns = 0;                /**< Is the step of its events. */
             bool has_fp16 = true;                           /**< Computes with 16-bit numbers. */
             bool has_fp64 = true;                           /**< Computes with `double`. */

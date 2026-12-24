@@ -48,6 +48,7 @@ set(SUSHISYCL_MODULE_TIERS
     recording_backend   runtime
     usm                 runtime
     runtime_root        runtime
+    matrix_products     runtime
     work_group_runner   backend
     allocation_table    backend
     launch_groups       backend
@@ -94,6 +95,8 @@ set(SUSHISYCL_MODULE_TIERS
     reduction           api
     queues              api
     usm_allocation      api
+    property_lists      extension
+    matrix              extension
     spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
@@ -222,7 +225,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     usm_allocation      exceptions
     usm_allocation      library_boundary
     usm_allocation      properties
-    usm_allocation      queues)
+    usm_allocation      queues
+    matrix_products     device_info
+    matrix              property_lists)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

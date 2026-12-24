@@ -25,7 +25,7 @@
  * @file compile_group_local_memory.cpp
  * @brief Checks that the header of the oneAPI extension declares its functions.
  * @author Mustafa Garip
- * @see tests/api/spec_headers/README.md
+ * @see tests/umbrella/spec_headers/README.md
  */
 
 #include <sycl/ext/oneapi/group_local_memory.hpp>

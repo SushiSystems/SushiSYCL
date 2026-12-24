@@ -38,6 +38,7 @@
 
 #include <SushiSYCL/backend_interface/device.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/matrix_products/matrix_product_queries.hpp>
 
 #include "fake_cuda.hpp"
 
@@ -85,4 +86,20 @@ TEST(Small_CudaBackend, ListsEachDeviceWithWhatTheDriverTells)
     const Device& device = *platforms[0].devices[1];
     EXPECT_EQ(ask(device, K_DEVICE_NAME).value(), "Test GPU");
     EXPECT_EQ(ask(device, K_DEVICE_VERSION).value(), "8.6");
+}
+
+TEST(Small_CudaBackend, OffersMatrixProductsFromComputeCapability7On)
+{
+    CudaBackend backend(
+        [api = fake_cuda()]
+        {
+            return LoadedCudaApi{api, {}};
+        });
+    cuda_record().device_count = 1;
+    int& architecture =
+        cuda_record().attributes[static_cast<int>(CudaAttribute::ArchitectureMajor)];
+    architecture = 6;
+    EXPECT_EQ(ask(*backend.find_platforms()[0].devices[0], K_HALF_PRODUCT_EDGE).value(), 0U);
+    architecture = 7;
+    EXPECT_EQ(ask(*backend.find_platforms()[0].devices[0], K_HALF_PRODUCT_EDGE).value(), 16U);
 }

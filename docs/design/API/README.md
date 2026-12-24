@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1, 2, 5, 7 to be verified
 **About:** The public interface: the SYCL 2020 surface consumers include and the direct tier it launches through, its headers, names, errors, ABI namespace and language modes from C++17 to C++26
-**Modules:** `modules/direct/`, `modules/api/`
+**Modules:** `modules/direct/`, `modules/api/`, `modules/umbrella/`
 
 ## Problem
 

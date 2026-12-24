@@ -56,7 +56,8 @@ lists what is missing.
   [`host_tasks`](../modules/runtime/host_tasks/README.md),
   [`recording_backend`](../modules/runtime/recording_backend/README.md),
   [`usm`](../modules/runtime/usm/README.md),
-  [`runtime_root`](../modules/runtime/runtime_root/README.md)
+  [`runtime_root`](../modules/runtime/runtime_root/README.md),
+  [`matrix_products`](../modules/runtime/matrix_products/README.md)
 - backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
   [`allocation_table`](../modules/backend/allocation_table/README.md),
   [`launch_groups`](../modules/backend/launch_groups/README.md),
@@ -103,5 +104,7 @@ lists what is missing.
   [`reduction`](../modules/api/reduction/README.md),
   [`queues`](../modules/api/queues/README.md),
   [`usm_allocation`](../modules/api/usm_allocation/README.md)
+- extension: [`property_lists`](../modules/extension/property_lists/README.md),
+  [`matrix`](../modules/extension/matrix/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

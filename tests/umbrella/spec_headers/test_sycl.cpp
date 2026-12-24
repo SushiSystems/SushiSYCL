@@ -25,7 +25,7 @@
  * @file test_sycl.cpp
  * @brief Tests programs that include `sycl/sycl.hpp` alone, as a user's do.
  * @author Mustafa Garip
- * @see tests/api/spec_headers/README.md
+ * @see tests/umbrella/spec_headers/README.md
  */
 
 #include <sycl/sycl.hpp>

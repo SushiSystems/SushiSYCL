@@ -33,6 +33,6 @@ current. The class logs a failed call with the driver's words; the shared code r
   codes the backend names, in order, as long as the device refuses them as unfit.
 
 The module depends on `backend_interface`, `device_image`, `device_info`, `launch_groups` and
-`status`, and its sources on `allocation_table`, `logging`, `target_contract` and `usm`.
+`status`, and its sources on `allocation_table`, `logging`, `matrix_products`, `target_contract` and `usm`.
 
 The tests are in `tests/backend/gpu_driver/`, over a driver that records its calls.

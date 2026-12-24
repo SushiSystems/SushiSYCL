@@ -36,6 +36,15 @@
 
 namespace SushiSYCL::CudaBackend
 {
+    namespace
+    {
+        /// @brief Is the first compute capability whose GPUs multiply fragments of 16-bit numbers.
+        constexpr std::uint64_t K_FIRST_MATRIX_ARCHITECTURE = 7;
+
+        /// @brief Is the edge of those fragments, the `K_FRAGMENT_EDGE` of the NVIDIA target.
+        constexpr std::uint64_t K_MATRIX_FRAGMENT_EDGE = 16;
+    } // namespace
+
     GpuBackend::GpuTraits read_cuda_traits(const CudaApi& api, int device,
                                            std::string driver_version)
     {
@@ -55,7 +64,8 @@ namespace SushiSYCL::CudaBackend
         traits.name = name.data();
         traits.vendor = "NVIDIA Corporation";
         traits.vendor_id = 0x10de;
-        traits.version = std::to_string(ask(CudaAttribute::ArchitectureMajor)) + "." +
+        const std::uint64_t architecture = ask(CudaAttribute::ArchitectureMajor);
+        traits.version = std::to_string(architecture) + "." +
                          std::to_string(ask(CudaAttribute::ArchitectureMinor));
         traits.driver_version = std::move(driver_version);
         traits.compute_units = ask(CudaAttribute::ComputeUnits);
@@ -66,6 +76,8 @@ namespace SushiSYCL::CudaBackend
         traits.group_items = ask(CudaAttribute::GroupItems);
         traits.group_sizes = {ask(CudaAttribute::GroupSizeZ), ask(CudaAttribute::GroupSizeY),
                               ask(CudaAttribute::GroupSizeX)};
+        traits.half_product_edge =
+            architecture >= K_FIRST_MATRIX_ARCHITECTURE ? K_MATRIX_FRAGMENT_EDGE : 0;
         traits.timer_step_ns = 500;
         traits.shares_host_memory = ask(CudaAttribute::IsIntegrated) != 0;
         traits.has_shared_memory = ask(CudaAttribute::HasManagedMemory) != 0;

@@ -6,5 +6,5 @@
 sushisycl_add_module(
     NAME spec_headers TIER umbrella HEADER_ONLY
     DEPENDS access_modes accessors atomics buffers device_copyable devices events exceptions
-        feature_macros group_algorithms index_space math memory_spaces properties queues reduction
-        usm_allocation vector_types)
+        feature_macros group_algorithms index_space math matrix memory_spaces properties
+        property_lists queues reduction usm_allocation vector_types)

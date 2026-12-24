@@ -35,6 +35,7 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/matrix_products/matrix_product_queries.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 
@@ -109,6 +110,7 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_RANGE_GROUP_COUNT, traits.compute_units * K_RANGE_GROUPS_PER_UNIT)
             .set(Runtime::K_LOCAL_MEMORY_SIZE, traits.local_memory_bytes)
             .set(Runtime::K_HAS_OWN_LOCAL_MEMORY, true)
+            .set(Runtime::K_HALF_PRODUCT_EDGE, traits.half_product_edge)
             .set(Runtime::K_ATOMIC_ORDERS, every_order())
             .set(Runtime::K_FENCE_ORDERS, every_order())
             .set(Runtime::K_ATOMIC_SCOPES, every_scope())

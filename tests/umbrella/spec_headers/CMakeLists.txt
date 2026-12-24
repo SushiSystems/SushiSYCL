@@ -5,5 +5,7 @@
 
 sushisycl_add_module_tests(
     MODULE spec_headers RUNTIME
-    SOURCES ext/oneapi/compile_group_local_memory.cpp
+    SOURCES
+        ext/oneapi/compile_group_local_memory.cpp
+        ext/oneapi/matrix/compile_matrix.cpp
     KERNEL_SOURCES test_sycl.cpp)

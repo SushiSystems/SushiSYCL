@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-4 to be verified
 **About:** The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability
-**Modules:** none
+**Modules:** `modules/extension/`, `modules/runtime/matrix_products/`
 
 ## Problem
 
@@ -21,7 +21,8 @@ each one by its feature-test macro or by `__has_include`:
 | `sycl_ext_oneapi_forward_progress`, `sycl_ext_oneapi_root_group` | sushiblas: `work_group_progress_capabilities`, `use_root_sync`, `max_num_work_groups` (queried via `get_kernel_id` and `get_kernel_bundle<executable>` in `ticketed_launch.hpp`) |
 | `sycl_ext_oneapi_kernel_properties` | sushiblas: `get(properties_tag)` on kernel objects |
 | `sycl_ext_oneapi_group_local_memory` | sushiblas: `group_local_memory_for_overwrite` |
-| `sycl_ext_oneapi_matrix` | sushiblas: `joint_matrix` half by half into float, K of 16, on NVIDIA GPUs |
+| `sycl_ext_oneapi_matrix` | sushiblas: `joint_matrix` half by half into float, K of 16, on NVIDIA and Intel GPUs, and `matrix_combinations` |
+| `sycl_ext_oneapi_properties` | sushiblas: the lists the kernel properties and `joint_matrix_prefetch` take |
 
 Each one needs the SYCL interface its specification gives, and most need something from a backend
 that the core runtime interfaces do not carry: peer access, imported memory, a cooperative launch,
@@ -34,7 +35,13 @@ under the namespace and header path the specification gives, so consumer code co
 An extension that needs a backend feature declares a capability interface in a runtime module of its
 own; a backend implements the capabilities it can, and a device without one reports the extension's
 aspect absent. An extension that needs a device fact declares its keys in its runtime module, with
-the key type of `runtime/device_info`. Adding an extension therefore adds modules and edits none.
+the key type of `runtime/device_info`.
+
+**Ruling: a member function belongs to the module of its class.** Several extensions add members to
+`queue`, `handler` or `device`, and C++ lets nobody add one from outside. Those members, and the
+enumerators of `aspect`, are written in the API modules, and call the capability of the extension's
+runtime module. Everything else of an extension, its types, free functions and device descriptors,
+is a module of its own, so an extension without members edits no other module.
 
 **Ruling: a feature-test macro promises the whole extension at its version, or it is not defined.**
 SushiSYCL implements only the external memory and external semaphore parts of
@@ -58,8 +65,14 @@ what lets consumer code compile unchanged, and publishes no second copy under a 
 
 **Ruling: matrix support follows the combinations sushiblas uses.** On NVPTX `joint_matrix` covers
 half by half into float with fragments of 16 by 16 by 16, through the target's matrix primitives
-(DEVICE_LIBRARY). `matrix_combinations` lists exactly that on SM 8.0 and above and nothing on the
-host device.
+(DEVICE_LIBRARY). `matrix_combinations` lists exactly that on SM 7.0 and above, where clang has the
+built-ins, and nothing on every other device. A matrix of another shape does not compile for NVIDIA.
+For a target without matrix units every matrix compiles and its operations refuse: sushiblas keeps
+the kernels of all vendors in one source and launches those the list allows.
+
+Intel's matrix units are left out. SPIR-V reaches them through `OpTypeCooperativeMatrixKHR`, and
+only Intel's fork of clang has a type for it; upstream clang 23 has none. An Intel GPU therefore
+lists no product, and sushiblas takes its path without matrices there.
 
 ## Literature review
 
@@ -87,6 +100,8 @@ host device.
 | `runtime/forward_progress` | runtime | `CooperativeLaunchCapability` (`max_active_work_groups` and `launch_cooperative`) and the keys of the progress capabilities |
 | `runtime/intel_device_info` | runtime | The keys of the Intel device descriptors |
 | `runtime/device_architecture` | runtime | The key of the device's architecture |
+| `runtime/matrix_products` | runtime | The key of the fragments a device multiplies |
+| `extension/property_lists` | extension | `properties`, `property_value`, and the sorting that makes two lists of the same properties one type |
 | `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for` and the other launch functions without an event |
 | `extension/enqueue_barrier` | extension | `ext_oneapi_submit_barrier`, with and without a list of events |
 | `extension/peer_access` | extension | The peer access queries and calls on `device` |
@@ -95,9 +110,9 @@ host device.
 | `extension/intel_device_info` | extension | The Intel device descriptors and their aspects |
 | `extension/device_architecture` | extension | The `architecture` enumeration and `ext_oneapi_architecture_is` |
 | `extension/forward_progress` | extension | The progress capabilities, root groups, `use_root_sync` |
-| `extension/kernel_properties` | extension | `properties`, `properties_tag`, `sub_group_size` and the other kernel properties |
+| `extension/kernel_properties` | extension | `properties_tag`, `sub_group_size` and the other kernel properties |
 | `extension/group_local_memory` | extension | `group_local_memory_for_overwrite` and `group_local_memory` |
-| `extension/matrix` | extension | `joint_matrix` and its operations over the target's matrix primitives |
+| `extension/matrix` | extension | `joint_matrix` and its operations over the target's matrix primitives, `matrix_combinations`, the prefetch hint |
 
 ### How each maps
 
@@ -113,7 +128,7 @@ host device.
 | Forward progress | `use_root_sync` validates residency through `CooperativeLaunchCapability::max_active_work_groups` and launches concurrently (`cuLaunchCooperativeKernel` on `cuda`, one dedicated OS worker thread per work-group on `host` so atomic spin loops in `ticketed_launch.hpp` never deadlock); `kernel::ext_oneapi_get_info` exposes `max_num_work_groups` on kernels from `api/kernel_bundles` (API). `group_barrier(root_group)` is deferred after v0.1.0 since no consumer calls it; progress capabilities are keys of `runtime/forward_progress` |
 | Kernel properties | Read at compile time from both `get(properties_tag)` on the kernel functor and launch-site `properties{...}` arguments; `work_group_size<N...>` becomes a constant in the kernel and `.reqntid` in the PTX (COMPILATION, page CODE_GENERATION); emits SPIR-V `SubgroupSize` when `sub_group_size<N>` is specified on Intel targets, and throws `errc::kernel_not_supported` when the device lacks a requested size |
 | Group local memory | The contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
-| Matrix | The target's matrix primitives |
+| Matrix | The target's matrix primitives; `matrix_combinations` reads `K_HALF_PRODUCT_EDGE`, which `cuda` answers with 16 |
 
 ## Phases
 
@@ -122,7 +137,7 @@ host device.
 | 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | planned |
 | 2 | Device architecture, Intel device information, forward progress and root groups | planned |
 | 3 | Peer access, external memory and external semaphores on cuda (page EXTERNAL_RESOURCES) | planned |
-| 4 | joint_matrix on NVPTX | planned |
+| 4 | Property lists and joint_matrix on NVPTX | built |
 
 ## Open questions
 

@@ -25,7 +25,7 @@
  * @file group_local_memory.hpp
  * @brief Includes the local memory a group shares, at the path of the oneAPI extension.
  * @author Mustafa Garip
- * @see modules/api/spec_headers/README.md
+ * @see modules/umbrella/spec_headers/README.md
  */
 
 #pragma once
