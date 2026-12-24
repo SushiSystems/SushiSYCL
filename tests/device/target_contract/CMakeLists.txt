@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_atomic_access.cpp
         compile_group_scope.cpp
+        compile_gpu_range_group.cpp
         compile_has_launch_place.cpp
         compile_has_math.cpp
         compile_is_target_intrinsics.cpp

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file current_target.hpp
  * @brief Makes an NVIDIA GPU the target of the compiler pass that includes it.

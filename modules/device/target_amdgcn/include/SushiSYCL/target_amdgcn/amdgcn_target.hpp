@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file amdgcn_target.hpp
  * @brief Declares what an AMD GPU supplies to the code of a kernel.
@@ -40,6 +39,7 @@
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_math.hpp>
+#include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -60,7 +60,7 @@ namespace SushiSYCL::TargetAmdgcn
             static constexpr std::uint32_t K_MAX_SUB_GROUPS = 32;
 
             /// @brief Counts the work-items of a group that serves a plain range.
-            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = 256;
+            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = K_GPU_RANGE_GROUP_SIZE;
 
             /// @brief Counts the bytes of the largest kernel object HIP passes.
             static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 4096;
@@ -115,8 +115,7 @@ namespace SushiSYCL::TargetAmdgcn
             /// @brief Returns how many work-items the sub-group holds.
             [[nodiscard]] static std::uint32_t sub_group_size() noexcept
             {
-                const std::uint32_t left =
-                    local_size() - sub_group_id() * K_SUB_GROUP_SIZE;
+                const std::uint32_t left = local_size() - sub_group_id() * K_SUB_GROUP_SIZE;
                 return left < K_SUB_GROUP_SIZE ? left : K_SUB_GROUP_SIZE;
             }
 
@@ -130,8 +129,8 @@ namespace SushiSYCL::TargetAmdgcn
             static void barrier(GroupScope scope, MemoryScope visibility)
             {
                 // The barrier instructions order no access, so the fences always stand around them.
-                const MemoryScope least = scope == GroupScope::WorkGroup ? MemoryScope::WorkGroup
-                                                                         : MemoryScope::SubGroup;
+                const MemoryScope least =
+                    scope == GroupScope::WorkGroup ? MemoryScope::WorkGroup : MemoryScope::SubGroup;
                 const MemoryScope seen_by = visibility > least ? visibility : least;
                 fence(MemoryOrder::Release, seen_by);
                 if (scope == GroupScope::WorkGroup)

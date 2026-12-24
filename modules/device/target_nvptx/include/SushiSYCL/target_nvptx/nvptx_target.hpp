@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file nvptx_target.hpp
  * @brief Declares what an NVIDIA GPU supplies to the code of a kernel.
@@ -39,6 +38,7 @@
 #include <SushiSYCL/gpu_builtins/scoped_operations.hpp>
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
+#include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -60,7 +60,7 @@ namespace SushiSYCL::TargetNvptx
             static constexpr std::uint32_t K_MAX_SUB_GROUPS = 32;
 
             /// @brief Counts the work-items of a group that serves a plain range.
-            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = 256;
+            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = K_GPU_RANGE_GROUP_SIZE;
 
             /// @brief Counts the bytes of the largest kernel object, which PTX 8.0 sets.
             static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 4352;
@@ -88,8 +88,8 @@ namespace SushiSYCL::TargetNvptx
             {
                 const std::uint32_t rows = count(__nvvm_read_ptx_sreg_ntid_y());
                 const std::uint32_t columns = count(__nvvm_read_ptx_sreg_ntid_x());
-                const std::uint32_t row =
-                    count(__nvvm_read_ptx_sreg_tid_z()) * rows + count(__nvvm_read_ptx_sreg_tid_y());
+                const std::uint32_t row = count(__nvvm_read_ptx_sreg_tid_z()) * rows +
+                                          count(__nvvm_read_ptx_sreg_tid_y());
                 return row * columns + count(__nvvm_read_ptx_sreg_tid_x());
             }
 
@@ -114,8 +114,7 @@ namespace SushiSYCL::TargetNvptx
             /// @brief Returns how many work-items the sub-group holds.
             [[nodiscard]] static std::uint32_t sub_group_size() noexcept
             {
-                const std::uint32_t left =
-                    local_size() - sub_group_id() * K_SUB_GROUP_SIZE;
+                const std::uint32_t left = local_size() - sub_group_id() * K_SUB_GROUP_SIZE;
                 return left < K_SUB_GROUP_SIZE ? left : K_SUB_GROUP_SIZE;
             }
 
@@ -129,9 +128,9 @@ namespace SushiSYCL::TargetNvptx
             static void barrier(GroupScope scope, MemoryScope visibility)
             {
                 // The barrier itself orders the accesses for the group that waits.
-                const bool is_wider = visibility > (scope == GroupScope::WorkGroup
-                                                        ? MemoryScope::WorkGroup
-                                                        : MemoryScope::SubGroup);
+                const bool is_wider =
+                    visibility > (scope == GroupScope::WorkGroup ? MemoryScope::WorkGroup
+                                                                 : MemoryScope::SubGroup);
                 if (is_wider)
                 {
                     fence(MemoryOrder::AcquireRelease, visibility);

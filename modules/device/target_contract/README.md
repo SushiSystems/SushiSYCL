@@ -13,6 +13,7 @@ headers compile from C++17 on.
 | `atomic_access.hpp` | `AtomicAccess`, the order, the scope and the memory of an atomic operation |
 | `work_item_place.hpp` | `WorkItemPlace`, the indices of a group and of a work-item in it |
 | `has_launch_place.hpp` | `has_launch_place_v<Target>`, true for a target whose device starts the kernel |
+| `gpu_range_group.hpp` | `K_GPU_RANGE_GROUP_SIZE`, the work-items of the groups a GPU runs a plain range in |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
 
 ## What a target offers

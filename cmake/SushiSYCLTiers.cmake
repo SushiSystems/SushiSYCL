@@ -49,6 +49,7 @@ set(SUSHISYCL_MODULE_TIERS
     runtime_root        runtime
     work_group_runner   backend
     allocation_table    backend
+    launch_groups       backend
     host                backend
     driver              compiler
     host_target         compiler

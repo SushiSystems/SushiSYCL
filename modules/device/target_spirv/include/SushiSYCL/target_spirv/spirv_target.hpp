@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_target.hpp
  * @brief Declares what a GPU that takes SPIR-V supplies to the code of a kernel.
@@ -38,6 +37,7 @@
 #include <SushiSYCL/gpu_builtins/native_half.hpp>
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
+#include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -59,7 +59,7 @@ namespace SushiSYCL::TargetSpirv
             static constexpr std::uint32_t K_MAX_SUB_GROUPS = 128;
 
             /// @brief Counts the work-items of a group that serves a plain range.
-            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = 256;
+            static constexpr std::uint32_t K_RANGE_GROUP_SIZE = K_GPU_RANGE_GROUP_SIZE;
 
             /// @brief Counts the bytes of the largest kernel object Intel's GPUs take.
             static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 2048;
@@ -122,8 +122,8 @@ namespace SushiSYCL::TargetSpirv
             /// @brief Waits until all of @p scope are here; @p visibility sees what they wrote.
             static void barrier(GroupScope scope, MemoryScope visibility)
             {
-                const MemoryScope least = scope == GroupScope::WorkGroup ? MemoryScope::WorkGroup
-                                                                         : MemoryScope::SubGroup;
+                const MemoryScope least =
+                    scope == GroupScope::WorkGroup ? MemoryScope::WorkGroup : MemoryScope::SubGroup;
                 __spirv_ControlBarrier(spirv_scope(scope),
                                        spirv_scope(visibility > least ? visibility : least),
                                        spirv_semantics(MemoryOrder::Sequential));
