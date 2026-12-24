@@ -52,7 +52,8 @@ namespace SushiSYCL::GpuBackend
             ~NodeGraph() override;
 
             Status launch(StreamHandle stream) override;
-            Status update(const DriverGraph& now, const DriverGraph& next) override;
+            [[nodiscard]] Runtime::UpdateOutcome update(const DriverGraph& now,
+                                                        const DriverGraph& next) override;
 
         private:
             /// @brief Takes over @p graph, which has no nodes.

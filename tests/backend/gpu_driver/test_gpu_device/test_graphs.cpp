@@ -145,9 +145,9 @@ TEST_F(Small_GpuGraphs, TakeNewCommandsInPlace)
     const auto built = context_->capability<GraphCapability>()->build(graph).value();
     record_.calls.clear();
     const Graph second = graph_of(launch_of(6), 4);
-    ASSERT_EQ(built->update(second), Status::Ok);
+    ASSERT_EQ(built->update(second).value(), UpdateOutcome::Taken);
     const Graph third = graph_of(launch_of(7), 8);
-    ASSERT_EQ(built->update(third), Status::Ok);
+    ASSERT_EQ(built->update(third).value(), UpdateOutcome::Taken);
     EXPECT_EQ(record_.calls,
               (Calls{"replace 1 launch 6", "replace 1 launch 7", "replace 2 set 8"}));
 }
@@ -159,8 +159,20 @@ TEST_F(Small_GpuGraphs, NeedANewObjectForACopyOfAnotherShape)
     record_.calls.clear();
     HeldStridedCopy one_slice = std::get<HeldStridedCopy>(slices());
     one_slice.copy.slice_count = 1;
-    EXPECT_EQ(built->update(graph_of(one_slice, 4)), Status::Unsupported);
+    EXPECT_EQ(built->update(graph_of(one_slice, 4)).value(), UpdateOutcome::Untaken);
     EXPECT_EQ(record_.calls, Calls{});
+}
+
+TEST_F(Small_GpuGraphs, StayAsTheyWereAfterCommandsTheDriverDoesNotTake)
+{
+    const Graph graph = graph_of(launch_of(5), 4);
+    const auto built = context_->capability<GraphCapability>()->build(graph).value();
+    record_.calls.clear();
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(built->update(graph_of(launch_of(1001), 4)).status(), Status::Unsupported);
+    const Graph next = graph_of(launch_of(6), 4);
+    EXPECT_EQ(built->update(next).value(), UpdateOutcome::Taken);
+    EXPECT_EQ(record_.calls, Calls{"replace 1 launch 6"});
 }
 
 TEST(Small_GpuDevice, OffersGraphsOnlyWhenTheDriverRunsThem)

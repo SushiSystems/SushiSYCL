@@ -28,12 +28,11 @@ sushisycl_add_module(
         platform_handles_linux.cpp
         platform_handles_windows.cpp
         split_commands.cpp
-    DEPENDS backend_interface device_image device_info external_resources group_progress kernel_slots
-        launch_groups peer_access status
+    DEPENDS backend_interface device_image device_info external_resources graph group_progress
+        kernel_slots launch_groups peer_access status
     PRIVATE_DEPENDS
         allocation_table
         device_architecture
-        graph
         intel_device_info
         logging
         matrix_products

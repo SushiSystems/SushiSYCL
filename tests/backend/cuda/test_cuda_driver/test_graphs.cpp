@@ -44,6 +44,7 @@
 using namespace SushiSYCL::CudaBackend;
 using namespace SushiSYCL::GpuBackend;
 using SushiSYCL::Status;
+using SushiSYCL::Runtime::UpdateOutcome;
 
 namespace
 {
@@ -108,9 +109,9 @@ TEST_F(Small_CudaGraphs, NeedANewGraphForACopyThatCrossesAnotherWay)
     const DriverGraph longer = graph_of(ByteCopy{bytes_.data(), on_host, 32}, std::monostate{});
     const DriverGraph back = graph_of(ByteCopy{on_host, bytes_.data(), 32}, std::monostate{});
     const auto built = driver_.graphs->build(now).value();
-    EXPECT_EQ(built->update(now, longer), Status::Ok);
+    EXPECT_EQ(built->update(now, longer), UpdateOutcome::Taken);
     EXPECT_EQ(cuda_record().copy.width, 32U);
-    EXPECT_EQ(built->update(longer, back), Status::Unsupported);
+    EXPECT_EQ(built->update(longer, back), UpdateOutcome::Untaken);
     EXPECT_EQ(cuda_record().calls_of("graph_exec_memcpy_node_set_params"), 1U);
 }
 
@@ -119,7 +120,7 @@ TEST_F(Small_CudaGraphs, TakeANewSetInPlace)
     const DriverGraph now = graph_of(ByteSet{bytes_.data(), {7, 4}, 8}, std::monostate{});
     const DriverGraph next = graph_of(ByteSet{bytes_.data(), {9, 4}, 4}, std::monostate{});
     const auto built = driver_.graphs->build(now).value();
-    ASSERT_EQ(built->update(now, next), Status::Ok);
+    ASSERT_EQ(built->update(now, next), UpdateOutcome::Taken);
     EXPECT_EQ(cuda_record().set.value, 9U);
     EXPECT_EQ(cuda_record().calls_of("graph_exec_memset_node_set_params"), 1U);
     EXPECT_EQ(cuda_record().calls_of("graph_instantiate"), 1U);

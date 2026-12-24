@@ -117,7 +117,7 @@ TEST_F(Small_LevelZeroGraphs, WaitForTheOldestRunWhenEveryListRuns)
 TEST_F(Small_LevelZeroGraphs, NeedANewGraphForNewCommands)
 {
     const auto built = graphs_->build(graph_).value();
-    EXPECT_EQ(built->update(graph_), Status::Unsupported);
+    EXPECT_EQ(built->update(graph_).value(), UpdateOutcome::Untaken);
 }
 
 TEST_F(Small_LevelZeroGraphs, DestroyAListThatCannotBeClosed)

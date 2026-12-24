@@ -57,22 +57,27 @@ namespace SushiSYCL::GpuBackend
                     return built_->launch(static_cast<GpuStream&>(stream).handle());
                 }
 
-                Status update(const Runtime::Graph& graph) override
+                [[nodiscard]] Result<Runtime::UpdateOutcome>
+                update(const Runtime::Graph& graph) override
                 {
                     Result<DriverGraph> lowered = lowered_graph(graph, limits_);
+                    if (!lowered)
+                    {
+                        return lowered.status();
+                    }
                     // Rows that lie otherwise can take another number of commands.
-                    if (!lowered || lowered.value().edges != commands_->edges ||
+                    if (lowered.value().edges != commands_->edges ||
                         lowered.value().nodes.size() != commands_->nodes.size())
                     {
-                        return Status::Unsupported;
+                        return Runtime::UpdateOutcome::Untaken;
                     }
                     auto next = std::make_unique<const DriverGraph>(std::move(lowered).value());
-                    const Status updated = built_->update(*commands_, *next);
-                    if (updated == Status::Ok)
+                    const Runtime::UpdateOutcome outcome = built_->update(*commands_, *next);
+                    if (outcome == Runtime::UpdateOutcome::Taken)
                     {
                         commands_ = std::move(next);
                     }
-                    return updated;
+                    return outcome;
                 }
 
             private:

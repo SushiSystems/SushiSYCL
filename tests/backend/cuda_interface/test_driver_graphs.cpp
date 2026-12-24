@@ -44,6 +44,7 @@ using namespace SushiSYCL::GpuBackend;
 using SushiSYCL::Status;
 using SushiSYCL::CudaInterface::LaunchedNode;
 using SushiSYCL::CudaInterface::NodePlace;
+using SushiSYCL::Runtime::UpdateOutcome;
 
 namespace
 {
@@ -127,7 +128,7 @@ TEST_F(Small_DriverGraphs, TakeANewLaunchInPlace)
     more.counts = {1, 2, 5};
     const auto built = graphs_.build(now).value();
 
-    ASSERT_EQ(built->update(now, graph_of(more, std::monostate{})), Status::Ok);
+    ASSERT_EQ(built->update(now, graph_of(more, std::monostate{})), UpdateOutcome::Taken);
     EXPECT_EQ(fake_record().launch[0], 5U);
     EXPECT_EQ(fake_record().calls_of("graph_exec_kernel_node_set_params"), 1U);
     EXPECT_EQ(fake_record().calls_of("graph_instantiate"), 1U);
@@ -141,8 +142,8 @@ TEST_F(Small_DriverGraphs, NeedANewGraphForOtherRows)
     const DriverGraph now = graph_of(rows, std::monostate{});
     const auto built = graphs_.build(now).value();
 
-    EXPECT_EQ(built->update(now, graph_of(more, std::monostate{})), Status::Unsupported);
-    EXPECT_EQ(built->update(now, now), Status::Ok);
+    EXPECT_EQ(built->update(now, graph_of(more, std::monostate{})), UpdateOutcome::Untaken);
+    EXPECT_EQ(built->update(now, now), UpdateOutcome::Taken);
 }
 
 TEST_F(Small_DriverGraphs, AreDestroyedWithWhatIsLaunched)

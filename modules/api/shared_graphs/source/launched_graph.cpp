@@ -119,21 +119,21 @@ namespace SushiSYCL::Api
         return last_;
     }
 
-    Status LaunchedGraph::update(Runtime::Graph graph)
+    Result<Runtime::UpdateOutcome> LaunchedGraph::update(Runtime::Graph graph)
     {
         // Launches the device has not ended still use the borrowed memory.
-        if (is_held() || !scratch_.is_empty() || borrows_memory(graph))
+        if (is_broken_ || is_held() || !scratch_.is_empty() || borrows_memory(graph))
         {
-            return Status::Unsupported;
+            return Runtime::UpdateOutcome::Untaken;
         }
         auto kept = std::make_unique<const Runtime::Graph>(std::move(graph));
-        const Status updated = executable_->update(*kept);
-        if (updated == Status::Ok)
+        const Result<Runtime::UpdateOutcome> outcome = executable_->update(*kept);
+        if (outcome && outcome.value() == Runtime::UpdateOutcome::Taken)
         {
             graph_ = std::move(kept);
         }
-        is_broken_ = updated != Status::Ok && updated != Status::Unsupported;
-        return updated;
+        is_broken_ = outcome && outcome.value() == Runtime::UpdateOutcome::Broken;
+        return outcome;
     }
 
     DrainState LaunchedGraph::drain_state()

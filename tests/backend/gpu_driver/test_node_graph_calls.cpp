@@ -41,13 +41,14 @@
 
 using namespace SushiSYCL::GpuBackend;
 using SushiSYCL::Status;
+using SushiSYCL::Runtime::UpdateOutcome;
 
 namespace
 {
     using Calls = std::vector<std::string>;
 
-    /// @brief Returns a graph with a copy of @p copied bytes, a set of @p set elements behind it and
-    /// a node without work behind both.
+    /// @brief Returns a graph with a copy of @p copied bytes, a set of @p set elements behind it,
+    /// and a node without work behind both.
     DriverGraph graph_of(std::size_t copied, std::size_t set)
     {
         DriverGraph graph;
@@ -112,14 +113,14 @@ TEST_F(Small_NodeGraph, LaunchesWithOneCall)
 
 TEST_F(Small_NodeGraph, ReplacesOnlyTheCommandsThatDiffer)
 {
-    EXPECT_EQ(built_->update(now_, graph_of(16, 8)), Status::Ok);
+    EXPECT_EQ(built_->update(now_, graph_of(16, 8)), UpdateOutcome::Taken);
     EXPECT_EQ(record_.calls, Calls{"replace 2 set 8"});
 }
 
 TEST_F(Small_NodeGraph, ChangesNothingWhenOneCommandCannotBeReplaced)
 {
     record_.replaces_commands = false;
-    EXPECT_EQ(built_->update(now_, graph_of(32, 8)), Status::Unsupported);
+    EXPECT_EQ(built_->update(now_, graph_of(32, 8)), UpdateOutcome::Untaken);
     EXPECT_EQ(record_.calls, Calls{});
 }
 
@@ -127,13 +128,13 @@ TEST_F(Small_NodeGraph, ChangesNothingWhenACommandIsOfAnotherKind)
 {
     DriverGraph next = now_;
     next.nodes[0].command = RowCopy{};
-    EXPECT_EQ(built_->update(now_, next), Status::Unsupported);
+    EXPECT_EQ(built_->update(now_, next), UpdateOutcome::Untaken);
     EXPECT_EQ(record_.calls, Calls{});
 }
 
-TEST_F(Small_NodeGraph, TellsAnUpdateThatFailedHalfWayFromOneThatIsNotSupported)
+TEST_F(Small_NodeGraph, IsBrokenByAnUpdateThatFailsHalfWay)
 {
     record_.failures["replace"] = Status::Unsupported;
-    EXPECT_EQ(built_->update(now_, graph_of(32, 8)), Status::BackendFailure);
+    EXPECT_EQ(built_->update(now_, graph_of(32, 8)), UpdateOutcome::Broken);
     EXPECT_EQ(record_.calls, Calls{"replace 1 copy 32"});
 }

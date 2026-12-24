@@ -78,9 +78,9 @@ namespace SushiSYCL::Runtime
         return Status::Ok;
     }
 
-    Status ReplayedGraph::update(const Graph& graph)
+    Result<UpdateOutcome> ReplayedGraph::update(const Graph& graph)
     {
         graph_ = &graph;
-        return Status::Ok;
+        return UpdateOutcome::Taken;
     }
 } // namespace SushiSYCL::Runtime

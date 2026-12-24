@@ -145,9 +145,10 @@ namespace SushiSYCL::Api
                          graph.nodes().size(), launched_->graph().nodes().size());
             return Status::TopologyMismatch;
         }
-        if (launched_->update(graph) == Status::Ok)
+        const Result<Runtime::UpdateOutcome> outcome = launched_->update(graph);
+        if (!outcome || outcome.value() == Runtime::UpdateOutcome::Taken)
         {
-            return Status::Ok;
+            return outcome.status();
         }
         Result<std::unique_ptr<LaunchedGraph>> made =
             LaunchedGraph::build(device_, std::move(graph), launched_->last());

@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_graph_capability.cpp
         compile_graph_node.cpp
+        compile_update_outcome.cpp
         test_executable_graph.cpp
         test_graph.cpp
         test_graph_launch_command.cpp

@@ -36,6 +36,7 @@
 #include <SushiSYCL/graph/graph.hpp>
 #include <SushiSYCL/graph/graph_launch_command.hpp>
 #include <SushiSYCL/graph/graph_scratch.hpp>
+#include <SushiSYCL/graph/update_outcome.hpp>
 #include <SushiSYCL/shared_queue/drainable.hpp>
 #include <SushiSYCL/shared_queue/given_command.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
@@ -83,10 +84,9 @@ namespace SushiSYCL::Api
              * @brief Takes the commands of @p graph, which has the same topology, for the launches
              *        that follow.
              *
-             * @return `Status::Unsupported` when nothing has changed because only a new object can
-             *         take them. Another failure breaks this one.
+             * @return What became of this one, or why the device takes the commands in no object.
              */
-            [[nodiscard]] Status update(Runtime::Graph graph);
+            [[nodiscard]] Result<Runtime::UpdateOutcome> update(Runtime::Graph graph);
 
             [[nodiscard]] DrainState drain_state() override;
 

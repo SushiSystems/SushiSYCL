@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-25 — shared_graphs: Fixed an update after one that had failed half-way, which could leave commands of the failed one in the graph (`modules/api/shared_graphs/`).
+- 2026-12-25 — graph: Changed the update of a graph to answer with an `UpdateOutcome`, so commands the device refuses are refused and logged once (`modules/runtime/graph/`).
 - 2026-12-25 — gpu_driver: Changed peers to name themselves with a `PeerDevice`, in place of handing their calls to each other (`modules/backend/gpu_driver/`).
 - 2026-12-24 — driver: Fixed kernels for AMD GPUs on Windows, whose link looked for the C++ library of the host that Microsoft's headers name (`modules/compiler/amdgcn_target/`).
 - 2026-12-24 — target_spirv: Fixed kernels for Intel GPUs that pass values between the work-items of a sub-group, which the translator refused; they take the shuffle of SPIR-V 1.3 (`modules/device/target_spirv/`).

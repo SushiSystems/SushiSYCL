@@ -76,25 +76,22 @@ namespace SushiSYCL::GpuBackend
         return calls_.launch(launch_, stream);
     }
 
-    Status NodeGraph::update(const DriverGraph& now, const DriverGraph& next)
+    Runtime::UpdateOutcome NodeGraph::update(const DriverGraph& now, const DriverGraph& next)
     {
         if (!can_replace_all(now, next))
         {
-            return Status::Unsupported;
+            return Runtime::UpdateOutcome::Untaken;
         }
         for (std::size_t place = 0; place < nodes_.size(); ++place)
         {
             const DriverCommand& command = next.nodes[place].command;
-            const Status replaced = command == now.nodes[place].command
-                                        ? Status::Ok
-                                        : calls_.replace(launch_, nodes_[place], command);
-            if (replaced != Status::Ok)
+            if (command != now.nodes[place].command &&
+                calls_.replace(launch_, nodes_[place], command) != Status::Ok)
             {
-                // Some nodes have changed, so this must not read as a graph left as it was.
-                return replaced == Status::Unsupported ? Status::BackendFailure : replaced;
+                return Runtime::UpdateOutcome::Broken;
             }
         }
-        return Status::Ok;
+        return Runtime::UpdateOutcome::Taken;
     }
 
     Status NodeGraph::fill(const DriverGraph& graph)

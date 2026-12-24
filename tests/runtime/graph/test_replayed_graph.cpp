@@ -87,7 +87,7 @@ TEST(Small_ReplayedGraph, LaunchesTheCommandsOfAnUpdate)
     const Graph before = graph_over(4);
     const Graph after = graph_over(5);
     ReplayedGraph replayed(before);
-    ASSERT_EQ(replayed.update(after), Status::Ok);
+    ASSERT_EQ(replayed.update(after).value(), UpdateOutcome::Taken);
     ASSERT_EQ(replayed.launch(stream), Status::Ok);
     EXPECT_EQ(recording.calls.front(), "launch 5");
 }

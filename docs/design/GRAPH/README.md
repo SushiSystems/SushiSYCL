@@ -149,7 +149,10 @@ the last one as a dependency.
 An update first asks the `ExecutableGraph` to take the new commands in place. When it cannot, a new
 one is built and the old one retires. That happens in four cases: the kernels borrow memory, a queue
 still holds a launch behind a host task, the backend cannot update, or a copy changes between kinds
-of memory.
+of memory. `UpdateOutcome` tells these cases apart from an update that failed half-way and from one
+that took place. Commands the device refuses, such as more work-groups than one launch takes, come
+back as a `Status`: a new object would refuse them too, so none is built and the graph stays as it
+was.
 
 A graph nobody holds goes to `RetiredObjects`, as a queue does (RUNTIME). It ends when its last
 launch has, and letting go of it blocks nobody.

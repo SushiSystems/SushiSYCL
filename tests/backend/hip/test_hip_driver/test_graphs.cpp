@@ -44,6 +44,7 @@
 using namespace SushiSYCL::HipBackend;
 using namespace SushiSYCL::GpuBackend;
 using SushiSYCL::Status;
+using SushiSYCL::Runtime::UpdateOutcome;
 
 namespace
 {
@@ -96,7 +97,7 @@ TEST_F(Small_HipGraphs, TakeANewCopyInPlace)
     const DriverGraph next =
         graph_of(ByteCopy{bytes_.data() + 32, bytes_.data(), 32}, std::monostate{});
     const auto built = driver_.graphs->build(now).value();
-    EXPECT_EQ(built->update(now, next), Status::Ok);
+    EXPECT_EQ(built->update(now, next), UpdateOutcome::Taken);
     EXPECT_EQ(hip_record().copied_bytes, 32U);
 }
 
@@ -105,7 +106,7 @@ TEST_F(Small_HipGraphs, TakeANewSetInPlace)
     const DriverGraph now = graph_of(ByteSet{bytes_.data(), {7, 4}, 8}, std::monostate{});
     const DriverGraph next = graph_of(ByteSet{bytes_.data(), {9, 4}, 4}, std::monostate{});
     const auto built = driver_.graphs->build(now).value();
-    ASSERT_EQ(built->update(now, next), Status::Ok);
+    ASSERT_EQ(built->update(now, next), UpdateOutcome::Taken);
     EXPECT_EQ(hip_record().set.value, 9U);
     EXPECT_EQ(hip_record().calls_of("graph_exec_memset_node_set_params"), 1U);
     EXPECT_EQ(hip_record().calls_of("graph_instantiate"), 1U);

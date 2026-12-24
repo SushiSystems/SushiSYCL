@@ -26,8 +26,9 @@ once.
 
 `update()` takes a graph with the same topology. It changes the `ExecutableGraph` in place where
 that is possible. Otherwise it builds a new `LaunchedGraph` and retires the old one, which a launch
-may still use. An update that failed half-way in the driver and could not be replaced leaves a graph
-no launch may follow.
+may still use. Commands the device refuses in any object are refused at once, and the graph stays as
+it was. An update that failed half-way in the driver and could not be replaced leaves a graph no
+launch may follow, until an update builds a new one.
 
 ## End
 

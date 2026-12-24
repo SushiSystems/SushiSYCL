@@ -57,8 +57,9 @@ equal and asks for each of the others whether the driver can change it, before i
 When one cannot, it returns `Status::Unsupported`, nothing has changed, and the runtime builds a new
 graph. Level Zero has no nodes and implements `GraphCalls` itself.
 
-The module depends on `backend_interface`, `device_image`, `device_info`, `group_progress`,
-`launch_groups` and `status`, and its sources on `allocation_table`, `device_architecture`,
-`graph`, `intel_device_info`, `logging`, `matrix_products`, `target_contract` and `usm`.
+The module depends on `backend_interface`, `device_image`, `device_info`, `external_resources`,
+`graph`, `group_progress`, `kernel_slots`, `launch_groups`, `peer_access` and `status`, and its
+sources on `allocation_table`, `device_architecture`, `intel_device_info`, `logging`,
+`matrix_products`, `target_contract` and `usm`.
 
 The tests are in `tests/backend/gpu_driver/`, over a driver that records its calls.

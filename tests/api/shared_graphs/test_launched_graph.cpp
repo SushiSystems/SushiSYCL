@@ -42,6 +42,7 @@
 
 using namespace SushiSYCL;
 using namespace SushiSYCL::Api;
+using SushiSYCL::Runtime::UpdateOutcome;
 
 namespace
 {
@@ -57,9 +58,9 @@ namespace
                         return Status::Ok;
                     }
 
-                    Status update(const Runtime::Graph&) override
+                    Result<UpdateOutcome> update(const Runtime::Graph&) override
                     {
-                        return Status::BackendFailure;
+                        return UpdateOutcome::Broken;
                     }
             };
 
@@ -115,7 +116,7 @@ TEST(Small_LaunchedGraph, TakesOtherCommandsInPlace)
     const KeptQueue queue = device.queue(QueueOrder::InOrder);
     const auto graph = build(device, copy_graph(8));
     launch(*graph, queue);
-    ASSERT_EQ(graph->update(copy_graph(16)), Status::Ok);
+    ASSERT_EQ(graph->update(copy_graph(16)).value(), UpdateOutcome::Taken);
     launch(*graph, queue);
     EXPECT_EQ(device.recording().calls.back(), "copy 16");
 }
@@ -124,23 +125,24 @@ TEST(Small_LaunchedGraph, LeavesWhatItsLaunchesUseToANewObject)
 {
     RecordedDevice device;
     const auto borrowing = build(device, borrowing_graph());
-    EXPECT_EQ(borrowing->update(borrowing_graph()), Status::Unsupported);
+    EXPECT_EQ(borrowing->update(borrowing_graph()).value(), UpdateOutcome::Untaken);
     const auto graph = build(device, copy_graph(8));
     {
         const Runtime::GraphLaunchCommand held = graph->command();
-        EXPECT_EQ(graph->update(copy_graph(16)), Status::Unsupported);
+        EXPECT_EQ(graph->update(copy_graph(16)).value(), UpdateOutcome::Untaken);
     }
     EXPECT_FALSE(graph->is_broken());
-    EXPECT_EQ(graph->update(copy_graph(16)), Status::Ok);
+    EXPECT_EQ(graph->update(copy_graph(16)).value(), UpdateOutcome::Taken);
 }
 
-TEST(Small_LaunchedGraph, IsBrokenAfterAnUpdateThatFailed)
+TEST(Small_LaunchedGraph, StaysBrokenAfterAnUpdateThatFailedHalfWay)
 {
     RecordedDevice device;
     StubbornGraphs graphs;
     device.context().offer<Runtime::GraphCapability>(graphs);
     const auto graph = build(device, copy_graph(8));
     EXPECT_FALSE(graph->is_broken());
-    EXPECT_EQ(graph->update(copy_graph(16)), Status::BackendFailure);
+    EXPECT_EQ(graph->update(copy_graph(16)).value(), UpdateOutcome::Broken);
+    EXPECT_EQ(graph->update(copy_graph(16)).value(), UpdateOutcome::Untaken);
     EXPECT_TRUE(graph->is_broken());
 }

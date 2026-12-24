@@ -35,6 +35,7 @@
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/graph/graph.hpp>
+#include <SushiSYCL/graph/update_outcome.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -59,10 +60,10 @@ namespace SushiSYCL::Runtime
              *        already keep theirs.
              *
              * @pre @p graph has the topology of the one before and outlives this or the next update.
-             * @return `Status::Unsupported` when only a new object can take them. After a failure this
-             *         one must not be launched again.
+             * @return What became of this one, or why the device takes the commands in no object; then
+             *         this one is as it was.
              */
-            virtual Status update(const Graph& graph) = 0;
+            [[nodiscard]] virtual Result<UpdateOutcome> update(const Graph& graph) = 0;
     };
 
     /**

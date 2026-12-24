@@ -34,6 +34,7 @@
 
 #include <SushiSYCL/gpu_driver/driver_graph.hpp>
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
+#include <SushiSYCL/graph/update_outcome.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -52,12 +53,11 @@ namespace SushiSYCL::GpuBackend
             /**
              * @brief Lets the launches that follow run @p next in place of @p now.
              *
-             * @pre Both have the same edges and @p now is what they run so far. @p next outlives the
-             *      object or its next update.
-             * @return `Status::Unsupported` when nothing has changed because only a new object can
-             *         run @p next.
+             * @pre Both have the same edges and @p now is what they run so far. @p next outlives
+             *      the object or its next update.
              */
-            virtual Status update(const DriverGraph& now, const DriverGraph& next) = 0;
+            [[nodiscard]] virtual Runtime::UpdateOutcome update(const DriverGraph& now,
+                                                                const DriverGraph& next) = 0;
     };
 
     /// @brief Builds graphs for one device; any thread may call it.

@@ -43,7 +43,7 @@ namespace SushiSYCL::Runtime
             explicit ReplayedGraph(const Graph& graph) noexcept;
 
             Status launch(Stream& stream) override;
-            Status update(const Graph& graph) override;
+            [[nodiscard]] Result<UpdateOutcome> update(const Graph& graph) override;
 
         private:
             const Graph* graph_;

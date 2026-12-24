@@ -52,7 +52,7 @@ The devices of one driver share a context, so a stream on one waits for a marker
 marker of another driver is waited for on the host.
 
 The module depends on `backend_interface`, `device_image`, `dynamic_library`, `gpu_driver` and
-`status`, and its sources on `external_resources`, `kernel_slots`, `logging`, `target_contract` and
-`version`.
+`status`, and its sources on `external_resources`, `graph`, `kernel_slots`, `logging`,
+`target_contract` and `version`.
 
 The tests are in `tests/backend/level_zero/`.

@@ -32,6 +32,6 @@ sushisycl_add_module(
         marker_event.cpp
         usable_spirv.cpp
     DEPENDS backend_interface device_image dynamic_library gpu_driver status
-    PRIVATE_DEPENDS external_resources kernel_slots logging target_contract version)
+    PRIVATE_DEPENDS external_resources graph kernel_slots logging target_contract version)
 
 sushisycl_add_plugin(MODULE level_zero ENTRY plugin_entry.cpp)

@@ -37,6 +37,7 @@
 #include <vector>
 
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
+#include <SushiSYCL/graph/update_outcome.hpp>
 #include <SushiSYCL/level_zero/level_zero_status.hpp>
 
 #include "command_stream.hpp"
@@ -163,9 +164,10 @@ namespace SushiSYCL::LevelZeroBackend
                     return given;
                 }
 
-                Status update(const DriverGraph& /*now*/, const DriverGraph& /*next*/) override
+                [[nodiscard]] Runtime::UpdateOutcome update(const DriverGraph& /*now*/,
+                                                            const DriverGraph& /*next*/) override
                 {
-                    return Status::Unsupported;
+                    return Runtime::UpdateOutcome::Untaken;
                 }
 
             private:

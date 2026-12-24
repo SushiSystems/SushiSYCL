@@ -33,7 +33,10 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <memory>
 #include <utility>
+
+#include <SushiSYCL/graph/graph_capability.hpp>
 
 #include "recorded_device.hpp"
 
@@ -72,6 +75,41 @@ namespace
         EventTicket ticket;
         return graph.launch_on(*queue.get(), {}, ticket, issue_in(queue));
     }
+
+    /// @brief Builds graphs of a device that takes the commands of no update, and counts them.
+    class RefusingGraphs final : public Runtime::GraphCapability
+    {
+            /// @brief Is a graph that launches nothing.
+            class RefusingGraph final : public Runtime::ExecutableGraph
+            {
+                public:
+                    Status launch(Runtime::Stream&) override
+                    {
+                        return Status::Ok;
+                    }
+
+                    Result<Runtime::UpdateOutcome> update(const Runtime::Graph&) override
+                    {
+                        return Status::Unsupported;
+                    }
+            };
+
+        public:
+            Result<std::unique_ptr<Runtime::ExecutableGraph>> build(const Runtime::Graph&) override
+            {
+                ++built_;
+                return std::unique_ptr<Runtime::ExecutableGraph>(std::make_unique<RefusingGraph>());
+            }
+
+            /// @brief Returns how many graphs it has built.
+            [[nodiscard]] int built() const noexcept
+            {
+                return built_;
+            }
+
+        private:
+            int built_ = 0;
+    };
 } // namespace
 
 TEST(Small_SharedExecutable, PutsALaunchBehindTheOneBefore)
@@ -129,6 +167,19 @@ TEST(Small_SharedExecutable, LaunchesTheCommandsOfItsLastUpdate)
     ASSERT_EQ(launch(graph, queue), Status::Ok);
     EXPECT_EQ(device.recording().calls.front(), "copy 8");
     EXPECT_EQ(device.recording().calls.back(), "copy 16");
+    graph.release();
+}
+
+TEST(Small_SharedExecutable, BuildsNoGraphOfCommandsTheDeviceRefused)
+{
+    RefusingGraphs graphs;
+    RecordedDevice device;
+    device.context().offer<Runtime::GraphCapability>(graphs);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
+    SharedExecutable& graph = create(device, copy_graph(8), GraphUpdates::Allowed);
+    EXPECT_EQ(graph.update(device.device(), copy_graph(16)), Status::Unsupported);
+    EXPECT_EQ(graphs.built(), 1);
+    EXPECT_EQ(launch(graph, queue), Status::Ok);
     graph.release();
 }
 
