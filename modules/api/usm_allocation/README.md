@@ -16,6 +16,10 @@ An allocation that cannot be made returns a null pointer, as the specification a
 alignment that is no power of two, or a size that overflows. Only a kind that does not exist throws.
 `usm_allocator` throws `errc::memory_allocation`, since a container needs an exception.
 
+On an NVIDIA GPU under Windows the host reads and writes shared memory only while no kernel of the
+program runs, in any queue. Otherwise the program ends with an access error
+(`docs/design/BACKENDS/README.md`, "cuda").
+
 A pointer into the middle of an allocation is recognised by the look-ups. `free` takes the start of
 one, and ignores a null pointer.
 

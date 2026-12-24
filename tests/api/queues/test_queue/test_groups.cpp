@@ -117,10 +117,12 @@ namespace
         sycl::queue queue;
         try
         {
-            queue.parallel_for(sycl::nd_range<2>(global, local),
-                               [](sycl::nd_item<2>)
-                               {
-                               });
+            queue
+                .parallel_for(sycl::nd_range<2>(global, local),
+                              [](sycl::nd_item<2>)
+                              {
+                              })
+                .wait();
         }
         catch (const sycl::exception& error)
         {

@@ -40,7 +40,9 @@ sy test --label large --filter 'Medium_*'
 ```
 
 A kernel of such a suite reaches only memory its device can: the elements of a `shared_vector()`
-(`shared_vector.hpp`), a buffer or an allocation of its own.
+(`shared_vector.hpp`), a buffer or an allocation of its own. A test waits for every kernel it
+launches, also for one it expects nothing of: on Windows the host cannot touch shared memory while a
+kernel runs, so the next test would end with an access error.
 
 ## Sources only a device pass reads
 

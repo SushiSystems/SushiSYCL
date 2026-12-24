@@ -171,7 +171,10 @@ The owner's card runs under WDDM, the display driver model, and three things dif
   CUDA then returns `CUDA_ERROR_LAUNCH_TIMEOUT`, which the plugin maps to `Status::DeviceLost` with
   a log line that names the limit, so a long kernel is not mistaken for a bad pointer.
 - **Shared allocations.** They have no concurrent access from host and device (Literature review),
-  so the device reports `usm_shared_allocations` without the atomic and system aspects.
+  so the device reports `usm_shared_allocations` without the atomic and system aspects. While any
+  kernel of the process runs, also in another queue, Windows denies the host every shared
+  allocation: the program ends with the exception `0xC0000006`, whose cause is `0xC0000022`. A queue
+  that ends does not wait for its kernels, so the program waits for them itself.
 
 ### hip and level_zero
 
