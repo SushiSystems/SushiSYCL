@@ -92,8 +92,8 @@ TEST(Small_CudaBackend, ListsEachDeviceWithWhatTheDriverTells)
     EXPECT_EQ(ask(device, K_DEVICE_VERSION).value(), "8.6");
     EXPECT_EQ(ask(device, K_DEVICE_ARCHITECTURE).value(),
               SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Nvidia, 8, 6));
-    EXPECT_EQ(ask(device, K_PCI_ADDRESS).value(), "0000:0A:00.0");
-    EXPECT_EQ(ask(device, K_DEVICE_UUID).value(), std::vector<std::uint64_t>(16, 0xf1));
+    EXPECT_EQ(ask(device, K_PCI_ADDRESS).value(), "0000:0c:00.0");
+    EXPECT_EQ(ask(device, K_DEVICE_UUID).value(), std::vector<std::uint64_t>(16, 0xa1));
 }
 
 TEST(Small_CudaBackend, LacksTheAspectOfWhatTheDriverRefusesToTell)
@@ -128,7 +128,7 @@ TEST(Small_CudaBackend, AsksTheDriverForFreeMemoryEachTime)
     cuda_record().free_bytes = 1024;
     EXPECT_EQ(ask(device, K_FREE_MEMORY).value(), 1024U);
     EXPECT_EQ(cuda_record().current, &own_context);
-    EXPECT_EQ(cuda_calls_of("primary_context_release"), cuda_calls_of("primary_context_retain"));
+    EXPECT_EQ(cuda_record().calls_of("primary_context_release"), cuda_record().calls_of("primary_context_retain"));
 }
 
 TEST(Small_CudaBackend, OffersMatrixProductsFromComputeCapability7On)

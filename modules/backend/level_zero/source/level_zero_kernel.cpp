@@ -54,8 +54,7 @@ namespace SushiSYCL::LevelZeroBackend
         KernelDescription description;
         description.name = terminated.c_str();
         std::unique_ptr<LevelZeroKernel> kernel(new LevelZeroKernel(api, nullptr));
-        Status status =
-            checked("zeKernelCreate", api.kernel_create(module, &description, &kernel->kernel_));
+        Status status = call(api.kernel_create, module, &description, &kernel->kernel_);
         if (status == Status::Ok)
         {
             status = kernel->prepare();
@@ -76,21 +75,19 @@ namespace SushiSYCL::LevelZeroBackend
     {
         if (kernel_ != nullptr)
         {
-            static_cast<void>(checked("zeKernelDestroy", api_.kernel_destroy(kernel_)));
+            static_cast<void>(call(api_.kernel_destroy, kernel_));
         }
     }
 
     Status LevelZeroKernel::prepare()
     {
-        const Status status = checked("zeKernelSetIndirectAccess",
-                                      api_.kernel_set_indirect_access(kernel_, K_REACH_ALL_USM));
+        const Status status = call(api_.kernel_set_indirect_access, kernel_, K_REACH_ALL_USM);
         if (status != Status::Ok)
         {
             return status;
         }
         KernelProperties properties;
-        const Status asked =
-            checked("zeKernelGetProperties", api_.kernel_get_properties(kernel_, &properties));
+        const Status asked = call(api_.kernel_get_properties, kernel_, &properties);
         // The front end adds a second argument to a kernel that uses dynamic local memory.
         has_local_argument_ = properties.argument_count > 1;
         return asked;
@@ -105,8 +102,7 @@ namespace SushiSYCL::LevelZeroBackend
             return status;
         }
         const GroupCount groups = group_count_of(launch);
-        return checked("zeCommandListAppendLaunchKernel",
-                       api_.list_launch(list, kernel_, &groups, nullptr, 0, nullptr));
+        return call(api_.list_launch, list, kernel_, &groups, nullptr, 0, nullptr);
     }
 
     Result<Runtime::KernelFacts> LevelZeroKernel::describe() const
@@ -116,8 +112,7 @@ namespace SushiSYCL::LevelZeroBackend
         preferred.next = &largest;
         KernelProperties properties;
         properties.next = &preferred;
-        const Status status =
-            checked("zeKernelGetProperties", api_.kernel_get_properties(kernel_, &properties));
+        const Status status = call(api_.kernel_get_properties, kernel_, &properties);
         if (status != Status::Ok)
         {
             return status;
@@ -139,8 +134,7 @@ namespace SushiSYCL::LevelZeroBackend
             return status;
         }
         std::uint32_t count = 0;
-        const Status asked = checked("zeKernelSuggestMaxCooperativeGroupCount",
-                                     api_.kernel_suggest_cooperative_groups(kernel_, &count));
+        const Status asked = call(api_.kernel_suggest_cooperative_groups, kernel_, &count);
         if (asked != Status::Ok)
         {
             return asked;
@@ -157,8 +151,7 @@ namespace SushiSYCL::LevelZeroBackend
             return status;
         }
         const GroupCount groups = group_count_of(launch);
-        return checked("zeCommandListAppendLaunchCooperativeKernel",
-                       api_.list_launch_cooperative(list, kernel_, &groups, nullptr, 0, nullptr));
+        return call(api_.list_launch_cooperative, list, kernel_, &groups, nullptr, 0, nullptr);
     }
 
     Status LevelZeroKernel::set_up(const GpuBackend::GridLaunch& launch)
@@ -168,22 +161,19 @@ namespace SushiSYCL::LevelZeroBackend
         {
             return grouped;
         }
-        return checked("zeKernelSetArgumentValue",
-                       api_.kernel_set_argument(kernel_, 0, launch.argument_size, launch.argument));
+        return call(api_.kernel_set_argument, kernel_, 0, launch.argument_size, launch.argument);
     }
 
     Status LevelZeroKernel::set_groups(const GpuBackend::GridLaunch& launch)
     {
-        const Status sized = checked(
-            "zeKernelSetGroupSize",
-            api_.kernel_set_group_size(kernel_, launch.sizes[2], launch.sizes[1], launch.sizes[0]));
+        const Status sized = call(api_.kernel_set_group_size, kernel_, launch.sizes[2],
+                                  launch.sizes[1], launch.sizes[0]);
         if (sized != Status::Ok || !has_local_argument_)
         {
             return sized;
         }
         // Local memory is an argument with a size and no value, and the size is never 0.
         const std::size_t local_bytes = std::max<std::size_t>(launch.dynamic_local_size, 1);
-        return checked("zeKernelSetArgumentValue",
-                       api_.kernel_set_argument(kernel_, 1, local_bytes, nullptr));
+        return call(api_.kernel_set_argument, kernel_, 1, local_bytes, nullptr);
     }
 } // namespace SushiSYCL::LevelZeroBackend

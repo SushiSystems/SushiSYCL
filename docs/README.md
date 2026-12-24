@@ -68,6 +68,7 @@ lists what is missing.
   [`allocation_table`](../modules/backend/allocation_table/README.md),
   [`launch_groups`](../modules/backend/launch_groups/README.md),
   [`gpu_driver`](../modules/backend/gpu_driver/README.md),
+  [`cuda_interface`](../modules/backend/cuda_interface/README.md),
   [`cuda`](../modules/backend/cuda/README.md),
   [`hip`](../modules/backend/hip/README.md),
   [`level_zero`](../modules/backend/level_zero/README.md),

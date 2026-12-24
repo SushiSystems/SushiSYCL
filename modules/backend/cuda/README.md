@@ -7,7 +7,7 @@ belongs to the plugin.
 | Header | Holds |
 | --- | --- |
 | `cuda_backend.hpp` | `CudaBackend`, which lists the GPUs of the machine as one platform |
-| `cuda_driver.hpp` | `CudaDriver`, the `GpuDriver` of one GPU in its primary context |
+| `cuda_driver.hpp` | `open_cuda_driver()`, which returns the `GpuDriver` of one GPU in its primary context |
 | `usable_cuda_code.hpp` | The code of an image that fits a GPU, the best first |
 | `cuda_library.hpp` | `load_cuda_api()`, which finds the driver's functions |
 | `driver_api.hpp` | The types, numbers and functions of the driver that are called |
@@ -31,9 +31,11 @@ A graph becomes one graph of the driver, instantiated once, so a launch is one `
 stay in the same kind of memory. Any other copy needs a new graph.
 
 How streams, markers, memory, launches and graphs behave is in
-`modules/backend/gpu_driver/README.md`.
+`modules/backend/gpu_driver/README.md`. The calls HIP has too are in
+`modules/backend/cuda_interface/`. `source/` holds the rest: the primary context, the load of a
+module with its log, copies of rows, and the nodes of a graph for copies and sets.
 
-The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
-`dynamic_library`, `intel_device_info`, `logging`, `target_contract` and `version`.
+The module depends on `backend_interface`, `cuda_interface`, `device_image`, `dynamic_library`,
+`gpu_driver` and `status`, and its sources on `logging`, `target_contract` and `version`.
 
 The tests are in `tests/backend/cuda/`.

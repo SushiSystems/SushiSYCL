@@ -29,8 +29,8 @@ management interface of Level Zero, which the backend does not open, so the devi
 ## How it fits the shared code
 
 How streams, markers, memory, launches and graphs behave is in
-`modules/backend/gpu_driver/README.md`. Level Zero differs from CUDA in five places, and `source/`
-closes each:
+`modules/backend/gpu_driver/README.md`. `source/` has one class per interface of the driver, and
+`open_level_zero_driver()` puts them together. Level Zero differs from CUDA in five places:
 
 - **A stream** is an immediate command list that runs in order (`CommandStream`).
 - **An event** is signalled once. The event of a marker therefore takes a new one from the
@@ -42,7 +42,6 @@ closes each:
 - **A kernel** keeps the arguments of its next launch, so launches of one kernel take turns
   (`LevelZeroKernel`). A kernel with dynamic local memory has a second argument, which holds its
   size.
-
 - **A graph** is a command list made to run in order and closed. A launch appends it to the
   stream's list through `zeCommandListImmediateAppendCommandListsExp`; a driver without
   `ZE_experimental_immediate_command_list_append` has no graphs, and the runtime gives it the nodes
@@ -52,7 +51,8 @@ closes each:
 The devices of one driver share a context, so a stream on one waits for a marker of another. A
 marker of another driver is waited for on the host.
 
-The module depends on `backend_interface`, `device_image`, `gpu_driver` and `status`, and its
-sources on `dynamic_library`, `logging`, `target_contract` and `version`.
+The module depends on `backend_interface`, `device_image`, `dynamic_library`, `gpu_driver` and
+`status`, and its sources on `external_resources`, `kernel_slots`, `logging`, `target_contract` and
+`version`.
 
 The tests are in `tests/backend/level_zero/`.

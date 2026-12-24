@@ -56,12 +56,6 @@ namespace SushiSYCL::LevelZeroBackend
                 default: return 0;
             }
         }
-
-        /// @brief Returns the command list of @p stream.
-        void* list_of(GpuBackend::StreamHandle stream) noexcept
-        {
-            return object_of<CommandStream*>(stream)->list();
-        }
     } // namespace
 
     LevelZeroExternalSemaphores::LevelZeroExternalSemaphores(
@@ -88,8 +82,7 @@ namespace SushiSYCL::LevelZeroBackend
         description.next = is_file ? static_cast<const void*>(&file) : &object;
         void* semaphore = nullptr;
         const Status status =
-            checked("zeDeviceImportExternalSemaphoreExt",
-                    context_->api().device_import_semaphore(device_, &description, &semaphore));
+            call(context_->api().device_import_semaphore, device_, &description, &semaphore);
         if (status != Status::Ok)
         {
             return status;
@@ -99,8 +92,7 @@ namespace SushiSYCL::LevelZeroBackend
 
     Status LevelZeroExternalSemaphores::release(Runtime::ImportedSemaphore semaphore)
     {
-        return checked("zeDeviceReleaseExternalSemaphoreExt",
-                       context_->api().device_release_semaphore(object_of<void*>(semaphore)));
+        return call(context_->api().device_release_semaphore, object_of<void*>(semaphore));
     }
 
     Status LevelZeroExternalSemaphores::wait(GpuBackend::StreamHandle stream,
@@ -110,9 +102,8 @@ namespace SushiSYCL::LevelZeroBackend
         void* object = object_of<void*>(semaphore);
         SemaphoreValue wanted;
         wanted.value = value;
-        return checked("zeCommandListAppendWaitExternalSemaphoreExt",
-                       context_->api().list_wait_semaphore(list_of(stream), 1, &object, &wanted,
-                                                           nullptr, 0, nullptr));
+        return call(context_->api().list_wait_semaphore, stream_of(stream).list(), 1, &object, &wanted,
+                    nullptr, 0, nullptr);
     }
 
     Status LevelZeroExternalSemaphores::signal(GpuBackend::StreamHandle stream,
@@ -123,8 +114,7 @@ namespace SushiSYCL::LevelZeroBackend
         SemaphoreValue wanted;
         wanted.type = StructureType::SemaphoreSignal;
         wanted.value = value;
-        return checked("zeCommandListAppendSignalExternalSemaphoreExt",
-                       context_->api().list_signal_semaphore(list_of(stream), 1, &object, &wanted,
-                                                             nullptr, 0, nullptr));
+        return call(context_->api().list_signal_semaphore, stream_of(stream).list(), 1, &object, &wanted,
+                    nullptr, 0, nullptr);
     }
 } // namespace SushiSYCL::LevelZeroBackend

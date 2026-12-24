@@ -159,8 +159,8 @@ launch has, and letting go of it blocks nobody.
 `GpuGraphs` of `gpu_driver` writes the runtime's graph as a `DriverGraph`, whose nodes are what the
 drivers know: a launch in groups, a copy, a copy of rows, a set of 1, 2 or 4 bytes, or nothing. A
 command the driver takes in parts, such as a copy of slices, becomes a chain of nodes. `NodeGraph`
-then adds the nodes through `NodeGraphCalls`, which `cuda` and `hip` implement with their own
-functions, and instantiates the graph once.
+then adds the nodes through `NodeGraphCalls` and instantiates the graph once. `cuda` and `hip` share
+the calls for launches and implement those for copies and sets with their own structures.
 
 An update compares the two driver graphs node by node and skips equal ones. It asks for every change
 whether the driver can make it before it makes the first, so an update that needs a new graph leaves

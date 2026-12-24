@@ -7,7 +7,7 @@ belongs to the plugin.
 | Header | Holds |
 | --- | --- |
 | `hip_backend.hpp` | `HipBackend`, which lists the GPUs of the machine as one platform |
-| `hip_driver.hpp` | `HipDriver`, the `GpuDriver` of one GPU |
+| `hip_driver.hpp` | `open_hip_driver()`, which returns the `GpuDriver` of one GPU |
 | `usable_hip_code.hpp` | The code object of an image that fits a GPU |
 | `hip_library.hpp` | `load_hip_api()`, which finds HIP's functions |
 | `driver_api.hpp` | The types, numbers and functions of HIP that are called |
@@ -29,9 +29,12 @@ A graph becomes one graph of HIP, instantiated once, so a launch is one `hipGrap
 
 How streams, markers, memory, launches and graphs behave is in
 `modules/backend/gpu_driver/README.md`. HIP does not tell the size of a kernel's object, so a launch
-is not checked against it.
+is not checked against it. The calls CUDA has too are in `modules/backend/cuda_interface/`.
+`source/` holds the rest: the current device, the load of a code object, copies of rows, the kinds
+of semaphore AMD's driver can import, and the nodes of a graph for copies and sets.
 
-The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
-`dynamic_library`, `intel_device_info`, `logging`, `target_amdgcn` and `version`.
+The module depends on `backend_interface`, `cuda_interface`, `device_image`, `dynamic_library`,
+`gpu_driver` and `status`, and its sources on `external_resources`, `logging`, `target_amdgcn` and
+`version`.
 
 The tests are in `tests/backend/hip/`.

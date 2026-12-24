@@ -32,8 +32,8 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/gpu_driver/command_calls.hpp>
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
-#include <SushiSYCL/gpu_driver/stream_calls.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -44,9 +44,6 @@ namespace SushiSYCL::GpuBackend
     {
         public:
             virtual ~CooperativeCalls() = default;
-
-            /// @brief Returns whether the device can.
-            [[nodiscard]] virtual bool has_cooperative_launch() const noexcept = 0;
 
             /// @brief Returns how many groups of the kernel, the sizes and the local memory of
             /// @p launch the device runs at once.

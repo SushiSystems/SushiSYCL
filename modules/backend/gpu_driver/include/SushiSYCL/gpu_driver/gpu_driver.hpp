@@ -30,56 +30,39 @@
 
 #pragma once
 
-#include <SushiSYCL/gpu_driver/cooperative_calls.hpp>
+#include <memory>
+
 #include <SushiSYCL/external_resources/external_memory.hpp>
+#include <SushiSYCL/gpu_driver/cooperative_calls.hpp>
 #include <SushiSYCL/gpu_driver/event_calls.hpp>
 #include <SushiSYCL/gpu_driver/external_semaphore_calls.hpp>
 #include <SushiSYCL/gpu_driver/graph_calls.hpp>
 #include <SushiSYCL/gpu_driver/memory_calls.hpp>
 #include <SushiSYCL/gpu_driver/module_calls.hpp>
+#include <SushiSYCL/gpu_driver/ordered_memory_calls.hpp>
 #include <SushiSYCL/gpu_driver/peer_calls.hpp>
 #include <SushiSYCL/gpu_driver/stream_calls.hpp>
 
 namespace SushiSYCL::GpuBackend
 {
     /**
-     * @brief Speaks to the driver for one open device; a vendor's plugin implements it.
+     * @brief Holds what speaks to the driver for one open device; a vendor's plugin fills it in.
      *
-     * Its destructor closes the device. What only some devices do has an object of its own, which
-     * lives as long as the driver.
+     * The first four parts are always there. Each of the others is null where the device lacks what
+     * it does. The device closes when the last part is gone.
      */
-    class GpuDriver : public StreamCalls,
-                      public CooperativeCalls,
-                      public EventCalls,
-                      public MemoryCalls,
-                      public ModuleCalls
+    struct GpuDriver
     {
-        public:
-            ~GpuDriver() override = default;
-
-            /// @brief Returns what imports memory, or null when the device does not.
-            [[nodiscard]] virtual Runtime::ExternalMemoryCapability* external_memory() noexcept
-            {
-                return nullptr;
-            }
-
-            /// @brief Returns what imports semaphores, or null when the device does not.
-            [[nodiscard]] virtual ExternalSemaphoreCalls* external_semaphores() noexcept
-            {
-                return nullptr;
-            }
-
-            /// @brief Returns what opens the memory of other devices, or null when nothing does.
-            [[nodiscard]] virtual PeerCalls* peers() noexcept
-            {
-                return nullptr;
-            }
-
-            /// @brief Returns what runs a whole graph at once, or null when the device gets its
-            /// commands one by one.
-            [[nodiscard]] virtual GraphCalls* graphs() noexcept
-            {
-                return nullptr;
-            }
+            std::unique_ptr<StreamCalls> streams;              /**< Gives work to streams. */
+            std::unique_ptr<EventCalls> events;                /**< Makes and asks events. */
+            std::unique_ptr<MemoryCalls> memory;               /**< Allocates. */
+            std::unique_ptr<ModuleCalls> modules;              /**< Loads code. */
+            std::unique_ptr<OrderedMemoryCalls> ordered_memory; /**< Allocates in a stream. */
+            std::unique_ptr<CooperativeCalls> cooperation;     /**< Runs all groups at once. */
+            std::unique_ptr<Runtime::ExternalMemoryCapability>
+                external_memory; /**< Imports memory. */
+            std::unique_ptr<ExternalSemaphoreCalls> external_semaphores; /**< Imports semaphores. */
+            std::unique_ptr<PeerCalls> peers;   /**< Opens the memory of other devices. */
+            std::unique_ptr<GraphCalls> graphs; /**< Runs a whole graph at once. */
     };
 } // namespace SushiSYCL::GpuBackend

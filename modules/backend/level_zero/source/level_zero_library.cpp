@@ -33,6 +33,8 @@
 #include <utility>
 
 #include <SushiSYCL/dynamic_library/dynamic_library.hpp>
+#include <SushiSYCL/dynamic_library/function_finder.hpp>
+#include <SushiSYCL/dynamic_library/loaded_functions.hpp>
 
 #include "level_zero_library_name.hpp"
 
@@ -40,57 +42,14 @@ namespace SushiSYCL::LevelZeroBackend
 {
     namespace
     {
-        /// @brief Keeps the loader loaded beside its functions.
-        struct LibraryWithApi
-        {
-                DynamicLibrary library; /**< Is the loader. */
-                LevelZeroApi api;       /**< Holds its functions. */
-        };
-
-        /// @brief Fills a table with functions a library exports.
-        class SymbolFinder final
-        {
-            public:
-                /// @brief Looks in @p library.
-                explicit SymbolFinder(const DynamicLibrary& library) noexcept : library_(library)
-                {
-                }
-
-                /// @brief Sets @p function to the exported function @p name, which must exist.
-                template <typename Function>
-                SymbolFinder& find(Function& function, const char* name)
-                {
-                    function = reinterpret_cast<Function>(library_.symbol(name));
-                    if (function == nullptr && missing_ == nullptr)
-                    {
-                        missing_ = name;
-                    }
-                    return *this;
-                }
-
-                /// @brief Sets @p function to the exported function @p name, or to null without one.
-                template <typename Function>
-                SymbolFinder& find_optional(Function& function, const char* name)
-                {
-                    function = reinterpret_cast<Function>(library_.symbol(name));
-                    return *this;
-                }
-
-                /// @brief Returns the first function that is missing, or null.
-                [[nodiscard]] const char* missing() const noexcept
-                {
-                    return missing_;
-                }
-
-            private:
-                const DynamicLibrary& library_;
-                const char* missing_ = nullptr;
-        };
-
         /// @brief Fills @p api from @p library and returns the name of a missing function, or null.
         const char* fill(LevelZeroApi& api, const DynamicLibrary& library)
         {
-            SymbolFinder finder(library);
+            FunctionFinder finder(
+                [&](const char* name)
+                {
+                    return library.symbol(name);
+                });
             finder.find(api.init, "zeInit")
                 .find(api.driver_get, "zeDriverGet")
                 .find(api.driver_get_api_version, "zeDriverGetApiVersion")
@@ -163,12 +122,7 @@ namespace SushiSYCL::LevelZeroBackend
         {
             return {nullptr, std::move(opened.problem)};
         }
-        const auto loaded =
-            std::make_shared<LibraryWithApi>(LibraryWithApi{std::move(*opened.library), {}});
-        if (const char* const missing = fill(loaded->api, loaded->library); missing != nullptr)
-        {
-            return {nullptr, std::string("the Level Zero loader has no function ") + missing};
-        }
-        return {std::shared_ptr<const LevelZeroApi>(loaded, &loaded->api), {}};
+        return load_functions<LevelZeroApi>(std::move(*opened.library), "the Level Zero loader",
+                                            fill);
     }
 } // namespace SushiSYCL::LevelZeroBackend

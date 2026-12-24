@@ -36,17 +36,20 @@
 #include <vector>
 
 #include <SushiSYCL/cuda/driver_api.hpp>
+#include <SushiSYCL/cuda_interface/driver_functions.hpp>
+#include <SushiSYCL/dynamic_library/named_function.hpp>
 
 namespace LaunchBenchmark
 {
     namespace
     {
         using SushiSYCL::CudaBackend::CudaApi;
-        using SushiSYCL::CudaBackend::K_LAUNCH_BUFFER;
+        using SushiSYCL::NamedFunction;
         using SushiSYCL::CudaBackend::K_LAUNCH_END;
-        using SushiSYCL::CudaBackend::K_LAUNCH_SIZE;
-        using SushiSYCL::CudaBackend::K_STREAM_NON_BLOCKING;
         using SushiSYCL::CudaBackend::LoadedCudaApi;
+        using SushiSYCL::CudaInterface::K_LAUNCH_BUFFER;
+        using SushiSYCL::CudaInterface::K_LAUNCH_SIZE;
+        using SushiSYCL::CudaInterface::K_STREAM_NON_BLOCKING;
 
         /// @brief Returns the PTX of a kernel that takes @p argument_size bytes and does nothing.
         std::string empty_kernel(std::size_t argument_size)
@@ -56,12 +59,15 @@ namespace LaunchBenchmark
                    std::to_string(argument_size) + "])\n{\n    ret;\n}\n";
         }
 
-        /// @brief Returns whether @p error is none, and prints the call that failed otherwise.
-        bool succeeded(const char* call, int error)
+        /// @brief Calls @p function, prints its name when it fails and returns whether it did not.
+        template <typename Signature, typename... Arguments>
+        bool succeeds(const NamedFunction<Signature>& function, Arguments... arguments)
         {
+            const int error = function(arguments...);
             if (error != 0)
             {
-                std::cerr << "bare: " << call << " failed with CUDA error " << error << '\n';
+                std::cerr << "bare: " << function.name() << " failed with CUDA error " << error
+                          << '\n';
             }
             return error == 0;
         }
@@ -106,17 +112,13 @@ namespace LaunchBenchmark
                 [[nodiscard]] bool open()
                 {
                     const std::string code = empty_kernel(argument_size_);
-                    return succeeded("cuDevicePrimaryCtxRetain",
-                                     api_->primary_context_retain(&context_, device_)) &&
-                           succeeded("cuCtxSetCurrent", api_->context_set_current(context_)) &&
-                           succeeded("cuModuleLoadDataEx",
-                                     api_->module_load_data_ex(&module_, code.c_str(), 0, nullptr,
-                                                               nullptr)) &&
-                           succeeded(
-                               "cuModuleGetFunction",
-                               api_->module_get_function(&function_, module_, "empty_kernel")) &&
-                           succeeded("cuStreamCreate",
-                                     api_->stream_create(&stream_, K_STREAM_NON_BLOCKING));
+                    return succeeds(api_->primary_context_retain, &context_, device_) &&
+                           succeeds(api_->context_set_current, context_) &&
+                           succeeds(api_->module_load_data_ex, &module_, code.c_str(), 0U, nullptr,
+                                    nullptr) &&
+                           succeeds(api_->module_get_function, &function_, module_,
+                                    "empty_kernel") &&
+                           succeeds(api_->stream_create, &stream_, K_STREAM_NON_BLOCKING);
                 }
 
                 std::string_view name() const noexcept override
@@ -155,8 +157,7 @@ namespace LaunchBenchmark
         int find_device(const CudaApi& api, const std::array<std::uint8_t, 16>& uuid)
         {
             int count = 0;
-            if (!succeeded("cuInit", api.init(0)) ||
-                !succeeded("cuDeviceGetCount", api.device_get_count(&count)))
+            if (!succeeds(api.init, 0U) || !succeeds(api.device_get_count, &count))
             {
                 return -1;
             }
@@ -178,17 +179,17 @@ namespace LaunchBenchmark
     std::unique_ptr<LaunchPath> open_bare_cuda_path(const LoadedCudaApi& driver,
                                                     const BareCudaLaunch& launch)
     {
-        if (driver.api == nullptr)
+        if (driver.table == nullptr)
         {
             std::cerr << "bare: " << driver.problem << '\n';
             return nullptr;
         }
-        const int device = find_device(*driver.api, launch.uuid);
+        const int device = find_device(*driver.table, launch.uuid);
         if (device < 0)
         {
             return nullptr;
         }
-        auto path = std::make_unique<BareCudaPath>(driver.api, device, launch);
+        auto path = std::make_unique<BareCudaPath>(driver.table, device, launch);
         return path->open() ? std::move(path) : nullptr;
     }
 } // namespace LaunchBenchmark

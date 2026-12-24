@@ -34,7 +34,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
+#include <SushiSYCL/cuda_interface/driver_functions.hpp>
+#include <SushiSYCL/dynamic_library/named_function.hpp>
 
 namespace SushiSYCL::CudaBackend
 {
@@ -72,20 +73,7 @@ namespace SushiSYCL::CudaBackend
         HasMemoryPools = 115,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED */
     };
 
-    /// @brief Names a property of a kernel.
-    enum class CudaFunctionAttribute : int
-    {
-        GroupItems = 0,   /**< CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK */
-        PrivateBytes = 3, /**< CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES */
-    };
-
     inline constexpr int K_ERROR_INVALID_VALUE = 1;      /**< CUDA_ERROR_INVALID_VALUE */
-    inline constexpr int K_ERROR_LAUNCH_TIMEOUT = 702;   /**< CUDA_ERROR_LAUNCH_TIMEOUT */
-    inline constexpr unsigned K_STREAM_NON_BLOCKING = 1; /**< CU_STREAM_NON_BLOCKING */
-    inline constexpr unsigned K_EVENT_TIMED = 0;         /**< CU_EVENT_DEFAULT */
-    inline constexpr unsigned K_EVENT_UNTIMED = 2;       /**< CU_EVENT_DISABLE_TIMING */
-    inline constexpr unsigned K_HOST_PORTABLE = 1;       /**< CU_MEMHOSTALLOC_PORTABLE */
-    inline constexpr unsigned K_ATTACH_GLOBAL = 1;       /**< CU_MEM_ATTACH_GLOBAL */
     inline constexpr int K_POINTER_MEMORY_TYPE = 2;      /**< CU_POINTER_ATTRIBUTE_MEMORY_TYPE */
     inline constexpr unsigned K_MEMORY_HOST = 1;         /**< CU_MEMORYTYPE_HOST */
     inline constexpr unsigned K_MEMORY_DEVICE = 2;       /**< CU_MEMORYTYPE_DEVICE */
@@ -95,8 +83,6 @@ namespace SushiSYCL::CudaBackend
     inline constexpr int K_PEER_ATOMICS = 3;
 
     inline constexpr std::uintptr_t K_LAUNCH_END = 0;    /**< CU_LAUNCH_PARAM_END */
-    inline constexpr std::uintptr_t K_LAUNCH_BUFFER = 1; /**< CU_LAUNCH_PARAM_BUFFER_POINTER */
-    inline constexpr std::uintptr_t K_LAUNCH_SIZE = 2;   /**< CU_LAUNCH_PARAM_BUFFER_SIZE */
 
     /// @brief Holds a copy of rows, as `CUDA_MEMCPY2D_v2` lays it out.
     struct CudaRowCopy
@@ -169,120 +155,47 @@ namespace SushiSYCL::CudaBackend
             std::size_t height = 1;      /**< height */
     };
 
-    /**
-     * @brief Holds the address of each function of the driver that is called.
-     *
-     * A context, a stream, an event, a module and a function of the driver are opaque pointers
-     * here. Every function returns the number of a `CUresult`.
-     */
-    struct CudaApi
+    /// @brief Names the types in which the functions of CUDA differ from those of HIP.
+    struct CudaTypes
     {
-            int (*init)(unsigned flags) = nullptr;
-            int (*driver_get_version)(int* version) = nullptr;
-            int (*get_error_name)(int error, const char** name) = nullptr;
-            int (*get_error_string)(int error, const char** text) = nullptr;
-            int (*device_get_count)(int* count) = nullptr;
-            int (*device_get)(int* device, int ordinal) = nullptr;
-            int (*device_get_name)(char* name, int size, int device) = nullptr;
-            int (*device_total_mem)(std::size_t* bytes, int device) = nullptr;
-            int (*device_get_attribute)(int* value, int attribute, int device) = nullptr;
-            int (*device_get_uuid)(std::array<std::uint8_t, 16>* uuid, int device) = nullptr;
-            int (*device_get_pci_bus_id)(char* text, int size, int device) = nullptr;
-            int (*primary_context_retain)(void** context, int device) = nullptr;
-            int (*primary_context_release)(int device) = nullptr;
-            int (*context_get_current)(void** context) = nullptr;
-            int (*context_set_current)(void* context) = nullptr;
-            int (*stream_create)(void** stream, unsigned flags) = nullptr;
-            int (*stream_destroy)(void* stream) = nullptr;
-            int (*stream_synchronize)(void* stream) = nullptr;
-            int (*stream_wait_event)(void* stream, void* event, unsigned flags) = nullptr;
-            int (*event_create)(void** event, unsigned flags) = nullptr;
-            int (*event_destroy)(void* event) = nullptr;
-            int (*event_record)(void* event, void* stream) = nullptr;
-            int (*event_query)(void* event) = nullptr;
-            int (*event_synchronize)(void* event) = nullptr;
-            int (*event_elapsed_time)(float* milliseconds, void* start, void* end) = nullptr;
-            int (*mem_get_info)(std::size_t* free, std::size_t* total) = nullptr;
-            int (*mem_alloc)(CudaAddress* address, std::size_t size) = nullptr;
-            int (*mem_alloc_managed)(CudaAddress* address, std::size_t size,
-                                     unsigned flags) = nullptr;
-            int (*mem_free)(CudaAddress address) = nullptr;
-            int (*mem_host_alloc)(void** pointer, std::size_t size, unsigned flags) = nullptr;
-            int (*mem_free_host)(void* pointer) = nullptr;
-            int (*mem_alloc_async)(CudaAddress* address, std::size_t size, void* stream) = nullptr;
-            int (*mem_free_async)(CudaAddress address, void* stream) = nullptr;
-            int (*pointer_get_attribute)(void* value, int attribute, CudaAddress address) = nullptr;
-            int (*memcpy_async)(CudaAddress destination, CudaAddress source, std::size_t size,
-                                void* stream) = nullptr;
-            int (*memcpy_2d_async)(const CudaRowCopy* copy, void* stream) = nullptr;
-            int (*memset_d8_async)(CudaAddress destination, unsigned char value, std::size_t count,
-                                   void* stream) = nullptr;
-            int (*memset_d16_async)(CudaAddress destination, unsigned short value,
-                                    std::size_t count, void* stream) = nullptr;
-            int (*memset_d32_async)(CudaAddress destination, unsigned value, std::size_t count,
-                                    void* stream) = nullptr;
-            int (*module_load_data_ex)(void** module, const void* image, unsigned option_count,
-                                       int* options, void** values) = nullptr;
-            int (*module_unload)(void* module) = nullptr;
-            int (*module_get_function)(void** function, void* module, const char* name) = nullptr;
-            int (*func_get_attribute)(int* value, int attribute, void* function) = nullptr;
-            int (*launch_kernel)(void* function, unsigned count_x, unsigned count_y,
-                                 unsigned count_z, unsigned size_x, unsigned size_y,
-                                 unsigned size_z, unsigned shared_bytes, void* stream,
-                                 void** parameters, void** extra) = nullptr;
-            int (*launch_cooperative_kernel)(void* function, unsigned count_x, unsigned count_y,
-                                             unsigned count_z, unsigned size_x, unsigned size_y,
-                                             unsigned size_z, unsigned shared_bytes, void* stream,
-                                             void** parameters) = nullptr;
-            int (*import_external_memory)(
-                void** memory, const GpuBackend::MemoryHandleDescription* description) = nullptr;
-            int (*external_memory_get_mapped_buffer)(
-                CudaAddress* address, void* memory,
-                const GpuBackend::MemoryPartDescription* description) = nullptr;
-            int (*destroy_external_memory)(void* memory) = nullptr;
-            int (*import_external_semaphore)(
-                void** semaphore,
-                const GpuBackend::SemaphoreHandleDescription* description) = nullptr;
-            int (*wait_external_semaphores)(void* const* semaphores,
-                                            const GpuBackend::SemaphoreUse* uses, unsigned count,
-                                            void* stream) = nullptr;
-            int (*signal_external_semaphores)(void* const* semaphores,
-                                              const GpuBackend::SemaphoreUse* uses, unsigned count,
-                                              void* stream) = nullptr;
-            int (*destroy_external_semaphore)(void* semaphore) = nullptr;
-            int (*device_can_access_peer)(int* answer, int device, int peer) = nullptr;
-            int (*device_get_p2p_attribute)(int* value, int attribute, int device,
-                                            int peer) = nullptr;
-            int (*enable_peer_access)(void* context, unsigned flags) = nullptr;
-            int (*disable_peer_access)(void* context) = nullptr;
-            int (*graph_create)(void** graph, unsigned flags) = nullptr;
-            int (*graph_destroy)(void* graph) = nullptr;
-            int (*graph_add_empty_node)(void** node, void* graph, void* const* earlier,
-                                        std::size_t earlier_count) = nullptr;
-            int (*graph_add_kernel_node)(void** node, void* graph, void* const* earlier,
-                                         std::size_t earlier_count,
-                                         const CudaKernelNode* launch) = nullptr;
-            int (*graph_add_memcpy_node)(void** node, void* graph, void* const* earlier,
-                                         std::size_t earlier_count, const CudaCopyNode* copy,
-                                         void* context) = nullptr;
-            int (*graph_add_memset_node)(void** node, void* graph, void* const* earlier,
-                                         std::size_t earlier_count, const CudaSetNode* set,
-                                         void* context) = nullptr;
-            int (*graph_instantiate)(void** launch, void* graph,
-                                     unsigned long long flags) = nullptr;
-            int (*graph_exec_kernel_node_set_params)(void* launch, void* node,
-                                                     const CudaKernelNode* kernel) = nullptr;
-            int (*graph_exec_memcpy_node_set_params)(void* launch, void* node,
-                                                     const CudaCopyNode* copy,
-                                                     void* context) = nullptr;
-            int (*graph_exec_memset_node_set_params)(void* launch, void* node,
-                                                     const CudaSetNode* set,
-                                                     void* context) = nullptr;
-            int (*graph_launch)(void* launch, void* stream) = nullptr;
-            int (*graph_exec_destroy)(void* launch) = nullptr;
-            int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
-                                               std::size_t shared_bytes) = nullptr;
-            int (*func_get_param_info)(void* function, std::size_t index, std::size_t* offset,
-                                       std::size_t* size) = nullptr; /**< Is null before 12.4. */
+            using Address = CudaAddress;       /**< Is a CUdeviceptr. */
+            using Word = unsigned;             /**< Is a value of 32 bits. */
+            using Peer = void*;                /**< Is a CUcontext. */
+            using KernelNode = CudaKernelNode; /**< Is a CUDA_KERNEL_NODE_PARAMS. */
+    };
+
+    /// @brief Holds each function of the driver that is called; the first ones are those HIP has too.
+    struct CudaApi : CudaInterface::DriverFunctions<CudaTypes>
+    {
+            NamedFunction<int(int* device, int ordinal)> device_get;
+            NamedFunction<int(void** context, int device)> primary_context_retain;
+            NamedFunction<int(int device)> primary_context_release;
+            NamedFunction<int(void** context)> context_get_current;
+            NamedFunction<int(void* context)> context_set_current;
+
+            NamedFunction<int(void* value, int attribute, CudaAddress address)>
+                pointer_get_attribute;
+            NamedFunction<int(CudaAddress destination, CudaAddress source, std::size_t size,
+                              void* stream)>
+                memcpy_async;
+            NamedFunction<int(const CudaRowCopy* copy, void* stream)> memcpy_2d_async;
+
+            NamedFunction<int(void** module, const void* image, unsigned option_count, int* options,
+                              void** values)>
+                module_load_data_ex;
+            NamedFunction<int(void* function, std::size_t index, std::size_t* offset,
+                              std::size_t* size)>
+                func_get_param_info; /**< Is empty before 12.4. */
+
+            NamedFunction<int(void** node, void* graph, void* const* earlier,
+                              std::size_t earlier_count, const CudaCopyNode* copy, void* context)>
+                graph_add_memcpy_node;
+            NamedFunction<int(void** node, void* graph, void* const* earlier,
+                              std::size_t earlier_count, const CudaSetNode* set, void* context)>
+                graph_add_memset_node;
+            NamedFunction<int(void* launch, void* node, const CudaCopyNode* copy, void* context)>
+                graph_exec_memcpy_node_set_params;
+            NamedFunction<int(void* launch, void* node, const CudaSetNode* set, void* context)>
+                graph_exec_memset_node_set_params;
     };
 } // namespace SushiSYCL::CudaBackend

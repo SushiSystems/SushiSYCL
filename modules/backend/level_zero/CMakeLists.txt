@@ -12,8 +12,10 @@ sushisycl_add_module(
         importable_kinds.cpp
         level_zero_backend.cpp
         level_zero_context.cpp
+        level_zero_cooperation.cpp
         level_zero_driver.cpp
         level_zero_errors.cpp
+        level_zero_events.cpp
         level_zero_external_memory.cpp
         level_zero_external_semaphores.cpp
         level_zero_graphs.cpp
@@ -21,11 +23,15 @@ sushisycl_add_module(
         level_zero_library.cpp
         level_zero_library_name_linux.cpp
         level_zero_library_name_windows.cpp
+        level_zero_memory.cpp
         level_zero_module.cpp
+        level_zero_modules.cpp
+        level_zero_streams.cpp
         level_zero_traits.cpp
         list_commands.cpp
+        marker_event.cpp
         usable_spirv.cpp
-    DEPENDS backend_interface device_image gpu_driver status
-    PRIVATE_DEPENDS dynamic_library external_resources kernel_slots logging target_contract version)
+    DEPENDS backend_interface device_image dynamic_library gpu_driver status
+    PRIVATE_DEPENDS external_resources kernel_slots logging target_contract version)
 
 sushisycl_add_plugin(MODULE level_zero ENTRY plugin_entry.cpp)

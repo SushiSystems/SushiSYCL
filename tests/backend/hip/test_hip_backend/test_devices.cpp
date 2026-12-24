@@ -109,7 +109,7 @@ TEST(Small_HipBackend, AsksForFreeMemoryOnTheDeviceAndPutsTheOldOneBack)
     hip_record().free_bytes = 4096;
     EXPECT_EQ(ask(*platforms.at(0).devices.at(1), K_FREE_MEMORY).value(), 4096U);
     EXPECT_EQ(hip_record().current, 0);
-    EXPECT_EQ(hip_calls_of("set_device"), 2U);
+    EXPECT_EQ(hip_record().calls_of("set_device"), 2U);
 }
 
 TEST(Small_HipBackend, LeavesOutAGpuWhoseWavesTheKernelsDoNotFit)

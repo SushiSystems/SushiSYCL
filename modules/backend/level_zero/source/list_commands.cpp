@@ -52,9 +52,8 @@ namespace SushiSYCL::LevelZeroBackend
 
     Status ListCommands::copy(const GpuBackend::ByteCopy& copy)
     {
-        return checked(
-            "zeCommandListAppendMemoryCopy",
-            api_.list_copy(list_, copy.destination, copy.source, copy.size, nullptr, 0, nullptr));
+        return call(api_.list_copy, list_, copy.destination, copy.source, copy.size, nullptr, 0,
+                    nullptr);
     }
 
     Status ListCommands::copy_rows(const GpuBackend::RowCopy& rows)
@@ -67,15 +66,13 @@ namespace SushiSYCL::LevelZeroBackend
             region.width = static_cast<std::uint32_t>(rows.row_size);
             region.height =
                 static_cast<std::uint32_t>(std::min(rows.row_count - first, K_MOST_ROWS));
-            const Status status = checked(
-                "zeCommandListAppendMemoryCopyRegion",
-                api_.list_copy_region(
-                    list_,
-                    static_cast<std::byte*>(rows.destination) + first * rows.destination_stride,
-                    &region, static_cast<std::uint32_t>(rows.destination_stride), 0,
-                    static_cast<const std::byte*>(rows.source) + first * rows.source_stride,
-                    &region, static_cast<std::uint32_t>(rows.source_stride), 0, nullptr, 0,
-                    nullptr));
+            const Status status =
+                call(api_.list_copy_region, list_,
+                     static_cast<std::byte*>(rows.destination) + first * rows.destination_stride,
+                     &region, static_cast<std::uint32_t>(rows.destination_stride), 0,
+                     static_cast<const std::byte*>(rows.source) + first * rows.source_stride,
+                     &region, static_cast<std::uint32_t>(rows.source_stride), 0, nullptr, 0,
+                     nullptr);
             if (status != Status::Ok)
             {
                 return status;
@@ -86,8 +83,7 @@ namespace SushiSYCL::LevelZeroBackend
 
     Status ListCommands::set(const GpuBackend::ByteSet& set)
     {
-        return checked("zeCommandListAppendMemoryFill",
-                       api_.list_fill(list_, set.destination, &set.pattern.bits, set.pattern.size,
-                                      set.count * set.pattern.size, nullptr, 0, nullptr));
+        return call(api_.list_fill, list_, set.destination, &set.pattern.bits, set.pattern.size,
+                    set.count * set.pattern.size, nullptr, 0, nullptr);
     }
 } // namespace SushiSYCL::LevelZeroBackend

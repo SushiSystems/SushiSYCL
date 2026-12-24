@@ -33,7 +33,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <memory>
 
 #include <SushiSYCL/device_info/core_queries.hpp>
 
@@ -46,7 +45,7 @@ TEST(Small_GpuDevice, AsksAgainForALiveAnswerAlone)
     std::uint64_t memory = 10;
     const SushiSYCL::GpuBackend::GpuDevice device(
         facts,
-        []() -> SushiSYCL::Result<std::unique_ptr<SushiSYCL::GpuBackend::GpuDriver>>
+        []() -> SushiSYCL::Result<SushiSYCL::GpuBackend::GpuDriver>
         {
             return SushiSYCL::Status::Unsupported;
         },

@@ -38,18 +38,19 @@ static_assert(std::is_standard_layout_v<SushiSYCL::CudaBackend::CudaRowCopy>);
 
 #include <cstddef>
 
-#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
+#include <SushiSYCL/cuda_interface/driver_status.hpp>
+#include <SushiSYCL/cuda_interface/external_descriptions.hpp>
 #include <cuda.h>
 
 #include "backend/same_call.hpp"
 
 using namespace SushiSYCL::CudaBackend;
-using namespace SushiSYCL::GpuBackend;
+using namespace SushiSYCL::CudaInterface;
 
 static_assert(int{CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
-              static_cast<int>(CudaFunctionAttribute::GroupItems));
+              static_cast<int>(FunctionAttribute::GroupItems));
 static_assert(int{CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
-              static_cast<int>(CudaFunctionAttribute::PrivateBytes));
+              static_cast<int>(FunctionAttribute::PrivateBytes));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
               static_cast<int>(CudaAttribute::GroupItems));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X} ==
@@ -88,7 +89,7 @@ static_assert(int{CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED} ==
               static_cast<int>(CudaAttribute::HasMemoryPools));
 
 static_assert(int{CUDA_ERROR_INVALID_VALUE} == K_ERROR_INVALID_VALUE);
-static_assert(int{CUDA_ERROR_LAUNCH_TIMEOUT} == K_ERROR_LAUNCH_TIMEOUT);
+static_assert(int{CUDA_ERROR_LAUNCH_TIMEOUT} == K_LAUNCH_TIMEOUT);
 static_assert(unsigned{CU_STREAM_NON_BLOCKING} == K_STREAM_NON_BLOCKING);
 static_assert(unsigned{CU_EVENT_DEFAULT} == K_EVENT_TIMED);
 static_assert(unsigned{CU_EVENT_DISABLE_TIMING} == K_EVENT_UNTIMED);
@@ -115,7 +116,8 @@ static_assert(offsetof(CudaRowCopy, height) == offsetof(CUDA_MEMCPY2D, Height));
 
 static_assert(int{CU_DEVICE_ATTRIBUTE_TIMELINE_SEMAPHORE_INTEROP_SUPPORTED} ==
               static_cast<int>(CudaAttribute::CountsForVulkan));
-static_assert(int{CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED} == K_PEER_ATOMICS);
+static_assert(int{CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED} ==
+              K_PEER_ATOMICS);
 
 static_assert(sizeof(MemoryHandleDescription) == sizeof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC));
 static_assert(offsetof(MemoryHandleDescription, object) ==
@@ -148,7 +150,7 @@ static_assert(offsetof(SemaphoreUse, flags) ==
 
 static_assert(SameCall<decltype(CudaApi::init), decltype(&cuInit)>::value);
 static_assert(
-    SameCall<decltype(CudaApi::driver_get_version), decltype(&cuDriverGetVersion)>::value);
+    SameCall<decltype(CudaApi::get_version), decltype(&cuDriverGetVersion)>::value);
 static_assert(SameCall<decltype(CudaApi::get_error_name), decltype(&cuGetErrorName)>::value);
 static_assert(SameCall<decltype(CudaApi::get_error_string), decltype(&cuGetErrorString)>::value);
 static_assert(SameCall<decltype(CudaApi::device_get_count), decltype(&cuDeviceGetCount)>::value);

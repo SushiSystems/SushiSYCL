@@ -34,6 +34,7 @@
 #include <vector>
 
 #include <SushiSYCL/backend_interface/marker.hpp>
+#include <SushiSYCL/gpu_driver/driver_handles.hpp>
 #include <SushiSYCL/level_zero/driver_api.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -84,4 +85,10 @@ namespace SushiSYCL::LevelZeroBackend
             void* list_;
             std::vector<std::shared_ptr<EventUse>> waits_;
     };
+
+    /// @brief Returns the stream @p handle names.
+    [[nodiscard]] inline CommandStream& stream_of(GpuBackend::StreamHandle handle) noexcept
+    {
+        return *GpuBackend::object_of<CommandStream*>(handle);
+    }
 } // namespace SushiSYCL::LevelZeroBackend

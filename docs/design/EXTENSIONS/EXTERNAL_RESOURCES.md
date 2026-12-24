@@ -69,8 +69,8 @@ device lists the binary kinds alone.
 
 ## Mapping on `hip`
 
-The calls and their structures mirror those of `cuda`, so `backend/gpu_driver` fills in one
-description for both. Memory works on Windows and Linux. Semaphores are where AMD's driver differs
+The calls and their structures mirror those of `cuda`, so `backend/cuda_interface` makes them for
+both. Memory works on Windows and Linux. Semaphores are where AMD's driver differs
 from its header:
 
 | Platform | What the driver does | What `hip` lists |

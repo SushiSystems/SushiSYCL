@@ -65,13 +65,12 @@ namespace SushiSYCL::LevelZeroBackend
         std::vector<void*> devices_of(const LevelZeroApi& api, void* driver)
         {
             std::uint32_t count = 0;
-            if (checked("zeDeviceGet", api.device_get(driver, &count, nullptr)) != Status::Ok)
+            if (call(api.device_get, driver, &count, nullptr) != Status::Ok)
             {
                 return {};
             }
             std::vector<void*> devices(count);
-            const Status status =
-                checked("zeDeviceGet", api.device_get(driver, &count, devices.data()));
+            const Status status = call(api.device_get, driver, &count, devices.data());
             return status == Status::Ok ? devices : std::vector<void*>{};
         }
 
@@ -117,8 +116,7 @@ namespace SushiSYCL::LevelZeroBackend
             for (void* const device : devices_of(api, driver))
             {
                 DeviceProperties properties;
-                const Status status = checked("zeDeviceGetProperties",
-                                              api.device_get_properties(device, &properties));
+                const Status status = call(api.device_get_properties, device, &properties);
                 if (status != Status::Ok || properties.kind != K_DEVICE_GPU)
                 {
                     continue;
@@ -130,7 +128,7 @@ namespace SushiSYCL::LevelZeroBackend
                     GpuBackend::gpu_facts(traits),
                     [context = context.value(), device]
                     {
-                        return LevelZeroDriver::open(context, device);
+                        return open_level_zero_driver(context, device);
                     }));
             }
         }
@@ -154,22 +152,22 @@ namespace SushiSYCL::LevelZeroBackend
     {
         const LoadedLevelZeroApi loaded = load_();
         std::vector<Runtime::Platform> platforms;
-        if (loaded.api == nullptr)
+        if (loaded.table == nullptr)
         {
             SY_LOG_INFO(K_LEVEL_ZERO_LOG_CATEGORY, "no Intel GPU is listed: {}", loaded.problem);
             return platforms;
         }
-        for (void* const driver : drivers_of(*loaded.api))
+        for (void* const driver : drivers_of(*loaded.table))
         {
-            if (!is_new_enough(*loaded.api, driver))
+            if (!is_new_enough(*loaded.table, driver))
             {
                 continue;
             }
             Runtime::Platform platform;
             platform.name = "Intel Level Zero";
             platform.vendor = "Intel Corporation";
-            platform.version = driver_version_of(*loaded.api, driver);
-            add_gpus(platform, loaded.api, driver);
+            platform.version = driver_version_of(*loaded.table, driver);
+            add_gpus(platform, loaded.table, driver);
             if (!platform.devices.empty())
             {
                 platforms.push_back(std::move(platform));

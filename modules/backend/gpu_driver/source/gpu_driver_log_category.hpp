@@ -23,7 +23,7 @@
 
 /**
  * @file gpu_driver_log_category.hpp
- * @brief Declares the log category of the logic CUDA and HIP share.
+ * @brief Declares the log category of the logic the GPU backends share.
  * @author Mustafa Garip
  * @see modules/backend/gpu_driver/README.md
  */

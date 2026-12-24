@@ -62,7 +62,8 @@ namespace SushiSYCL::GpuBackend
         return time_ + std::chrono::duration_cast<std::chrono::steady_clock::duration>(since);
     }
 
-    EventClock::EventClock(GpuDriver& driver) noexcept : driver_(driver)
+    EventClock::EventClock(StreamCalls& streams, EventCalls& events) noexcept
+        : streams_(streams), events_(events)
     {
     }
 
@@ -70,7 +71,7 @@ namespace SushiSYCL::GpuBackend
     {
         if (stream_)
         {
-            driver_.destroy_stream(*stream_);
+            streams_.destroy_stream(*stream_);
         }
     }
 
@@ -94,38 +95,38 @@ namespace SushiSYCL::GpuBackend
     {
         if (!stream_)
         {
-            const Result<StreamHandle> stream = driver_.create_stream();
+            const Result<StreamHandle> stream = streams_.create_stream();
             if (!stream)
             {
                 return stream.status();
             }
             stream_ = stream.value();
         }
-        const Result<EventHandle> event = driver_.create_event(Runtime::MarkerTiming::Timed);
+        const Result<EventHandle> event = events_.create_event(Runtime::MarkerTiming::Timed);
         if (!event)
         {
             return event.status();
         }
         const auto before = std::chrono::steady_clock::now();
-        Status status = driver_.record(*stream_, event.value());
+        Status status = streams_.record(*stream_, event.value());
         if (status == Status::Ok)
         {
-            status = driver_.wait(event.value());
+            status = events_.wait(event.value());
         }
         const auto after = std::chrono::steady_clock::now();
         if (status != Status::Ok)
         {
-            driver_.destroy_event(event.value());
+            events_.destroy_event(event.value());
             return status;
         }
         try
         {
             return std::shared_ptr<const ClockReference>(std::make_shared<ClockReference>(
-                driver_, event.value(), before + (after - before) / 2));
+                events_, event.value(), before + (after - before) / 2));
         }
         catch (const std::bad_alloc&)
         {
-            driver_.destroy_event(event.value());
+            events_.destroy_event(event.value());
             return Status::OutOfHostMemory;
         }
     }

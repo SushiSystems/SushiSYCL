@@ -83,4 +83,27 @@ struct DriverRecord
             }
             return static_cast<Handle>(++last_handle);
         }
+
+        /// @brief Writes @p call down and returns a block 64 bytes behind the last one, or its
+        /// failure.
+        SushiSYCL::Result<void*> allocate(const std::string& call, std::size_t size)
+        {
+            const SushiSYCL::Status status = note(call, " " + std::to_string(size));
+            if (status != SushiSYCL::Status::Ok)
+            {
+                return status;
+            }
+            const auto start = reinterpret_cast<std::uintptr_t>(memory.data());
+            const std::size_t padding = (64 - start % 64) % 64;
+            void* const block = memory.data() + padding + next_block;
+            next_block += 64;
+            return block;
+        }
+
+        /// @brief Returns the place of @p block among the allocations, counted from 1.
+        std::string place_of(const void* block) const
+        {
+            const auto distance = static_cast<const std::byte*>(block) - memory.data();
+            return " " + std::to_string(distance / 64);
+        }
 };

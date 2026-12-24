@@ -52,7 +52,7 @@ namespace SushiSYCL::GpuBackend
     {
         try
         {
-            Result<std::unique_ptr<GpuDriver>> driver = open_();
+            Result<GpuDriver> driver = open_();
             if (!driver)
             {
                 return driver.status();

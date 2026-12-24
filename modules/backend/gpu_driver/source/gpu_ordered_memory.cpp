@@ -34,7 +34,8 @@
 
 namespace SushiSYCL::GpuBackend
 {
-    GpuOrderedMemory::GpuOrderedMemory(MemoryCalls& calls, GpuAllocations& allocations) noexcept
+    GpuOrderedMemory::GpuOrderedMemory(OrderedMemoryCalls& calls,
+                                       GpuAllocations& allocations) noexcept
         : calls_(calls), allocations_(allocations)
     {
     }
@@ -48,7 +49,7 @@ namespace SushiSYCL::GpuBackend
             return bytes.status();
         }
         const StreamHandle handle = static_cast<GpuStream&>(stream).handle();
-        const Result<void*> block = calls_.allocate_ordered(handle, bytes.value());
+        const Result<void*> block = calls_.allocate(handle, bytes.value());
         if (!block)
         {
             return block;
@@ -57,7 +58,7 @@ namespace SushiSYCL::GpuBackend
             allocations_.keep(Runtime::MemoryKind::Device, block.value(), size, alignment);
         if (!pointer)
         {
-            static_cast<void>(calls_.release_ordered(handle, block.value()));
+            static_cast<void>(calls_.release(handle, block.value()));
         }
         return pointer;
     }
@@ -65,8 +66,7 @@ namespace SushiSYCL::GpuBackend
     Status GpuOrderedMemory::release(Runtime::Stream& stream, void* pointer)
     {
         const auto allocation = allocations_.take(pointer);
-        return allocation ? calls_.release_ordered(static_cast<GpuStream&>(stream).handle(),
-                                                   allocation->block)
+        return allocation ? calls_.release(static_cast<GpuStream&>(stream).handle(), allocation->block)
                           : Status::BackendFailure;
     }
 } // namespace SushiSYCL::GpuBackend

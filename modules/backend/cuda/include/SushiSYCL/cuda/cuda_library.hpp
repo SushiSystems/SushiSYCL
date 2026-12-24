@@ -31,19 +31,14 @@
 #pragma once
 
 #include <functional>
-#include <memory>
-#include <string>
 
 #include <SushiSYCL/cuda/driver_api.hpp>
+#include <SushiSYCL/dynamic_library/loaded_functions.hpp>
 
 namespace SushiSYCL::CudaBackend
 {
     /// @brief Holds the functions of the driver, or why there are none.
-    struct LoadedCudaApi
-    {
-            std::shared_ptr<const CudaApi> api; /**< Keeps the driver loaded; null without one. */
-            std::string problem;                /**< Says why there is none. */
-    };
+    using LoadedCudaApi = LoadedFunctions<CudaApi>;
 
     /// @brief Finds the driver.
     using CudaApiLoader = std::function<LoadedCudaApi()>;

@@ -32,7 +32,7 @@
 
 #include <cstddef>
 
-#include <SushiSYCL/gpu_driver/memory_calls.hpp>
+#include <SushiSYCL/gpu_driver/ordered_memory_calls.hpp>
 #include <SushiSYCL/usm/ordered_memory.hpp>
 
 #include "gpu_allocations.hpp"
@@ -44,14 +44,14 @@ namespace SushiSYCL::GpuBackend
     {
         public:
             /// @brief Allocates through @p calls and keeps the allocations in @p allocations.
-            GpuOrderedMemory(MemoryCalls& calls, GpuAllocations& allocations) noexcept;
+            GpuOrderedMemory(OrderedMemoryCalls& calls, GpuAllocations& allocations) noexcept;
 
             [[nodiscard]] Result<void*> allocate(Runtime::Stream& stream, std::size_t size,
                                                  std::size_t alignment) override;
             Status release(Runtime::Stream& stream, void* pointer) override;
 
         private:
-            MemoryCalls& calls_;
+            OrderedMemoryCalls& calls_;
             GpuAllocations& allocations_;
     };
 } // namespace SushiSYCL::GpuBackend

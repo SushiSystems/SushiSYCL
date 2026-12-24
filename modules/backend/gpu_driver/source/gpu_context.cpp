@@ -48,35 +48,41 @@ namespace SushiSYCL::GpuBackend
         }
     } // namespace
 
-    GpuContext::GpuContext(std::unique_ptr<GpuDriver> driver) noexcept
+    GpuContext::GpuContext(GpuDriver driver) noexcept
         : driver_(std::move(driver)),
-          memory_(*driver_, allocations_),
-          ordered_memory_(*driver_, allocations_),
-          cooperation_(*driver_),
-          kernels_(*driver_),
-          clock_(*driver_)
+          memory_(*driver_.memory, allocations_),
+          kernels_(*driver_.modules),
+          clock_(*driver_.streams, *driver_.events)
     {
-        if (Runtime::ExternalMemoryCapability* const memory = driver_->external_memory())
+        if (driver_.ordered_memory != nullptr)
         {
-            external_memory_.emplace(*memory, allocations_);
+            ordered_memory_.emplace(*driver_.ordered_memory, allocations_);
         }
-        if (ExternalSemaphoreCalls* const semaphores = driver_->external_semaphores())
+        if (driver_.cooperation != nullptr)
         {
-            external_semaphores_.emplace(*semaphores);
+            cooperation_.emplace(*driver_.cooperation, *driver_.streams);
         }
-        if (PeerCalls* const peers = driver_->peers())
+        if (driver_.external_memory != nullptr)
         {
-            peers_.emplace(*peers);
+            external_memory_.emplace(*driver_.external_memory, allocations_);
         }
-        if (GraphCalls* const graphs = driver_->graphs())
+        if (driver_.external_semaphores != nullptr)
         {
-            graphs_.emplace(*graphs, *driver_);
+            external_semaphores_.emplace(*driver_.external_semaphores);
+        }
+        if (driver_.peers != nullptr)
+        {
+            peers_.emplace(*driver_.peers);
+        }
+        if (driver_.graphs != nullptr)
+        {
+            graphs_.emplace(*driver_.graphs, *driver_.streams);
         }
     }
 
     Result<std::unique_ptr<Runtime::Stream>> GpuContext::create_stream()
     {
-        const Result<StreamHandle> stream = driver_->create_stream();
+        const Result<StreamHandle> stream = driver_.streams->create_stream();
         if (!stream)
         {
             return stream.status();
@@ -84,18 +90,18 @@ namespace SushiSYCL::GpuBackend
         try
         {
             return std::unique_ptr<Runtime::Stream>(
-                std::make_unique<GpuStream>(*driver_, stream.value()));
+                std::make_unique<GpuStream>(*driver_.streams, stream.value()));
         }
         catch (const std::bad_alloc&)
         {
-            driver_->destroy_stream(stream.value());
+            driver_.streams->destroy_stream(stream.value());
             return Status::OutOfHostMemory;
         }
     }
 
     Result<std::unique_ptr<Runtime::Marker>> GpuContext::create_marker(Runtime::MarkerTiming timing)
     {
-        const Result<EventHandle> event = driver_->create_event(timing);
+        const Result<EventHandle> event = driver_.events->create_event(timing);
         if (!event)
         {
             return event.status();
@@ -104,11 +110,11 @@ namespace SushiSYCL::GpuBackend
         {
             EventClock* const clock = timing == Runtime::MarkerTiming::Timed ? &clock_ : nullptr;
             return std::unique_ptr<Runtime::Marker>(
-                std::make_unique<GpuMarker>(*driver_, event.value(), clock));
+                std::make_unique<GpuMarker>(*driver_.events, event.value(), clock));
         }
         catch (const std::bad_alloc&)
         {
-            driver_->destroy_event(event.value());
+            driver_.events->destroy_event(event.value());
             return Status::OutOfHostMemory;
         }
     }
@@ -125,15 +131,13 @@ namespace SushiSYCL::GpuBackend
 
     void* GpuContext::find_capability(std::string_view name) noexcept
     {
-        if (name == Runtime::OrderedMemoryCapability::K_CAPABILITY_NAME &&
-            driver_->has_ordered_memory())
+        if (name == Runtime::OrderedMemoryCapability::K_CAPABILITY_NAME)
         {
-            return static_cast<Runtime::OrderedMemoryCapability*>(&ordered_memory_);
+            return offered<Runtime::OrderedMemoryCapability>(ordered_memory_);
         }
-        if (name == Runtime::CooperativeLaunchCapability::K_CAPABILITY_NAME &&
-            driver_->has_cooperative_launch())
+        if (name == Runtime::CooperativeLaunchCapability::K_CAPABILITY_NAME)
         {
-            return static_cast<Runtime::CooperativeLaunchCapability*>(&cooperation_);
+            return offered<Runtime::CooperativeLaunchCapability>(cooperation_);
         }
         if (name == Runtime::ExternalMemoryCapability::K_CAPABILITY_NAME)
         {
@@ -156,6 +160,6 @@ namespace SushiSYCL::GpuBackend
 
     PeerCalls* GpuContext::peer_calls() noexcept
     {
-        return driver_->peers();
+        return driver_.peers.get();
     }
 } // namespace SushiSYCL::GpuBackend

@@ -35,5 +35,5 @@
 TEST(Medium_LevelZeroLibrary, ReturnsLevelZeroOrSaysWhyThereIsNone)
 {
     const auto loaded = SushiSYCL::LevelZeroBackend::load_level_zero_api();
-    EXPECT_NE(loaded.api == nullptr, loaded.problem.empty());
+    EXPECT_NE(loaded.table == nullptr, loaded.problem.empty());
 }

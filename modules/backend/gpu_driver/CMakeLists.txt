@@ -7,7 +7,6 @@ sushisycl_add_module(
     NAME gpu_driver TIER backend INTERNAL
     SOURCES
         event_clock.cpp
-        external_descriptions.cpp
         gpu_allocations.cpp
         gpu_context.cpp
         gpu_cooperation.cpp

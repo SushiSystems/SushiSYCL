@@ -125,10 +125,8 @@ namespace SushiSYCL::LevelZeroBackend
                 Status add_list()
                 {
                     void* list = nullptr;
-                    const Status created =
-                        checked("zeCommandListCreate",
-                                context_->api().list_create(context_->handle(), device_,
-                                                            &description_, &list));
+                    const Status created = call(context_->api().list_create, context_->handle(),
+                                                device_, &description_, &list);
                     if (created != Status::Ok)
                     {
                         return created;
@@ -156,8 +154,7 @@ namespace SushiSYCL::LevelZeroBackend
                         return done.status();
                     }
                     FilledList& front = lists_.front();
-                    const Status given = GpuBackend::object_of<CommandStream*>(stream)->run(
-                        front.list, *done.value());
+                    const Status given = stream_of(stream).run(front.list, *done.value());
                     if (done.value()->is_given)
                     {
                         front.done = std::move(done).value();
@@ -178,8 +175,7 @@ namespace SushiSYCL::LevelZeroBackend
                 /// @brief Destroys @p list, which no run needs.
                 void destroy(void* list) noexcept
                 {
-                    static_cast<void>(
-                        checked("zeCommandListDestroy", context_->api().list_destroy(list)));
+                    static_cast<void>(call(context_->api().list_destroy, list));
                 }
 
                 /// @brief Gives the commands of the graph to @p list and closes it.
@@ -194,7 +190,7 @@ namespace SushiSYCL::LevelZeroBackend
                             return given;
                         }
                     }
-                    return checked("zeCommandListClose", context_->api().list_close(list));
+                    return call(context_->api().list_close, list);
                 }
 
                 /// @brief Sees to it that no run needs the list in front.
@@ -202,17 +198,16 @@ namespace SushiSYCL::LevelZeroBackend
                 {
                     // Runs end in the order they were given, so the oldest one says it for all.
                     const std::shared_ptr<EventUse>& oldest = lists_.front().done;
-                    const int error =
-                        oldest == nullptr ? 0 : context_->api().event_query(oldest->event);
+                    const auto& ask = context_->api().event_query;
+                    const int error = oldest == nullptr ? 0 : ask(oldest->event);
                     if (error != K_NOT_READY)
                     {
-                        return checked("zeEventQueryStatus", error);
+                        return checked(ask.name(), error);
                     }
                     return lists_.size() < K_MOST_LISTS
                                ? add_list()
-                               : checked("zeEventHostSynchronize",
-                                         context_->api().event_synchronize(oldest->event,
-                                                                           K_NO_TIME_LIMIT));
+                               : call(context_->api().event_synchronize, oldest->event,
+                                      K_NO_TIME_LIMIT);
                 }
 
                 std::shared_ptr<LevelZeroContext> context_;

@@ -50,10 +50,10 @@ namespace SushiSYCL::LevelZeroBackend
         {
             for (const std::unique_ptr<EventUse>& use : block.uses)
             {
-                static_cast<void>(checked("zeEventDestroy", api_.event_destroy(use->event)));
+                static_cast<void>(call(api_.event_destroy, use->event));
             }
-            static_cast<void>(checked("zeEventPoolDestroy", api_.event_pool_destroy(block.pool)));
-            static_cast<void>(checked("zeMemFree", api_.mem_free(context_, block.ticks)));
+            static_cast<void>(call(api_.event_pool_destroy, block.pool));
+            static_cast<void>(call(api_.mem_free, context_, block.ticks));
         }
     }
 
@@ -119,7 +119,7 @@ namespace SushiSYCL::LevelZeroBackend
             use->next = nullptr;
             const bool is_ready = is_over(*use);
             const Status status = is_ready && use->is_given
-                                      ? checked("zeEventHostReset", api_.event_reset(use->event))
+                                      ? call(api_.event_reset, use->event)
                                       : Status::Ok;
             if (is_ready && status == Status::Ok)
             {
@@ -165,8 +165,7 @@ namespace SushiSYCL::LevelZeroBackend
         description.index = static_cast<std::uint32_t>(block.uses.size());
         // The host reads what the work before the event wrote, without another command.
         description.signal_scope = K_SCOPE_HOST;
-        const Status status =
-            checked("zeEventCreate", api_.event_create(block.pool, &description, &use->event));
+        const Status status = call(api_.event_create, block.pool, &description, &use->event);
         if (status != Status::Ok)
         {
             return status;
@@ -186,8 +185,7 @@ namespace SushiSYCL::LevelZeroBackend
         events.count = K_BLOCK_EVENTS;
         // No list of devices means every device of the context.
         const Status status =
-            checked("zeEventPoolCreate",
-                    api_.event_pool_create(context_, &events, 0, nullptr, &block.pool));
+            call(api_.event_pool_create, context_, &events, 0, nullptr, &block.pool);
         if (status != Status::Ok)
         {
             return status;
@@ -195,12 +193,11 @@ namespace SushiSYCL::LevelZeroBackend
         const HostMemoryDescription memory;
         void* ticks = nullptr;
         const Status allocated =
-            checked("zeMemAllocHost",
-                    api_.mem_alloc_host(context_, &memory, K_BLOCK_EVENTS * sizeof(std::uint64_t),
-                                        alignof(std::uint64_t), &ticks));
+            call(api_.mem_alloc_host, context_, &memory, K_BLOCK_EVENTS * sizeof(std::uint64_t),
+                 alignof(std::uint64_t), &ticks);
         if (allocated != Status::Ok)
         {
-            static_cast<void>(checked("zeEventPoolDestroy", api_.event_pool_destroy(block.pool)));
+            static_cast<void>(call(api_.event_pool_destroy, block.pool));
             return allocated;
         }
         block.ticks = static_cast<std::uint64_t*>(ticks);

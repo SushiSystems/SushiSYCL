@@ -31,19 +31,14 @@
 #pragma once
 
 #include <functional>
-#include <memory>
-#include <string>
 
+#include <SushiSYCL/dynamic_library/loaded_functions.hpp>
 #include <SushiSYCL/level_zero/driver_api.hpp>
 
 namespace SushiSYCL::LevelZeroBackend
 {
     /// @brief Holds the functions of Level Zero, or why there are none.
-    struct LoadedLevelZeroApi
-    {
-            std::shared_ptr<const LevelZeroApi> api; /**< Keeps the loader loaded; null without. */
-            std::string problem;                     /**< Says why there is none. */
-    };
+    using LoadedLevelZeroApi = LoadedFunctions<LevelZeroApi>;
 
     /// @brief Finds Level Zero.
     using LevelZeroApiLoader = std::function<LoadedLevelZeroApi()>;

@@ -1,24 +1,26 @@
 # gpu_driver
 
 An internal module: the device, context, stream, markers, memory and kernel loader that the backends
-`cuda`, `hip` and `level_zero` share. The logic is written once, over the abstract class
-`GpuDriver`, and a backend whose driver has other objects closes the gap behind that class.
+`cuda`, `hip` and `level_zero` share. The logic is written once, over the interfaces that `GpuDriver`
+holds, and a backend whose driver has other objects closes the gap behind them.
 
 | Header | Holds |
 | --- | --- |
 | `gpu_device.hpp` | `GpuDevice`, which answers from facts and opens a context over a `GpuDriver` |
 | `gpu_traits.hpp` | `GpuTraits`, what a driver tells about a GPU, and `gpu_facts()`, the answers that follow |
-| `gpu_driver.hpp` | `GpuDriver`, every call the shared logic makes |
-| `command_calls.hpp`, `stream_calls.hpp`, `cooperative_calls.hpp`, `event_calls.hpp`, `memory_calls.hpp`, `module_calls.hpp` | Its parts, one per user |
+| `gpu_driver.hpp` | `GpuDriver`, one object per interface for one open device |
+| `stream_calls.hpp`, `event_calls.hpp`, `memory_calls.hpp`, `module_calls.hpp` | The interfaces every device has an object for; `command_calls.hpp` is the part of the first that gives work |
+| `ordered_memory_calls.hpp`, `cooperative_calls.hpp`, `external_semaphore_calls.hpp`, `peer_calls.hpp` | The interfaces of what only some devices do |
 | `driver_graph.hpp` | `DriverGraph`, a graph of the commands the drivers know |
 | `graph_calls.hpp` | `GraphCalls`, which builds such a graph, and `BuiltGraph`, which a stream launches |
 | `node_graph_calls.hpp` | `NodeGraphCalls`, for the drivers that take a graph node by node |
 | `driver_handles.hpp` | One type per kind of handle, so that a stream is never passed as an event |
-| `driver_status.hpp` | What an error number of CUDA or HIP means; HIP numbers its errors as CUDA does |
 
-A backend writes a class that implements `GpuDriver`, and lists `GpuDevice` objects that open it.
-Every call of the class enters the device itself, so the shared code never asks which device is
-current. The class logs a failed call with the driver's words; the shared code returns the status.
+A backend writes one class per interface, puts their objects into a `GpuDriver` and lists `GpuDevice`
+objects that open it. An interface the device has nothing for stays null, and the context then lacks
+the capability that goes with it. Every call enters the device itself, so the shared code never asks
+which device is current. It logs a failure with the driver's words; the shared code returns the
+status.
 
 ## What a device answers
 
@@ -32,7 +34,7 @@ function asked at every question, before the facts.
 - **A launch** becomes groups (`launch_groups`). Groups the device does not take and a kernel object
   of another size than the kernel takes are refused with one `ERROR` line.
 - **A launch whose groups wait for each other** is offered where the driver can run all groups at
-  once (`has_cooperative_launch`). The driver says how many groups of a size that is.
+  once (`CooperativeCalls`). The driver says how many groups of a size that is.
 - **A strided copy** is one copy of rows per slice, or one for all slices where the rows of a slice
   lie side by side. Rows further apart than 2 GiB are copied one by one.
 - **A marker** is an event of the driver. The driver tells only the time between two events, so
@@ -40,8 +42,8 @@ function asked at every question, before the facts.
   gives it to every timed marker recorded in the next second.
 - **USM** comes from the driver, which aligns to at least 64 bytes. A larger alignment is found
   inside a larger block. A context frees what is left when it ends.
-- **Ordered memory** is offered where the device has memory pools.
-- **A graph** is offered where the driver returns a `GraphCalls` from `graphs()`. `lowered_graph`
+- **Ordered memory** is offered where the device has memory pools (`OrderedMemoryCalls`).
+- **A graph** is offered where the driver has a `GraphCalls`. `lowered_graph`
   turns the runtime's graph into a `DriverGraph`, in which a command the driver takes in parts is a
   chain of nodes and a command without work an empty one.
 - **An image** is loaded once per context, at the first kernel asked of it. The loader tries the

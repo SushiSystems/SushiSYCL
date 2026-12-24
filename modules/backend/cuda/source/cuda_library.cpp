@@ -30,10 +30,11 @@
 
 #include <SushiSYCL/cuda/cuda_library.hpp>
 
-#include <optional>
+#include <cstdint>
 #include <utility>
 
 #include <SushiSYCL/dynamic_library/dynamic_library.hpp>
+#include <SushiSYCL/dynamic_library/function_finder.hpp>
 
 #include "cuda_library_name.hpp"
 
@@ -45,66 +46,24 @@ namespace SushiSYCL::CudaBackend
         using ProcAddress = int (*)(const char* symbol, void** function, int version,
                                     std::uint64_t flags, int* found);
 
-        /// @brief Keeps the driver loaded beside its functions.
-        struct LibraryWithApi
+        /// @brief Returns what looks functions up through @p proc_address in the interface
+        /// @p version.
+        FunctionFinder::LookUp functions_of(ProcAddress proc_address, int version)
         {
-                DynamicLibrary library; /**< Is the driver. */
-                CudaApi api;            /**< Holds its functions. */
-        };
-
-        /// @brief Fills a table with functions of the driver.
-        class FunctionFinder final
-        {
-            public:
-                /// @brief Asks @p proc_address.
-                explicit FunctionFinder(ProcAddress proc_address) noexcept
-                    : proc_address_(proc_address)
-                {
-                }
-
-                /// @brief Sets @p function to the function @p name of the interface @p version, or
-                /// leaves it null without one.
-                template <typename Function>
-                FunctionFinder& find_optional(Function& function, const char* name, int version)
-                {
-                    void* address = nullptr;
-                    int found = 0;
-                    if (proc_address_(name, &address, version, 0, &found) == 0)
-                    {
-                        function = reinterpret_cast<Function>(address);
-                    }
-                    return *this;
-                }
-
-                /// @brief Sets @p function to the function @p name, which must exist.
-                template <typename Function>
-                FunctionFinder& find(Function& function, const char* name)
-                {
-                    find_optional(function, name, K_API_VERSION);
-                    if (function == nullptr && missing_ == nullptr)
-                    {
-                        missing_ = name;
-                    }
-                    return *this;
-                }
-
-                /// @brief Returns the first function that is missing, or null.
-                [[nodiscard]] const char* missing() const noexcept
-                {
-                    return missing_;
-                }
-
-            private:
-                ProcAddress proc_address_;
-                const char* missing_ = nullptr;
-        };
+            return [proc_address, version](const char* name)
+            {
+                void* address = nullptr;
+                int found = 0;
+                return proc_address(name, &address, version, 0, &found) == 0 ? address : nullptr;
+            };
+        }
 
         /// @brief Fills @p api and returns the name of a missing function, or null.
         const char* fill(CudaApi& api, ProcAddress proc_address)
         {
-            FunctionFinder finder(proc_address);
+            FunctionFinder finder(functions_of(proc_address, K_API_VERSION));
             finder.find(api.init, "cuInit")
-                .find(api.driver_get_version, "cuDriverGetVersion")
+                .find(api.get_version, "cuDriverGetVersion")
                 .find(api.get_error_name, "cuGetErrorName")
                 .find(api.get_error_string, "cuGetErrorString")
                 .find(api.device_get_count, "cuDeviceGetCount")
@@ -149,8 +108,7 @@ namespace SushiSYCL::CudaBackend
                 .find(api.launch_kernel, "cuLaunchKernel")
                 .find(api.launch_cooperative_kernel, "cuLaunchCooperativeKernel")
                 .find(api.occupancy_max_active_blocks,
-                      "cuOccupancyMaxActiveBlocksPerMultiprocessor")
-                .find_optional(api.func_get_param_info, "cuFuncGetParamInfo", K_PARAM_INFO_VERSION);
+                      "cuOccupancyMaxActiveBlocksPerMultiprocessor");
             finder.find(api.import_external_memory, "cuImportExternalMemory")
                 .find(api.external_memory_get_mapped_buffer, "cuExternalMemoryGetMappedBuffer")
                 .find(api.destroy_external_memory, "cuDestroyExternalMemory")
@@ -174,6 +132,8 @@ namespace SushiSYCL::CudaBackend
                 .find(api.graph_exec_memset_node_set_params, "cuGraphExecMemsetNodeSetParams")
                 .find(api.graph_launch, "cuGraphLaunch")
                 .find(api.graph_exec_destroy, "cuGraphExecDestroy");
+            FunctionFinder(functions_of(proc_address, K_PARAM_INFO_VERSION))
+                .find_optional(api.func_get_param_info, "cuFuncGetParamInfo");
             return finder.missing();
         }
     } // namespace
@@ -191,12 +151,10 @@ namespace SushiSYCL::CudaBackend
         {
             return {nullptr, "the driver is older than CUDA 12.0"};
         }
-        const auto loaded =
-            std::make_shared<LibraryWithApi>(LibraryWithApi{std::move(*opened.library), {}});
-        if (const char* const missing = fill(loaded->api, proc_address); missing != nullptr)
-        {
-            return {nullptr, std::string("the driver has no function ") + missing};
-        }
-        return {std::shared_ptr<const CudaApi>(loaded, &loaded->api), {}};
+        return load_functions<CudaApi>(std::move(*opened.library), "the driver",
+                                       [proc_address](CudaApi& api, const DynamicLibrary&)
+                                       {
+                                           return fill(api, proc_address);
+                                       });
     }
 } // namespace SushiSYCL::CudaBackend

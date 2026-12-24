@@ -34,7 +34,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
+#include <SushiSYCL/cuda_interface/driver_functions.hpp>
+#include <SushiSYCL/dynamic_library/named_function.hpp>
 
 namespace SushiSYCL::HipBackend
 {
@@ -58,24 +59,8 @@ namespace SushiSYCL::HipBackend
         HasMemoryPools = 88,      /**< hipDeviceAttributeMemoryPoolsSupported */
     };
 
-    /// @brief Names a property of a kernel.
-    enum class HipFunctionAttribute : int
-    {
-        GroupItems = 0,   /**< HIP_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK */
-        PrivateBytes = 3, /**< HIP_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES */
-    };
-
-    inline constexpr unsigned K_STREAM_NON_BLOCKING = 1; /**< hipStreamNonBlocking */
-    inline constexpr unsigned K_EVENT_TIMED = 0;         /**< hipEventDefault */
-    inline constexpr unsigned K_EVENT_UNTIMED = 2;       /**< hipEventDisableTiming */
-    inline constexpr unsigned K_HOST_PORTABLE = 1;       /**< hipHostMallocPortable */
-    inline constexpr unsigned K_ATTACH_GLOBAL = 1;       /**< hipMemAttachGlobal */
-    inline constexpr int K_COPY_BY_ADDRESS = 4;          /**< hipMemcpyDefault */
-    inline constexpr std::uintptr_t K_LAUNCH_BUFFER = 1; /**< HIP_LAUNCH_PARAM_BUFFER_POINTER */
-    inline constexpr std::uintptr_t K_LAUNCH_SIZE = 2;   /**< HIP_LAUNCH_PARAM_BUFFER_SIZE */
-    /// @brief Is `hipDevP2PAttrNativeAtomicSupported`.
-    inline constexpr int K_PEER_ATOMICS = 2;
-
+    inline constexpr int K_COPY_BY_ADDRESS = 4;       /**< hipMemcpyDefault */
+    inline constexpr int K_PEER_ATOMICS = 2;          /**< hipDevP2PAttrNativeAtomicSupported */
     inline constexpr std::uintptr_t K_LAUNCH_END = 3; /**< HIP_LAUNCH_PARAM_END */
 
     /// @brief Holds `hipDeviceProp_tR0600`, of which the name of the architecture is read.
@@ -128,118 +113,46 @@ namespace SushiSYCL::HipBackend
             std::size_t width = 0;       /**< width */
     };
 
-    /**
-     * @brief Holds the address of each function of HIP that is called.
-     *
-     * A stream, an event, a module and a function of HIP are opaque pointers here. Every function
-     * returns the number of a `hipError_t`.
-     */
-    struct HipApi
+    /// @brief Names the types in which the functions of HIP differ from those of CUDA.
+    struct HipTypes
     {
-            int (*init)(unsigned flags) = nullptr;
-            int (*runtime_get_version)(int* version) = nullptr;
-            int (*get_error_name)(int error, const char** name) = nullptr;
-            int (*get_error_string)(int error, const char** text) = nullptr;
-            int (*get_device_count)(int* count) = nullptr;
-            int (*device_get_name)(char* name, int size, int device) = nullptr;
-            int (*device_total_mem)(std::size_t* bytes, int device) = nullptr;
-            int (*device_get_attribute)(int* value, int attribute, int device) = nullptr;
-            int (*device_get_uuid)(std::array<std::uint8_t, 16>* uuid, int device) = nullptr;
-            int (*device_get_pci_bus_id)(char* text, int size, int device) = nullptr;
-            int (*get_device_properties)(HipDeviceProperties* properties, int device) = nullptr;
-            int (*get_device)(int* device) = nullptr;
-            int (*set_device)(int device) = nullptr;
-            int (*stream_create)(void** stream, unsigned flags) = nullptr;
-            int (*stream_destroy)(void* stream) = nullptr;
-            int (*stream_synchronize)(void* stream) = nullptr;
-            int (*stream_wait_event)(void* stream, void* event, unsigned flags) = nullptr;
-            int (*event_create)(void** event, unsigned flags) = nullptr;
-            int (*event_destroy)(void* event) = nullptr;
-            int (*event_record)(void* event, void* stream) = nullptr;
-            int (*event_query)(void* event) = nullptr;
-            int (*event_synchronize)(void* event) = nullptr;
-            int (*event_elapsed_time)(float* milliseconds, void* start, void* end) = nullptr;
-            int (*mem_get_info)(std::size_t* free, std::size_t* total) = nullptr;
-            int (*malloc_device)(void** pointer, std::size_t size) = nullptr;
-            int (*malloc_managed)(void** pointer, std::size_t size, unsigned flags) = nullptr;
-            int (*free_device)(void* pointer) = nullptr;
-            int (*host_malloc)(void** pointer, std::size_t size, unsigned flags) = nullptr;
-            int (*host_free)(void* pointer) = nullptr;
-            int (*malloc_async)(void** pointer, std::size_t size, void* stream) = nullptr;
-            int (*free_async)(void* pointer, void* stream) = nullptr;
-            int (*memcpy_async)(void* destination, const void* source, std::size_t size, int kind,
-                                void* stream) = nullptr;
-            int (*memcpy_2d_async)(void* destination, std::size_t destination_pitch,
-                                   const void* source, std::size_t source_pitch, std::size_t width,
-                                   std::size_t height, int kind, void* stream) = nullptr;
-            int (*memset_d8_async)(void* destination, unsigned char value, std::size_t count,
-                                   void* stream) = nullptr;
-            int (*memset_d16_async)(void* destination, unsigned short value, std::size_t count,
-                                    void* stream) = nullptr;
-            int (*memset_d32_async)(void* destination, int value, std::size_t count,
-                                    void* stream) = nullptr;
-            int (*module_load_data)(void** module, const void* image) = nullptr;
-            int (*module_unload)(void* module) = nullptr;
-            int (*module_get_function)(void** function, void* module, const char* name) = nullptr;
-            int (*func_get_attribute)(int* value, int attribute, void* function) = nullptr;
-            int (*launch_kernel)(void* function, unsigned count_x, unsigned count_y,
-                                 unsigned count_z, unsigned size_x, unsigned size_y,
-                                 unsigned size_z, unsigned shared_bytes, void* stream,
-                                 void** parameters, void** extra) = nullptr;
-            int (*launch_cooperative_kernel)(void* function, unsigned count_x, unsigned count_y,
-                                             unsigned count_z, unsigned size_x, unsigned size_y,
-                                             unsigned size_z, unsigned shared_bytes, void* stream,
-                                             void** parameters) = nullptr;
-            int (*import_external_memory)(
-                void** memory, const GpuBackend::MemoryHandleDescription* description) = nullptr;
-            int (*external_memory_get_mapped_buffer)(
-                void** address, void* memory,
-                const GpuBackend::MemoryPartDescription* description) = nullptr;
-            int (*destroy_external_memory)(void* memory) = nullptr;
-            int (*import_external_semaphore)(
-                void** semaphore,
-                const GpuBackend::SemaphoreHandleDescription* description) = nullptr;
-            int (*wait_external_semaphores)(void* const* semaphores,
-                                            const GpuBackend::SemaphoreUse* uses, unsigned count,
-                                            void* stream) = nullptr;
-            int (*signal_external_semaphores)(void* const* semaphores,
-                                              const GpuBackend::SemaphoreUse* uses, unsigned count,
-                                              void* stream) = nullptr;
-            int (*destroy_external_semaphore)(void* semaphore) = nullptr;
-            int (*device_can_access_peer)(int* answer, int device, int peer) = nullptr;
-            int (*device_get_p2p_attribute)(int* value, int attribute, int device,
-                                            int peer) = nullptr;
-            int (*enable_peer_access)(int peer, unsigned flags) = nullptr;
-            int (*disable_peer_access)(int peer) = nullptr;
-            int (*graph_create)(void** graph, unsigned flags) = nullptr;
-            int (*graph_destroy)(void* graph) = nullptr;
-            int (*graph_add_empty_node)(void** node, void* graph, void* const* earlier,
-                                        std::size_t earlier_count) = nullptr;
-            int (*graph_add_kernel_node)(void** node, void* graph, void* const* earlier,
-                                         std::size_t earlier_count,
-                                         const HipKernelNode* launch) = nullptr;
-            int (*graph_add_memcpy_node_1d)(void** node, void* graph, void* const* earlier,
-                                            std::size_t earlier_count, void* destination,
-                                            const void* source, std::size_t size,
-                                            int kind) = nullptr;
-            int (*graph_add_memcpy_node)(void** node, void* graph, void* const* earlier,
-                                         std::size_t earlier_count,
-                                         const HipCopyNode* copy) = nullptr;
-            int (*graph_add_memset_node)(void** node, void* graph, void* const* earlier,
-                                         std::size_t earlier_count,
-                                         const HipSetNode* set) = nullptr;
-            int (*graph_instantiate)(void** launch, void* graph, void** error_node, char* log,
-                                     std::size_t log_size) = nullptr;
-            int (*graph_exec_kernel_node_set_params)(void* launch, void* node,
-                                                     const HipKernelNode* kernel) = nullptr;
-            int (*graph_exec_memcpy_node_set_params_1d)(void* launch, void* node, void* destination,
-                                                        const void* source, std::size_t size,
-                                                        int kind) = nullptr;
-            int (*graph_exec_memset_node_set_params)(void* launch, void* node,
-                                                     const HipSetNode* set) = nullptr;
-            int (*graph_launch)(void* launch, void* stream) = nullptr;
-            int (*graph_exec_destroy)(void* launch) = nullptr;
-            int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
-                                               std::size_t shared_bytes) = nullptr;
+            using Address = void*;            /**< Is a pointer to memory of any kind. */
+            using Word = int;                 /**< Is a value of 32 bits. */
+            using Peer = int;                 /**< Is the number of a device. */
+            using KernelNode = HipKernelNode; /**< Is a hipKernelNodeParams. */
+    };
+
+    /// @brief Holds each function of HIP that is called; the first ones are those CUDA has too.
+    struct HipApi : CudaInterface::DriverFunctions<HipTypes>
+    {
+            NamedFunction<int(HipDeviceProperties* properties, int device)> get_device_properties;
+            NamedFunction<int(int* device)> get_device;
+            NamedFunction<int(int device)> set_device;
+
+            NamedFunction<int(void* destination, const void* source, std::size_t size, int kind,
+                              void* stream)>
+                memcpy_async;
+            NamedFunction<int(void* destination, std::size_t destination_pitch, const void* source,
+                              std::size_t source_pitch, std::size_t width, std::size_t height,
+                              int kind, void* stream)>
+                memcpy_2d_async;
+
+            NamedFunction<int(void** module, const void* image)> module_load_data;
+
+            NamedFunction<int(void** node, void* graph, void* const* earlier,
+                              std::size_t earlier_count, void* destination, const void* source,
+                              std::size_t size, int kind)>
+                graph_add_memcpy_node_1d;
+            NamedFunction<int(void** node, void* graph, void* const* earlier,
+                              std::size_t earlier_count, const HipCopyNode* copy)>
+                graph_add_memcpy_node;
+            NamedFunction<int(void** node, void* graph, void* const* earlier,
+                              std::size_t earlier_count, const HipSetNode* set)>
+                graph_add_memset_node;
+            NamedFunction<int(void* launch, void* node, void* destination, const void* source,
+                              std::size_t size, int kind)>
+                graph_exec_memcpy_node_set_params_1d;
+            NamedFunction<int(void* launch, void* node, const HipSetNode* set)>
+                graph_exec_memset_node_set_params;
     };
 } // namespace SushiSYCL::HipBackend

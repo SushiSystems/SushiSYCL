@@ -1,11 +1,10 @@
 # tests/backend/cuda
 
 - `test_usable_cuda_code.cpp`: which cubin and which PTX a GPU is given, the best first.
-- `test_cuda_driver/test_calls.cpp`: the order of a launch's dimensions, launches whose groups wait
-  for each other, the current context, the kinds of memory, the driver's refusals, memory and
-  semaphores of Vulkan, and the memory of another device.
-- `test_cuda_driver/test_graphs.cpp`: what a graph's launches, copies and sets tell the driver, and
-  which of them change in place.
+- `test_cuda_driver/test_calls.cpp`: what is CUDA's own in a launch, a copy of rows, the load of
+  code and the import of memory; the primary context, and the memory of another device.
+- `test_cuda_driver/test_graphs.cpp`: what a graph's copies and sets tell the driver, and which of
+  them change in place.
 - `test_cuda_backend/test_devices.cpp`: which devices are listed, and none without a driver; what a
   device answers about itself, and that its free memory is asked each time.
 - `test_cuda_library.cpp`: the driver of the machine is found, or the reason is told.
@@ -16,3 +15,4 @@
   cases are skipped.
 
 `fake_cuda.hpp` holds the driver the small tests speak to; it records its calls and runs nothing.
+The calls CUDA shares with HIP are tested in `tests/backend/cuda_interface/`.

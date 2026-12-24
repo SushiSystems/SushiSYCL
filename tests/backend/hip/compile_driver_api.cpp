@@ -40,18 +40,18 @@ static_assert(std::is_standard_layout_v<SushiSYCL::HipBackend::HipDeviceProperti
 
 #include <cstddef>
 
-#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
+#include <SushiSYCL/cuda_interface/external_descriptions.hpp>
 #include <hip/hip_runtime_api.h>
 
 #include "backend/same_call.hpp"
 
 using namespace SushiSYCL::HipBackend;
-using namespace SushiSYCL::GpuBackend;
+using namespace SushiSYCL::CudaInterface;
 
 static_assert(int{HIP_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
-              static_cast<int>(HipFunctionAttribute::GroupItems));
+              static_cast<int>(FunctionAttribute::GroupItems));
 static_assert(int{HIP_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
-              static_cast<int>(HipFunctionAttribute::PrivateBytes));
+              static_cast<int>(FunctionAttribute::PrivateBytes));
 static_assert(int{hipDeviceAttributeConcurrentManagedAccess} ==
               static_cast<int>(HipAttribute::HasConcurrentAccess));
 static_assert(int{hipDeviceAttributeCooperativeLaunch} ==
@@ -119,10 +119,10 @@ static_assert(offsetof(SemaphoreUse, flags) == offsetof(hipExternalSemaphoreSign
 
 static_assert(SameCall<decltype(HipApi::init), decltype(&hipInit)>::value);
 static_assert(
-    SameCall<decltype(HipApi::runtime_get_version), decltype(&hipRuntimeGetVersion)>::value);
+    SameCall<decltype(HipApi::get_version), decltype(&hipRuntimeGetVersion)>::value);
 static_assert(SameCall<decltype(HipApi::get_error_name), decltype(&hipDrvGetErrorName)>::value);
 static_assert(SameCall<decltype(HipApi::get_error_string), decltype(&hipDrvGetErrorString)>::value);
-static_assert(SameCall<decltype(HipApi::get_device_count), decltype(&hipGetDeviceCount)>::value);
+static_assert(SameCall<decltype(HipApi::device_get_count), decltype(&hipGetDeviceCount)>::value);
 static_assert(SameCall<decltype(HipApi::device_get_name), decltype(&hipDeviceGetName)>::value);
 static_assert(SameCall<decltype(HipApi::device_total_mem), decltype(&hipDeviceTotalMem)>::value);
 static_assert(
@@ -149,20 +149,20 @@ static_assert(
     SameCall<decltype(HipApi::event_elapsed_time), decltype(&hipEventElapsedTime)>::value);
 static_assert(SameCall<decltype(HipApi::mem_get_info), decltype(&hipMemGetInfo)>::value);
 static_assert(
-    SameCall<decltype(HipApi::malloc_device),
+    SameCall<decltype(HipApi::mem_alloc),
              decltype(static_cast<hipError_t (*)(void**, std::size_t)>(&hipMalloc))>::value);
-static_assert(SameCall<decltype(HipApi::malloc_managed),
+static_assert(SameCall<decltype(HipApi::mem_alloc_managed),
                        decltype(static_cast<hipError_t (*)(void**, std::size_t, unsigned)>(
                            &hipMallocManaged))>::value);
-static_assert(SameCall<decltype(HipApi::free_device), decltype(&hipFree)>::value);
-static_assert(SameCall<decltype(HipApi::host_malloc),
+static_assert(SameCall<decltype(HipApi::mem_free), decltype(&hipFree)>::value);
+static_assert(SameCall<decltype(HipApi::mem_host_alloc),
                        decltype(static_cast<hipError_t (*)(void**, std::size_t, unsigned)>(
                            &hipHostMalloc))>::value);
-static_assert(SameCall<decltype(HipApi::host_free), decltype(&hipHostFree)>::value);
-static_assert(SameCall<decltype(HipApi::malloc_async),
+static_assert(SameCall<decltype(HipApi::mem_free_host), decltype(&hipHostFree)>::value);
+static_assert(SameCall<decltype(HipApi::mem_alloc_async),
                        decltype(static_cast<hipError_t (*)(void**, std::size_t, hipStream_t)>(
                            &hipMallocAsync))>::value);
-static_assert(SameCall<decltype(HipApi::free_async), decltype(&hipFreeAsync)>::value);
+static_assert(SameCall<decltype(HipApi::mem_free_async), decltype(&hipFreeAsync)>::value);
 static_assert(SameCall<decltype(HipApi::memcpy_async), decltype(&hipMemcpyAsync)>::value);
 static_assert(SameCall<decltype(HipApi::memcpy_2d_async), decltype(&hipMemcpy2DAsync)>::value);
 static_assert(SameCall<decltype(HipApi::memset_d8_async), decltype(&hipMemsetD8Async)>::value);
@@ -233,7 +233,7 @@ static_assert(
     SameCall<decltype(HipApi::graph_add_memcpy_node), decltype(&hipGraphAddMemcpyNode)>::value);
 static_assert(
     SameCall<decltype(HipApi::graph_add_memset_node), decltype(&hipGraphAddMemsetNode)>::value);
-static_assert(SameCall<decltype(HipApi::graph_instantiate), decltype(&hipGraphInstantiate)>::value);
+static_assert(SameCall<decltype(HipApi::graph_instantiate), decltype(&hipGraphInstantiateWithFlags)>::value);
 static_assert(SameCall<decltype(HipApi::graph_exec_kernel_node_set_params),
                        decltype(&hipGraphExecKernelNodeSetParams)>::value);
 static_assert(SameCall<decltype(HipApi::graph_exec_memset_node_set_params),

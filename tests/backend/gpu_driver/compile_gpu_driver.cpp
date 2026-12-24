@@ -23,7 +23,7 @@
 
 /**
  * @file compile_gpu_driver.cpp
- * @brief Checks at compile time that what speaks to a driver can be deleted through its interface.
+ * @brief Checks at compile time that a driver has one owner, who can hand it on.
  * @author Mustafa Garip
  * @see tests/backend/gpu_driver/README.md
  */
@@ -32,5 +32,5 @@
 
 #include <type_traits>
 
-static_assert(std::is_abstract_v<SushiSYCL::GpuBackend::GpuDriver>);
-static_assert(std::has_virtual_destructor_v<SushiSYCL::GpuBackend::GpuDriver>);
+static_assert(std::is_nothrow_move_constructible_v<SushiSYCL::GpuBackend::GpuDriver>);
+static_assert(!std::is_copy_constructible_v<SushiSYCL::GpuBackend::GpuDriver>);

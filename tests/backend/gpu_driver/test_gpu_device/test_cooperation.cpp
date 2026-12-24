@@ -78,8 +78,9 @@ namespace
 TEST_F(Small_GpuCooperation, IsThereWhenTheDriverHasIt)
 {
     EXPECT_NE(context_->capability<CooperativeLaunchCapability>(), nullptr);
-    record_.launches_together = false;
-    EXPECT_EQ(context_->capability<CooperativeLaunchCapability>(), nullptr);
+    DriverRecord record;
+    record.launches_together = false;
+    EXPECT_EQ(open_recorded(record)->capability<CooperativeLaunchCapability>(), nullptr);
 }
 
 TEST_F(Small_GpuCooperation, AsksForTheMostGroupsOfTheSizeAndNotOfTheNumber)

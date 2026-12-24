@@ -30,10 +30,18 @@
 
 #pragma once
 
+#include <SushiSYCL/dynamic_library/named_function.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::LevelZeroBackend
 {
     /// @brief Returns what @p error, the result of the call @p name, means, and logs a failure.
     [[nodiscard]] Status checked(const char* name, int error);
+
+    /// @brief Calls @p function with @p arguments and logs a failure under its name.
+    template <typename Signature, typename... Arguments>
+    [[nodiscard]] Status call(const NamedFunction<Signature>& function, Arguments... arguments)
+    {
+        return checked(function.name(), function(arguments...));
+    }
 } // namespace SushiSYCL::LevelZeroBackend

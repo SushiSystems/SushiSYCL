@@ -36,7 +36,8 @@
 #include <optional>
 
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
-#include <SushiSYCL/gpu_driver/gpu_driver.hpp>
+#include <SushiSYCL/gpu_driver/event_calls.hpp>
+#include <SushiSYCL/gpu_driver/stream_calls.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::GpuBackend
@@ -80,8 +81,8 @@ namespace SushiSYCL::GpuBackend
             /// @brief Says how old the reference of a new marker may be.
             static constexpr std::chrono::seconds K_LONGEST_USE{1};
 
-            /// @brief Takes its references on a stream of its own of @p driver.
-            explicit EventClock(GpuDriver& driver) noexcept;
+            /// @brief Takes its references from @p events on a stream of its own of @p streams.
+            EventClock(StreamCalls& streams, EventCalls& events) noexcept;
             EventClock(const EventClock&) = delete;
             EventClock& operator=(const EventClock&) = delete;
             EventClock(EventClock&&) = delete;
@@ -95,7 +96,8 @@ namespace SushiSYCL::GpuBackend
             /// @brief Records an event on the idle stream and reads the host's clock around it.
             [[nodiscard]] Result<std::shared_ptr<const ClockReference>> take_reference();
 
-            GpuDriver& driver_;
+            StreamCalls& streams_;
+            EventCalls& events_;
             std::mutex mutex_;
             std::optional<StreamHandle> stream_;
             std::shared_ptr<const ClockReference> latest_;

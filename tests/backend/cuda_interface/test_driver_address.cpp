@@ -1,0 +1,53 @@
+/**************************************************************************/
+/* test_driver_address.cpp                                                */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_driver_address.cpp
+ * @brief Tests addresses that are numbers, as with CUDA, and pointers, as with HIP.
+ * @author Mustafa Garip
+ * @see tests/backend/cuda_interface/README.md
+ */
+
+#include <SushiSYCL/cuda_interface/driver_address.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+
+using SushiSYCL::CudaInterface::address_of;
+using SushiSYCL::CudaInterface::pointer_of;
+
+TEST(Small_DriverAddress, IsANumberAndBack)
+{
+    int place = 0;
+    const auto address = address_of<unsigned long long>(&place);
+    EXPECT_EQ(address, reinterpret_cast<std::uintptr_t>(&place));
+    EXPECT_EQ(pointer_of(address), &place);
+}
+
+TEST(Small_DriverAddress, StaysAPointer)
+{
+    int place = 0;
+    EXPECT_EQ(address_of<void*>(&place), &place);
+    EXPECT_EQ(pointer_of(address_of<void*>(&place)), &place);
+}

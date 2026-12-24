@@ -33,7 +33,6 @@
 #include <cstddef>
 
 #include <SushiSYCL/backend_interface/memory.hpp>
-#include <SushiSYCL/gpu_driver/driver_handles.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -58,16 +57,5 @@ namespace SushiSYCL::GpuBackend
 
             /// @brief Frees @p block, an allocation of @p kind.
             virtual Status release(Runtime::MemoryKind kind, void* block) = 0;
-
-            /// @brief Returns whether the device allocates as a command of a stream.
-            [[nodiscard]] virtual bool has_ordered_memory() const noexcept = 0;
-
-            /// @brief Allocates @p size bytes for the commands that follow in @p stream.
-            /// @pre has_ordered_memory()
-            [[nodiscard]] virtual Result<void*> allocate_ordered(StreamHandle stream,
-                                                                 std::size_t size) = 0;
-
-            /// @brief Frees @p block of allocate_ordered() behind the commands of @p stream.
-            virtual Status release_ordered(StreamHandle stream, void* block) = 0;
     };
 } // namespace SushiSYCL::GpuBackend

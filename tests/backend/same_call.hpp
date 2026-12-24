@@ -23,14 +23,16 @@
 
 /**
  * @file same_call.hpp
- * @brief Compares a function pointer the project declares with the function of a vendor's header.
+ * @brief Compares a function the project looks up with the function of a vendor's header.
  * @author Mustafa Garip
- * @see tests/backend/same_call.hpp/README.md
+ * @see tests/backend/cuda/README.md
  */
 
 #pragma once
 
 #include <type_traits>
+
+#include <SushiSYCL/dynamic_library/named_function.hpp>
 
 /// @brief Says whether a value of each type is handed over alike: both by address, or both in as
 /// many bytes.
@@ -47,7 +49,7 @@ struct SameCall : std::false_type
 /// @brief Compares functions with as many parameters each.
 template <typename Answer, typename... Own, typename TheirAnswer, typename... Theirs>
     requires(sizeof...(Own) == sizeof...(Theirs))
-struct SameCall<Answer (*)(Own...), TheirAnswer (*)(Theirs...)>
+struct SameCall<SushiSYCL::NamedFunction<Answer(Own...)>, TheirAnswer (*)(Theirs...)>
     : std::bool_constant<sizeof(Answer) == sizeof(TheirAnswer) &&
                          (K_SAME_ARGUMENT<Own, Theirs> && ...)>
 {

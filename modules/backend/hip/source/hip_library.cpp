@@ -30,9 +30,11 @@
 
 #include <SushiSYCL/hip/hip_library.hpp>
 
+#include <string>
 #include <utility>
 
 #include <SushiSYCL/dynamic_library/dynamic_library.hpp>
+#include <SushiSYCL/dynamic_library/function_finder.hpp>
 
 #include "hip_library_names.hpp"
 
@@ -40,54 +42,19 @@ namespace SushiSYCL::HipBackend
 {
     namespace
     {
-        /// @brief Keeps HIP loaded beside its functions.
-        struct LibraryWithApi
-        {
-                DynamicLibrary library; /**< Is HIP. */
-                HipApi api;             /**< Holds its functions. */
-        };
-
-        /// @brief Fills a table with functions a library exports.
-        class SymbolFinder final
-        {
-            public:
-                /// @brief Looks in @p library.
-                explicit SymbolFinder(const DynamicLibrary& library) noexcept : library_(library)
-                {
-                }
-
-                /// @brief Sets @p function to the exported function @p name, which must exist.
-                template <typename Function>
-                SymbolFinder& find(Function& function, const char* name)
-                {
-                    function = reinterpret_cast<Function>(library_.symbol(name));
-                    if (function == nullptr && missing_ == nullptr)
-                    {
-                        missing_ = name;
-                    }
-                    return *this;
-                }
-
-                /// @brief Returns the first function that is missing, or null.
-                [[nodiscard]] const char* missing() const noexcept
-                {
-                    return missing_;
-                }
-
-            private:
-                const DynamicLibrary& library_;
-                const char* missing_ = nullptr;
-        };
-
         /// @brief Fills @p api from @p library and returns the name of a missing function, or null.
         const char* fill(HipApi& api, const DynamicLibrary& library)
         {
-            SymbolFinder finder(library);
+            FunctionFinder finder(
+                [&library](const char* name)
+                {
+                    return library.symbol(name);
+                });
             finder.find(api.init, "hipInit")
-                .find(api.runtime_get_version, "hipRuntimeGetVersion")
+                .find(api.get_version, "hipRuntimeGetVersion")
                 .find(api.get_error_name, "hipDrvGetErrorName")
                 .find(api.get_error_string, "hipDrvGetErrorString")
-                .find(api.get_device_count, "hipGetDeviceCount")
+                .find(api.device_get_count, "hipGetDeviceCount")
                 .find(api.device_get_name, "hipDeviceGetName")
                 .find(api.device_total_mem, "hipDeviceTotalMem")
                 .find(api.device_get_attribute, "hipDeviceGetAttribute")
@@ -107,13 +74,13 @@ namespace SushiSYCL::HipBackend
                 .find(api.event_synchronize, "hipEventSynchronize")
                 .find(api.event_elapsed_time, "hipEventElapsedTime");
             finder.find(api.mem_get_info, "hipMemGetInfo")
-                .find(api.malloc_device, "hipMalloc")
-                .find(api.malloc_managed, "hipMallocManaged")
-                .find(api.free_device, "hipFree")
-                .find(api.host_malloc, "hipHostMalloc")
-                .find(api.host_free, "hipHostFree")
-                .find(api.malloc_async, "hipMallocAsync")
-                .find(api.free_async, "hipFreeAsync")
+                .find(api.mem_alloc, "hipMalloc")
+                .find(api.mem_alloc_managed, "hipMallocManaged")
+                .find(api.mem_free, "hipFree")
+                .find(api.mem_host_alloc, "hipHostMalloc")
+                .find(api.mem_free_host, "hipHostFree")
+                .find(api.mem_alloc_async, "hipMallocAsync")
+                .find(api.mem_free_async, "hipFreeAsync")
                 .find(api.memcpy_async, "hipMemcpyAsync")
                 .find(api.memcpy_2d_async, "hipMemcpy2DAsync")
                 .find(api.memset_d8_async, "hipMemsetD8Async")
@@ -145,7 +112,7 @@ namespace SushiSYCL::HipBackend
                 .find(api.graph_add_memcpy_node_1d, "hipGraphAddMemcpyNode1D")
                 .find(api.graph_add_memcpy_node, "hipGraphAddMemcpyNode")
                 .find(api.graph_add_memset_node, "hipGraphAddMemsetNode")
-                .find(api.graph_instantiate, "hipGraphInstantiate")
+                .find(api.graph_instantiate, "hipGraphInstantiateWithFlags")
                 .find(api.graph_exec_kernel_node_set_params, "hipGraphExecKernelNodeSetParams")
                 .find(api.graph_exec_memcpy_node_set_params_1d, "hipGraphExecMemcpyNodeSetParams1D")
                 .find(api.graph_exec_memset_node_set_params, "hipGraphExecMemsetNodeSetParams")
@@ -161,18 +128,11 @@ namespace SushiSYCL::HipBackend
         for (const char* const name : K_HIP_LIBRARY_NAMES)
         {
             OpenedLibrary opened = DynamicLibrary::open(name);
-            if (!opened.library)
+            if (opened.library)
             {
-                problem += (problem.empty() ? "" : "; ") + opened.problem;
-                continue;
+                return load_functions<HipApi>(std::move(*opened.library), name, fill);
             }
-            const auto loaded =
-                std::make_shared<LibraryWithApi>(LibraryWithApi{std::move(*opened.library), {}});
-            if (const char* const missing = fill(loaded->api, loaded->library); missing != nullptr)
-            {
-                return {nullptr, std::string(name) + " has no function " + missing};
-            }
-            return {std::shared_ptr<const HipApi>(loaded, &loaded->api), {}};
+            problem += (problem.empty() ? "" : "; ") + opened.problem;
         }
         return {nullptr, std::move(problem)};
     }

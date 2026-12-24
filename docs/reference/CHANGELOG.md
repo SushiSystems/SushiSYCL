@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — hip: Added the log line that names the time limit of a display GPU when it stops a kernel, as `cuda` has (`modules/backend/cuda_interface/`).
 - 2026-12-24 — kernel_entry: Changed launches with more groups in a slow dimension than the device takes, which now run with all groups in the last one (`modules/direct/kernel_entry/`).
 - 2026-12-24 — reduction: Added `sycl::reduction` over a `sycl::span` of a fixed extent, whose reducer gives that of a variable by its index (`modules/api/reduction/`).
 - 2026-12-24 — span: Added `sycl::span` and `sycl::dynamic_extent`, one class in every mode of the language (`modules/api/span/`).

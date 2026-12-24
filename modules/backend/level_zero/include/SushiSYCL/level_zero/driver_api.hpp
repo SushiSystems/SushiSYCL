@@ -34,6 +34,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <SushiSYCL/dynamic_library/named_function.hpp>
+
 namespace SushiSYCL::LevelZeroBackend
 {
     /// @brief Names what a structure given to the driver is.
@@ -436,113 +438,129 @@ namespace SushiSYCL::LevelZeroBackend
     using GroupCount = std::array<std::uint32_t, 3>;
 
     /**
-     * @brief Holds the address of each function of Level Zero that is called.
+     * @brief Holds each function of Level Zero that is called.
      *
      * A driver, a device, a context, a command list, an event, a module and a kernel are opaque
      * pointers here. Every function returns the number of a `ze_result_t`. The four that use an
-     * external semaphore are null with a loader older than the extension.
+     * external semaphore and `list_append_lists` are null with a loader older than their extension.
      */
     struct LevelZeroApi
     {
-            int (*init)(std::uint32_t flags) = nullptr;
-            int (*driver_get)(std::uint32_t* count, void** drivers) = nullptr;
-            int (*driver_get_api_version)(void* driver, std::uint32_t* version) = nullptr;
-            int (*driver_get_properties)(void* driver, DriverProperties* properties) = nullptr;
-            int (*driver_get_extensions)(void* driver, std::uint32_t* count,
-                                         ExtensionProperties* properties) = nullptr;
-            int (*device_get)(void* driver, std::uint32_t* count, void** devices) = nullptr;
-            int (*device_get_properties)(void* device, DeviceProperties* properties) = nullptr;
-            int (*device_get_pci_properties)(void* device, PciProperties* properties) = nullptr;
-            int (*device_get_compute_properties)(void* device,
-                                                 DeviceComputeProperties* properties) = nullptr;
-            int (*device_get_module_properties)(void* device,
-                                                DeviceModuleProperties* properties) = nullptr;
-            int (*device_get_memory_properties)(void* device, std::uint32_t* count,
-                                                DeviceMemoryProperties* properties) = nullptr;
-            int (*device_get_memory_access)(void* device, DeviceMemoryAccess* access) = nullptr;
-            int (*device_get_cache_properties)(void* device, std::uint32_t* count,
-                                               DeviceCacheProperties* properties) = nullptr;
-            int (*device_get_queue_groups)(void* device, std::uint32_t* count,
-                                           QueueGroupProperties* groups) = nullptr;
-            int (*device_get_external_memory)(void* device,
-                                              ExternalMemoryProperties* properties) = nullptr;
-            int (*device_import_semaphore)(void* device, const SemaphoreDescription* description,
-                                           void** semaphore) = nullptr;
-            int (*device_release_semaphore)(void* semaphore) = nullptr;
-            int (*context_create)(void* driver, const ContextDescription* description,
-                                  void** context) = nullptr;
-            int (*context_destroy)(void* context) = nullptr;
-            int (*list_create_immediate)(void* context, void* device,
-                                         const QueueDescription* description,
-                                         void** list) = nullptr;
-            int (*list_create)(void* context, void* device, const ListDescription* description,
-                               void** list) = nullptr;
-            int (*list_close)(void* list) = nullptr;
-            int (*list_append_lists)(void* list, std::uint32_t list_count, void** lists,
-                                     void* signal, std::uint32_t count, void** waits) = nullptr;
-            int (*list_destroy)(void* list) = nullptr;
-            int (*list_synchronize)(void* list, std::uint64_t nanoseconds) = nullptr;
-            int (*list_wait_on_events)(void* list, std::uint32_t count, void** events) = nullptr;
-            int (*list_signal_event)(void* list, void* event) = nullptr;
-            int (*list_write_timestamp)(void* list, std::uint64_t* destination, void* signal,
-                                        std::uint32_t count, void** waits) = nullptr;
-            int (*list_copy)(void* list, void* destination, const void* source, std::size_t size,
-                             void* signal, std::uint32_t count, void** waits) = nullptr;
-            int (*list_copy_region)(void* list, void* destination,
-                                    const CopyRegion* destination_region,
-                                    std::uint32_t destination_pitch,
-                                    std::uint32_t destination_slice_pitch, const void* source,
-                                    const CopyRegion* source_region, std::uint32_t source_pitch,
-                                    std::uint32_t source_slice_pitch, void* signal,
-                                    std::uint32_t count, void** waits) = nullptr;
-            int (*list_fill)(void* list, void* destination, const void* pattern,
-                             std::size_t pattern_size, std::size_t size, void* signal,
-                             std::uint32_t count, void** waits) = nullptr;
-            int (*list_launch)(void* list, void* kernel, const GroupCount* groups, void* signal,
-                               std::uint32_t count, void** waits) = nullptr;
-            int (*list_launch_cooperative)(void* list, void* kernel, const GroupCount* groups,
-                                           void* signal, std::uint32_t count,
-                                           void** waits) = nullptr;
-            int (*list_signal_semaphore)(void* list, std::uint32_t semaphore_count,
-                                         void** semaphores, SemaphoreValue* values, void* signal,
-                                         std::uint32_t count, void** waits) = nullptr;
-            int (*list_wait_semaphore)(void* list, std::uint32_t semaphore_count, void** semaphores,
-                                       SemaphoreValue* values, void* signal, std::uint32_t count,
-                                       void** waits) = nullptr;
-            int (*event_pool_create)(void* context, const EventPoolDescription* description,
-                                     std::uint32_t device_count, void** devices,
-                                     void** pool) = nullptr;
-            int (*event_pool_destroy)(void* pool) = nullptr;
-            int (*event_create)(void* pool, const EventDescription* description,
-                                void** event) = nullptr;
-            int (*event_destroy)(void* event) = nullptr;
-            int (*event_synchronize)(void* event, std::uint64_t nanoseconds) = nullptr;
-            int (*event_query)(void* event) = nullptr;
-            int (*event_reset)(void* event) = nullptr;
-            int (*mem_alloc_device)(void* context, const DeviceMemoryDescription* description,
-                                    std::size_t size, std::size_t alignment, void* device,
-                                    void** pointer) = nullptr;
-            int (*mem_alloc_shared)(void* context, const DeviceMemoryDescription* on_device,
-                                    const HostMemoryDescription* on_host, std::size_t size,
-                                    std::size_t alignment, void* device, void** pointer) = nullptr;
-            int (*mem_alloc_host)(void* context, const HostMemoryDescription* description,
-                                  std::size_t size, std::size_t alignment,
-                                  void** pointer) = nullptr;
-            int (*mem_free)(void* context, void* pointer) = nullptr;
-            int (*module_create)(void* context, void* device, const ModuleDescription* description,
-                                 void** module, void** log) = nullptr;
-            int (*module_destroy)(void* module) = nullptr;
-            int (*log_get_string)(void* log, std::size_t* size, char* text) = nullptr;
-            int (*log_destroy)(void* log) = nullptr;
-            int (*kernel_create)(void* module, const KernelDescription* description,
-                                 void** kernel) = nullptr;
-            int (*kernel_destroy)(void* kernel) = nullptr;
-            int (*kernel_get_properties)(void* kernel, KernelProperties* properties) = nullptr;
-            int (*kernel_suggest_cooperative_groups)(void* kernel, std::uint32_t* count) = nullptr;
-            int (*kernel_set_group_size)(void* kernel, std::uint32_t x, std::uint32_t y,
-                                         std::uint32_t z) = nullptr;
-            int (*kernel_set_argument)(void* kernel, std::uint32_t index, std::size_t size,
-                                       const void* value) = nullptr;
-            int (*kernel_set_indirect_access)(void* kernel, std::uint32_t flags) = nullptr;
+            NamedFunction<int(std::uint32_t flags)> init;
+            NamedFunction<int(std::uint32_t* count, void** drivers)> driver_get;
+            NamedFunction<int(void* driver, std::uint32_t* version)> driver_get_api_version;
+            NamedFunction<int(void* driver, DriverProperties* properties)> driver_get_properties;
+            NamedFunction<int(void* driver, std::uint32_t* count, ExtensionProperties* properties)>
+                driver_get_extensions;
+            NamedFunction<int(void* driver, std::uint32_t* count, void** devices)> device_get;
+            NamedFunction<int(void* device, DeviceProperties* properties)> device_get_properties;
+            NamedFunction<int(void* device, PciProperties* properties)> device_get_pci_properties;
+            NamedFunction<int(void* device, DeviceComputeProperties* properties)>
+                device_get_compute_properties;
+            NamedFunction<int(void* device, DeviceModuleProperties* properties)>
+                device_get_module_properties;
+            NamedFunction<int(void* device, std::uint32_t* count,
+                              DeviceMemoryProperties* properties)>
+                device_get_memory_properties;
+            NamedFunction<int(void* device, DeviceMemoryAccess* access)> device_get_memory_access;
+            NamedFunction<int(void* device, std::uint32_t* count,
+                              DeviceCacheProperties* properties)>
+                device_get_cache_properties;
+            NamedFunction<int(void* device, std::uint32_t* count, QueueGroupProperties* groups)>
+                device_get_queue_groups;
+            NamedFunction<int(void* device, ExternalMemoryProperties* properties)>
+                device_get_external_memory;
+            NamedFunction<int(void* device, const SemaphoreDescription* description,
+                              void** semaphore)>
+                device_import_semaphore;
+            NamedFunction<int(void* semaphore)> device_release_semaphore;
+            NamedFunction<int(void* driver, const ContextDescription* description, void** context)>
+                context_create;
+            NamedFunction<int(void* context)> context_destroy;
+            NamedFunction<int(void* context, void* device, const QueueDescription* description,
+                              void** list)>
+                list_create_immediate;
+            NamedFunction<int(void* context, void* device, const ListDescription* description,
+                              void** list)>
+                list_create;
+            NamedFunction<int(void* list)> list_close;
+            NamedFunction<int(void* list, std::uint32_t list_count, void** lists, void* signal,
+                              std::uint32_t count, void** waits)>
+                list_append_lists;
+            NamedFunction<int(void* list)> list_destroy;
+            NamedFunction<int(void* list, std::uint64_t nanoseconds)> list_synchronize;
+            NamedFunction<int(void* list, std::uint32_t count, void** events)> list_wait_on_events;
+            NamedFunction<int(void* list, void* event)> list_signal_event;
+            NamedFunction<int(void* list, std::uint64_t* destination, void* signal,
+                              std::uint32_t count, void** waits)>
+                list_write_timestamp;
+            NamedFunction<int(void* list, void* destination, const void* source, std::size_t size,
+                              void* signal, std::uint32_t count, void** waits)>
+                list_copy;
+            NamedFunction<int(void* list, void* destination, const CopyRegion* destination_region,
+                              std::uint32_t destination_pitch,
+                              std::uint32_t destination_slice_pitch, const void* source,
+                              const CopyRegion* source_region, std::uint32_t source_pitch,
+                              std::uint32_t source_slice_pitch, void* signal, std::uint32_t count,
+                              void** waits)>
+                list_copy_region;
+            NamedFunction<int(void* list, void* destination, const void* pattern,
+                              std::size_t pattern_size, std::size_t size, void* signal,
+                              std::uint32_t count, void** waits)>
+                list_fill;
+            NamedFunction<int(void* list, void* kernel, const GroupCount* groups, void* signal,
+                              std::uint32_t count, void** waits)>
+                list_launch;
+            NamedFunction<int(void* list, void* kernel, const GroupCount* groups, void* signal,
+                              std::uint32_t count, void** waits)>
+                list_launch_cooperative;
+            NamedFunction<int(void* list, std::uint32_t semaphore_count, void** semaphores,
+                              SemaphoreValue* values, void* signal, std::uint32_t count,
+                              void** waits)>
+                list_signal_semaphore;
+            NamedFunction<int(void* list, std::uint32_t semaphore_count, void** semaphores,
+                              SemaphoreValue* values, void* signal, std::uint32_t count,
+                              void** waits)>
+                list_wait_semaphore;
+            NamedFunction<int(void* context, const EventPoolDescription* description,
+                              std::uint32_t device_count, void** devices, void** pool)>
+                event_pool_create;
+            NamedFunction<int(void* pool)> event_pool_destroy;
+            NamedFunction<int(void* pool, const EventDescription* description, void** event)>
+                event_create;
+            NamedFunction<int(void* event)> event_destroy;
+            NamedFunction<int(void* event, std::uint64_t nanoseconds)> event_synchronize;
+            NamedFunction<int(void* event)> event_query;
+            NamedFunction<int(void* event)> event_reset;
+            NamedFunction<int(void* context, const DeviceMemoryDescription* description,
+                              std::size_t size, std::size_t alignment, void* device,
+                              void** pointer)>
+                mem_alloc_device;
+            NamedFunction<int(void* context, const DeviceMemoryDescription* on_device,
+                              const HostMemoryDescription* on_host, std::size_t size,
+                              std::size_t alignment, void* device, void** pointer)>
+                mem_alloc_shared;
+            NamedFunction<int(void* context, const HostMemoryDescription* description,
+                              std::size_t size, std::size_t alignment, void** pointer)>
+                mem_alloc_host;
+            NamedFunction<int(void* context, void* pointer)> mem_free;
+            NamedFunction<int(void* context, void* device, const ModuleDescription* description,
+                              void** module, void** log)>
+                module_create;
+            NamedFunction<int(void* module)> module_destroy;
+            NamedFunction<int(void* log, std::size_t* size, char* text)> log_get_string;
+            NamedFunction<int(void* log)> log_destroy;
+            NamedFunction<int(void* module, const KernelDescription* description, void** kernel)>
+                kernel_create;
+            NamedFunction<int(void* kernel)> kernel_destroy;
+            NamedFunction<int(void* kernel, KernelProperties* properties)> kernel_get_properties;
+            NamedFunction<int(void* kernel, std::uint32_t* count)>
+                kernel_suggest_cooperative_groups;
+            NamedFunction<int(void* kernel, std::uint32_t x, std::uint32_t y, std::uint32_t z)>
+                kernel_set_group_size;
+            NamedFunction<int(void* kernel, std::uint32_t index, std::size_t size,
+                              const void* value)>
+                kernel_set_argument;
+            NamedFunction<int(void* kernel, std::uint32_t flags)> kernel_set_indirect_access;
     };
 } // namespace SushiSYCL::LevelZeroBackend

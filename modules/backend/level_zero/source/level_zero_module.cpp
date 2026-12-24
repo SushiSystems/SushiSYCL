@@ -86,7 +86,7 @@ namespace SushiSYCL::LevelZeroBackend
         }
         if (log != nullptr)
         {
-            static_cast<void>(checked("zeModuleBuildLogDestroy", api.log_destroy(log)));
+            static_cast<void>(call(api.log_destroy, log));
         }
         if (error != 0)
         {
@@ -105,7 +105,7 @@ namespace SushiSYCL::LevelZeroBackend
         kernels_.clear();
         if (module_ != nullptr)
         {
-            static_cast<void>(checked("zeModuleDestroy", api_.module_destroy(module_)));
+            static_cast<void>(call(api_.module_destroy, module_));
         }
     }
 

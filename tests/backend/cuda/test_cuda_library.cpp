@@ -35,5 +35,5 @@
 TEST(Medium_CudaLibrary, ReturnsTheDriverOrSaysWhyThereIsNone)
 {
     const SushiSYCL::CudaBackend::LoadedCudaApi loaded = SushiSYCL::CudaBackend::load_cuda_api();
-    EXPECT_NE(loaded.api == nullptr, loaded.problem.empty());
+    EXPECT_NE(loaded.table == nullptr, loaded.problem.empty());
 }

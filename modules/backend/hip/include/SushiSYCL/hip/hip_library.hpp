@@ -23,7 +23,7 @@
 
 /**
  * @file hip_library.hpp
- * @brief Declares what loads the HIP runtime of the AMD driver.
+ * @brief Declares what loads HIP.
  * @author Mustafa Garip
  * @see modules/backend/hip/README.md
  */
@@ -31,19 +31,14 @@
 #pragma once
 
 #include <functional>
-#include <memory>
-#include <string>
 
+#include <SushiSYCL/dynamic_library/loaded_functions.hpp>
 #include <SushiSYCL/hip/driver_api.hpp>
 
 namespace SushiSYCL::HipBackend
 {
     /// @brief Holds the functions of HIP, or why there are none.
-    struct LoadedHipApi
-    {
-            std::shared_ptr<const HipApi> api; /**< Keeps HIP loaded; null without one. */
-            std::string problem;               /**< Says why there is none. */
-    };
+    using LoadedHipApi = LoadedFunctions<HipApi>;
 
     /// @brief Finds HIP.
     using HipApiLoader = std::function<LoadedHipApi()>;

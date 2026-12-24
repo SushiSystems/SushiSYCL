@@ -41,8 +41,7 @@ namespace SushiSYCL::LevelZeroBackend
     {
         const ContextDescription description;
         void* handle = nullptr;
-        const Status status =
-            checked("zeContextCreate", api->context_create(driver, &description, &handle));
+        const Status status = call(api->context_create, driver, &description, &handle);
         if (status != Status::Ok)
         {
             return status;
@@ -63,7 +62,7 @@ namespace SushiSYCL::LevelZeroBackend
     LevelZeroContext::~LevelZeroContext()
     {
         events_.reset();
-        static_cast<void>(checked("zeContextDestroy", api_->context_destroy(handle_)));
+        static_cast<void>(call(api_->context_destroy, handle_));
     }
 
     const LevelZeroApi& LevelZeroContext::api() const noexcept

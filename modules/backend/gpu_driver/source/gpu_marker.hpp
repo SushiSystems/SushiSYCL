@@ -35,7 +35,8 @@
 
 #include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
-#include <SushiSYCL/gpu_driver/gpu_driver.hpp>
+#include <SushiSYCL/gpu_driver/event_calls.hpp>
+#include <SushiSYCL/gpu_driver/stream_calls.hpp>
 
 #include "event_clock.hpp"
 

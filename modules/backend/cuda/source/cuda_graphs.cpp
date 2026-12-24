@@ -23,7 +23,7 @@
 
 /**
  * @file cuda_graphs.cpp
- * @brief Implements CudaGraphs.
+ * @brief Describes copies and sets as nodes of CUDA.
  * @author Mustafa Garip
  * @see modules/backend/cuda/README.md
  */
@@ -33,47 +33,30 @@
 #include <cstddef>
 #include <utility>
 #include <variant>
-#include <vector>
 
-#include <SushiSYCL/gpu_driver/driver_handles.hpp>
+#include <SushiSYCL/cuda_interface/driver_address.hpp>
+#include <SushiSYCL/cuda_interface/graph_nodes.hpp>
 
-#include "cuda_addresses.hpp"
-#include "cuda_launch_argument.hpp"
+#include "cuda_memory_type.hpp"
 
 namespace SushiSYCL::CudaBackend
 {
+    using CudaInterface::LaunchedNode;
+    using CudaInterface::NodePlace;
     using GpuBackend::ByteCopy;
     using GpuBackend::ByteSet;
     using GpuBackend::DriverCommand;
-    using GpuBackend::GraphHandle;
-    using GpuBackend::GraphLaunchHandle;
-    using GpuBackend::GridLaunch;
-    using GpuBackend::handle_of;
-    using GpuBackend::NodeHandle;
-    using GpuBackend::object_of;
     using GpuBackend::RowCopy;
 
     namespace
     {
-        /// @brief Returns @p launch as a node, whose kernel object @p argument describes.
-        CudaKernelNode kernel_node(const GridLaunch& launch, CudaLaunchArgument& argument) noexcept
-        {
-            CudaKernelNode node;
-            node.function = object_of<void*>(launch.kernel);
-            node.counts = {launch.counts[2], launch.counts[1], launch.counts[0]};
-            node.sizes = {launch.sizes[2], launch.sizes[1], launch.sizes[0]};
-            node.shared_bytes = launch.dynamic_local_size;
-            node.extra = argument.extra();
-            return node;
-        }
-
         /// @brief Returns @p pointer as one side of a copy of rows @p stride apart.
         CudaCopySide side_of(const CudaApi& api, const void* pointer, std::size_t stride) noexcept
         {
             CudaCopySide side;
             side.type = memory_type_of(api, pointer);
             side.host = pointer;
-            side.device = address_of(pointer);
+            side.device = CudaInterface::address_of<CudaAddress>(pointer);
             side.pitch = stride;
             return side;
         }
@@ -89,169 +72,16 @@ namespace SushiSYCL::CudaBackend
             return node;
         }
 
-        /// @brief Returns @p copy as a node of one row.
-        CudaCopyNode copy_node(const CudaApi& api, const ByteCopy& copy) noexcept
+        /// @brief Returns @p copy as a copy of one row.
+        RowCopy one_row_of(const ByteCopy& copy) noexcept
         {
-            return copy_node(
-                api, RowCopy{copy.destination, copy.size, copy.source, copy.size, copy.size, 1});
+            return {copy.destination, copy.size, copy.source, copy.size, copy.size, 1};
         }
-
-        /// @brief Returns @p set as a node.
-        CudaSetNode set_node(const ByteSet& set) noexcept
-        {
-            CudaSetNode node;
-            node.destination = address_of(set.destination);
-            node.value = set.pattern.bits;
-            node.element_size = set.pattern.size;
-            node.width = set.count;
-            return node;
-        }
-
-        /// @brief Adds a node with the command it is called for.
-        struct AddNode
-        {
-                const CudaOpenDevice& device; /**< Calls the driver. */
-                void** node;                  /**< Gets the node. */
-                void* graph;                  /**< Is the graph. */
-                void* const* earlier;         /**< Points to the nodes it waits for. */
-                std::size_t earlier_count;    /**< Counts them. */
-
-                Status operator()(std::monostate /*nothing*/) const
-                {
-                    return device.call("cuGraphAddEmptyNode", device.api().graph_add_empty_node,
-                                       node, graph, earlier, earlier_count);
-                }
-
-                Status operator()(const GridLaunch& launch) const
-                {
-                    CudaLaunchArgument argument(launch);
-                    const CudaKernelNode kernel = kernel_node(launch, argument);
-                    return device.call("cuGraphAddKernelNode", device.api().graph_add_kernel_node,
-                                       node, graph, earlier, earlier_count, &kernel);
-                }
-
-                Status operator()(const ByteSet& set) const
-                {
-                    const CudaSetNode filled = set_node(set);
-                    return device.call("cuGraphAddMemsetNode", device.api().graph_add_memset_node,
-                                       node, graph, earlier, earlier_count, &filled,
-                                       device.context());
-                }
-
-                template <typename Copy>
-                Status operator()(const Copy& copy) const
-                {
-                    const CudaCopyNode copied = copy_node(device.api(), copy);
-                    return device.call("cuGraphAddMemcpyNode", device.api().graph_add_memcpy_node,
-                                       node, graph, earlier, earlier_count, &copied,
-                                       device.context());
-                }
-        };
-
-        /// @brief Puts the command it is called for in the place of a node's.
-        struct ReplaceNode
-        {
-                const CudaOpenDevice& device; /**< Calls the driver. */
-                void* launch;                 /**< Is what is launched. */
-                void* node;                   /**< Is the node. */
-
-                Status operator()(const GridLaunch& next) const
-                {
-                    CudaLaunchArgument argument(next);
-                    const CudaKernelNode kernel = kernel_node(next, argument);
-                    return device.call("cuGraphExecKernelNodeSetParams",
-                                       device.api().graph_exec_kernel_node_set_params, launch, node,
-                                       &kernel);
-                }
-
-                Status operator()(const ByteCopy& next) const
-                {
-                    const CudaCopyNode copy = copy_node(device.api(), next);
-                    return device.call("cuGraphExecMemcpyNodeSetParams",
-                                       device.api().graph_exec_memcpy_node_set_params, launch, node,
-                                       &copy, device.context());
-                }
-
-                Status operator()(const ByteSet& next) const
-                {
-                    const CudaSetNode set = set_node(next);
-                    return device.call("cuGraphExecMemsetNodeSetParams",
-                                       device.api().graph_exec_memset_node_set_params, launch, node,
-                                       &set, device.context());
-                }
-
-                template <typename Other>
-                Status operator()(const Other& /*next*/) const
-                {
-                    return Status::Unsupported;
-                }
-        };
     } // namespace
 
-    CudaGraphs::CudaGraphs(std::shared_ptr<const CudaOpenDevice> device) noexcept
-        : device_(std::move(device))
+    CudaGraphs::CudaGraphs(std::shared_ptr<const CudaDevice> device) noexcept
+        : DriverGraphs(std::move(device))
     {
-    }
-
-    Result<GraphHandle> CudaGraphs::create_graph()
-    {
-        void* graph = nullptr;
-        const Status status =
-            device_->call("cuGraphCreate", device_->api().graph_create, &graph, 0U);
-        if (status != Status::Ok)
-        {
-            return status;
-        }
-        return handle_of<GraphHandle>(graph);
-    }
-
-    void CudaGraphs::destroy_graph(GraphHandle graph) noexcept
-    {
-        static_cast<void>(
-            device_->call("cuGraphDestroy", device_->api().graph_destroy, object_of<void*>(graph)));
-    }
-
-    Result<NodeHandle> CudaGraphs::add_node(GraphHandle graph, const DriverCommand& command,
-                                            std::span<const NodeHandle> earlier)
-    {
-        const Status entered = device_->enter();
-        if (entered != Status::Ok)
-        {
-            return entered;
-        }
-        std::vector<void*> waits;
-        waits.reserve(earlier.size());
-        for (const NodeHandle node : earlier)
-        {
-            waits.push_back(object_of<void*>(node));
-        }
-        void* node = nullptr;
-        const Status added = std::visit(
-            AddNode{*device_, &node, object_of<void*>(graph), waits.data(), waits.size()}, command);
-        if (added != Status::Ok)
-        {
-            return added;
-        }
-        return handle_of<NodeHandle>(node);
-    }
-
-    Result<GraphLaunchHandle> CudaGraphs::prepare(GraphHandle graph)
-    {
-        void* launch = nullptr;
-        const Status status =
-            device_->call("cuGraphInstantiateWithFlags", device_->api().graph_instantiate, &launch,
-                          object_of<void*>(graph), 0ULL);
-        if (status != Status::Ok)
-        {
-            return status;
-        }
-        return handle_of<GraphLaunchHandle>(launch);
-    }
-
-    void CudaGraphs::destroy_launch(GraphLaunchHandle launch) noexcept
-    {
-        static_cast<void>(device_->call("cuGraphExecDestroy", device_->api().graph_exec_destroy,
-                                        object_of<void*>(launch)));
     }
 
     bool CudaGraphs::can_replace(const DriverCommand& now, const DriverCommand& next)
@@ -260,28 +90,47 @@ namespace SushiSYCL::CudaBackend
         const auto* const new_copy = std::get_if<ByteCopy>(&next);
         if (old_copy != nullptr && new_copy != nullptr)
         {
-            const CudaApi& api = device_->api();
-            return device_->enter() == Status::Ok &&
+            const CudaApi& api = device().api();
+            return device().enter() == Status::Ok &&
                    memory_type_of(api, old_copy->source) == memory_type_of(api, new_copy->source) &&
                    memory_type_of(api, old_copy->destination) ==
                        memory_type_of(api, new_copy->destination);
         }
-        return !std::holds_alternative<RowCopy>(next);
+        return DriverGraphs::can_replace(now, next);
     }
 
-    Status CudaGraphs::replace(GraphLaunchHandle launch, NodeHandle node,
-                               const DriverCommand& command)
+    Status CudaGraphs::add(const NodePlace& place, const ByteCopy& copy)
     {
-        const Status entered = device_->enter();
-        return entered == Status::Ok ? std::visit(ReplaceNode{*device_, object_of<void*>(launch),
-                                                              object_of<void*>(node)},
-                                                  command)
-                                     : entered;
+        return add(place, one_row_of(copy));
     }
 
-    Status CudaGraphs::launch(GraphLaunchHandle launch, GpuBackend::StreamHandle stream)
+    Status CudaGraphs::add(const NodePlace& place, const RowCopy& rows)
     {
-        return device_->call("cuGraphLaunch", device_->api().graph_launch, object_of<void*>(launch),
-                             object_of<void*>(stream));
+        const CudaCopyNode node = copy_node(device().api(), rows);
+        return device().call(device().api().graph_add_memcpy_node, place.node, place.graph,
+                             place.earlier.data(), place.earlier.size(), &node,
+                             device().context().handle());
+    }
+
+    Status CudaGraphs::add(const NodePlace& place, const ByteSet& set)
+    {
+        const auto node = CudaInterface::set_node<CudaSetNode>(set);
+        return device().call(device().api().graph_add_memset_node, place.node, place.graph,
+                             place.earlier.data(), place.earlier.size(), &node,
+                             device().context().handle());
+    }
+
+    Status CudaGraphs::change(const LaunchedNode& place, const ByteCopy& copy)
+    {
+        const CudaCopyNode node = copy_node(device().api(), one_row_of(copy));
+        return device().call(device().api().graph_exec_memcpy_node_set_params, place.launch,
+                             place.node, &node, device().context().handle());
+    }
+
+    Status CudaGraphs::change(const LaunchedNode& place, const ByteSet& set)
+    {
+        const auto node = CudaInterface::set_node<CudaSetNode>(set);
+        return device().call(device().api().graph_exec_memset_node_set_params, place.launch,
+                             place.node, &node, device().context().handle());
     }
 } // namespace SushiSYCL::CudaBackend

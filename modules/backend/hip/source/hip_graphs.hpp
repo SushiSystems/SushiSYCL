@@ -23,7 +23,7 @@
 
 /**
  * @file hip_graphs.hpp
- * @brief Declares HipGraphs, which builds, updates and launches the graphs of HIP.
+ * @brief Declares HipGraphs, the graphs of an AMD GPU.
  * @author Mustafa Garip
  * @see modules/backend/hip/README.md
  */
@@ -31,37 +31,30 @@
 #pragma once
 
 #include <memory>
-#include <span>
 
-#include <SushiSYCL/gpu_driver/node_graph_calls.hpp>
+#include <SushiSYCL/cuda_interface/driver_graphs.hpp>
 
-#include "hip_open_device.hpp"
+#include "hip_vendor.hpp"
 
 namespace SushiSYCL::HipBackend
 {
-    /// @brief Calls the graph functions of HIP for one device.
-    class HipGraphs final : public GpuBackend::NodeGraphCalls
+    /// @brief Adds HIP's nodes for copies and sets to the calls it shares with CUDA.
+    class HipGraphs final : public CudaInterface::DriverGraphs<HipVendor>
     {
         public:
-            /// @brief Calls the driver through @p device.
-            explicit HipGraphs(std::shared_ptr<const HipOpenDevice> device) noexcept;
-
-            [[nodiscard]] Result<GpuBackend::GraphHandle> create_graph() override;
-            void destroy_graph(GpuBackend::GraphHandle graph) noexcept override;
-            [[nodiscard]] Result<GpuBackend::NodeHandle>
-            add_node(GpuBackend::GraphHandle graph, const GpuBackend::DriverCommand& command,
-                     std::span<const GpuBackend::NodeHandle> earlier) override;
-            [[nodiscard]] Result<GpuBackend::GraphLaunchHandle>
-            prepare(GpuBackend::GraphHandle graph) override;
-            void destroy_launch(GpuBackend::GraphLaunchHandle launch) noexcept override;
-            [[nodiscard]] bool can_replace(const GpuBackend::DriverCommand& now,
-                                           const GpuBackend::DriverCommand& next) override;
-            Status replace(GpuBackend::GraphLaunchHandle launch, GpuBackend::NodeHandle node,
-                           const GpuBackend::DriverCommand& command) override;
-            Status launch(GpuBackend::GraphLaunchHandle launch,
-                          GpuBackend::StreamHandle stream) override;
+            /// @brief Calls HIP through @p device.
+            explicit HipGraphs(std::shared_ptr<const HipDevice> device) noexcept;
 
         private:
-            std::shared_ptr<const HipOpenDevice> device_;
+            Status add(const CudaInterface::NodePlace& place,
+                       const GpuBackend::ByteCopy& copy) override;
+            Status add(const CudaInterface::NodePlace& place,
+                       const GpuBackend::RowCopy& rows) override;
+            Status add(const CudaInterface::NodePlace& place,
+                       const GpuBackend::ByteSet& set) override;
+            Status change(const CudaInterface::LaunchedNode& place,
+                          const GpuBackend::ByteCopy& copy) override;
+            Status change(const CudaInterface::LaunchedNode& place,
+                          const GpuBackend::ByteSet& set) override;
     };
 } // namespace SushiSYCL::HipBackend

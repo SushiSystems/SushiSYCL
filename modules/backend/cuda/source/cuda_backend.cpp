@@ -30,18 +30,14 @@
 
 #include <SushiSYCL/cuda/cuda_backend.hpp>
 
-#include <memory>
 #include <string>
 #include <utility>
 
 #include <SushiSYCL/cuda/cuda_driver.hpp>
-#include <SushiSYCL/gpu_driver/gpu_device.hpp>
-#include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
-#include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/cuda_interface/device_listing.hpp>
 
-#include "cuda_errors.hpp"
-#include "cuda_log_category.hpp"
 #include "cuda_traits.hpp"
+#include "cuda_vendor.hpp"
 
 namespace SushiSYCL::CudaBackend
 {
@@ -51,7 +47,7 @@ namespace SushiSYCL::CudaBackend
         std::string driver_version_of(const CudaApi& api)
         {
             int version = 0;
-            static_cast<void>(api.driver_get_version(&version));
+            static_cast<void>(api.get_version(&version));
             return "CUDA " + std::to_string(version / 1000) + "." +
                    std::to_string(version % 1000 / 10);
         }
@@ -74,25 +70,12 @@ namespace SushiSYCL::CudaBackend
     std::vector<Runtime::Platform> CudaBackend::find_platforms()
     {
         const LoadedCudaApi loaded = load_();
-        if (loaded.api == nullptr)
+        const int count = CudaInterface::count_devices<CudaVendor>(loaded);
+        if (count == 0)
         {
-            SY_LOG_INFO(K_CUDA_LOG_CATEGORY, "no NVIDIA GPU is listed: {}", loaded.problem);
             return {};
         }
-        const CudaApi& api = *loaded.api;
-        int count = 0;
-        int error = api.init(0);
-        if (error == 0)
-        {
-            error = api.device_get_count(&count);
-        }
-        if (error != 0 || count == 0)
-        {
-            SY_LOG_INFO(K_CUDA_LOG_CATEGORY, "no NVIDIA GPU is listed: {}",
-                        error == 0 ? "the driver finds none" : cuda_error_name(api, error));
-            return {};
-        }
-
+        const CudaApi& api = *loaded.table;
         Runtime::Platform platform;
         platform.name = "NVIDIA CUDA";
         platform.vendor = "NVIDIA Corporation";
@@ -100,21 +83,14 @@ namespace SushiSYCL::CudaBackend
         for (int ordinal = 0; ordinal < count; ++ordinal)
         {
             int device = 0;
-            if (error = api.device_get(&device, ordinal); error != 0)
+            if (CudaInterface::checked<CudaVendor>(api, api.device_get.name(),
+                                                   api.device_get(&device, ordinal)) != Status::Ok)
             {
-                log_cuda_error(api, "cuDeviceGet", error);
                 continue;
             }
-            platform.devices.push_back(std::make_unique<GpuBackend::GpuDevice>(
-                GpuBackend::gpu_facts(read_cuda_traits(api, device, platform.version)),
-                [api = loaded.api, device]
-                {
-                    return CudaDriver::open(api, device);
-                },
-                GpuBackend::LiveAnswers{{Runtime::K_FREE_MEMORY.name(), [api = loaded.api, device]
-                                         {
-                                             return read_cuda_free_memory(*api, device);
-                                         }}}));
+            platform.devices.push_back(CudaInterface::list_device<CudaVendor>(
+                loaded.table, device, read_cuda_traits(api, device, platform.version),
+                open_cuda_driver));
         }
         std::vector<Runtime::Platform> platforms;
         platforms.push_back(std::move(platform));

@@ -30,8 +30,6 @@
 
 #pragma once
 
-#include <cstdint>
-#include <optional>
 #include <string>
 
 #include <SushiSYCL/cuda/driver_api.hpp>
@@ -42,9 +40,4 @@ namespace SushiSYCL::CudaBackend
     /// @brief Reads the traits of the device @p device, driven by @p driver_version.
     [[nodiscard]] GpuBackend::GpuTraits read_cuda_traits(const CudaApi& api, int device,
                                                          std::string driver_version);
-
-    /// @brief Returns how many bytes of the device @p device are free now, or nothing when the
-    /// driver refuses the question.
-    [[nodiscard]] std::optional<std::uint64_t> read_cuda_free_memory(const CudaApi& api,
-                                                                     int device);
 } // namespace SushiSYCL::CudaBackend

@@ -50,16 +50,27 @@ needs on the user's machine.
 **Ruling: the three GPU plugins share their streams, markers, memory and loader.** The checks of a
 launch, the split of a strided copy, the host's clock, aligned allocations and the choice of an
 image's code are the same on every vendor's GPU, and a second copy would drift. `backend/gpu_driver`
-holds that logic once, over the abstract class `GpuDriver`, whose functions are the driver calls the
-logic makes. `cuda` and `hip` implement it almost call by call. `level_zero` implements it over
-command lists, one-shot events and kernels that carry their arguments, and keeps those behind the
-class. The small tests run each part over a driver that records its calls, without a GPU. Decided on
-2026-12-24 under the owner's delegation.
+holds that logic once, over small interfaces whose functions are the driver calls the logic makes:
+streams, events, memory and modules. `GpuDriver` holds one object of each for an open device.
+`level_zero` implements them over command lists, one-shot events and kernels that carry their
+arguments, and keeps those behind the interfaces. The small tests run each part over a driver that
+records its calls, without a GPU. Decided on 2026-12-24 under the owner's delegation.
 
-What only some drivers can do is an object of its own that `GpuDriver` hands out, or null: imported
-memory, imported semaphores and access to a peer. A context offers the capability when the object is
-there. What a driver tells about one compiled kernel, its largest work-group, its sub-group and its
-private memory, comes from `describe` of the module calls.
+What only some drivers can do is an object of its own that `GpuDriver` holds, or null: ordered
+memory, launches whose groups all run at once, imported memory, imported semaphores, access to a
+peer, and graphs. A context offers the capability when the object is there. What a driver tells
+about one compiled kernel, its largest work-group, its sub-group and its private memory, comes from
+`describe` of the module calls.
+
+**Ruling: `cuda` and `hip` share their calls through `backend/cuda_interface`.** AMD copied CUDA's
+driver function by function, down to the error numbers. Written twice, seven of the ten interfaces
+differed in the names of the functions alone, so a fix in one could be forgotten in the other. The
+module writes those seven once, as templates over a type that names what is the vendor's own: its
+function table, its context, its device attributes and two constants. A template costs no call at
+run time, and each plugin compiles its own copy, so a machine with one vendor loads nothing of the
+other. Streams, modules and graphs share a base, from which each vendor derives the calls whose
+structures differ. `level_zero` has another shape and stays outside. Decided on 2026-12-24 under the
+owner's delegation.
 
 **Ruling: the compiler compares each declared driver call with the vendor's header.** The plugins
 declare the calls themselves, so a wrong parameter would only show at run time. Where the header is
@@ -210,6 +221,7 @@ from the program and reads no device image (RUNTIME, Device images).
 | `backend/allocation_table` | backend | The USM allocations of one context, found by any address inside them |
 | `backend/launch_groups` | backend | The groups a launch runs in on a GPU |
 | `backend/gpu_driver` | backend | `GpuDriver`, and the context, stream, marker, memory and loader over it that the GPU plugins share |
+| `backend/cuda_interface` | backend | The driver calls CUDA and HIP both have, written once over what is a vendor's own |
 | `backend/cuda` | backend | The CUDA plugin, built as `sushisycl_backend_cuda` |
 | `backend/work_group_runner` | backend | One work-group on one thread: the turns of its work-items, barriers, exchanges and local memory |
 | `backend/host` | backend | The host plugin, built as `sushisycl_backend_host` |

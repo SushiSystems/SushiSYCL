@@ -35,23 +35,24 @@
 
 namespace SushiSYCL::GpuBackend
 {
-    GpuCooperation::GpuCooperation(GpuDriver& driver) noexcept : driver_(driver)
+    GpuCooperation::GpuCooperation(CooperativeCalls& calls, const CommandCalls& commands) noexcept
+        : calls_(calls), commands_(commands)
     {
     }
 
     Result<std::uint64_t> GpuCooperation::most_groups(const Runtime::KernelLaunch& launch)
     {
-        const Result<GridLaunch> group = one_group_of(launch, driver_.grid_limits());
-        return group ? driver_.resident_groups(group.value()) : group.status();
+        const Result<GridLaunch> group = one_group_of(launch, commands_.grid_limits());
+        return group ? calls_.resident_groups(group.value()) : group.status();
     }
 
     Status GpuCooperation::launch(Runtime::Stream& stream, const Runtime::KernelLaunch& launch)
     {
-        const Result<GridLaunch> grid = grid_launch_of(launch, driver_.grid_limits());
+        const Result<GridLaunch> grid = grid_launch_of(launch, commands_.grid_limits());
         if (!grid || grid.value().is_empty())
         {
             return grid.status();
         }
-        return driver_.launch_together(static_cast<GpuStream&>(stream).handle(), grid.value());
+        return calls_.launch_together(static_cast<GpuStream&>(stream).handle(), grid.value());
     }
 } // namespace SushiSYCL::GpuBackend

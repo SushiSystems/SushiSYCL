@@ -44,7 +44,7 @@ namespace SushiSYCL::LevelZeroBackend
 
     CommandStream::~CommandStream()
     {
-        static_cast<void>(checked("zeCommandListDestroy", api_.list_destroy(list_)));
+        static_cast<void>(call(api_.list_destroy, list_));
     }
 
     void* CommandStream::list() const noexcept
@@ -70,8 +70,7 @@ namespace SushiSYCL::LevelZeroBackend
         {
             return Status::OutOfHostMemory;
         }
-        const Status status = checked("zeCommandListAppendWaitOnEvents",
-                                      api_.list_wait_on_events(list_, 1, &use->event));
+        const Status status = call(api_.list_wait_on_events, list_, 1, &use->event);
         if (status == Status::Ok)
         {
             waits_.push_back(std::move(use));
@@ -83,25 +82,20 @@ namespace SushiSYCL::LevelZeroBackend
     {
         const Status status =
             timing == Runtime::MarkerTiming::Timed
-                ? checked("zeCommandListAppendWriteGlobalTimestamp",
-                          api_.list_write_timestamp(list_, use.ticks, use.event, 0, nullptr))
-                : checked("zeCommandListAppendSignalEvent",
-                          api_.list_signal_event(list_, use.event));
+                ? call(api_.list_write_timestamp, list_, use.ticks, use.event, 0, nullptr)
+                : call(api_.list_signal_event, list_, use.event);
         return status == Status::Ok ? note_signal(use) : status;
     }
 
     Status CommandStream::run(void* list, EventUse& done)
     {
-        const Status status =
-            checked("zeCommandListImmediateAppendCommandListsExp",
-                    api_.list_append_lists(list_, 1, &list, done.event, 0, nullptr));
+        const Status status = call(api_.list_append_lists, list_, 1, &list, done.event, 0, nullptr);
         return status == Status::Ok ? note_signal(done) : status;
     }
 
     Status CommandStream::synchronise()
     {
-        const Status status =
-            checked("zeCommandListHostSynchronize", api_.list_synchronize(list_, K_NO_TIME_LIMIT));
+        const Status status = call(api_.list_synchronize, list_, K_NO_TIME_LIMIT);
         if (status == Status::Ok)
         {
             waits_.clear();

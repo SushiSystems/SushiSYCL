@@ -35,5 +35,5 @@
 TEST(Medium_HipLibrary, ReturnsHipOrSaysWhyThereIsNone)
 {
     const SushiSYCL::HipBackend::LoadedHipApi loaded = SushiSYCL::HipBackend::load_hip_api();
-    EXPECT_NE(loaded.api == nullptr, loaded.problem.empty());
+    EXPECT_NE(loaded.table == nullptr, loaded.problem.empty());
 }

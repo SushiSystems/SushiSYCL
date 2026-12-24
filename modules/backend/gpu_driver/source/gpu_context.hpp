@@ -55,7 +55,7 @@ namespace SushiSYCL::GpuBackend
     {
         public:
             /// @brief Takes over @p driver.
-            explicit GpuContext(std::unique_ptr<GpuDriver> driver) noexcept;
+            explicit GpuContext(GpuDriver driver) noexcept;
 
             [[nodiscard]] Result<std::unique_ptr<Runtime::Stream>> create_stream() override;
             [[nodiscard]] Result<std::unique_ptr<Runtime::Marker>>
@@ -69,11 +69,11 @@ namespace SushiSYCL::GpuBackend
         private:
             [[nodiscard]] void* find_capability(std::string_view name) noexcept override;
 
-            std::unique_ptr<GpuDriver> driver_;
+            GpuDriver driver_;
             GpuAllocations allocations_;
             GpuMemory memory_;
-            GpuOrderedMemory ordered_memory_;
-            GpuCooperation cooperation_;
+            std::optional<GpuOrderedMemory> ordered_memory_;
+            std::optional<GpuCooperation> cooperation_;
             std::optional<GpuExternalMemory> external_memory_;
             std::optional<GpuExternalSemaphores> external_semaphores_;
             std::optional<GpuPeers> peers_;

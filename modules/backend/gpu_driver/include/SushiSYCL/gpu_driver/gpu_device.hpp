@@ -44,7 +44,7 @@
 namespace SushiSYCL::GpuBackend
 {
     /// @brief Opens the device and returns the driver that speaks to it.
-    using DriverOpener = std::function<Result<std::unique_ptr<GpuDriver>>()>;
+    using DriverOpener = std::function<Result<GpuDriver>()>;
 
     /// @brief Holds, for each question whose answer changes, the call that asks the driver again.
     using LiveAnswers =

@@ -23,7 +23,7 @@
 
 /**
  * @file cuda_graphs.hpp
- * @brief Declares CudaGraphs, which builds, updates and launches the graphs of CUDA.
+ * @brief Declares CudaGraphs, the graphs of an NVIDIA GPU.
  * @author Mustafa Garip
  * @see modules/backend/cuda/README.md
  */
@@ -31,37 +31,33 @@
 #pragma once
 
 #include <memory>
-#include <span>
 
-#include <SushiSYCL/gpu_driver/node_graph_calls.hpp>
+#include <SushiSYCL/cuda_interface/driver_graphs.hpp>
 
-#include "cuda_open_device.hpp"
+#include "cuda_vendor.hpp"
 
 namespace SushiSYCL::CudaBackend
 {
-    /// @brief Calls the graph functions of CUDA for one device.
-    class CudaGraphs final : public GpuBackend::NodeGraphCalls
+    /// @brief Adds CUDA's nodes for copies and sets to the calls it shares with HIP.
+    class CudaGraphs final : public CudaInterface::DriverGraphs<CudaVendor>
     {
         public:
             /// @brief Calls the driver through @p device.
-            explicit CudaGraphs(std::shared_ptr<const CudaOpenDevice> device) noexcept;
+            explicit CudaGraphs(std::shared_ptr<const CudaDevice> device) noexcept;
 
-            [[nodiscard]] Result<GpuBackend::GraphHandle> create_graph() override;
-            void destroy_graph(GpuBackend::GraphHandle graph) noexcept override;
-            [[nodiscard]] Result<GpuBackend::NodeHandle>
-            add_node(GpuBackend::GraphHandle graph, const GpuBackend::DriverCommand& command,
-                     std::span<const GpuBackend::NodeHandle> earlier) override;
-            [[nodiscard]] Result<GpuBackend::GraphLaunchHandle>
-            prepare(GpuBackend::GraphHandle graph) override;
-            void destroy_launch(GpuBackend::GraphLaunchHandle launch) noexcept override;
             [[nodiscard]] bool can_replace(const GpuBackend::DriverCommand& now,
                                            const GpuBackend::DriverCommand& next) override;
-            Status replace(GpuBackend::GraphLaunchHandle launch, GpuBackend::NodeHandle node,
-                           const GpuBackend::DriverCommand& command) override;
-            Status launch(GpuBackend::GraphLaunchHandle launch,
-                          GpuBackend::StreamHandle stream) override;
 
         private:
-            std::shared_ptr<const CudaOpenDevice> device_;
+            Status add(const CudaInterface::NodePlace& place,
+                       const GpuBackend::ByteCopy& copy) override;
+            Status add(const CudaInterface::NodePlace& place,
+                       const GpuBackend::RowCopy& rows) override;
+            Status add(const CudaInterface::NodePlace& place,
+                       const GpuBackend::ByteSet& set) override;
+            Status change(const CudaInterface::LaunchedNode& place,
+                          const GpuBackend::ByteCopy& copy) override;
+            Status change(const CudaInterface::LaunchedNode& place,
+                          const GpuBackend::ByteSet& set) override;
     };
 } // namespace SushiSYCL::CudaBackend

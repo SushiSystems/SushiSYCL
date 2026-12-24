@@ -84,9 +84,8 @@ namespace SushiSYCL::LevelZeroBackend
         constexpr std::size_t K_ANY_ALIGNMENT = 0;
         block->size = request.size;
         const Status status =
-            checked("zeMemAllocDevice",
-                    context_->api().mem_alloc_device(context_->handle(), &description, request.size,
-                                                     K_ANY_ALIGNMENT, device_, &block->address));
+            call(context_->api().mem_alloc_device, context_->handle(), &description, request.size,
+                 K_ANY_ALIGNMENT, device_, &block->address);
         if (status != Status::Ok)
         {
             return status;
@@ -117,6 +116,6 @@ namespace SushiSYCL::LevelZeroBackend
     Status LevelZeroExternalMemory::release(Runtime::ImportedMemory memory)
     {
         const std::unique_ptr<ImportedBlock> block(object_of<ImportedBlock*>(memory));
-        return checked("zeMemFree", context_->api().mem_free(context_->handle(), block->address));
+        return call(context_->api().mem_free, context_->handle(), block->address);
     }
 } // namespace SushiSYCL::LevelZeroBackend

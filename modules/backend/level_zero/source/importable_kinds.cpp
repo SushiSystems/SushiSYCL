@@ -57,8 +57,8 @@ namespace SushiSYCL::LevelZeroBackend
                                                                       void* driver)
     {
         const bool has_functions =
-            api.device_import_semaphore != nullptr && api.device_release_semaphore != nullptr &&
-            api.list_signal_semaphore != nullptr && api.list_wait_semaphore != nullptr;
+            api.device_import_semaphore && api.device_release_semaphore &&
+            api.list_signal_semaphore && api.list_wait_semaphore;
         if (!has_functions || !has_extension(api, driver, K_SEMAPHORE_EXTENSION))
         {
             return {};

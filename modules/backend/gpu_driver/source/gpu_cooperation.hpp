@@ -32,7 +32,8 @@
 
 #include <cstdint>
 
-#include <SushiSYCL/gpu_driver/gpu_driver.hpp>
+#include <SushiSYCL/gpu_driver/command_calls.hpp>
+#include <SushiSYCL/gpu_driver/cooperative_calls.hpp>
 #include <SushiSYCL/group_progress/cooperative_launch.hpp>
 
 namespace SushiSYCL::GpuBackend
@@ -41,14 +42,16 @@ namespace SushiSYCL::GpuBackend
     class GpuCooperation final : public Runtime::CooperativeLaunchCapability
     {
         public:
-            /// @brief Launches through @p driver.
-            explicit GpuCooperation(GpuDriver& driver) noexcept;
+            /// @brief Launches through @p calls for the device of @p commands; both outlive the
+            /// object.
+            GpuCooperation(CooperativeCalls& calls, const CommandCalls& commands) noexcept;
 
             [[nodiscard]] Result<std::uint64_t>
             most_groups(const Runtime::KernelLaunch& launch) override;
             Status launch(Runtime::Stream& stream, const Runtime::KernelLaunch& launch) override;
 
         private:
-            GpuDriver& driver_;
+            CooperativeCalls& calls_;
+            const CommandCalls& commands_;
     };
 } // namespace SushiSYCL::GpuBackend
