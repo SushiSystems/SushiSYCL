@@ -37,6 +37,7 @@
 #include <SushiSYCL/gpu_builtins/native_half.hpp>
 #include <SushiSYCL/gpu_builtins/scoped_operations.hpp>
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
+#include <SushiSYCL/gpu_builtins/trap_refusal.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_math.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
@@ -50,6 +51,7 @@ namespace SushiSYCL::TargetAmdgcn
     struct AmdgcnTarget : GpuBuiltins::FrontEndMemory,
                           GpuBuiltins::NativeHalf,
                           GpuBuiltins::SpacedAtomics<GpuBuiltins::ScopedOperations>,
+                          GpuBuiltins::TrapRefusal,
                           AmdgcnMath,
                           ShuffleGroups<AmdgcnTarget>
     {

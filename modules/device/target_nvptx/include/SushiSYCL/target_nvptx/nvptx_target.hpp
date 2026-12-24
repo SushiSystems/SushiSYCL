@@ -37,12 +37,14 @@
 #include <SushiSYCL/gpu_builtins/native_half.hpp>
 #include <SushiSYCL/gpu_builtins/scoped_operations.hpp>
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
+#include <SushiSYCL/gpu_builtins/trap_refusal.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 #include <SushiSYCL/target_nvptx/nvptx_math.hpp>
+#include <SushiSYCL/target_nvptx/nvptx_matrix.hpp>
 
 namespace SushiSYCL::TargetNvptx
 {
@@ -50,7 +52,9 @@ namespace SushiSYCL::TargetNvptx
     struct NvptxTarget : GpuBuiltins::FrontEndMemory,
                          GpuBuiltins::NativeHalf,
                          GpuBuiltins::SpacedAtomics<GpuBuiltins::ScopedOperations>,
+                         GpuBuiltins::TrapRefusal,
                          NvptxMath,
+                         NvptxMatrix,
                          ShuffleGroups<NvptxTarget>
     {
             /// @brief Counts the work-items of a full sub-group.

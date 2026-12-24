@@ -98,9 +98,15 @@ namespace TargetIntrinsicsChecks
             static int atomic_xor(int* address, int other, AtomicAccess how);
     };
 
-    /// @brief Supplies everything.
-    struct Complete : WithoutMath, MathAndHalf
+    /// @brief Supplies everything but the end of a kernel that asks for too much.
+    struct WithoutRefusal : WithoutMath, MathAndHalf
     {
+    };
+
+    /// @brief Supplies everything.
+    struct Complete : WithoutRefusal
+    {
+            [[noreturn]] static void refuse(const char* operation);
     };
 } // namespace TargetIntrinsicsChecks
 
@@ -108,4 +114,5 @@ static_assert(SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::Complete
 static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutLocalMemory>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutAtomics>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutMath>);
+static_assert(!SushiSYCL::is_target_intrinsics_v<TargetIntrinsicsChecks::WithoutRefusal>);
 static_assert(!SushiSYCL::is_target_intrinsics_v<int>);

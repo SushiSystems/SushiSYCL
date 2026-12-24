@@ -7,6 +7,8 @@
   a selection gets another work-item's value, and exchanges of different sizes stay apart.
 - `test_work_group_runner/test_memory.cpp`: a group shares its dynamic memory, and every call for
   static memory gets bytes of its own.
+- `test_work_group_runner/test_refusals.cpp`: an operation the host cannot do ends the program with
+  its name; that test is medium too.
 - `test_local_memory.cpp`: blocks grow, pieces are aligned and apart, and the next group gets the
   same bytes.
 

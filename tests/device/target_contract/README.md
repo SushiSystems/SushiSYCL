@@ -1,9 +1,11 @@
 # tests/device/target_contract
 
 - `compile_is_target_intrinsics.cpp`: a type with every primitive passes, and one without local
-  memory, without atomic operations or without math does not.
+  memory, atomic operations, math or a refusal does not.
 - `compile_has_launch_place.cpp`: a target that starts kernels says where a work-item is and how large
   a kernel object may be.
+- `compile_has_half_products.cpp`: a target multiplies fragments of matrices when it has every
+  operation of them; `compile_matrix_order.cpp` checks the orders of a matrix.
 - `compile_has_math.cpp`: the math of a target is asked for `float`, `double` and 16-bit numbers.
   `math_primitives.hpp` declares the types both files ask about.
 - `compile_work_item_place.cpp`: a place is plain bytes.

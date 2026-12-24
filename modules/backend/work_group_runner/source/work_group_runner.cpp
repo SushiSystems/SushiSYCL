@@ -107,6 +107,16 @@ namespace SushiSYCL::HostBackend
                     });
             }
 
+            /// @brief Is the `refuse` of the table.
+            static void refuse(GroupContext& /*context*/, const char* operation) noexcept
+            {
+                SY_LOG_FATAL(
+                    K_WORK_GROUP_RUNNER_LOG_CATEGORY,
+                    "a kernel called {}, which the host device cannot do; the program ends",
+                    operation);
+                std::terminate();
+            }
+
             /// @brief Is the body of every fiber of the runner @p runner.
             static void serve(void* runner) noexcept
             {
@@ -120,7 +130,7 @@ namespace SushiSYCL::HostBackend
                 }
             }
 
-            static constexpr GroupServices K_TABLE{&wait, &exchange_slots, &static_local};
+            static constexpr GroupServices K_TABLE{&wait, &exchange_slots, &static_local, &refuse};
     };
 
     WorkGroupRunner::WorkGroupRunner() : fibers_(K_STACK_BYTES, &Services::serve, this)

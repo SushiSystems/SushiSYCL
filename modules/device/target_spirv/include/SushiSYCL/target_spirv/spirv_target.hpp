@@ -36,6 +36,7 @@
 #include <SushiSYCL/gpu_builtins/front_end_memory.hpp>
 #include <SushiSYCL/gpu_builtins/native_half.hpp>
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
+#include <SushiSYCL/gpu_builtins/trap_refusal.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
@@ -52,6 +53,7 @@ namespace SushiSYCL::TargetSpirv
     struct SpirvTarget : GpuBuiltins::FrontEndMemory,
                          GpuBuiltins::NativeHalf,
                          GpuBuiltins::SpacedAtomics<SpirvOperations>,
+                         GpuBuiltins::TrapRefusal,
                          SpirvMath,
                          ShuffleGroups<SpirvTarget>
     {

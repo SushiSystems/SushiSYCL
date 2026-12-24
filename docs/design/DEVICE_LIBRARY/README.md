@@ -116,8 +116,9 @@ between them: a sum of two `half` compiles to one `add.rn.f16`. `api/vector_type
 **`joint_matrix` on the host.** The types and functions compile in the host pass, so a source that
 holds a matrix kernel still builds with `host` among its targets. The host device lists no matrix
 combination, and a matrix operation reached on it stops the program with one line naming the
-kernel. sushiblas chooses its matrix path from the device's architecture, which on the host device
-is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with sushiblas's tests.
+operation, through the contract's `refuse`. sushiblas chooses its matrix path from the device's
+architecture, which on the host device is `x86_64`, so the host device never reaches it;
+FIRST_RELEASE checks that with sushiblas's tests.
 
 ## Literature review
 
@@ -162,11 +163,18 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 | Range groups | `K_RANGE_GROUP_SIZE`, the work-items of a group that serves a plain range: 1 on the host, whose compiler then vectorises the loop over a part, and 256 on a GPU |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
 | Math | the scalar functions for `float` and `double`, and the conversions `widen_half` and `narrow_to_half` |
-| Matrix | load, store, fill and multiply-add of the fragments of each supported combination |
+| Refusal | `refuse(operation)`, which ends a kernel that asks for what the device lacks: one FATAL line and the end of the program on the host, a trap on a GPU |
+| Matrix, for a target that has it | `K_FRAGMENT_EDGE`, the types `HalfFragment` and `SumFragment`, and the loads, the store, the fills and the multiply-add of 16-bit factors into a sum of `float` |
 
-`group` is a `GroupScope`, the work-group or the sub-group. The trait asks today for the rows that
-are built; the matrix row joins it with its phase. A subtraction adds the negated operand, so it is
-no primitive.
+`group` is a `GroupScope`, the work-group or the sub-group. Every target offers all rows but the
+last, for which the trait `has_half_products_v<T>` asks alone: only NVIDIA's target has it. A
+subtraction adds the negated operand, so it is no primitive.
+
+**Ruling: a target without products refuses them when the kernel runs.** One source holds the
+kernels of every device, and a launch picks among them by the device's architecture, so an operation
+of another vendor has to compile. SPIR-V has no instruction that ends a kernel: the translator drops
+the trap, and a refused operation leaves values nobody wrote. The device lists no combination, so a
+program that asks first never gets there.
 
 The place of a work-item in its group is no primitive. The target's invoker passes it to the kernel
 as a `WorkItemPlace`, the indices of the group and of the work-item within it, and the shape of the
@@ -259,7 +267,7 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 | --- | --- | --- |
 | 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | built |
 | 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | verified |
-| 3 | Matrix fragments on NVPTX for half by half into float | planned |
+| 3 | Matrix fragments on NVPTX for half by half into float | built |
 | 4 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | built |
 | 5 | The SPIR-V primitives: ids, barriers, shuffles, atomics and math over OpenCL.std | built |
 

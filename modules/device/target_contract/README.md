@@ -12,6 +12,8 @@ headers compile from C++17 on.
 | `has_math.hpp` | `has_math_v<Target>`, the part of the question that concerns math |
 | `atomic_access.hpp` | `AtomicAccess`, the order, the scope and the memory of an atomic operation |
 | `work_item_place.hpp` | `WorkItemPlace`, the indices of a group and of a work-item in it |
+| `has_half_products.hpp` | `has_half_products_v<Target>`, true for a target that multiplies fragments of matrices |
+| `matrix_order.hpp` | `MatrixOrder`: by rows or by columns |
 | `has_launch_place.hpp` | `has_launch_place_v<Target>`, true for a target whose device starts the kernel |
 | `gpu_range_group.hpp` | `K_GPU_RANGE_GROUP_SIZE`, the work-items of the groups a GPU runs a plain range in |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
@@ -38,6 +40,15 @@ A target is a type with static functions:
   `sincos`, `exp10`, `pown` and `rsqrt`.
 - `widen_half(bits)` and `narrow_to_half(number)`, between the bits of a 16-bit number and a `float`,
   and from a `double`, rounded once to the nearest number and to the even one of two.
+
+- `refuse(operation)`, which ends a kernel that asks for what the device lacks and never returns.
+
+A target whose sub-groups multiply matrices offers the parts of a product too, and
+`has_half_products_v` is true for it. The two factors hold 16-bit numbers and the sum holds `float`,
+each with `K_FRAGMENT_EDGE` rows and columns. A work-item keeps its part of a factor in a
+`HalfFragment` and of a sum in a `SumFragment`. `load_first_factor`, `load_second_factor`,
+`fill_factor`, `load_sum`, `store_sum`, `fill_sum` and `add_product` work on them for a whole
+sub-group.
 
 The kernel receives its indices as arguments. On the host the backend passes them; on a GPU the
 kernel's entry point asks the target, which offers three things more there:

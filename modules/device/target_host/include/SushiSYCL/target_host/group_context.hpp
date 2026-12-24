@@ -59,6 +59,9 @@ namespace SushiSYCL::TargetHost
             /// @brief Returns the memory the group shares for the call with the number @p call.
             void* (*static_local)(GroupContext& context, std::uint32_t call, std::size_t size,
                                   std::size_t alignment);
+
+            /// @brief Ends the program because the host device cannot do @p operation.
+            void (*refuse)(GroupContext& context, const char* operation);
     };
 
     /**

@@ -13,7 +13,7 @@ it. Its headers compile from C++17 on.
   the work-items of a group; `K_RANGE_KERNEL<Kernel>` and `K_GROUP_KERNEL<Kernel>` are the tables of
   the two forms, and naming one compiles the kernel's body into its loop.
 - `SushiSYCL/target_host/group_context.hpp`: `GroupContext`, the group a thread runs, and
-  `GroupServices`, the three functions by which a work-item waits and gets memory.
+  `GroupServices`, the functions by which a work-item waits, gets memory and refuses an operation.
 - `SushiSYCL/target_host/host_target.hpp`: `HostTarget`, the host's side of `target_contract`.
 - `SushiSYCL/target_host/host_atomics.hpp`: `HostAtomics`, its atomic operations, and
   `native_order.hpp`, the compiler's numbers for the orders.

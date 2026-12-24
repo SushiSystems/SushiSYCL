@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-24 — target_nvptx: Added products of 16 by 16 fragments of 16-bit numbers into `float` (`modules/device/target_nvptx/`).
+- 2026-12-24 — target_contract: Added `refuse`, which ends a kernel that asks for what its device lacks (`modules/device/target_contract/`).
 - 2026-12-24 — spec_headers: Moved the headers under `sycl/` above the extensions, whose names `<sycl/sycl.hpp>` has to bring (`modules/umbrella/spec_headers/`).
 - 2026-12-24 — level_zero: Added the backend for Intel GPUs over Level Zero 1.7 or later (`modules/backend/level_zero/`).
 - 2026-12-24 — hip: Added the backend for AMD's RDNA GPUs over HIP 6 and 7 (`modules/backend/hip/`).

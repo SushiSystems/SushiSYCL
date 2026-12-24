@@ -140,10 +140,19 @@ namespace SushiSYCL
         std::is_same_v<decltype(Target::atomic_add(static_cast<int*>(nullptr), 0, AtomicAccess{})),
                        int>;
 
+    /// @brief Is true for a type that ends a kernel asking for what the device lacks.
+    template <typename Target, typename = void>
+    inline constexpr bool has_refusal_v = false;
+
+    /// @brief Asks for `refuse(operation)`, which gets the name of the operation and never returns.
+    template <typename Target>
+    inline constexpr bool has_refusal_v<Target, std::void_t<decltype(Target::refuse(""))>> = true;
+
     /// @brief Says whether @p Target supplies all the code of a kernel asks of its device.
     template <typename Target>
     inline constexpr bool is_target_intrinsics_v =
         has_sub_group_place_v<Target> && has_range_groups_v<Target> &&
         has_synchronisation_v<Target> && has_group_algorithms_v<Target> &&
-        has_local_memory_v<Target> && has_atomics_v<Target> && has_math_v<Target>;
+        has_local_memory_v<Target> && has_atomics_v<Target> && has_math_v<Target> &&
+        has_refusal_v<Target>;
 } // namespace SushiSYCL

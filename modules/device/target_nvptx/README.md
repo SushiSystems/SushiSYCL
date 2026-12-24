@@ -5,6 +5,8 @@ What the device pass for an NVIDIA GPU compiles a kernel against.
 - `SushiSYCL/target_nvptx/nvptx_target.hpp`: `NvptxTarget`, the GPU's side of `target_contract`.
 - `SushiSYCL/target_nvptx/nvptx_math.hpp`: `NvptxMath`. Functions the GPU has an instruction for are
   clang's built-ins. The others come from NVIDIA's libdevice, which the driver links into the pass.
+- `SushiSYCL/target_nvptx/nvptx_matrix.hpp`: `NvptxMatrix`, products of 16 by 16 fragments of 16-bit
+  numbers through clang's `__hmma_m16n16k16` built-ins, which every GPU from SM 7.0 on has.
 - `SushiSYCL/target_nvptx/current_target.hpp`: makes `NvptxTarget` the `CurrentTarget` of a pass. The
   driver names this header.
 

@@ -11,5 +11,6 @@ sushisycl_add_module_tests(
         test_work_group_runner/test_barriers.cpp
         test_work_group_runner/test_exchanges.cpp
         test_work_group_runner/test_memory.cpp
+        test_work_group_runner/test_refusals.cpp
     BENCHMARKS
         benchmark_work_group_runner.cpp)

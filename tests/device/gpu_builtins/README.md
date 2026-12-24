@@ -7,3 +7,4 @@ in C++26. It writes no code.
 - `compile_scoped_operations.cpp`: clang's numbers for orders and scopes.
 - `compile_spaced_atomics.cpp`: the atomic operations of every type in every memory.
 - `compile_front_end_memory.cpp`: both kinds of local memory.
+- `compile_trap_refusal.cpp`: the end of a kernel that asks for too much.

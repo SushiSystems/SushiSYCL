@@ -186,6 +186,13 @@ namespace SushiSYCL::TargetHost
                 return group.services->static_local(group, group.static_calls++, Size, Alignment);
             }
 
+            /// @brief Ends the program because the host device cannot do @p operation.
+            [[noreturn]] static void refuse(const char* operation)
+            {
+                running_group->services->refuse(*running_group, operation);
+                __builtin_unreachable();
+            }
+
         private:
             /// @brief Leaves the values of an exchange as they are.
             struct KeepSlots

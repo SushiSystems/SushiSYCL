@@ -27,7 +27,8 @@ nothing.
 ## What ends the program
 
 A group whose work-items cannot all reach a barrier would wait for ever, and a kernel has no way to
-report missing memory. Both write one `FATAL` line and call `std::terminate()`.
+report missing memory. A kernel may also ask for an operation the host device cannot do, such as a
+product of matrix fragments. Each of the three writes one `FATAL` line and calls `std::terminate()`.
 
 The module depends on `fiber`, `target_contract` and `target_host`, and its sources on `logging`.
 
