@@ -79,7 +79,7 @@ TEST(Small_SharedGraph, AddsNodesThatWaitForNothingThroughItsOwnQueue)
 TEST(Small_SharedGraph, GetsTheCommandsOfAQueueWhileItRecords)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedGraph& graph = create(device);
     ASSERT_EQ(graph.start_recording(*queue.get()), Status::Ok);
     EXPECT_EQ(graph.start_recording(*queue.get()), Status::Ok);
@@ -93,7 +93,7 @@ TEST(Small_SharedGraph, GetsTheCommandsOfAQueueWhileItRecords)
 TEST(Small_SharedGraph, LetsAnInOrderQueueGoOnBehindItsLastNode)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedGraph& graph = create(device);
     for (int session = 0; session < 2; ++session)
     {
@@ -111,8 +111,8 @@ TEST(Small_SharedGraph, RefusesAQueueOfAnotherDeviceOrOfAnotherGraph)
 {
     RecordedDevice device;
     RecordedDevice other;
-    const QueueShare foreign = other.queue(QueueOrder::InOrder);
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue foreign = other.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedGraph& first = create(device);
     SharedGraph& second = create(device);
     EXPECT_EQ(first.start_recording(*foreign.get()), Status::GraphMisuse);
@@ -127,7 +127,7 @@ TEST(Small_SharedGraph, RefusesAQueueOfAnotherDeviceOrOfAnotherGraph)
 TEST(Small_SharedGraph, LeavesAQueueAloneThatDoesNotRecord)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedGraph& graph = create(device);
     EXPECT_EQ(graph.stop_recording(*queue.get()), Status::Ok);
     graph.release();
@@ -136,7 +136,7 @@ TEST(Small_SharedGraph, LeavesAQueueAloneThatDoesNotRecord)
 TEST(Small_SharedGraph, EndsEveryRecordingWithItsLastShare)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedGraph& graph = create(device);
     ASSERT_EQ(graph.start_recording(*queue.get()), Status::Ok);
     graph.retain();

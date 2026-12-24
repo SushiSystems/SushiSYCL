@@ -51,7 +51,7 @@ namespace
     }
 
     /// @brief Launches @p graph in @p queue and returns how many commands the launch named.
-    std::size_t names_at_launch(SharedExecutable& graph, const QueueShare& queue)
+    std::size_t names_at_launch(SharedExecutable& graph, const KeptQueue& queue)
     {
         std::size_t named = 0;
         EventTicket ticket;
@@ -67,7 +67,7 @@ namespace
     }
 
     /// @brief Launches @p graph in @p queue and returns the answer.
-    Status launch(SharedExecutable& graph, const QueueShare& queue)
+    Status launch(SharedExecutable& graph, const KeptQueue& queue)
     {
         EventTicket ticket;
         return graph.launch_on(*queue.get(), {}, ticket, issue_in(queue));
@@ -77,8 +77,8 @@ namespace
 TEST(Small_SharedExecutable, PutsALaunchBehindTheOneBefore)
 {
     RecordedDevice device;
-    const QueueShare first = device.queue(QueueOrder::InOrder);
-    const QueueShare second = device.queue(QueueOrder::InOrder);
+    const KeptQueue first = device.queue(QueueOrder::InOrder);
+    const KeptQueue second = device.queue(QueueOrder::InOrder);
     SharedExecutable& graph = create(device, copy_graph(8), GraphUpdates::Refused);
     EXPECT_EQ(names_at_launch(graph, first), 0U);
     EXPECT_EQ(names_at_launch(graph, first), 0U);
@@ -89,7 +89,7 @@ TEST(Small_SharedExecutable, PutsALaunchBehindTheOneBefore)
 TEST(Small_SharedExecutable, PutsALaunchInAnOutOfOrderQueueBehindTheOneBefore)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::OutOfOrder);
+    const KeptQueue queue = device.queue(QueueOrder::OutOfOrder);
     SharedExecutable& graph = create(device, copy_graph(8), GraphUpdates::Refused);
     EXPECT_EQ(names_at_launch(graph, queue), 0U);
     EXPECT_EQ(names_at_launch(graph, queue), 1U);
@@ -100,7 +100,7 @@ TEST(Small_SharedExecutable, RefusesAQueueOfAnotherDevice)
 {
     RecordedDevice device;
     RecordedDevice other;
-    const QueueShare queue = other.queue(QueueOrder::InOrder);
+    const KeptQueue queue = other.queue(QueueOrder::InOrder);
     SharedExecutable& graph = create(device, copy_graph(8), GraphUpdates::Refused);
     EXPECT_EQ(launch(graph, queue), Status::GraphMisuse);
     graph.release();
@@ -122,7 +122,7 @@ TEST(Small_SharedExecutable, RefusesAnUpdateItWasNotMadeFor)
 TEST(Small_SharedExecutable, LaunchesTheCommandsOfItsLastUpdate)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedExecutable& graph = create(device, copy_graph(8), GraphUpdates::Allowed);
     ASSERT_EQ(launch(graph, queue), Status::Ok);
     ASSERT_EQ(graph.update(device.device(), copy_graph(16)), Status::Ok);
@@ -135,7 +135,7 @@ TEST(Small_SharedExecutable, LaunchesTheCommandsOfItsLastUpdate)
 TEST(Small_SharedExecutable, KeepsMemoryThatALaunchBeforeTheUpdateUses)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedExecutable& graph = create(device, borrowing_graph(), GraphUpdates::Allowed);
     ASSERT_EQ(launch(graph, queue), Status::Ok);
     ASSERT_EQ(graph.update(device.device(), borrowing_graph()), Status::Ok);
@@ -149,7 +149,7 @@ TEST(Small_SharedExecutable, KeepsMemoryThatALaunchBeforeTheUpdateUses)
 TEST(Small_SharedExecutable, EndsAfterItsLaunchesWithoutBlockingWhoLetsGo)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     SharedExecutable& graph = create(device, borrowing_graph(), GraphUpdates::Refused);
     ASSERT_EQ(launch(graph, queue), Status::Ok);
     graph.retain();

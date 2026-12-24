@@ -77,7 +77,7 @@ namespace
     }
 
     /// @brief Launches @p graph in @p queue.
-    void launch(LaunchedGraph& graph, const QueueShare& queue)
+    void launch(LaunchedGraph& graph, const KeptQueue& queue)
     {
         EventTicket ticket;
         ASSERT_EQ(queue.get()->issue(graph.command(), {}, ticket), Status::Ok);
@@ -88,7 +88,7 @@ namespace
 TEST(Small_LaunchedGraph, HasDrainedWhenItsLastLaunchHasEnded)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     const auto graph = build(device, copy_graph(8));
     EXPECT_EQ(graph->drain_state(), DrainState::Drained);
     launch(*graph, queue);
@@ -100,7 +100,7 @@ TEST(Small_LaunchedGraph, HasDrainedWhenItsLastLaunchHasEnded)
 TEST(Small_LaunchedGraph, WaitsForItsLastLaunchBeforeItFreesItsMemory)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     auto graph = build(device, borrowing_graph());
     EXPECT_EQ(device.context().memory().live(), 1U);
     launch(*graph, queue);
@@ -112,7 +112,7 @@ TEST(Small_LaunchedGraph, WaitsForItsLastLaunchBeforeItFreesItsMemory)
 TEST(Small_LaunchedGraph, TakesOtherCommandsInPlace)
 {
     RecordedDevice device;
-    const QueueShare queue = device.queue(QueueOrder::InOrder);
+    const KeptQueue queue = device.queue(QueueOrder::InOrder);
     const auto graph = build(device, copy_graph(8));
     launch(*graph, queue);
     ASSERT_EQ(graph->update(copy_graph(16)), Status::Ok);

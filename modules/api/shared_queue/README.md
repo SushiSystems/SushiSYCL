@@ -6,6 +6,8 @@ program.
 | Header | Holds |
 | --- | --- |
 | `shared_queue.hpp` | `SharedQueue`, which counts its shares and spreads commands over its lanes |
+| `kept_queue.hpp` | `KeptQueue`, a share of a queue inside the library; a program holds a `QueueShare` of `modules/api/events/` |
+| `given_command.hpp` | `GivenCommand`, the name of a command and a share of its queue |
 | `queue_lane.hpp` | `QueueLane`, an in-order queue with the marks made for its events |
 | `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
 | `drainable.hpp` | `Drainable`, an object the device may still use when nobody holds it |

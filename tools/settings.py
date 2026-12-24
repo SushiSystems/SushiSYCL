@@ -170,7 +170,6 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("graph", "usm"),
     ("graph_recording", "event_tickets"),
     ("shared_graphs", "event_tickets"),
-    ("shared_graphs", "events"),
     ("shared_graphs", "graph_recording"),
     ("shared_graphs", "shared_queue"),
     ("queues", "graph_recording"),

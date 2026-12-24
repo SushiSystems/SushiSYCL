@@ -32,25 +32,17 @@
 
 #include <memory>
 
-#include <SushiSYCL/event_tickets/event_reference.hpp>
-#include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/graph/executable_graph.hpp>
 #include <SushiSYCL/graph/graph.hpp>
 #include <SushiSYCL/graph/graph_launch_command.hpp>
 #include <SushiSYCL/graph/graph_scratch.hpp>
 #include <SushiSYCL/shared_queue/drainable.hpp>
+#include <SushiSYCL/shared_queue/given_command.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::Api
 {
-    /// @brief Names a command of a queue and keeps the queue.
-    struct GivenCommand
-    {
-            QueueShare queue;   /**< Holds the queue, or nothing when there is no command. */
-            EventTicket ticket; /**< Names the command. */
-    };
-
     /// @brief Owns a graph, what its kernels borrow and what the device launches; one thread at a
     /// time calls it.
     class LaunchedGraph final : public Drainable

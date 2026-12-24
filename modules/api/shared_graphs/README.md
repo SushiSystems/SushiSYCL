@@ -37,7 +37,7 @@ The last share of a `SharedExecutable` hands the `LaunchedGraph` to `RetiredObje
 A call that a program should not have made returns `Status::GraphMisuse` and writes one `ERROR`
 line.
 
-The module depends on `event_tickets`, `events`, `graph`, `graph_recording`, `shared_queue` and
-`status`, and its sources on `logging`.
+The module depends on `event_tickets`, `graph`, `graph_recording`, `shared_queue` and `status`, and
+its sources on `logging`.
 
 The tests are in `tests/api/shared_graphs/`.

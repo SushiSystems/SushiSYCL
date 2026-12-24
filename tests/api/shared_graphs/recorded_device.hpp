@@ -32,12 +32,12 @@
 
 #include <functional>
 
-#include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/graph/graph.hpp>
 #include <SushiSYCL/graph/graph_launch_command.hpp>
 #include <SushiSYCL/graph_recording/queue_recorder.hpp>
 #include <SushiSYCL/recording_backend/recording_context.hpp>
 #include <SushiSYCL/shared_graphs/shared_executable.hpp>
+#include <SushiSYCL/shared_queue/kept_queue.hpp>
 #include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
@@ -47,7 +47,7 @@
 class RecordedDevice final
 {
         using QueueOrder = SushiSYCL::Api::QueueOrder;
-        using QueueShare = SushiSYCL::Api::QueueShare;
+        using KeptQueue = SushiSYCL::Api::KeptQueue;
 
     public:
         /// @brief Returns the device as queues know it.
@@ -58,18 +58,18 @@ class RecordedDevice final
 
         /// @brief Returns a new queue that runs its commands in @p order, or records alone if
         /// @p only_records.
-        QueueShare queue(QueueOrder order, bool only_records = false)
+        KeptQueue queue(QueueOrder order, bool only_records = false)
         {
-            return QueueShare(SushiSYCL::Api::SharedQueue::create(
-                                  device(),
-                                  {order, SushiSYCL::Runtime::MarkerTiming::Untimed, only_records},
-                                  {nullptr,
-                                   [](void*)
-                                   {
-                                   },
-                                   nullptr},
-                                  retired_)
-                                  .value());
+            return KeptQueue(SushiSYCL::Api::SharedQueue::create(
+                                 device(),
+                                 {order, SushiSYCL::Runtime::MarkerTiming::Untimed, only_records},
+                                 {nullptr,
+                                  [](void*)
+                                  {
+                                  },
+                                  nullptr},
+                                 retired_)
+                                 .value());
         }
 
         /// @brief Returns the context.
@@ -125,7 +125,7 @@ inline SushiSYCL::Runtime::Graph borrowing_graph()
 }
 
 /// @brief Returns a function that gives the launch of a graph to @p queue.
-inline SushiSYCL::Api::SharedExecutable::Issue issue_in(const SushiSYCL::Api::QueueShare& queue)
+inline SushiSYCL::Api::SharedExecutable::Issue issue_in(const SushiSYCL::Api::KeptQueue& queue)
 {
     return [&queue](const SushiSYCL::Runtime::GraphLaunchCommand& command,
                     const SushiSYCL::Api::Dependencies& behind, SushiSYCL::Api::EventTicket& ticket)

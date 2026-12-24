@@ -32,10 +32,10 @@
 
 #include <utility>
 
-#include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/shared_graphs/shared_executable.hpp>
 #include <SushiSYCL/shared_graphs/shared_graph.hpp>
+#include <SushiSYCL/shared_queue/kept_queue.hpp>
 #include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/status/result.hpp>
 
@@ -66,7 +66,7 @@ namespace SushiSYCL::Api
                            [&]
                            {
                                nodes.retain();
-                               return hand_over(SharedGraph::create(QueueShare(&nodes)), graph);
+                               return hand_over(SharedGraph::create(KeptQueue(&nodes)), graph);
                            });
     }
 

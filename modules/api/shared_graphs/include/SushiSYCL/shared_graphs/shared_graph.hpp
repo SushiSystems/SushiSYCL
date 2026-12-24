@@ -36,10 +36,10 @@
 #include <mutex>
 #include <vector>
 
-#include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/graph/graph.hpp>
 #include <SushiSYCL/graph_recording/open_graph.hpp>
 #include <SushiSYCL/graph_recording/queue_recorder.hpp>
+#include <SushiSYCL/shared_queue/kept_queue.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
@@ -62,7 +62,7 @@ namespace SushiSYCL::Api
              * @param nodes Is a queue nobody else has, made to record only, and says which device the
              *        graph is for.
              */
-            [[nodiscard]] static Result<SharedGraph*> create(QueueShare nodes);
+            [[nodiscard]] static Result<SharedGraph*> create(KeptQueue nodes);
 
             SharedGraph(const SharedGraph&) = delete;
             SharedGraph& operator=(const SharedGraph&) = delete;
@@ -103,12 +103,12 @@ namespace SushiSYCL::Api
             /// @brief Is a queue that records into the graph.
             struct Session
             {
-                    QueueShare queue;                        /**< Keeps the queue. */
+                    KeptQueue queue;                         /**< Keeps the queue. */
                     std::shared_ptr<QueueRecorder> recorder; /**< Gets its commands. */
             };
 
             /// @brief Holds @p graph, which gets the commands of @p nodes, with one share.
-            SharedGraph(QueueShare nodes, std::shared_ptr<OpenGraph> graph) noexcept;
+            SharedGraph(KeptQueue nodes, std::shared_ptr<OpenGraph> graph) noexcept;
 
             /// @brief Ends every recording.
             ~SharedGraph();
@@ -117,7 +117,7 @@ namespace SushiSYCL::Api
             [[nodiscard]] std::shared_ptr<QueueRecorder> recorder_for(SharedQueue& queue);
 
             std::atomic<std::uint32_t> shares_{1};
-            const QueueShare nodes_;
+            const KeptQueue nodes_;
             const std::shared_ptr<OpenGraph> graph_;
             mutable std::mutex mutex_;
             std::vector<std::shared_ptr<QueueRecorder>> recorders_;

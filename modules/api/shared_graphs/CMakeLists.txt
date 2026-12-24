@@ -9,5 +9,5 @@ sushisycl_add_module(
         launched_graph.cpp
         shared_executable.cpp
         shared_graph.cpp
-    DEPENDS event_tickets events graph graph_recording shared_queue status
+    DEPENDS event_tickets graph graph_recording shared_queue status
     PRIVATE_DEPENDS logging)

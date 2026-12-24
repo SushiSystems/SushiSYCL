@@ -15,7 +15,9 @@ sushisycl_add_module_tests(
         compile_mark_list.cpp
         test_command_times.cpp
         test_drain_state.cpp
+        test_given_command.cpp
         test_host_task_marks.cpp
+        test_kept_queue.cpp
         test_queue_lane.cpp
         test_requested_launch.cpp
         test_retired_objects.cpp

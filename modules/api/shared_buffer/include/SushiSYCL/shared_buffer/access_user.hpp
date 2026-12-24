@@ -35,6 +35,7 @@
 
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/shared_queue/drain_state.hpp>
+#include <SushiSYCL/shared_queue/given_command.hpp>
 #include <SushiSYCL/shared_queue/mark_list.hpp>
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/submission/mark.hpp>
@@ -81,25 +82,6 @@ namespace SushiSYCL::Api
             [[nodiscard]] SharedQueue* queue() const noexcept;
 
         private:
-            /// @brief Names a command and holds a share of its queue.
-            class Command final
-            {
-                public:
-                    /// @brief Takes a share of @p queue.
-                    Command(SharedQueue& queue, const EventTicket& ticket) noexcept;
-
-                    Command(const Command& other) noexcept;
-                    Command(Command&& other) noexcept;
-                    Command& operator=(Command other) noexcept;
-                    ~Command();
-
-                    /// @brief Returns the names of the command and its queue.
-                    [[nodiscard]] const EventReference& name() const noexcept;
-
-                private:
-                    EventReference name_;
-            };
-
             /// @brief Holds the two points of an access of the host.
             struct HostUse
             {
@@ -107,6 +89,6 @@ namespace SushiSYCL::Api
                     Runtime::Mark ended; /**< Is reached at the end of the access. */
             };
 
-            std::variant<Command, HostUse> use_;
+            std::variant<GivenCommand, HostUse> use_;
     };
 } // namespace SushiSYCL::Api

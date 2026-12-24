@@ -39,7 +39,7 @@
 
 namespace SushiSYCL::Api
 {
-    Result<SharedGraph*> SharedGraph::create(QueueShare nodes)
+    Result<SharedGraph*> SharedGraph::create(KeptQueue nodes)
     {
         auto graph = std::make_shared<OpenGraph>();
         const Status started = nodes.get()->start_recording(
@@ -51,7 +51,7 @@ namespace SushiSYCL::Api
         return new SharedGraph(std::move(nodes), std::move(graph));
     }
 
-    SharedGraph::SharedGraph(QueueShare nodes, std::shared_ptr<OpenGraph> graph) noexcept
+    SharedGraph::SharedGraph(KeptQueue nodes, std::shared_ptr<OpenGraph> graph) noexcept
         : nodes_(std::move(nodes)), graph_(std::move(graph))
     {
     }
@@ -102,8 +102,7 @@ namespace SushiSYCL::Api
         const Status started = queue.start_recording(recorder);
         if (started == Status::Ok)
         {
-            queue.retain();
-            sessions_.push_back({QueueShare(&queue), std::move(recorder)});
+            sessions_.push_back({keep(queue), std::move(recorder)});
         }
         return started;
     }

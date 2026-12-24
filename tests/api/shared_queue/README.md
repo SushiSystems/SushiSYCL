@@ -24,6 +24,8 @@ a command fail after it was given; no command of the host backend does.
 - `test_command_times.cpp`: what the marks, the work of the host, a failed mark and a command that
   never ran say about the times.
 - `test_drain_state.cpp`: when commands are done, run on their own or wait for the host.
+- `test_kept_queue.cpp`, `test_given_command.cpp`: a share keeps its queue, and a kept command has a
+  name.
 - `test_retired_objects.cpp`: an object nobody holds ends once the device has done with it, blocks
   nobody, and is left out of a wait while the host holds it.
 - `test_requested_launch.cpp`: a backend is told everything a program says about a launch.

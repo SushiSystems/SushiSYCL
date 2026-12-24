@@ -114,14 +114,13 @@ namespace SushiSYCL::Api
         const GivenCommand& last = launched_->last();
         if (!follows_by_itself(queue, last))
         {
-            events.push_back({last.queue.get(), last.ticket});
+            events.push_back(last.name());
         }
         const Dependencies behind{events.data(), events.size(), dependencies.marks};
         const Status issued = issue(launched_->command(), behind, ticket);
         if (issued == Status::Ok)
         {
-            queue.retain();
-            launched_->note({QueueShare(&queue), ticket});
+            launched_->note({keep(queue), ticket});
         }
         return issued;
     }

@@ -31,49 +31,14 @@
 #include <SushiSYCL/shared_buffer/access_user.hpp>
 
 #include <optional>
-#include <utility>
 
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::Api
 {
-    AccessUser::Command::Command(SharedQueue& queue, const EventTicket& ticket) noexcept
-        : name_{&queue, ticket}
-    {
-        queue.retain();
-    }
-
-    AccessUser::Command::Command(const Command& other) noexcept : name_(other.name_)
-    {
-        name_.queue->retain();
-    }
-
-    AccessUser::Command::Command(Command&& other) noexcept : name_(std::exchange(other.name_, {}))
-    {
-    }
-
-    AccessUser::Command& AccessUser::Command::operator=(Command other) noexcept
-    {
-        std::swap(name_, other.name_);
-        return *this;
-    }
-
-    AccessUser::Command::~Command()
-    {
-        if (name_.queue != nullptr)
-        {
-            name_.queue->release();
-        }
-    }
-
-    const EventReference& AccessUser::Command::name() const noexcept
-    {
-        return name_;
-    }
-
     AccessUser::AccessUser(SharedQueue& queue, const EventTicket& ticket) noexcept
-        : use_(std::in_place_type<Command>, queue, ticket)
+        : use_(GivenCommand{keep(queue), ticket})
     {
     }
 
@@ -84,14 +49,14 @@ namespace SushiSYCL::Api
 
     bool AccessUser::replaces(const AccessUser& earlier) const noexcept
     {
-        const auto* const mine = std::get_if<Command>(&use_);
-        const auto* const other = std::get_if<Command>(&earlier.use_);
-        if (mine == nullptr || other == nullptr || mine->name().queue != other->name().queue)
+        const auto* const mine = std::get_if<GivenCommand>(&use_);
+        const auto* const other = std::get_if<GivenCommand>(&earlier.use_);
+        if (mine == nullptr || other == nullptr || mine->queue.get() != other->queue.get())
         {
             return false;
         }
-        const EventTicket& later = mine->name().ticket;
-        const EventTicket& before = other->name().ticket;
+        const EventTicket& later = mine->ticket;
+        const EventTicket& before = other->ticket;
         return later.submission == before.submission ||
                (later.lane == before.lane && later.lane != EventTicket::K_BESIDE_THE_LANES &&
                 later.sequence >= before.sequence);
@@ -104,10 +69,10 @@ namespace SushiSYCL::Api
 
     DrainState AccessUser::drain_state() const
     {
-        if (const auto* const command = std::get_if<Command>(&use_))
+        if (const auto* const command = std::get_if<GivenCommand>(&use_))
         {
             const Result<std::optional<Runtime::Mark>> end =
-                command->name().queue->end_of(command->name().ticket);
+                command->queue.get()->end_of(command->ticket);
             return end && end.value() ? drain_state_of(*end.value()) : DrainState::Drained;
         }
         return std::get<HostUse>(use_).ended.is_issued() ? DrainState::Drained : DrainState::Held;
@@ -115,16 +80,16 @@ namespace SushiSYCL::Api
 
     Status AccessUser::wait_for_data() const
     {
-        if (const auto* const command = std::get_if<Command>(&use_))
+        if (const auto* const command = std::get_if<GivenCommand>(&use_))
         {
-            return command->name().queue->wait(command->name().ticket);
+            return command->queue.get()->wait(command->ticket);
         }
         return std::get<HostUse>(use_).begun.wait();
     }
 
     void AccessUser::list(std::vector<EventReference>& events, MarkList& marks) const
     {
-        if (const auto* const command = std::get_if<Command>(&use_))
+        if (const auto* const command = std::get_if<GivenCommand>(&use_))
         {
             events.push_back(command->name());
             return;
@@ -134,7 +99,7 @@ namespace SushiSYCL::Api
 
     SharedQueue* AccessUser::queue() const noexcept
     {
-        const auto* const command = std::get_if<Command>(&use_);
-        return command == nullptr ? nullptr : command->name().queue;
+        const auto* const command = std::get_if<GivenCommand>(&use_);
+        return command == nullptr ? nullptr : command->queue.get();
     }
 } // namespace SushiSYCL::Api
