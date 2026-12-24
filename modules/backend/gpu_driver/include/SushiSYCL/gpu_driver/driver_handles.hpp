@@ -34,6 +34,11 @@
 
 namespace SushiSYCL::GpuBackend
 {
+    /// @brief Names what a driver calls the context of a device, which is a number for some.
+    enum class ContextHandle : std::uintptr_t
+    {
+    };
+
     /// @brief Names a stream of the driver.
     enum class StreamHandle : std::uintptr_t
     {

@@ -45,19 +45,24 @@ class RecordingPeers final : public SushiSYCL::GpuBackend::PeerCalls
         {
         }
 
-        SushiSYCL::Result<bool> can_reach(const PeerCalls&,
+        [[nodiscard]] SushiSYCL::GpuBackend::PeerDevice device() const noexcept override
+        {
+            return {};
+        }
+
+        SushiSYCL::Result<bool> can_reach(const SushiSYCL::GpuBackend::PeerDevice&,
                                           SushiSYCL::Runtime::PeerReach reach) override
         {
             // The devices of the tests never update each other's memory atomically.
             return record_.reaches_peers && reach == SushiSYCL::Runtime::PeerReach::Memory;
         }
 
-        Status enable(const PeerCalls&) override
+        Status enable(const SushiSYCL::GpuBackend::PeerDevice&) override
         {
             return record_.note("enable_peer");
         }
 
-        Status disable(const PeerCalls&) override
+        Status disable(const SushiSYCL::GpuBackend::PeerDevice&) override
         {
             return record_.note("disable_peer");
         }

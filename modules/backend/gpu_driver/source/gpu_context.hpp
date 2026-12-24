@@ -63,8 +63,8 @@ namespace SushiSYCL::GpuBackend
             [[nodiscard]] Runtime::Memory& memory() noexcept override;
             [[nodiscard]] Runtime::KernelLoader& kernels() noexcept override;
 
-            /// @brief Returns what opens the memory of other devices to this one, or null.
-            [[nodiscard]] PeerCalls* peer_calls() noexcept;
+            /// @brief Returns how other devices name this one, or nothing when it has no peers.
+            [[nodiscard]] std::optional<PeerDevice> peer_device() const noexcept;
 
         private:
             [[nodiscard]] void* find_capability(std::string_view name) noexcept override;

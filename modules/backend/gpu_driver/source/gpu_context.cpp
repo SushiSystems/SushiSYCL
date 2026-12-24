@@ -158,8 +158,8 @@ namespace SushiSYCL::GpuBackend
         return nullptr;
     }
 
-    PeerCalls* GpuContext::peer_calls() noexcept
+    std::optional<PeerDevice> GpuContext::peer_device() const noexcept
     {
-        return driver_.peers.get();
+        return driver_.peers == nullptr ? std::nullopt : std::optional(driver_.peers->device());
     }
 } // namespace SushiSYCL::GpuBackend

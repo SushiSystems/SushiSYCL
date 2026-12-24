@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — gpu_driver: Changed peers to name themselves with a `PeerDevice`, in place of handing their calls to each other (`modules/backend/gpu_driver/`).
 - 2026-12-24 — driver: Fixed kernels for AMD GPUs on Windows, whose link looked for the C++ library of the host that Microsoft's headers name (`modules/compiler/amdgcn_target/`).
 - 2026-12-24 — target_spirv: Fixed kernels for Intel GPUs that pass values between the work-items of a sub-group, which the translator refused; they take the shuffle of SPIR-V 1.3 (`modules/device/target_spirv/`).
 - 2026-12-24 — driver: Fixed kernels with debug information for NVIDIA GPUs, whose PTX `ptxas` refused for the way it named its source files (`modules/compiler/nvptx_target/`).

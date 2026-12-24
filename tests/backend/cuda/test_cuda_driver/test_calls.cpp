@@ -90,7 +90,8 @@ TEST_F(Small_CudaDriver, CopiesRowsOfMemoryTheDriverDoesNotKnowFromTheHost)
     std::array<std::byte, 8> to{};
     const auto destination = static_cast<CudaAddress>(reinterpret_cast<std::uintptr_t>(to.data()));
     cuda_record().memory_types[destination] = K_MEMORY_DEVICE;
-    ASSERT_EQ(driver_.streams->copy_rows(stream_, {to.data(), 4, from.data(), 2, 1, 2}), Status::Ok);
+    ASSERT_EQ(driver_.streams->copy_rows(stream_, {to.data(), 4, from.data(), 2, 1, 2}),
+              Status::Ok);
     const CudaRowCopy& rows = cuda_record().rows;
     EXPECT_EQ(rows.source_type, K_MEMORY_HOST);
     EXPECT_EQ(rows.source_host, from.data());
@@ -153,10 +154,10 @@ TEST_F(Small_CudaDriver, OpensTheMemoryOfAnotherDevice)
     cuda_record().device_count = 2;
     const GpuDriver other = open_cuda_driver(api_, 1).value();
     PeerCalls& peers = *driver_.peers;
-    EXPECT_TRUE(peers.can_reach(*other.peers, PeerReach::Memory).value());
-    EXPECT_TRUE(peers.can_reach(*other.peers, PeerReach::Atomics).value());
-    EXPECT_EQ(peers.enable(*other.peers), Status::Ok);
+    EXPECT_TRUE(peers.can_reach(other.peers->device(), PeerReach::Memory).value());
+    EXPECT_TRUE(peers.can_reach(other.peers->device(), PeerReach::Atomics).value());
+    EXPECT_EQ(peers.enable(other.peers->device()), Status::Ok);
     EXPECT_NE(cuda_record().peer, nullptr);
-    EXPECT_EQ(peers.disable(*other.peers), Status::Ok);
+    EXPECT_EQ(peers.disable(other.peers->device()), Status::Ok);
     EXPECT_EQ(cuda_record().calls_of("disable_peer_access"), 1U);
 }

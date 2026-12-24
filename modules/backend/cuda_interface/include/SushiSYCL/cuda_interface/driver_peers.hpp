@@ -33,6 +33,7 @@
 #include <memory>
 #include <utility>
 
+#include <SushiSYCL/cuda_interface/driver_address.hpp>
 #include <SushiSYCL/cuda_interface/open_device.hpp>
 #include <SushiSYCL/gpu_driver/peer_calls.hpp>
 
@@ -49,18 +50,23 @@ namespace SushiSYCL::CudaInterface
             {
             }
 
-            [[nodiscard]] Result<bool> can_reach(const GpuBackend::PeerCalls& peer,
+            [[nodiscard]] GpuBackend::PeerDevice device() const noexcept override
+            {
+                return {device_->number(), GpuBackend::handle_of<GpuBackend::ContextHandle>(
+                                               pointer_of(device_->context().handle()))};
+            }
+
+            [[nodiscard]] Result<bool> can_reach(const GpuBackend::PeerDevice& peer,
                                                  Runtime::PeerReach reach) override
             {
-                const int other = device_of(peer).number();
                 const typename Type::Api& api = device_->api();
                 int answer = 0;
                 const Status status =
                     reach == Runtime::PeerReach::Memory
                         ? device_->call(api.device_can_access_peer, &answer, device_->number(),
-                                        other)
+                                        peer.number)
                         : device_->call(api.device_get_p2p_attribute, &answer, Type::K_PEER_ATOMICS,
-                                        device_->number(), other);
+                                        device_->number(), peer.number);
                 if (status != Status::Ok)
                 {
                     return status;
@@ -68,24 +74,26 @@ namespace SushiSYCL::CudaInterface
                 return answer != 0;
             }
 
-            Status enable(const GpuBackend::PeerCalls& peer) override
+            Status enable(const GpuBackend::PeerDevice& peer) override
             {
-                return device_->call(device_->api().enable_peer_access,
-                                     device_of(peer).context().handle(), 0U);
+                return device_->call(device_->api().enable_peer_access, context_of(peer), 0U);
             }
 
-            Status disable(const GpuBackend::PeerCalls& peer) override
+            Status disable(const GpuBackend::PeerDevice& peer) override
             {
-                return device_->call(device_->api().disable_peer_access,
-                                     device_of(peer).context().handle());
+                return device_->call(device_->api().disable_peer_access, context_of(peer));
             }
 
         private:
-            /// @brief Returns the device @p peer speaks for, which is of the same vendor.
-            [[nodiscard]] static const OpenDevice<Type>&
-            device_of(const GpuBackend::PeerCalls& peer) noexcept
+            /// @brief Is the driver's own name of a context, a pointer for CUDA, a number for HIP.
+            using ContextName =
+                decltype(std::declval<const typename Type::Context&>().handle());
+
+            /// @brief Returns the context of @p peer as the driver takes it.
+            [[nodiscard]] static ContextName
+            context_of(const GpuBackend::PeerDevice& peer) noexcept
             {
-                return *static_cast<const DriverPeers&>(peer).device_;
+                return address_of<ContextName>(GpuBackend::object_of<const void*>(peer.context));
             }
 
             std::shared_ptr<const OpenDevice<Type>> device_;

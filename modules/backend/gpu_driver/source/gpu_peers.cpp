@@ -31,6 +31,7 @@
 #include "gpu_peers.hpp"
 
 #include <new>
+#include <optional>
 
 #include "gpu_context.hpp"
 
@@ -38,10 +39,10 @@ namespace SushiSYCL::GpuBackend
 {
     namespace
     {
-        /// @brief Returns the calls of @p peer, a context of the same backend, or null without any.
-        PeerCalls* calls_of(Runtime::Context& peer) noexcept
+        /// @brief Returns how @p peer, a context of the same backend, is named, if it can be.
+        std::optional<PeerDevice> device_of(const Runtime::Context& peer) noexcept
         {
-            return static_cast<GpuContext&>(peer).peer_calls();
+            return static_cast<const GpuContext&>(peer).peer_device();
         }
     } // namespace
 
@@ -51,26 +52,30 @@ namespace SushiSYCL::GpuBackend
 
     Result<bool> GpuPeers::can_reach(Runtime::Context& peer, Runtime::PeerReach reach)
     {
-        const PeerCalls* const other = calls_of(peer);
-        return other == nullptr ? Result<bool>(false) : calls_.can_reach(*other, reach);
+        const std::optional<PeerDevice> other = device_of(peer);
+        return other ? calls_.can_reach(*other, reach) : Result<bool>(false);
     }
 
     Result<bool> GpuPeers::enable(Runtime::Context& peer)
     {
-        const PeerCalls* const other = calls_of(peer);
+        const std::optional<PeerDevice> other = device_of(peer);
+        if (!other)
+        {
+            return Status::Unsupported;
+        }
         const std::scoped_lock lock(mutex_);
-        if (open_.contains(other))
+        if (open_.contains(other->number))
         {
             return false;
         }
-        const Result<bool> reaches = can_reach(peer, Runtime::PeerReach::Memory);
+        const Result<bool> reaches = calls_.can_reach(*other, Runtime::PeerReach::Memory);
         if (!reaches || !reaches.value())
         {
             return reaches ? Status::Unsupported : reaches.status();
         }
         try
         {
-            open_.insert(other);
+            open_.insert(other->number);
         }
         catch (const std::bad_alloc&)
         {
@@ -79,7 +84,7 @@ namespace SushiSYCL::GpuBackend
         const Status status = calls_.enable(*other);
         if (status != Status::Ok)
         {
-            open_.erase(other);
+            open_.erase(other->number);
             return status;
         }
         return true;
@@ -87,9 +92,9 @@ namespace SushiSYCL::GpuBackend
 
     Result<bool> GpuPeers::disable(Runtime::Context& peer)
     {
-        const PeerCalls* const other = calls_of(peer);
+        const std::optional<PeerDevice> other = device_of(peer);
         const std::scoped_lock lock(mutex_);
-        if (open_.erase(other) == 0)
+        if (!other || open_.erase(other->number) == 0)
         {
             return false;
         }

@@ -44,11 +44,11 @@ TEST_F(Small_CudaInterface, PeerIsNamedByItsContext)
         SushiSYCL::CudaInterface::shared_parts<FakeVendor>(FakeDevice::open(api_, 1).value());
     PeerCalls& peers = *driver_.peers;
 
-    EXPECT_TRUE(peers.can_reach(*other.peers, PeerReach::Memory).value());
-    EXPECT_TRUE(peers.can_reach(*other.peers, PeerReach::Atomics).value());
-    EXPECT_EQ(peers.enable(*other.peers), Status::Ok);
+    EXPECT_TRUE(peers.can_reach(other.peers->device(), PeerReach::Memory).value());
+    EXPECT_TRUE(peers.can_reach(other.peers->device(), PeerReach::Atomics).value());
+    EXPECT_EQ(peers.enable(other.peers->device()), Status::Ok);
     EXPECT_EQ(fake_record().peer, 1);
-    EXPECT_EQ(peers.disable(*other.peers), Status::Ok);
+    EXPECT_EQ(peers.disable(other.peers->device()), Status::Ok);
     EXPECT_EQ(fake_record().calls_of("disable_peer_access"), 1U);
 }
 
@@ -58,5 +58,5 @@ TEST_F(Small_CudaInterface, PeerWithoutALinkIsNotReached)
         SushiSYCL::CudaInterface::shared_parts<FakeVendor>(FakeDevice::open(api_, 1).value());
     fake_record().reaches_peers = false;
 
-    EXPECT_FALSE(driver_.peers->can_reach(*other.peers, PeerReach::Memory).value());
+    EXPECT_FALSE(driver_.peers->can_reach(other.peers->device(), PeerReach::Memory).value());
 }

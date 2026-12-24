@@ -89,7 +89,8 @@ TEST_F(Small_HipDriver, CopiesRowsWithBothPitches)
 {
     std::array<std::byte, 8> from{};
     std::array<std::byte, 8> to{};
-    ASSERT_EQ(driver_.streams->copy_rows(stream_, {to.data(), 4, from.data(), 2, 1, 2}), Status::Ok);
+    ASSERT_EQ(driver_.streams->copy_rows(stream_, {to.data(), 4, from.data(), 2, 1, 2}),
+              Status::Ok);
     EXPECT_EQ(hip_record().rows, (std::array<std::size_t, 4>{4, 2, 1, 2}));
 }
 
@@ -105,11 +106,11 @@ TEST_F(Small_HipDriver, OpensTheMemoryOfAnotherDevice)
     hip_record().gpus.emplace_back("gfx1036");
     const GpuDriver other = open_hip_driver(api_, 1).value();
     PeerCalls& peers = *driver_.peers;
-    EXPECT_TRUE(peers.can_reach(*other.peers, PeerReach::Memory).value());
-    EXPECT_TRUE(peers.can_reach(*other.peers, PeerReach::Atomics).value());
-    EXPECT_EQ(peers.enable(*other.peers), Status::Ok);
+    EXPECT_TRUE(peers.can_reach(other.peers->device(), PeerReach::Memory).value());
+    EXPECT_TRUE(peers.can_reach(other.peers->device(), PeerReach::Atomics).value());
+    EXPECT_EQ(peers.enable(other.peers->device()), Status::Ok);
     EXPECT_EQ(hip_record().peer, 1);
-    EXPECT_EQ(peers.disable(*other.peers), Status::Ok);
+    EXPECT_EQ(peers.disable(other.peers->device()), Status::Ok);
     EXPECT_EQ(hip_record().calls_of("disable_peer_access"), 1U);
 }
 

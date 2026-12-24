@@ -30,27 +30,38 @@
 
 #pragma once
 
+#include <SushiSYCL/gpu_driver/driver_handles.hpp>
 #include <SushiSYCL/peer_access/peer_access.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::GpuBackend
 {
+    /// @brief Names an open device to another one of the same driver.
+    struct PeerDevice
+    {
+            int number = 0;          /**< Is the driver's number of the device. */
+            ContextHandle context{}; /**< Is the context its memory belongs to. */
+    };
+
     /// @brief Opens the memory of other devices to the one it speaks for; any thread may call it.
-    /// @pre Every peer is the object of another device of the same driver.
+    /// @pre Every peer is another device of the same driver.
     class PeerCalls
     {
         public:
             virtual ~PeerCalls() = default;
 
+            /// @brief Returns the device it speaks for, as others have to name it.
+            [[nodiscard]] virtual PeerDevice device() const noexcept = 0;
+
             /// @brief Returns whether the hardware offers @p reach into the memory of @p peer.
-            [[nodiscard]] virtual Result<bool> can_reach(const PeerCalls& peer,
+            [[nodiscard]] virtual Result<bool> can_reach(const PeerDevice& peer,
                                                          Runtime::PeerReach reach) = 0;
 
             /// @brief Opens the memory of @p peer, which is closed.
-            virtual Status enable(const PeerCalls& peer) = 0;
+            virtual Status enable(const PeerDevice& peer) = 0;
 
             /// @brief Closes the memory of @p peer, which is open.
-            virtual Status disable(const PeerCalls& peer) = 0;
+            virtual Status disable(const PeerDevice& peer) = 0;
     };
 } // namespace SushiSYCL::GpuBackend

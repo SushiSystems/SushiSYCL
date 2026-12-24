@@ -53,6 +53,6 @@ namespace SushiSYCL::GpuBackend
         private:
             PeerCalls& calls_;
             std::mutex mutex_;
-            std::set<const PeerCalls*> open_;
+            std::set<int> open_; /**< Holds the numbers of the devices whose memory is open. */
     };
 } // namespace SushiSYCL::GpuBackend
