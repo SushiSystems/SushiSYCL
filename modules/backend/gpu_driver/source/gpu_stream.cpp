@@ -30,16 +30,8 @@
 
 #include "gpu_stream.hpp"
 
-#include <array>
-#include <cstdint>
-#include <limits>
-
-#include <SushiSYCL/launch_groups/launch_groups.hpp>
-#include <SushiSYCL/logging/log.hpp>
-
-#include "gpu_driver_log_category.hpp"
-#include "gpu_kernel_loader.hpp"
 #include "gpu_marker.hpp"
+#include "grid_launch.hpp"
 
 namespace SushiSYCL::GpuBackend
 {
@@ -47,14 +39,6 @@ namespace SushiSYCL::GpuBackend
     {
         /// @brief Is the largest distance between two rows either driver takes.
         constexpr std::size_t K_LARGEST_STRIDE = 0x7fffffff;
-
-        /// @brief Returns @p values in the width of a driver's call.
-        /// @pre Each value fits.
-        std::array<std::uint32_t, 3> narrow(const std::array<std::uint64_t, 3>& values) noexcept
-        {
-            return {static_cast<std::uint32_t>(values[0]), static_cast<std::uint32_t>(values[1]),
-                    static_cast<std::uint32_t>(values[2])};
-        }
 
         /// @brief Returns @p pointer moved by @p bytes.
         void* moved(void* pointer, std::size_t bytes) noexcept
@@ -83,33 +67,9 @@ namespace SushiSYCL::GpuBackend
 
     Status GpuStream::launch(const Runtime::KernelLaunch& launch)
     {
-        const Runtime::LaunchGroups groups = Runtime::launch_groups(launch);
-        if (groups.is_empty())
-        {
-            return Status::Ok;
-        }
-        if (!Runtime::is_within(groups, calls_.grid_limits()) ||
-            launch.dynamic_local_size > std::numeric_limits<std::uint32_t>::max())
-        {
-            SY_LOG_ERROR(K_GPU_DRIVER_LOG_CATEGORY,
-                         "{}x{}x{} groups of {}x{}x{} work-items with {} bytes of local memory are "
-                         "more than one launch of the device takes; the launch is refused",
-                         groups.counts[0], groups.counts[1], groups.counts[2], groups.sizes[0],
-                         groups.sizes[1], groups.sizes[2], launch.dynamic_local_size);
-            return Status::Unsupported;
-        }
-        const auto& kernel = *static_cast<const LoadedKernel*>(launch.kernel);
-        if (kernel.argument_size && *kernel.argument_size != launch.argument_size)
-        {
-            SY_LOG_ERROR(K_GPU_DRIVER_LOG_CATEGORY,
-                         "the kernel takes {} bytes on the device and the host gives it {}, so the "
-                         "two were compiled from different sources; the launch is refused",
-                         *kernel.argument_size, launch.argument_size);
-            return Status::BackendFailure;
-        }
-        return calls_.launch(stream_, {kernel.function, narrow(groups.counts), narrow(groups.sizes),
-                                       launch.argument, launch.argument_size,
-                                       static_cast<std::uint32_t>(launch.dynamic_local_size)});
+        const Result<GridLaunch> grid = grid_launch_of(launch, calls_.grid_limits());
+        return !grid || grid.value().is_empty() ? grid.status()
+                                                : calls_.launch(stream_, grid.value());
     }
 
     Status GpuStream::copy(void* destination, const void* source, std::size_t size)

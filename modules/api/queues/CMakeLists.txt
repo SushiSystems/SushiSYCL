@@ -7,10 +7,11 @@ sushisycl_add_module(
     NAME queues TIER api
     SOURCES
         failure_end.cpp
+        group_launch.cpp
         met_needs.cpp
         queue_access.cpp
         row_copy.cpp
     DEPENDS access_modes accessors buffers commands devices event_tickets events exceptions index_space item_shapes launch
         launch_options memory_commands memory_spaces properties reduction status version
-    PRIVATE_DEPENDS backend_interface device_info host_tasks library_boundary logging runtime_root shared_queue
+    PRIVATE_DEPENDS backend_interface device_info group_progress host_tasks library_boundary logging runtime_root shared_queue
         submission usm)

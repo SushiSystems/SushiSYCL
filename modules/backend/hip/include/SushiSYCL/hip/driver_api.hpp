@@ -40,6 +40,7 @@ namespace SushiSYCL::HipBackend
     enum class HipAttribute : int
     {
         HasConcurrentAccess = 9,  /**< hipDeviceAttributeConcurrentManagedAccess */
+        LaunchesTogether = 10,    /**< hipDeviceAttributeCooperativeLaunch */
         HasHostAtomics = 15,      /**< hipDeviceAttributeHostNativeAtomicSupported */
         IsIntegrated = 16,        /**< hipDeviceAttributeIntegrated */
         CacheSize = 19,           /**< hipDeviceAttributeL2CacheSize */
@@ -130,5 +131,11 @@ namespace SushiSYCL::HipBackend
                                  unsigned count_z, unsigned size_x, unsigned size_y,
                                  unsigned size_z, unsigned shared_bytes, void* stream,
                                  void** parameters, void** extra) = nullptr;
+            int (*launch_cooperative_kernel)(void* function, unsigned count_x, unsigned count_y,
+                                             unsigned count_z, unsigned size_x, unsigned size_y,
+                                             unsigned size_z, unsigned shared_bytes, void* stream,
+                                             void** parameters) = nullptr;
+            int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
+                                               std::size_t shared_bytes) = nullptr;
     };
 } // namespace SushiSYCL::HipBackend

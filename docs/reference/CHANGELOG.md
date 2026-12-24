@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — queues: Added launches whose work-groups wait for each other, on every backend that can run them at once (`modules/api/queues/`).
+- 2026-12-24 — launch_options: Added `Cooperative`, which runs all work-groups of a launch at once (`modules/direct/launch_options/`).
+- 2026-12-24 — status: Added `WeakerProgress`, for a kernel that asks for more progress than its device promises (`modules/foundation/status/`).
 - 2026-12-24 — intel_descriptors: Added the device descriptors `uuid`, `pci_address`, `device_id`, `free_memory` and the counts of an Intel GPU (`modules/extension/intel_descriptors/`).
 - 2026-12-24 — architectures: Added `architecture`, its descriptor and `if_architecture_is` (`modules/extension/architectures/`).
 - 2026-12-24 — devices: Added `device::ext_oneapi_architecture_is` and the aspects of the Intel device descriptors (`modules/api/devices/`).

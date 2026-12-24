@@ -42,6 +42,7 @@ namespace SushiSYCL::GpuBackend
         : driver_(std::move(driver)),
           memory_(*driver_, allocations_),
           ordered_memory_(*driver_, allocations_),
+          cooperation_(*driver_),
           kernels_(*driver_),
           clock_(*driver_)
     {
@@ -102,6 +103,11 @@ namespace SushiSYCL::GpuBackend
             driver_->has_ordered_memory())
         {
             return static_cast<Runtime::OrderedMemoryCapability*>(&ordered_memory_);
+        }
+        if (name == Runtime::CooperativeLaunchCapability::K_CAPABILITY_NAME &&
+            driver_->has_cooperative_launch())
+        {
+            return static_cast<Runtime::CooperativeLaunchCapability*>(&cooperation_);
         }
         return nullptr;
     }

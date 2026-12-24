@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <SushiSYCL/status/status.hpp>
+
 namespace SushiSYCL
 {
     struct DeviceNeeds;
@@ -42,6 +44,8 @@ namespace SushiSYCL
 
 namespace SushiSYCL::Api
 {
-    /// @brief Returns whether @p device has all that @p needs names.
-    [[nodiscard]] bool meets_needs(const Runtime::Device& device, const DeviceNeeds& needs);
+    /// @brief Returns `Status::Ok` for a @p device with all that @p needs names.
+    /// @return `Status::WeakerProgress` when it lacks a promise about progress alone, and
+    ///         `Status::Unsupported` when it lacks anything else.
+    Status check_needs(const Runtime::Device& device, const DeviceNeeds& needs);
 } // namespace SushiSYCL::Api

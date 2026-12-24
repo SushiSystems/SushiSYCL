@@ -44,6 +44,8 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/group_progress/progress_guarantee.hpp>
+#include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_host/group_context.hpp>
@@ -150,6 +152,8 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_FENCE_ORDERS, every_order())
                 .set(Runtime::K_ATOMIC_SCOPES, every_scope())
                 .set(Runtime::K_FENCE_SCOPES, every_scope())
+                .set(Runtime::K_WORK_GROUP_PROGRESS,
+                     static_cast<std::uint64_t>(Runtime::ProgressGuarantee::Parallel))
                 .set(Runtime::K_ASPECT_FP16, true)
                 .set(Runtime::K_ASPECT_FP64, true)
                 .set(Runtime::K_ASPECT_ATOMIC64, true)

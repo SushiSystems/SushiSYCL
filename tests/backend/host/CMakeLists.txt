@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     LINK
         sushisycl_module_device_architecture
         sushisycl_module_device_info
+        sushisycl_module_group_progress
         sushisycl_module_logging
         sushisycl_module_runtime_root
         sushisycl_module_submission

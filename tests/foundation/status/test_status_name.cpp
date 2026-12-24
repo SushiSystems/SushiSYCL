@@ -50,6 +50,7 @@ namespace
                                           Status::TopologyMismatch,
                                           Status::Unsupported,
                                           Status::InvalidGroupSize,
+                                          Status::WeakerProgress,
                                           Status::BackendFailure,
                                           Status::KernelFault,
                                           Status::DeviceLost};

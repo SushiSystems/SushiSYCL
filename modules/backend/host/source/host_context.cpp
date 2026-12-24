@@ -38,7 +38,10 @@
 namespace SushiSYCL::HostBackend
 {
     HostContext::HostContext(std::uint32_t worker_count, std::uint64_t largest_allocation)
-        : memory_(largest_allocation), workers_(worker_count)
+        : memory_(largest_allocation),
+          residents_(worker_count),
+          cooperation_(residents_),
+          workers_(worker_count)
     {
     }
 
@@ -77,8 +80,12 @@ namespace SushiSYCL::HostBackend
         return kernels_;
     }
 
-    void* HostContext::find_capability(std::string_view /*name*/) noexcept
+    void* HostContext::find_capability(std::string_view name) noexcept
     {
+        if (name == Runtime::CooperativeLaunchCapability::K_CAPABILITY_NAME)
+        {
+            return static_cast<Runtime::CooperativeLaunchCapability*>(&cooperation_);
+        }
         return nullptr;
     }
 } // namespace SushiSYCL::HostBackend

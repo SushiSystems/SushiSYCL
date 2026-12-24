@@ -184,3 +184,30 @@ TEST_F(Small_CudaDriver, OpensNoDeviceWhoseContextFails)
     EXPECT_EQ(CudaDriver::open(api_, 0).status(), Status::OutOfDeviceMemory);
     EXPECT_EQ(cuda_calls_of("primary_context_release"), 0U);
 }
+
+TEST_F(Small_CudaDriver, LaunchesGroupsTogetherWithTheAddressOfTheKernelObject)
+{
+    const int argument = 5;
+    GridLaunch launch;
+    launch.counts = {1, 2, 3};
+    launch.sizes = {4, 5, 6};
+    launch.argument = &argument;
+    launch.argument_size = sizeof argument;
+    launch.dynamic_local_size = 7;
+    ASSERT_EQ(driver_->launch_together(stream_, launch), Status::Ok);
+    EXPECT_EQ(cuda_record().launch, (std::array<unsigned, 7>{3, 2, 1, 6, 5, 4, 7}));
+    EXPECT_EQ(cuda_record().parameter, &argument);
+}
+
+TEST(Small_CudaCooperation, CountsTheGroupsOfAllProcessors)
+{
+    const std::shared_ptr<const CudaApi> api = fake_cuda();
+    EXPECT_FALSE(CudaDriver::open(api, 0).value()->has_cooperative_launch());
+    cuda_record().attributes = {{static_cast<int>(CudaAttribute::LaunchesTogether), 1},
+                                {static_cast<int>(CudaAttribute::ComputeUnits), 10}};
+    const std::unique_ptr<GpuDriver> driver = CudaDriver::open(api, 0).value();
+    EXPECT_TRUE(driver->has_cooperative_launch());
+    GridLaunch launch;
+    launch.sizes = {1, 2, 64};
+    EXPECT_EQ(driver->resident_groups(launch).value(), 20U);
+}

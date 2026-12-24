@@ -43,6 +43,7 @@ namespace SushiSYCL
             WorkSize size{{0, 0, 0}};         /**< Fixes the work-items of a group. */
             WorkSize largest_size{{0, 0, 0}}; /**< Limits them per dimension. */
             std::uint64_t largest_count = 0;  /**< Limits all of them. */
+            bool runs_together = false;       /**< Says that the groups wait for each other. */
 
             /// @brief Returns whether the kernel fixes the size of its groups.
             [[nodiscard]] constexpr bool fixes_size() const noexcept

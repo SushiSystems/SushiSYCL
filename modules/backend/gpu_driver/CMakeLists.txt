@@ -9,6 +9,7 @@ sushisycl_add_module(
         event_clock.cpp
         gpu_allocations.cpp
         gpu_context.cpp
+        gpu_cooperation.cpp
         gpu_device.cpp
         gpu_kernel_loader.cpp
         gpu_marker.cpp
@@ -16,7 +17,8 @@ sushisycl_add_module(
         gpu_ordered_memory.cpp
         gpu_stream.cpp
         gpu_traits.cpp
-    DEPENDS backend_interface device_image device_info launch_groups status
+        grid_launch.cpp
+    DEPENDS backend_interface device_image device_info group_progress launch_groups status
     PRIVATE_DEPENDS
         allocation_table
         device_architecture

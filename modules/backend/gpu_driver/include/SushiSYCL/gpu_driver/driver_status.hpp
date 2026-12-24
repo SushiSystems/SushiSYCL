@@ -65,6 +65,8 @@ namespace SushiSYCL::GpuBackend
             case 214:
             case 702:
             case 709: return Status::DeviceLost;
+            // More groups wait for each other than the device runs at once.
+            case 720: return Status::InvalidGroupSize;
             // A kernel read a wrong address, failed an assertion or ran a wrong instruction.
             case 700:
             case 710:

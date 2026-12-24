@@ -55,6 +55,7 @@ struct HipRecord
         std::array<unsigned, 7> launch{};    /**< Holds the sizes of the last launch. */
         std::vector<std::byte> argument;     /**< Holds the bytes of its kernel object. */
         std::uintptr_t launch_end = 0;       /**< Is the word that ended its options. */
+        const void* parameter = nullptr;     /**< Is where a cooperative launch has its object. */
         std::array<std::size_t, 4> rows{};   /**< Holds pitches, width and height of a copy. */
 };
 
@@ -223,6 +224,21 @@ inline std::shared_ptr<const SushiSYCL::HipBackend::HipApi> fake_hip()
         record.argument.assign(bytes, bytes + *static_cast<const std::size_t*>(extra[3]));
         record.launch_end = reinterpret_cast<std::uintptr_t>(extra[4]);
         return answer_hip("launch_kernel");
+    };
+    api->launch_cooperative_kernel = [](void*, unsigned count_x, unsigned count_y, unsigned count_z,
+                                        unsigned size_x, unsigned size_y, unsigned size_z,
+                                        unsigned shared_bytes, void*, void** parameters)
+    {
+        HipRecord& record = hip_record();
+        record.launch = {count_x, count_y, count_z, size_x, size_y, size_z, shared_bytes};
+        record.parameter = parameters[0];
+        return answer_hip("launch_cooperative_kernel");
+    };
+    api->occupancy_max_active_blocks = [](int* count, void*, int block_size, std::size_t)
+    {
+        // A compute unit holds 256 work-items of any kernel.
+        *count = 256 / block_size;
+        return answer_hip("occupancy_max_active_blocks");
     };
     return api;
 }

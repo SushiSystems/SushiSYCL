@@ -75,13 +75,18 @@ A host task may use queues and wait for events. A wait for something behind itse
 `errc::invalid`. A callable that takes an interop handle does not compile yet.
 
 A launch with work-groups throws `errc::nd_range` when a group has no work-item, does not divide the
-range or is larger than the device allows. The queue reads that limit once, when it is made.
+range or is larger than the device allows. The queue reads that limit once, when it is made. A
+kernel whose groups wait for each other also needs them to run at once: more groups than the device
+runs at once, or none, throw `errc::nd_range`, and a device that cannot throws
+`errc::kernel_not_supported`.
 
 ## What a kernel asks for
 
 A kernel type may fix the size of its groups and sub-groups and name aspects it needs
 (`modules/direct/commands/`, `KernelNeeds`). Groups it does not take are refused with
-`errc::nd_range`, and a device without what it asks for with `errc::kernel_not_supported`.
+`errc::nd_range`, and a device without what it asks for with `errc::kernel_not_supported`. A device
+that promises less progress than the kernel asks for is refused with
+`errc::feature_not_supported`.
 
 ## What a kernel may be
 

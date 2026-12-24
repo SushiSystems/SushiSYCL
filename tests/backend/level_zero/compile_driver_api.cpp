@@ -90,6 +90,8 @@ static_assert(static_cast<int>(K_ACCESS_ATOMIC) ==
               int{ZE_MEMORY_ACCESS_CAP_FLAG_CONCURRENT_ATOMIC});
 static_assert(static_cast<int>(K_GROUP_COMPUTES) ==
               int{ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COMPUTE});
+static_assert(static_cast<int>(K_GROUP_COOPERATES) ==
+              int{ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COOPERATIVE_KERNELS});
 static_assert(static_cast<int>(K_QUEUE_IN_ORDER) == int{ZE_COMMAND_QUEUE_FLAG_IN_ORDER});
 static_assert(static_cast<int>(K_QUEUE_ASYNCHRONOUS) == int{ZE_COMMAND_QUEUE_MODE_ASYNCHRONOUS});
 static_assert(static_cast<int>(K_EVENT_HOST_VISIBLE) == int{ZE_EVENT_POOL_FLAG_HOST_VISIBLE});

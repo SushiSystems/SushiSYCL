@@ -19,6 +19,10 @@ A context owns one `WorkerPool` with a thread per hardware thread, and its strea
 - **A kernel with work-groups** is cut into its groups, and a worker takes one after the other. Each
   worker has a `WorkGroupRunner` of its own (`modules/backend/work_group_runner/`), which keeps its
   fibers and its local memory from launch to launch.
+- **A kernel whose groups wait for each other** gets one thread per group from a second pool, which
+  starts at the first such launch (`ResidentGroups`). There are as many threads as in the first
+  pool, and `CooperativeLaunchCapability::most_groups` returns that number. One such launch runs at
+  a time, and the worker of its lane waits for it.
 - **A marker** is a count of commands of one stream. A lane that waits for a marker gives its worker
   back, and the stream that reaches the marker posts the lane again.
 - **Lanes take turns.** After a batch, a lane goes behind the other waiting ones.
@@ -36,7 +40,7 @@ as it was. A worker that finds none while it hands a lane on ends the program, s
 to report to.
 
 The module depends on `allocation_table`, `backend_interface`, `cpu_info`, `device_architecture`,
-`device_info`, `logging`, `target_contract`, `target_host`, `version`, `work_group_runner` and
-`worker_pool`.
+`device_info`, `group_progress`, `logging`, `target_contract`, `target_host`, `version`,
+`work_group_runner` and `worker_pool`.
 
 The tests are in `tests/backend/host/`.

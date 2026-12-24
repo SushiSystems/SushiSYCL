@@ -38,6 +38,7 @@
 
 #include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/launch_options/cooperative.hpp>
 #include <SushiSYCL/launch_options/dynamic_local.hpp>
 #include <SushiSYCL/launch_shapes/range64.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -78,6 +79,14 @@ namespace
             }
     };
 
+    /// @brief Does nothing; its needs below say that its groups wait for each other.
+    struct WaitsForOtherGroups
+    {
+            void operator()(std::uint64_t, std::uint64_t) const
+            {
+            }
+    };
+
     /// @brief Runs in groups of 4 work-items with sub-groups of 16.
     struct FixedSizes
     {
@@ -98,6 +107,14 @@ struct SushiSYCL::KernelNeeds<FixedSizes>
 {
         static constexpr GroupNeeds K_GROUPS{1, {{1, 1, 4}}, {{0, 0, 0}}, 0};
         static constexpr DeviceNeeds K_DEVICE{16, nullptr, 0};
+};
+
+/// @brief Says that the groups of `WaitsForOtherGroups` wait for each other.
+template <>
+struct SushiSYCL::KernelNeeds<WaitsForOtherGroups>
+{
+        static constexpr GroupNeeds K_GROUPS{0, {{0, 0, 0}}, {{0, 0, 0}}, 0, true};
+        static constexpr DeviceNeeds K_DEVICE{};
 };
 
 TEST(Small_Launch, SY_IN_MODE(RunsTheKernelOncePerItem))
@@ -228,6 +245,18 @@ TEST(Small_Launch, SY_IN_MODE(PassesItsOptionsOn))
                   SushiSYCL::DynamicLocal<double>{3}),
               Status::Ok);
     EXPECT_EQ(commands.last.dynamic_local_size, 3 * sizeof(double));
+}
+
+TEST(Small_Launch, SY_IN_MODE(RunsGroupsAtOnceWhenTheKernelOrAnOptionAsksForIt))
+{
+    LoopedCommands commands;
+    ASSERT_EQ(SushiSYCL::launch(commands, TestGroups{4, 4}, WaitsForOtherGroups{}), Status::Ok);
+    EXPECT_TRUE(commands.last.runs_together);
+    ASSERT_EQ(SushiSYCL::launch(commands, TestGroups{4, 4}, FixedSizes{}), Status::Ok);
+    EXPECT_FALSE(commands.last.runs_together);
+    ASSERT_EQ(SushiSYCL::launch(commands, TestGroups{4, 4}, FixedSizes{}, SushiSYCL::Cooperative{}),
+              Status::Ok);
+    EXPECT_TRUE(commands.last.runs_together);
 }
 
 TEST(Small_Launch, SY_IN_MODE(ReturnsWhatTheReceiverAnswered))

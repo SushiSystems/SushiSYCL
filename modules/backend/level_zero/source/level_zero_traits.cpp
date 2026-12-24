@@ -174,6 +174,8 @@ namespace SushiSYCL::LevelZeroBackend
             has_all(access.shared, K_ACCESS_TOGETHER | K_ACCESS_ATOMIC);
         traits.has_host_atomics = has_all(access.host, K_ACCESS_ATOMIC);
         traits.reaches_system_memory = has_all(access.system, K_ACCESS_READ_WRITE);
+        traits.work_group_progress = Runtime::ProgressGuarantee::Parallel;
+        traits.sub_group_progress = Runtime::ProgressGuarantee::Concurrent;
         return traits;
     }
 } // namespace SushiSYCL::LevelZeroBackend

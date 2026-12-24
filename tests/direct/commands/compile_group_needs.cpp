@@ -42,6 +42,7 @@ namespace GroupNeedsChecks
 
 using namespace GroupNeedsChecks;
 
+static_assert(!K_ANY.runs_together);
 static_assert(!K_ANY.fixes_size() && K_ANY.takes({{1, 1, 1024}}));
 static_assert(K_FIXED.fixes_size() && K_FIXED.takes({{1, 4, 8}}));
 static_assert(!K_FIXED.takes({{1, 8, 4}}) && !K_FIXED.takes({{1, 4, 4}}));

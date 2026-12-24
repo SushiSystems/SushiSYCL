@@ -51,10 +51,10 @@ work-item arrives. A kernel that never waits takes no fiber. A sub-group is up t
 work-items; when `local_range` is not a multiple of 32, the last sub-group holds `local_size % 32`
 active work-items (`get_local_range()` returns that active count, `get_max_local_range()` returns
 32), and its barrier and collectives wait only for those active fibers. A cooperative
-(`use_root_sync`) launch runs each work-group on its own dedicated OS worker thread to completion
-(BACKENDS) instead of multiplexing groups on fibers: `sushiblas`'s `ticketed_launch.hpp` spins on
-atomic tickets across co-resident work-groups, and a fiber spinning in an atomic loop would never
-yield to another group sharing its thread. Atomics are clang's `__atomic_*` builtins with the same
+(`use_root_sync`) launch runs each work-group on a thread of its own (BACKENDS) instead of one after
+the other on the threads the ranges use: `sushiblas`'s `ticketed_launch.hpp` spins on
+atomic tickets across co-resident work-groups, and a group that spins would never leave its thread
+to the group it waits for. Atomics are clang's `__atomic_*` builtins with the same
 orders, since `std::atomic_ref` arrived in C++20 and the headers start at C++17, and scope has no
 effect on the host because all of its memory is one address space. Math calls `<cmath>`; what a
 `half` needs is computed in `float` and rounded.

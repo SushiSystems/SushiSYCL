@@ -60,19 +60,19 @@ namespace SushiSYCL::HipBackend
             log_hip_error(*api, "hipSetDevice", error);
             return GpuBackend::driver_status(error);
         }
-        std::string architecture = read_hip_architecture(*api, device);
-        const bool has_memory_pools =
+        Traits traits;
+        traits.architecture = read_hip_architecture(*api, device);
+        traits.has_memory_pools =
             read_hip_attribute(*api, HipAttribute::HasMemoryPools, device) != 0;
+        traits.launches_together =
+            read_hip_attribute(*api, HipAttribute::LaunchesTogether, device) != 0;
+        traits.compute_units = read_hip_attribute(*api, HipAttribute::ComputeUnits, device);
         return std::unique_ptr<GpuBackend::GpuDriver>(
-            new HipDriver(std::move(api), device, std::move(architecture), has_memory_pools));
+            new HipDriver(std::move(api), device, std::move(traits)));
     }
 
-    HipDriver::HipDriver(std::shared_ptr<const HipApi> api, int device, std::string architecture,
-                         bool has_memory_pools) noexcept
-        : api_(std::move(api)),
-          device_(device),
-          architecture_(std::move(architecture)),
-          has_memory_pools_(has_memory_pools)
+    HipDriver::HipDriver(std::shared_ptr<const HipApi> api, int device, Traits traits) noexcept
+        : api_(std::move(api)), device_(device), traits_(std::move(traits))
     {
     }
 
@@ -192,6 +192,34 @@ namespace SushiSYCL::HipBackend
                     object_of<void*>(stream));
     }
 
+    bool HipDriver::has_cooperative_launch() const noexcept
+    {
+        return traits_.launches_together;
+    }
+
+    Result<std::uint64_t> HipDriver::resident_groups(const GpuBackend::GridLaunch& launch)
+    {
+        int count = 0;
+        const int items = static_cast<int>(launch.sizes[0] * launch.sizes[1] * launch.sizes[2]);
+        const Status status = call(
+            "hipModuleOccupancyMaxActiveBlocksPerMultiprocessor", api_->occupancy_max_active_blocks,
+            &count, object_of<void*>(launch.kernel), items, std::size_t{launch.dynamic_local_size});
+        if (status != Status::Ok)
+        {
+            return status;
+        }
+        return static_cast<std::uint64_t>(count) * traits_.compute_units;
+    }
+
+    Status HipDriver::launch_together(StreamHandle stream, const GpuBackend::GridLaunch& launch)
+    {
+        void* argument = const_cast<void*>(launch.argument);
+        return call("hipModuleLaunchCooperativeKernel", api_->launch_cooperative_kernel,
+                    object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
+                    launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
+                    launch.dynamic_local_size, object_of<void*>(stream), &argument);
+    }
+
     Result<EventHandle> HipDriver::create_event(Runtime::MarkerTiming timing)
     {
         void* event = nullptr;
@@ -279,7 +307,7 @@ namespace SushiSYCL::HipBackend
 
     bool HipDriver::has_ordered_memory() const noexcept
     {
-        return has_memory_pools_;
+        return traits_.has_memory_pools;
     }
 
     Result<void*> HipDriver::allocate_ordered(StreamHandle stream, std::size_t size)
@@ -301,7 +329,7 @@ namespace SushiSYCL::HipBackend
 
     std::vector<GpuBackend::CodeBytes> HipDriver::usable_code(const DeviceImage::Image& image) const
     {
-        return usable_hip_code(image, architecture_);
+        return usable_hip_code(image, traits_.architecture);
     }
 
     Result<ModuleHandle> HipDriver::load_module(GpuBackend::CodeBytes code)

@@ -38,6 +38,15 @@
 
 namespace SushiSYCL::LevelZeroBackend
 {
+    namespace
+    {
+        /// @brief Returns the groups of @p launch in the order of the driver.
+        GroupCount group_count_of(const GpuBackend::GridLaunch& launch) noexcept
+        {
+            return {launch.counts[2], launch.counts[1], launch.counts[0]};
+        }
+    } // namespace
+
     Result<std::unique_ptr<LevelZeroKernel>>
     LevelZeroKernel::create(const LevelZeroApi& api, void* module, std::string_view name)
     {
@@ -95,9 +104,40 @@ namespace SushiSYCL::LevelZeroBackend
         {
             return status;
         }
-        const GroupCount groups{launch.counts[2], launch.counts[1], launch.counts[0]};
+        const GroupCount groups = group_count_of(launch);
         return checked("zeCommandListAppendLaunchKernel",
                        api_.list_launch(list, kernel_, &groups, nullptr, 0, nullptr));
+    }
+
+    Result<std::uint64_t> LevelZeroKernel::resident_groups(const GpuBackend::GridLaunch& launch)
+    {
+        const std::lock_guard lock(mutex_);
+        const Status status = set_up(launch);
+        if (status != Status::Ok)
+        {
+            return status;
+        }
+        std::uint32_t count = 0;
+        const Status asked = checked("zeKernelSuggestMaxCooperativeGroupCount",
+                                     api_.kernel_suggest_cooperative_groups(kernel_, &count));
+        if (asked != Status::Ok)
+        {
+            return asked;
+        }
+        return std::uint64_t{count};
+    }
+
+    Status LevelZeroKernel::launch_together(void* list, const GpuBackend::GridLaunch& launch)
+    {
+        const std::lock_guard lock(mutex_);
+        const Status status = set_up(launch);
+        if (status != Status::Ok)
+        {
+            return status;
+        }
+        const GroupCount groups = group_count_of(launch);
+        return checked("zeCommandListAppendLaunchCooperativeKernel",
+                       api_.list_launch_cooperative(list, kernel_, &groups, nullptr, 0, nullptr));
     }
 
     Status LevelZeroKernel::set_up(const GpuBackend::GridLaunch& launch)

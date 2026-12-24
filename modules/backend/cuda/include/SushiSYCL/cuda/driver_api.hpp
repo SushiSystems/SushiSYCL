@@ -65,6 +65,7 @@ namespace SushiSYCL::CudaBackend
         HasHostAtomics = 86,      /**< CU_DEVICE_ATTRIBUTE_HOST_NATIVE_ATOMIC_SUPPORTED */
         ReachesSystemMemory = 88, /**< CU_DEVICE_ATTRIBUTE_PAGEABLE_MEMORY_ACCESS */
         HasConcurrentAccess = 89, /**< CU_DEVICE_ATTRIBUTE_CONCURRENT_MANAGED_ACCESS */
+        LaunchesTogether = 95,    /**< CU_DEVICE_ATTRIBUTE_COOPERATIVE_LAUNCH */
         HasMemoryPools = 115,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED */
     };
 
@@ -165,6 +166,12 @@ namespace SushiSYCL::CudaBackend
                                  unsigned count_z, unsigned size_x, unsigned size_y,
                                  unsigned size_z, unsigned shared_bytes, void* stream,
                                  void** parameters, void** extra) = nullptr;
+            int (*launch_cooperative_kernel)(void* function, unsigned count_x, unsigned count_y,
+                                             unsigned count_z, unsigned size_x, unsigned size_y,
+                                             unsigned size_z, unsigned shared_bytes, void* stream,
+                                             void** parameters) = nullptr;
+            int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
+                                               std::size_t shared_bytes) = nullptr;
             int (*func_get_param_info)(void* function, std::size_t index, std::size_t* offset,
                                        std::size_t* size) = nullptr; /**< Is null before 12.4. */
     };

@@ -35,6 +35,21 @@
 
 namespace SushiSYCL
 {
+    /// @brief Says how surely the parts of a launch must go on: 0 is weakly parallel, 1 parallel and
+    /// 2 concurrent.
+    struct ProgressNeeds
+    {
+            std::uint8_t work_group = 0; /**< Is for the work-groups. */
+            std::uint8_t sub_group = 0;  /**< Is for the sub-groups of a work-group. */
+            std::uint8_t work_item = 0;  /**< Is for the work-items of a sub-group. */
+
+            /// @brief Returns whether every device goes on surely enough.
+            [[nodiscard]] constexpr bool is_empty() const noexcept
+            {
+                return work_group == 0 && sub_group == 0 && work_item == 0;
+            }
+    };
+
     /// @brief Says what a device must have to run a kernel.
     struct DeviceNeeds
     {
@@ -42,11 +57,12 @@ namespace SushiSYCL
                                                  size to the device. */
             const char* const* flags = nullptr; /**< Names queries the device answers with true. */
             std::size_t flag_count = 0;         /**< Counts them. */
+            ProgressNeeds progress{};           /**< Says how surely the launch goes on. */
 
             /// @brief Returns whether every device will do.
             [[nodiscard]] constexpr bool is_empty() const noexcept
             {
-                return sub_group_size == 0 && flag_count == 0;
+                return sub_group_size == 0 && flag_count == 0 && progress.is_empty();
             }
     };
 } // namespace SushiSYCL

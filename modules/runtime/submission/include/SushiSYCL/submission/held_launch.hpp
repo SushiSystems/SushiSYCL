@@ -52,6 +52,12 @@ namespace SushiSYCL::Runtime
             /// @brief Gives the launch to @p stream.
             Status run(Stream& stream) const;
 
+            /// @brief Returns the launch, whose kernel object is the copy.
+            [[nodiscard]] const KernelLaunch& launch() const noexcept
+            {
+                return launch_;
+            }
+
         private:
             /// @brief Frees bytes that were allocated with an alignment.
             struct FreeAligned

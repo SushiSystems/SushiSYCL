@@ -74,6 +74,12 @@ namespace SushiSYCL::LevelZeroBackend
                             GpuBackend::EventHandle event) override;
             Status record(GpuBackend::StreamHandle stream, GpuBackend::EventHandle event) override;
 
+            [[nodiscard]] bool has_cooperative_launch() const noexcept override;
+            [[nodiscard]] Result<std::uint64_t>
+            resident_groups(const GpuBackend::GridLaunch& launch) override;
+            Status launch_together(GpuBackend::StreamHandle stream,
+                                   const GpuBackend::GridLaunch& launch) override;
+
             [[nodiscard]] Result<GpuBackend::EventHandle>
             create_event(Runtime::MarkerTiming timing) override;
             void destroy_event(GpuBackend::EventHandle event) noexcept override;
@@ -104,9 +110,10 @@ namespace SushiSYCL::LevelZeroBackend
             /// @brief Holds what the calls need to know about the device.
             struct Traits
             {
-                    std::uint32_t queue_group = 0; /**< Is the group of engines that compute. */
-                    DeviceClock clock;             /**< Reads its timer. */
-                    Runtime::GridLimits limits;    /**< Limits a launch. */
+                    std::uint32_t queue_group = 0;  /**< Is the group of engines that compute. */
+                    bool launches_together = false; /**< Runs all groups of a launch at once. */
+                    DeviceClock clock;              /**< Reads its timer. */
+                    Runtime::GridLimits limits;     /**< Limits a launch. */
             };
 
             /// @brief Speaks for @p device in @p context.

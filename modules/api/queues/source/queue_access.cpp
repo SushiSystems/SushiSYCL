@@ -42,6 +42,7 @@
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/group_progress/cooperative_launch_commands.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/runtime_root/process_runtime.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
@@ -54,6 +55,7 @@
 #include <SushiSYCL/usm/queue_scratch.hpp>
 #include <SushiSYCL/usm/usm_heap.hpp>
 
+#include "group_launch.hpp"
 #include "met_needs.hpp"
 #include "program_task.hpp"
 #include "row_copy.hpp"
@@ -181,10 +183,12 @@ namespace SushiSYCL::Api
             [&]
             {
                 const QueueDevice& device = queue.device();
-                if (request.device_needs != nullptr &&
-                    !meets_needs(*device.device, *request.device_needs))
+                const Status met = request.device_needs == nullptr
+                                       ? Status::Ok
+                                       : check_needs(*device.device, *request.device_needs);
+                if (met != Status::Ok)
                 {
-                    return Status::Unsupported;
+                    return met;
                 }
                 const Result<Runtime::KernelHandle> kernel =
                     Runtime::process_runtime().kernels().find(*request.kernel, device.position,
@@ -193,29 +197,31 @@ namespace SushiSYCL::Api
                 {
                     return kernel.status();
                 }
-                const auto& global = request.global_size.counts;
-                const auto& local = request.local_size.counts;
-                Runtime::KernelLaunch launch;
-                launch.kernel = kernel.value();
-                launch.argument = request.argument;
-                launch.argument_size = request.argument_size;
-                launch.argument_alignment = request.argument_alignment;
-                launch.global_range = {global[0], global[1], global[2]};
-                launch.local_range = {local[0], local[1], local[2]};
-                launch.dynamic_local_size = request.dynamic_local_size;
+                const Runtime::KernelLaunch launch = kernel_launch_of(request, kernel.value());
                 if (!Runtime::has_fitting_groups(launch, device.groups))
                 {
                     return Status::InvalidGroupSize;
                 }
-                return issue_through(
-                    queue,
-                    [&request, &launch](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
-                    {
-                        const Status lent = lend_scratch(request, scratch);
-                        return lent == Status::Ok ? lane.issue(Runtime::LaunchCommand{launch})
-                                                  : lent;
-                    },
-                    dependencies, ticket, times);
+                const auto issue = [&](const auto& command)
+                {
+                    return issue_through(
+                        queue,
+                        [&](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
+                        {
+                            const Status lent = lend_scratch(request, scratch);
+                            return lent == Status::Ok ? lane.issue(command) : lent;
+                        },
+                        dependencies, ticket, times);
+                };
+                if (!request.runs_together)
+                {
+                    return issue(Runtime::LaunchCommand{launch});
+                }
+                const Result<Runtime::CooperativeLaunchCapability*> cooperation =
+                    find_cooperation(*device.context, launch);
+                return cooperation
+                           ? issue(Runtime::CooperativeLaunchCommand{*cooperation.value(), launch})
+                           : cooperation.status();
             });
     }
 

@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -76,6 +77,12 @@ namespace SushiSYCL::CudaBackend
                             GpuBackend::EventHandle event) override;
             Status record(GpuBackend::StreamHandle stream, GpuBackend::EventHandle event) override;
 
+            [[nodiscard]] bool has_cooperative_launch() const noexcept override;
+            [[nodiscard]] Result<std::uint64_t>
+            resident_groups(const GpuBackend::GridLaunch& launch) override;
+            Status launch_together(GpuBackend::StreamHandle stream,
+                                   const GpuBackend::GridLaunch& launch) override;
+
             [[nodiscard]] Result<GpuBackend::EventHandle>
             create_event(Runtime::MarkerTiming timing) override;
             void destroy_event(GpuBackend::EventHandle event) noexcept override;
@@ -106,9 +113,11 @@ namespace SushiSYCL::CudaBackend
             /// @brief Holds what the calls need to know about the device.
             struct Traits
             {
-                    int capability = 0;            /**< Is the compute capability, such as 86. */
-                    bool has_memory_pools = false; /**< Allocates on a stream. */
-                    Runtime::GridLimits limits;    /**< Limits a launch. */
+                    int capability = 0;              /**< Is the compute capability, such as 86. */
+                    bool has_memory_pools = false;   /**< Allocates on a stream. */
+                    bool launches_together = false;  /**< Runs all groups of a launch at once. */
+                    std::uint64_t compute_units = 0; /**< Counts the multiprocessors. */
+                    Runtime::GridLimits limits;      /**< Limits a launch. */
             };
 
             /// @brief Takes over one reference on the primary context @p context of @p device.

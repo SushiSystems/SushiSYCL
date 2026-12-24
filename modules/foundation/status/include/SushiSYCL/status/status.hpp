@@ -45,10 +45,11 @@ namespace SushiSYCL
         SelfWait,          /**< The wait would have waited for itself. */
         TopologyMismatch,  /**< A graph update changes more than parameters. */
         Unsupported,       /**< The backend does not offer the operation. */
-        InvalidGroupSize,  /**< The work-groups do not divide the range or are too large. */
-        BackendFailure,    /**< The backend refused the operation for another reason. */
-        KernelFault,       /**< A kernel broke the device's context. */
-        DeviceLost,        /**< The device stopped answering. */
+        InvalidGroupSize, /**< The work-groups do not divide the range, are too large or too many. */
+        WeakerProgress,   /**< The device promises less progress than the kernel asks for. */
+        BackendFailure,   /**< The backend refused the operation for another reason. */
+        KernelFault,      /**< A kernel broke the device's context. */
+        DeviceLost,       /**< The device stopped answering. */
     };
 
     /// @brief Returns whether every queue of the device reports @p status from now on.

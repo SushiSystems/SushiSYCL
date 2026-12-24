@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <SushiSYCL/gpu_driver/cooperative_calls.hpp>
 #include <SushiSYCL/gpu_driver/event_calls.hpp>
 #include <SushiSYCL/gpu_driver/memory_calls.hpp>
 #include <SushiSYCL/gpu_driver/module_calls.hpp>
@@ -42,7 +43,11 @@ namespace SushiSYCL::GpuBackend
      *
      * Its destructor closes the device.
      */
-    class GpuDriver : public StreamCalls, public EventCalls, public MemoryCalls, public ModuleCalls
+    class GpuDriver : public StreamCalls,
+                      public CooperativeCalls,
+                      public EventCalls,
+                      public MemoryCalls,
+                      public ModuleCalls
     {
         public:
             ~GpuDriver() override = default;

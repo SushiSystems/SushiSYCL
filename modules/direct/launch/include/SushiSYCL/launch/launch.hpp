@@ -79,6 +79,8 @@ namespace SushiSYCL
         {
             return Status::Ok;
         }
+        request.runs_together =
+            request.runs_together || KernelNeeds<Kernel>::K_GROUPS.runs_together;
         if constexpr (!KernelNeeds<Kernel>::K_DEVICE.is_empty())
         {
             request.device_needs = &KernelNeeds<Kernel>::K_DEVICE;

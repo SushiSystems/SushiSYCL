@@ -85,6 +85,12 @@ namespace SushiSYCL::HostBackend
         add_with_object(command, size, alignment);
     }
 
+    void CommandLane::add_kernel(ResidentGroupCommand command, std::size_t size,
+                                 std::size_t alignment)
+    {
+        add_with_object(command, size, alignment);
+    }
+
     template <typename Command>
     void CommandLane::add_with_object(Command command, std::size_t size, std::size_t alignment)
     {

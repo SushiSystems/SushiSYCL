@@ -10,6 +10,7 @@ sushisycl_add_module_tests(
         sushisycl_module_logging
         sushisycl_module_usm
     SOURCES
+        compile_cooperative_calls.cpp
         compile_driver_handles.cpp
         compile_driver_status.cpp
         compile_event_calls.cpp
@@ -18,6 +19,7 @@ sushisycl_add_module_tests(
         compile_module_calls.cpp
         compile_stream_calls.cpp
         test_gpu_device/test_answers.cpp
+        test_gpu_device/test_cooperation.cpp
         test_gpu_device/test_kernels.cpp
         test_gpu_device/test_markers.cpp
         test_gpu_device/test_memory.cpp

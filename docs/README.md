@@ -59,7 +59,8 @@ lists what is missing.
   [`runtime_root`](../modules/runtime/runtime_root/README.md),
   [`matrix_products`](../modules/runtime/matrix_products/README.md),
   [`device_architecture`](../modules/runtime/device_architecture/README.md),
-  [`intel_device_info`](../modules/runtime/intel_device_info/README.md)
+  [`intel_device_info`](../modules/runtime/intel_device_info/README.md),
+  [`group_progress`](../modules/runtime/group_progress/README.md)
 - backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
   [`allocation_table`](../modules/backend/allocation_table/README.md),
   [`launch_groups`](../modules/backend/launch_groups/README.md),

@@ -32,7 +32,10 @@ it leaves them at 0; the bytes hold anything.
 
 A kernel type says through a specialisation of `KernelNeeds` which work-groups and which devices it
 takes. `launch` refuses other groups with `Status::InvalidGroupSize`, and the request carries the
-device's part to the receiver, which refuses with `Status::Unsupported`. A size the kernel fixes is
+device's part to the receiver, which refuses with `Status::Unsupported`, or with
+`Status::WeakerProgress` when the device promises less progress than `ProgressNeeds` asks for. A
+kernel whose groups wait for each other sets `GroupNeeds::runs_together`, and the receiver runs all
+of them at once. A size the kernel fixes is
 a constant in its code, and the device pass hands it to the target. A kernel without a
 specialisation asks for nothing and pays nothing.
 

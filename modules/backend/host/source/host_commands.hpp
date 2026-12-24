@@ -47,6 +47,8 @@
 
 namespace SushiSYCL::HostBackend
 {
+    class ResidentGroups;
+
     /// @brief Runs a kernel over a range.
     struct RangeCommand
     {
@@ -59,6 +61,12 @@ namespace SushiSYCL::HostBackend
     struct GroupCommand : GroupLaunch
     {
             std::array<std::uint64_t, 3> groups; /**< Counts the groups; the last varies fastest. */
+    };
+
+    /// @brief Runs a kernel whose work-groups wait for each other.
+    struct ResidentGroupCommand : GroupCommand
+    {
+            ResidentGroups* residents; /**< Runs all of them at once. */
     };
 
     /// @brief Copies bytes.
@@ -92,14 +100,17 @@ namespace SushiSYCL::HostBackend
     };
 
     /// @brief Holds any command of a host stream.
-    using HostCommand = std::variant<RangeCommand, GroupCommand, CopyCommand, Runtime::StridedCopy,
-                                     SetCommand, WaitCommand, RecordCommand>;
+    using HostCommand = std::variant<RangeCommand, GroupCommand, ResidentGroupCommand, CopyCommand,
+                                     Runtime::StridedCopy, SetCommand, WaitCommand, RecordCommand>;
 
     /// @brief Runs @p command on @p worker and the idle ones.
     void run_command(const RangeCommand& command, HostWorker& worker);
 
     /// @brief Runs @p command on @p worker and the idle ones, each group on one of them.
     void run_command(const GroupCommand& command, HostWorker& worker);
+
+    /// @brief Runs @p command on threads of its own while the calling thread waits.
+    void run_command(const ResidentGroupCommand& command, HostWorker& worker);
 
     /// @brief Runs @p command on the calling thread.
     void run_command(const CopyCommand& command, HostWorker& worker);

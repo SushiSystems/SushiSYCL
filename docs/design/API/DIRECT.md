@@ -67,8 +67,8 @@ memory sized at launch, which is what a `local_accessor` asks for. `KernelScratc
 the queue for the kernel, which a reduction combines its groups in. `Cooperative{}` asks for a
 launch whose groups are all resident at once, as `use_root_sync` does.
 
-An option writes a field of the request, such as the local memory size, or names the capability that
-performs the launch, `CooperativeLaunchCapability` of EXTENSIONS for `Cooperative{}`. A new option
+An option writes a field of the request, such as the local memory size or that all groups run at
+once, and the queue goes to `CooperativeLaunchCapability` (EXTENSIONS) for the latter. A new option
 adds its type; a new kind of launch also adds a capability, which the plugins able to run it
 implement. `Command`, `Stream` and the options already written stay as they are.
 

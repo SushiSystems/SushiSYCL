@@ -4,7 +4,8 @@
 - `test_host_backend/test_kernels.cpp`: a kernel runs once per item, the stream keeps the kernel
   object with its alignment, and a launch in groups it was not compiled for is refused.
 - `test_host_backend/test_groups.cpp`: work-items know their places, groups on four workers wait at
-  their barriers, and each has the dynamic local memory of the launch.
+  their barriers, each has the dynamic local memory of the launch, and groups that wait for each
+  other all have a thread.
 - `test_host_backend/test_copies.cpp`: copies, copies of rows, and sets of 1, 2 and 4 bytes.
 - `test_host_backend/test_markers.cpp`: when a marker is reached, a wait on a pool of one worker,
   and the time between two markers.

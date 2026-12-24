@@ -52,6 +52,7 @@ namespace SushiSYCL
             std::size_t dynamic_local_size = 0;    /**< Counts a group's bytes of local memory that
                                                       the launch sizes. */
             ScratchRequest scratch;                /**< Asks for memory of the queue. */
+            bool runs_together = false;            /**< Asks that all groups run at once. */
             const DeviceNeeds* device_needs = nullptr; /**< Says what the device must have; null for
                                                           nothing. */
     };

@@ -283,7 +283,8 @@ device.
 
 Every unit returns a `Status` of `foundation/status`: `Ok`, `NoDevice`, `OutOfDeviceMemory`,
 `OutOfHostMemory`, `HostTaskFailed`, `SelfWait`, `TopologyMismatch`, `Unsupported`,
-`InvalidGroupSize`, `BackendFailure`, `KernelFault` and `DeviceLost`. The last two are device-fatal:
+`InvalidGroupSize`, `WeakerProgress`, `BackendFailure`, `KernelFault` and `DeviceLost`. The last two
+are device-fatal:
 the driver's context of the device is broken, every queue of the device reports the failure from
 then on, and no drain clears it. The rest are recoverable and belong to one queue.
 

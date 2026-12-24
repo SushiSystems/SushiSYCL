@@ -38,6 +38,7 @@
 
 #include "event_clock.hpp"
 #include "gpu_allocations.hpp"
+#include "gpu_cooperation.hpp"
 #include "gpu_kernel_loader.hpp"
 #include "gpu_memory.hpp"
 #include "gpu_ordered_memory.hpp"
@@ -64,6 +65,7 @@ namespace SushiSYCL::GpuBackend
             GpuAllocations allocations_;
             GpuMemory memory_;
             GpuOrderedMemory ordered_memory_;
+            GpuCooperation cooperation_;
             GpuKernelLoader kernels_;
             EventClock clock_;
     };

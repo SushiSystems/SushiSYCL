@@ -37,6 +37,8 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/group_progress/progress_guarantee.hpp>
+#include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_aspects.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 
@@ -99,4 +101,15 @@ TEST(Small_GpuTraits, NeedsBothConcurrentAccessAndHostAtomicsToUpdateSharedMemor
     traits.has_host_atomics = true;
     EXPECT_TRUE(answer(gpu_facts(traits), K_ASPECT_USM_ATOMIC_SHARED));
     EXPECT_TRUE(answer(gpu_facts(traits), K_ASPECT_USM_ATOMIC_HOST));
+}
+
+TEST(Small_GpuTraits, PromisesNoProgressTheDriverDoesNotPromise)
+{
+    GpuTraits traits;
+    EXPECT_EQ(answer(gpu_facts(traits), K_WORK_GROUP_PROGRESS), 0U);
+    EXPECT_EQ(answer(gpu_facts(traits), K_SUB_GROUP_PROGRESS), 0U);
+    traits.work_group_progress = ProgressGuarantee::Parallel;
+    traits.sub_group_progress = ProgressGuarantee::Concurrent;
+    EXPECT_EQ(answer(gpu_facts(traits), K_WORK_GROUP_PROGRESS), 1U);
+    EXPECT_EQ(answer(gpu_facts(traits), K_SUB_GROUP_PROGRESS), 2U);
 }

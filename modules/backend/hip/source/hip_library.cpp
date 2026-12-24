@@ -122,7 +122,10 @@ namespace SushiSYCL::HipBackend
                 .find(api.module_load_data, "hipModuleLoadData")
                 .find(api.module_unload, "hipModuleUnload")
                 .find(api.module_get_function, "hipModuleGetFunction")
-                .find(api.launch_kernel, "hipModuleLaunchKernel");
+                .find(api.launch_kernel, "hipModuleLaunchKernel")
+                .find(api.launch_cooperative_kernel, "hipModuleLaunchCooperativeKernel")
+                .find(api.occupancy_max_active_blocks,
+                      "hipModuleOccupancyMaxActiveBlocksPerMultiprocessor");
             return finder.missing();
         }
     } // namespace

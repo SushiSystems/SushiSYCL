@@ -51,6 +51,7 @@ set(SUSHISYCL_MODULE_TIERS
     matrix_products     runtime
     device_architecture runtime
     intel_device_info   runtime
+    group_progress      runtime
     work_group_runner   backend
     allocation_table    backend
     launch_groups       backend
@@ -237,7 +238,10 @@ set(SUSHISYCL_SAME_TIER_EDGES
     kernel_properties   property_lists
     enqueue_functions   property_lists
     device_architecture device_info
-    intel_device_info   device_info)
+    intel_device_info   device_info
+    group_progress      backend_interface
+    group_progress      device_info
+    group_progress      submission)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

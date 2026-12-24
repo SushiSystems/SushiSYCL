@@ -102,6 +102,8 @@ namespace SushiSYCL::CudaBackend
         traits.capability = static_cast<int>(limit(CudaAttribute::ArchitectureMajor) * 10 +
                                              limit(CudaAttribute::ArchitectureMinor));
         traits.has_memory_pools = limit(CudaAttribute::HasMemoryPools) != 0;
+        traits.launches_together = limit(CudaAttribute::LaunchesTogether) != 0;
+        traits.compute_units = limit(CudaAttribute::ComputeUnits);
         traits.limits.counts = {limit(CudaAttribute::GroupCountZ),
                                 limit(CudaAttribute::GroupCountY),
                                 limit(CudaAttribute::GroupCountX)};
@@ -256,6 +258,34 @@ namespace SushiSYCL::CudaBackend
     {
         return call("cuEventRecord", api_->event_record, object_of<void*>(event),
                     object_of<void*>(stream));
+    }
+
+    bool CudaDriver::has_cooperative_launch() const noexcept
+    {
+        return traits_.launches_together;
+    }
+
+    Result<std::uint64_t> CudaDriver::resident_groups(const GpuBackend::GridLaunch& launch)
+    {
+        int count = 0;
+        const int items = static_cast<int>(launch.sizes[0] * launch.sizes[1] * launch.sizes[2]);
+        const Status status = call(
+            "cuOccupancyMaxActiveBlocksPerMultiprocessor", api_->occupancy_max_active_blocks,
+            &count, object_of<void*>(launch.kernel), items, std::size_t{launch.dynamic_local_size});
+        if (status != Status::Ok)
+        {
+            return status;
+        }
+        return static_cast<std::uint64_t>(count) * traits_.compute_units;
+    }
+
+    Status CudaDriver::launch_together(StreamHandle stream, const GpuBackend::GridLaunch& launch)
+    {
+        void* argument = const_cast<void*>(launch.argument);
+        return call("cuLaunchCooperativeKernel", api_->launch_cooperative_kernel,
+                    object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
+                    launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
+                    launch.dynamic_local_size, object_of<void*>(stream), &argument);
     }
 
     Result<EventHandle> CudaDriver::create_event(Runtime::MarkerTiming timing)

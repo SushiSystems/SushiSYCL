@@ -55,6 +55,8 @@ struct DriverRecord
         std::size_t next_block = 64;              /**< Is where the next one starts. */
         float milliseconds = 0;                   /**< Is the time between any two events. */
         bool has_memory_pools = true;             /**< Says there is ordered memory. */
+        bool launches_together = true;            /**< Says groups can run at once. */
+        std::uint64_t resident_groups = 8;        /**< Is how many of them do. */
         bool is_event_reached = true;             /**< Answers for every event. */
         std::optional<std::size_t> argument_size; /**< Is what every kernel takes. */
         std::string refused_code = "refused";     /**< Is code no device of the test runs. */
@@ -134,6 +136,25 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
         Status record(StreamHandle, EventHandle) override
         {
             return note("record");
+        }
+
+        bool has_cooperative_launch() const noexcept override
+        {
+            return record_.launches_together;
+        }
+
+        Result<std::uint64_t>
+        resident_groups(const SushiSYCL::GpuBackend::GridLaunch& launch) override
+        {
+            record_.launch = launch;
+            return record_.resident_groups;
+        }
+
+        Status launch_together(StreamHandle,
+                               const SushiSYCL::GpuBackend::GridLaunch& launch) override
+        {
+            record_.launch = launch;
+            return note("launch_together");
         }
 
         Result<EventHandle> create_event(SushiSYCL::Runtime::MarkerTiming) override

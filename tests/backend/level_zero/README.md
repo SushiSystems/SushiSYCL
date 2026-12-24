@@ -2,8 +2,9 @@
 
 - `test_level_zero_backend/test_devices.cpp`: which devices are listed and what they answer, and
   none without the loader or with a driver older than 1.7.
-- `test_level_zero_backend/test_streams.cpp`: the order of a launch's dimensions, the argument for
-  local memory, the pitches of rows, and what is told when the driver refuses code or memory.
+- `test_level_zero_backend/test_streams.cpp`: the order of a launch's dimensions, launches whose
+  groups wait for each other, the argument for local memory, the pitches of rows, and what is told
+  when the driver refuses code or memory.
 - `test_level_zero_backend/test_markers.cpp`: events are used again, and never while a stream may
   still wait for one; times across the end of the timer.
 - `test_usable_spirv.cpp`: the SPIR-V of an image is found and other code is left out.

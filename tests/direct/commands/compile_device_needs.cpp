@@ -31,6 +31,7 @@
 #include <SushiSYCL/commands/device_needs.hpp>
 
 using SushiSYCL::DeviceNeeds;
+using SushiSYCL::ProgressNeeds;
 
 namespace DeviceNeedsChecks
 {
@@ -40,3 +41,5 @@ namespace DeviceNeedsChecks
 static_assert(DeviceNeeds{}.is_empty());
 static_assert(!DeviceNeeds{16, nullptr, 0}.is_empty());
 static_assert(!DeviceNeeds{0, DeviceNeedsChecks::K_FLAGS, 1}.is_empty());
+static_assert(ProgressNeeds{}.is_empty() && !ProgressNeeds{0, 0, 1}.is_empty());
+static_assert(!DeviceNeeds{0, nullptr, 0, {1, 0, 0}}.is_empty());

@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -76,6 +77,12 @@ namespace SushiSYCL::HipBackend
                             GpuBackend::EventHandle event) override;
             Status record(GpuBackend::StreamHandle stream, GpuBackend::EventHandle event) override;
 
+            [[nodiscard]] bool has_cooperative_launch() const noexcept override;
+            [[nodiscard]] Result<std::uint64_t>
+            resident_groups(const GpuBackend::GridLaunch& launch) override;
+            Status launch_together(GpuBackend::StreamHandle stream,
+                                   const GpuBackend::GridLaunch& launch) override;
+
             [[nodiscard]] Result<GpuBackend::EventHandle>
             create_event(Runtime::MarkerTiming timing) override;
             void destroy_event(GpuBackend::EventHandle event) noexcept override;
@@ -103,9 +110,17 @@ namespace SushiSYCL::HipBackend
             argument_size(GpuBackend::FunctionHandle function) override;
 
         private:
-            /// @brief Speaks for the device @p device of the architecture @p architecture.
-            HipDriver(std::shared_ptr<const HipApi> api, int device, std::string architecture,
-                      bool has_memory_pools) noexcept;
+            /// @brief Holds what the calls need to know about the device.
+            struct Traits
+            {
+                    std::string architecture;        /**< Names it, such as `gfx1036`. */
+                    bool has_memory_pools = false;   /**< Allocates on a stream. */
+                    bool launches_together = false;  /**< Runs all groups of a launch at once. */
+                    std::uint64_t compute_units = 0; /**< Counts the compute units. */
+            };
+
+            /// @brief Speaks for the device @p device.
+            HipDriver(std::shared_ptr<const HipApi> api, int device, Traits traits) noexcept;
 
             /// @brief Makes the device current on this thread.
             Status enter() const;
@@ -116,7 +131,6 @@ namespace SushiSYCL::HipBackend
 
             std::shared_ptr<const HipApi> api_;
             int device_;
-            std::string architecture_;
-            bool has_memory_pools_;
+            Traits traits_;
     };
 } // namespace SushiSYCL::HipBackend

@@ -36,9 +36,11 @@
 
 #include <SushiSYCL/backend_interface/context.hpp>
 
+#include "host_cooperation.hpp"
 #include "host_kernel_loader.hpp"
 #include "host_memory.hpp"
 #include "host_workers.hpp"
+#include "resident_groups.hpp"
 
 namespace SushiSYCL::HostBackend
 {
@@ -65,6 +67,9 @@ namespace SushiSYCL::HostBackend
 
             HostMemory memory_;
             HostKernelLoader kernels_;
+            ResidentGroups residents_;
+            HostCooperation cooperation_;
+            // Its threads end first, since the commands they run use the other members.
             HostWorkers workers_;
     };
 } // namespace SushiSYCL::HostBackend

@@ -150,3 +150,30 @@ TEST_F(Small_HipDriver, OpensNoDeviceHipRefuses)
     const SushiLog::LogCapture capture;
     EXPECT_FALSE(HipDriver::open(api_, 3));
 }
+
+TEST_F(Small_HipDriver, LaunchesGroupsTogetherWithTheAddressOfTheKernelObject)
+{
+    const int argument = 5;
+    GridLaunch launch;
+    launch.counts = {1, 2, 3};
+    launch.sizes = {4, 5, 6};
+    launch.argument = &argument;
+    launch.argument_size = sizeof argument;
+    launch.dynamic_local_size = 7;
+    ASSERT_EQ(driver_->launch_together(stream_, launch), Status::Ok);
+    EXPECT_EQ(hip_record().launch, (std::array<unsigned, 7>{3, 2, 1, 6, 5, 4, 7}));
+    EXPECT_EQ(hip_record().parameter, &argument);
+}
+
+TEST(Small_HipCooperation, CountsTheGroupsOfAllProcessors)
+{
+    const std::shared_ptr<const HipApi> api = fake_hip();
+    EXPECT_FALSE(HipDriver::open(api, 0).value()->has_cooperative_launch());
+    hip_record().attributes = {{static_cast<int>(HipAttribute::LaunchesTogether), 1},
+                               {static_cast<int>(HipAttribute::ComputeUnits), 10}};
+    const std::unique_ptr<GpuDriver> driver = HipDriver::open(api, 0).value();
+    EXPECT_TRUE(driver->has_cooperative_launch());
+    GridLaunch launch;
+    launch.sizes = {1, 2, 64};
+    EXPECT_EQ(driver->resident_groups(launch).value(), 20U);
+}

@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <vector>
 
+#include <SushiSYCL/atomics/atomic_ref.hpp>
 #include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
@@ -54,6 +55,41 @@ namespace
     struct NeedsSubGroupsOf
     {
             void operator()(sycl::nd_item<1>) const
+            {
+            }
+    };
+
+    /// @brief Asks that its sub-groups go on whatever the others do, and does nothing.
+    struct NeedsSubGroupProgress
+    {
+            void operator()(sycl::nd_item<1>) const
+            {
+            }
+    };
+
+    /// @brief Waits until as many work-groups have come as the launch has.
+    struct MeetsOtherGroups
+    {
+            int* arrived; /**< Counts the groups that came. */
+
+            void operator()(sycl::nd_item<1> item) const
+            {
+                const auto count = [this]
+                {
+                    return sycl::atomic_ref<int, sycl::memory_order::acq_rel,
+                                            sycl::memory_scope::device>(*arrived);
+                };
+                count().fetch_add(1);
+                while (count().load() < static_cast<int>(item.get_group_range(0)))
+                {
+                }
+            }
+    };
+
+    /// @brief Asks for groups that run at once, though a range has none, and does nothing.
+    struct RunsTogetherWithoutGroups
+    {
+            void operator()(sycl::id<1>) const
             {
             }
     };
@@ -99,6 +135,28 @@ struct SushiSYCL::KernelNeeds<NeedsSubGroupsOf<Size>>
 {
         static constexpr GroupNeeds K_GROUPS{};
         static constexpr DeviceNeeds K_DEVICE{Size, nullptr, 0};
+};
+
+/// @brief Says what `NeedsSubGroupProgress` asks for.
+template <>
+struct SushiSYCL::KernelNeeds<NeedsSubGroupProgress>
+{
+        static constexpr GroupNeeds K_GROUPS{};
+        static constexpr DeviceNeeds K_DEVICE{0, nullptr, 0, {0, 2, 0}};
+};
+
+/// @brief Says that the groups of `MeetsOtherGroups` wait for each other.
+template <>
+struct SushiSYCL::KernelNeeds<MeetsOtherGroups>
+{
+        static constexpr GroupNeeds K_GROUPS{0, {{0, 0, 0}}, {{0, 0, 0}}, 0, true};
+        static constexpr DeviceNeeds K_DEVICE{};
+};
+
+/// @brief Says what `RunsTogetherWithoutGroups` asks for.
+template <>
+struct SushiSYCL::KernelNeeds<RunsTogetherWithoutGroups> : SushiSYCL::KernelNeeds<MeetsOtherGroups>
+{
 };
 
 TEST(Medium_QueueGroups, SY_IN_MODE(RunEachWorkItemOnceWithItsPlace))
@@ -170,4 +228,28 @@ TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWithSubGroupsTheDeviceDoesNotHave)
 {
     EXPECT_EQ(refusal_of(NeedsSubGroupsOf<32>{}), std::error_code());
     EXPECT_EQ(refusal_of(NeedsSubGroupsOf<7>{}), sycl::errc::kernel_not_supported);
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWithMoreProgressThanTheDevicePromises))
+{
+    EXPECT_EQ(refusal_of(NeedsSubGroupProgress{}), sycl::errc::feature_not_supported);
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(RunAtOnceWhenTheirKernelWaitsForAllOfThem))
+{
+    sycl::queue queue;
+    const std::size_t groups = queue.get_device().get_info<sycl::info::device::max_compute_units>();
+    int arrived = 0;
+    queue.parallel_for(sycl::nd_range<1>(groups, 1), MeetsOtherGroups{&arrived}).wait();
+    EXPECT_EQ(arrived, static_cast<int>(groups));
+    EXPECT_THROW(
+        queue.parallel_for(sycl::nd_range<1>(groups + 1, 1), MeetsOtherGroups{&arrived}).wait(),
+        sycl::exception);
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(ThatWaitForEachOtherNeedASize))
+{
+    sycl::queue queue;
+    EXPECT_THROW(queue.parallel_for(sycl::range<1>(4), RunsTogetherWithoutGroups{}),
+                 sycl::exception);
 }

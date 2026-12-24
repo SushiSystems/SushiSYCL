@@ -36,8 +36,10 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <thread>
 #include <vector>
 
+#include <SushiSYCL/group_progress/cooperative_launch.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -137,4 +139,60 @@ TEST(Medium_HostGroups, RefuseAKernelWithoutThem)
     {
     };
     EXPECT_EQ(stream->launch(launch_of(kernel, {1, 1, 8}, {0, 0, 0})), Status::Unsupported);
+}
+
+TEST(Medium_HostGroups, RunAtOnceWhenTheyWaitForEachOther)
+{
+    constexpr std::uint32_t K_THREADS = 3;
+    const std::unique_ptr<Context> context = open_host(K_THREADS);
+    const std::unique_ptr<Stream> stream = context->create_stream().value();
+    auto* const cooperation = context->capability<CooperativeLaunchCapability>();
+    ASSERT_NE(cooperation, nullptr);
+    std::atomic<std::uint32_t> arrived{0};
+    std::atomic<std::uint32_t> left{0};
+    // A group leaves only once every group has come, so one thread for two of them never ends.
+    const auto kernel = [&arrived, &left](const WorkItemPlace&)
+    {
+        ++arrived;
+        while (arrived < K_THREADS)
+        {
+            std::this_thread::yield();
+        }
+        ++left;
+    };
+    const KernelLaunch launch = launch_of(kernel, {1, 1, K_THREADS}, {1, 1, 1});
+    ASSERT_EQ(cooperation->most_groups(launch).value(), K_THREADS);
+    ASSERT_EQ(cooperation->launch(*stream, launch), Status::Ok);
+    ASSERT_EQ(stream->synchronise(), Status::Ok);
+    EXPECT_EQ(left, K_THREADS);
+}
+
+TEST(Medium_HostGroups, OfSeveralStreamsWaitForEachOtherOneLaunchAtATime)
+{
+    constexpr std::uint32_t K_GROUPS = 2;
+    constexpr int K_STREAMS = 3;
+    const std::unique_ptr<Context> context = open_host(K_GROUPS);
+    auto* const cooperation = context->capability<CooperativeLaunchCapability>();
+    ASSERT_NE(cooperation, nullptr);
+    std::atomic<std::uint32_t> arrived{0};
+    const auto kernel = [&arrived](const WorkItemPlace&)
+    {
+        const std::uint32_t launch_end = arrived++ / K_GROUPS * K_GROUPS + K_GROUPS;
+        while (arrived < launch_end)
+        {
+            std::this_thread::yield();
+        }
+    };
+    const KernelLaunch launch = launch_of(kernel, {1, 1, K_GROUPS}, {1, 1, 1});
+    std::vector<std::unique_ptr<Stream>> streams;
+    for (int index = 0; index < K_STREAMS; ++index)
+    {
+        streams.push_back(context->create_stream().value());
+        ASSERT_EQ(cooperation->launch(*streams.back(), launch), Status::Ok);
+    }
+    for (const std::unique_ptr<Stream>& stream : streams)
+    {
+        ASSERT_EQ(stream->synchronise(), Status::Ok);
+    }
+    EXPECT_EQ(arrived, K_GROUPS * K_STREAMS);
 }

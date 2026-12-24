@@ -74,6 +74,8 @@ static_assert(int{CU_DEVICE_ATTRIBUTE_PAGEABLE_MEMORY_ACCESS} ==
               static_cast<int>(CudaAttribute::ReachesSystemMemory));
 static_assert(int{CU_DEVICE_ATTRIBUTE_CONCURRENT_MANAGED_ACCESS} ==
               static_cast<int>(CudaAttribute::HasConcurrentAccess));
+static_assert(int{CU_DEVICE_ATTRIBUTE_COOPERATIVE_LAUNCH} ==
+              static_cast<int>(CudaAttribute::LaunchesTogether));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED} ==
               static_cast<int>(CudaAttribute::HasMemoryPools));
 

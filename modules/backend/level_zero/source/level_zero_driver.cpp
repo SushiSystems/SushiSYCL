@@ -73,8 +73,15 @@ namespace SushiSYCL::LevelZeroBackend
             return *object_of<MarkerEvent*>(handle);
         }
 
+        /// @brief Is a group of engines of a device.
+        struct QueueGroup
+        {
+                std::uint32_t ordinal = 0; /**< Is its place among the groups. */
+                std::uint32_t flags = 0;   /**< Says what its engines do. */
+        };
+
         /// @brief Finds the first group of engines of @p device that computes.
-        Result<std::uint32_t> find_queue_group(const LevelZeroApi& api, void* device)
+        Result<QueueGroup> find_queue_group(const LevelZeroApi& api, void* device)
         {
             std::uint32_t count = 0;
             Status status = checked("zeDeviceGetCommandQueueGroupProperties",
@@ -99,7 +106,7 @@ namespace SushiSYCL::LevelZeroBackend
             {
                 return Status::Unsupported;
             }
-            return static_cast<std::uint32_t>(found - groups.begin());
+            return QueueGroup{static_cast<std::uint32_t>(found - groups.begin()), found->flags};
         }
     } // namespace
 
@@ -107,7 +114,7 @@ namespace SushiSYCL::LevelZeroBackend
     LevelZeroDriver::open(std::shared_ptr<LevelZeroContext> context, void* device)
     {
         const LevelZeroApi& api = context->api();
-        const Result<std::uint32_t> queue_group = find_queue_group(api, device);
+        const Result<QueueGroup> queue_group = find_queue_group(api, device);
         if (!queue_group)
         {
             return queue_group.status();
@@ -127,7 +134,8 @@ namespace SushiSYCL::LevelZeroBackend
         }
         constexpr std::uint64_t K_NO_LIMIT = ~std::uint64_t{0};
         Traits traits;
-        traits.queue_group = queue_group.value();
+        traits.queue_group = queue_group.value().ordinal;
+        traits.launches_together = (queue_group.value().flags & K_GROUP_COOPERATES) != 0;
         traits.clock = {std::max<std::uint64_t>(properties.timer_frequency, 1),
                         properties.timer_bits};
         traits.limits.counts = {compute.group_counts[2], compute.group_counts[1],
@@ -260,6 +268,23 @@ namespace SushiSYCL::LevelZeroBackend
             marker.use = std::move(use.value());
         }
         return status;
+    }
+
+    bool LevelZeroDriver::has_cooperative_launch() const noexcept
+    {
+        return traits_.launches_together;
+    }
+
+    Result<std::uint64_t> LevelZeroDriver::resident_groups(const GpuBackend::GridLaunch& launch)
+    {
+        return object_of<LevelZeroKernel*>(launch.kernel)->resident_groups(launch);
+    }
+
+    Status LevelZeroDriver::launch_together(StreamHandle stream,
+                                            const GpuBackend::GridLaunch& launch)
+    {
+        return object_of<LevelZeroKernel*>(launch.kernel)
+            ->launch_together(stream_of(stream).list(), launch);
     }
 
     Result<EventHandle> LevelZeroDriver::create_event(Runtime::MarkerTiming timing)

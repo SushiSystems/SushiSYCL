@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-4 to be verified
 **About:** The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability
-**Modules:** `modules/extension/`, `modules/runtime/device_architecture/`, `modules/runtime/intel_device_info/`, `modules/runtime/matrix_products/`
+**Modules:** `modules/extension/`, `modules/runtime/device_architecture/`, `modules/runtime/group_progress/`, `modules/runtime/intel_device_info/`, `modules/runtime/matrix_products/`
 
 ## Problem
 
@@ -70,6 +70,13 @@ neither the queue nor the reading changes. The launch functions take no kernel p
 kernel, as the specification of the enqueue functions says, so the kernel's own `get` is the one
 source.
 
+**Ruling: a promise about progress is what every launch keeps.** The host and Level Zero keep a
+started group running, so they promise `parallel` for work-groups. NVIDIA and AMD document no such
+promise, so `cuda` and `hip` list `weakly_parallel` alone, though a cooperative launch gives more
+there. A kernel whose groups wait for each other states `use_root_sync`, and sushiblas picks between
+the two paths by the list. `root_group` and its barrier are left out, since no consumer calls them,
+and the macro of that extension stays undefined.
+
 **Ruling: an extension keeps its vendor's names.** The specification sets
 `sycl::ext::<vendorstring>` aside so that extensions of different vendors do not collide, and
 section 6.3.1 asks nothing else. SushiSYCL offers the same extension under the same name, which is
@@ -109,7 +116,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | `runtime/peer_access` | runtime | The `PeerAccessCapability` interface |
 | `runtime/external_memory` | runtime | The `ExternalMemoryCapability` interface: import a handle, map it, release it |
 | `runtime/external_semaphore` | runtime | The `ExternalSemaphoreCapability` interface: import a handle, wait and signal on a stream, release it |
-| `runtime/forward_progress` | runtime | `CooperativeLaunchCapability` (`max_active_work_groups` and `launch_cooperative`) and the keys of the progress capabilities |
+| `runtime/group_progress` | runtime | `CooperativeLaunchCapability`, which runs all groups of a launch at once and says how many that may be, and the keys of what a device promises about progress |
 | `runtime/intel_device_info` | runtime | The keys and the aspects of the Intel device descriptors |
 | `runtime/device_architecture` | runtime | The key of the device's architecture |
 | `runtime/matrix_products` | runtime | The key of the fragments a device multiplies |
@@ -119,7 +126,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | `extension/external_semaphore` | extension | The import and release calls, the wait and signal commands of `queue` and `handler`, the aspect |
 | `extension/intel_descriptors` | extension | The Intel device descriptors |
 | `extension/architectures` | extension | The `architecture` enumeration, its descriptor and `if_architecture_is` |
-| `extension/forward_progress` | extension | The progress capabilities, root groups, `use_root_sync` |
+| `extension/forward_progress` | extension | The progress capabilities and properties, `use_root_sync` |
 | `extension/kernel_properties` | extension | `properties_tag`, `sub_group_size` and the other kernel properties, and what they ask of a launch |
 | `extension/matrix` | extension | `joint_matrix` and its operations over the target's matrix primitives, `matrix_combinations`, the prefetch hint |
 
@@ -134,7 +141,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | External semaphores | `ExternalSemaphoreCapability`; `cuda` waits and signals on the queue's stream (page EXTERNAL_RESOURCES) |
 | Intel device info | Keys of `runtime/intel_device_info`, each beside an aspect. `cuda` and `hip` answer `uuid`, `pci_address` and `free_memory`; `level_zero` answers `uuid`, `pci_address`, `device_id` and the counts of an Intel GPU's units. The free memory is asked from the driver at every call, the rest once |
 | Device architecture | The key of `runtime/device_architecture`, a number made of the vendor and the three parts of its version, so enumerators of a family compare as versions do and nobody keeps a table: `nvidia_gpu_sm_86` on the RTX 3080 Ti, `amd_gpu_gfx1036` on the integrated Radeon, `x86_64` on the host. A target states the same number at compile time, which `if_architecture_is` reads. SPIR-V states none, because the driver compiles it for the GPU it finds, so every condition is false there |
-| Forward progress | `use_root_sync` validates residency through `CooperativeLaunchCapability::max_active_work_groups` and launches concurrently (`cuLaunchCooperativeKernel` on `cuda`, one dedicated OS worker thread per work-group on `host` so atomic spin loops in `ticketed_launch.hpp` never deadlock); `kernel::ext_oneapi_get_info` exposes `max_num_work_groups` on kernels from `api/kernel_bundles` (API). `group_barrier(root_group)` is deferred after v0.1.0 since no consumer calls it; progress capabilities are keys of `runtime/forward_progress` |
+| Forward progress | The capabilities are keys of `runtime/group_progress`, one per scope relative to the scope around it, and the weakest on the way counts. A property that asks for more than the device promises throws `errc::feature_not_supported`. `use_root_sync` goes to `CooperativeLaunchCapability` instead of the plain launch: `cuLaunchCooperativeKernel` and its HIP twin, `zeCommandListAppendLaunchCooperativeKernel`, and one thread per group on `host`. The queue asks first how many groups run at once and refuses more with `errc::nd_range`; `kernel::ext_oneapi_get_info` answers `max_num_work_groups` with the same number |
 | Kernel properties | Read at compile time from `get(properties_tag)` of the kernel's type, through `KernelNeeds` of the direct tier (API, page DIRECT), so the queue knows no extension. A size of a work-group is a constant in the kernel, `.reqntid` in the PTX and `LocalSize` in SPIR-V; `sub_group_size<N>` is `SubgroupSize` in SPIR-V (COMPILATION, page CODE_GENERATION). Groups the kernel does not take throw `errc::nd_range`, and a device without the size or an aspect throws `errc::kernel_not_supported` |
 | Group local memory | `api/memory_spaces`, over the contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
 | Matrix | The target's matrix primitives; `matrix_combinations` reads `K_HALF_PRODUCT_EDGE`, which `cuda` answers with 16 |

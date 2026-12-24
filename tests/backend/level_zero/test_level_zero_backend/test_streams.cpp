@@ -41,6 +41,7 @@
 #include <vector>
 
 #include <SushiLog/log/log_capture.hpp>
+#include <SushiSYCL/group_progress/cooperative_launch.hpp>
 
 #include "fake_level_zero.hpp"
 
@@ -157,4 +158,25 @@ TEST_F(Small_LevelZeroStream, TellsAnAllocationAboveTheLimitAsMissingMemory)
     const SushiLog::LogCapture capture;
     EXPECT_EQ(context_->memory().allocate(MemoryKind::Device, 1 << 20, 0).status(),
               Status::OutOfDeviceMemory);
+}
+
+TEST_F(Small_LevelZeroStream, LaunchesGroupsTogetherWhereItsEnginesCan)
+{
+    auto* const cooperation = context_->capability<CooperativeLaunchCapability>();
+    ASSERT_NE(cooperation, nullptr);
+    const KernelLaunch launch = launch_of(load().value());
+    // The size of the groups has to be set before the driver is asked.
+    EXPECT_EQ(cooperation->most_groups(launch).value(), 16U);
+    ASSERT_EQ(cooperation->launch(*stream_, launch), Status::Ok);
+    EXPECT_EQ(level_zero_record().calls.back(), "list_launch_cooperative");
+    EXPECT_EQ(level_zero_record().group_count, (std::array<std::uint32_t, 3>{3, 2, 1}));
+}
+
+TEST(Small_LevelZeroCooperation, IsAbsentWhereTheEnginesCannot)
+{
+    SushiSYCL::LevelZeroBackend::LevelZeroBackend backend = fake_level_zero_backend();
+    level_zero_record().launches_together = false;
+    const std::unique_ptr<Context> context =
+        backend.find_platforms().at(0).devices.at(0)->open_context().value();
+    EXPECT_EQ(context->capability<CooperativeLaunchCapability>(), nullptr);
 }

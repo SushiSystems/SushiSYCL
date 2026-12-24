@@ -38,3 +38,4 @@ static_assert(std::is_standard_layout_v<LaunchRequest>);
 static_assert(std::is_trivially_copyable_v<LaunchRequest>);
 static_assert(LaunchRequest{}.global_size.counts[2] == 1);
 static_assert(LaunchRequest{}.local_size.is_empty());
+static_assert(!LaunchRequest{}.runs_together);

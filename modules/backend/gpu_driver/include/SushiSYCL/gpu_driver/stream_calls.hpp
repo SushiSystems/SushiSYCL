@@ -51,6 +51,12 @@ namespace SushiSYCL::GpuBackend
             const void* argument = nullptr;        /**< Points to the kernel object. */
             std::size_t argument_size = 0;         /**< Counts its bytes. */
             std::uint32_t dynamic_local_size = 0;  /**< Counts a group's dynamic local memory. */
+
+            /// @brief Returns whether the launch has no group.
+            [[nodiscard]] constexpr bool is_empty() const noexcept
+            {
+                return counts[0] == 0 || counts[1] == 0 || counts[2] == 0;
+            }
     };
 
     /// @brief Holds a copy of equal rows; distances are in bytes.

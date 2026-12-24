@@ -56,6 +56,7 @@ struct CudaRecord
         void* current = nullptr;                  /**< Is the thread's current context. */
         std::array<unsigned, 7> launch{};         /**< Holds the sizes of the last launch. */
         std::vector<std::byte> argument;          /**< Holds the bytes of its kernel object. */
+        const void* parameter = nullptr;          /**< Is where a cooperative launch has it. */
         SushiSYCL::CudaBackend::CudaRowCopy rows; /**< Is the last copy of rows. */
 };
 
@@ -247,6 +248,21 @@ inline std::shared_ptr<const SushiSYCL::CudaBackend::CudaApi> fake_cuda()
         const auto* const bytes = static_cast<const std::byte*>(extra[1]);
         record.argument.assign(bytes, bytes + *static_cast<const std::size_t*>(extra[3]));
         return answer_cuda("launch_kernel");
+    };
+    api->launch_cooperative_kernel = [](void*, unsigned count_x, unsigned count_y, unsigned count_z,
+                                        unsigned size_x, unsigned size_y, unsigned size_z,
+                                        unsigned shared_bytes, void*, void** parameters)
+    {
+        CudaRecord& record = cuda_record();
+        record.launch = {count_x, count_y, count_z, size_x, size_y, size_z, shared_bytes};
+        record.parameter = parameters[0];
+        return answer_cuda("launch_cooperative_kernel");
+    };
+    api->occupancy_max_active_blocks = [](int* count, void*, int block_size, std::size_t)
+    {
+        // A processor holds 256 work-items of any kernel.
+        *count = 256 / block_size;
+        return answer_cuda("occupancy_max_active_blocks");
     };
     api->func_get_param_info = [](void*, std::size_t, std::size_t* offset, std::size_t* size)
     {

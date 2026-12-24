@@ -80,6 +80,9 @@ namespace SushiSYCL::HostBackend
             /// @brief Adds a kernel with work-groups as the function above does one over a range.
             void add_kernel(GroupCommand command, std::size_t size, std::size_t alignment);
 
+            /// @brief Adds a kernel whose groups run at once as the first function does.
+            void add_kernel(ResidentGroupCommand command, std::size_t size, std::size_t alignment);
+
         private:
             /// @brief Holds commands and the kernel objects they point to.
             class Batch final

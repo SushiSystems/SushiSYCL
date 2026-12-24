@@ -37,6 +37,7 @@
 #include <vector>
 
 #include <SushiSYCL/device_info/device_facts.hpp>
+#include <SushiSYCL/group_progress/progress_guarantee.hpp>
 
 namespace SushiSYCL::GpuBackend
 {
@@ -82,6 +83,10 @@ namespace SushiSYCL::GpuBackend
             bool has_host_atomics = false;                  /**< Updates host memory atomically. */
             bool reaches_system_memory = false;             /**< Reads what `malloc` gave. */
             bool tells_free_memory = false;                 /**< Answers `K_FREE_MEMORY`. */
+            Runtime::ProgressGuarantee work_group_progress =
+                Runtime::ProgressGuarantee::WeaklyParallel; /**< Is of any launch's groups. */
+            Runtime::ProgressGuarantee sub_group_progress =
+                Runtime::ProgressGuarantee::WeaklyParallel; /**< Is of a group's sub-groups. */
     };
 
     /// @brief Returns the answers of a device with @p traits.

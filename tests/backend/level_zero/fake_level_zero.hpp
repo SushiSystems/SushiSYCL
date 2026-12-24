@@ -64,6 +64,7 @@ struct LevelZeroRecord
         SushiSYCL::LevelZeroBackend::QueueDescription queue; /**< Is the last list's queue. */
         std::vector<std::unique_ptr<FakeEvent>> events;      /**< Holds every event created. */
         std::vector<FakeEvent*> given;  /**< Lists events a list will signal. */
+        bool launches_together = true;  /**< Says that the engines run groups at once. */
         bool is_slow = false;           /**< Leaves those unreached until finish(). */
         std::vector<FakeEvent*> waited; /**< Lists events a list waits for. */
         std::uint64_t ticks = 0;        /**< Is the time of the device. */
@@ -210,7 +211,8 @@ inline void add_fake_device(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
         if (groups != nullptr)
         {
             groups[0].flags = 2;
-            groups[1].flags = K_GROUP_COMPUTES;
+            groups[1].flags =
+                K_GROUP_COMPUTES | (level_zero_record().launches_together ? K_GROUP_COOPERATES : 0);
         }
         return 0;
     };
@@ -352,6 +354,12 @@ inline void add_fake_lists(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
         level_zero_record().group_count = *groups;
         return answer_level_zero("list_launch");
     };
+    api.list_launch_cooperative =
+        [](void*, void*, const GroupCount* groups, void*, std::uint32_t, void**)
+    {
+        level_zero_record().group_count = *groups;
+        return answer_level_zero("list_launch_cooperative");
+    };
 }
 
 /// @brief Fills in the functions of modules and kernels.
@@ -398,6 +406,13 @@ inline void add_fake_modules(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     {
         properties->argument_count = level_zero_record().argument_count;
         return 0;
+    };
+    api.kernel_suggest_cooperative_groups = [](void*, std::uint32_t* count)
+    {
+        // The device holds 1,024 work-items of any kernel.
+        const auto& size = level_zero_record().group_size;
+        *count = 1024 / (size[0] * size[1] * size[2]);
+        return answer_level_zero("kernel_suggest_cooperative_groups");
     };
     api.kernel_set_group_size = [](void*, std::uint32_t x, std::uint32_t y, std::uint32_t z)
     {

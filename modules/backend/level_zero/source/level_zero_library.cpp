@@ -107,7 +107,8 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.list_copy, "zeCommandListAppendMemoryCopy")
                 .find(api.list_copy_region, "zeCommandListAppendMemoryCopyRegion")
                 .find(api.list_fill, "zeCommandListAppendMemoryFill")
-                .find(api.list_launch, "zeCommandListAppendLaunchKernel");
+                .find(api.list_launch, "zeCommandListAppendLaunchKernel")
+                .find(api.list_launch_cooperative, "zeCommandListAppendLaunchCooperativeKernel");
             finder.find(api.event_pool_create, "zeEventPoolCreate")
                 .find(api.event_pool_destroy, "zeEventPoolDestroy")
                 .find(api.event_create, "zeEventCreate")
@@ -126,6 +127,8 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.kernel_create, "zeKernelCreate")
                 .find(api.kernel_destroy, "zeKernelDestroy")
                 .find(api.kernel_get_properties, "zeKernelGetProperties")
+                .find(api.kernel_suggest_cooperative_groups,
+                      "zeKernelSuggestMaxCooperativeGroupCount")
                 .find(api.kernel_set_group_size, "zeKernelSetGroupSize")
                 .find(api.kernel_set_argument, "zeKernelSetArgumentValue")
                 .find(api.kernel_set_indirect_access, "zeKernelSetIndirectAccess");

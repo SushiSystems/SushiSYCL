@@ -71,6 +71,7 @@ namespace SushiSYCL::LevelZeroBackend
     inline constexpr std::uint32_t K_ACCESS_TOGETHER = 4;   /**< ..._CAP_FLAG_CONCURRENT */
     inline constexpr std::uint32_t K_ACCESS_ATOMIC = 8;     /**< ..._CAP_FLAG_CONCURRENT_ATOMIC */
     inline constexpr std::uint32_t K_GROUP_COMPUTES = 1;    /**< ..._GROUP_PROPERTY_FLAG_COMPUTE */
+    inline constexpr std::uint32_t K_GROUP_COOPERATES = 4;  /**< ..._FLAG_COOPERATIVE_KERNELS */
     inline constexpr std::uint32_t K_QUEUE_IN_ORDER = 2;    /**< COMMAND_QUEUE_FLAG_IN_ORDER */
     inline constexpr std::uint32_t K_QUEUE_ASYNCHRONOUS = 2; /**< COMMAND_QUEUE_MODE_ASYNCHRONOUS */
     inline constexpr std::uint32_t K_EVENT_HOST_VISIBLE = 1; /**< EVENT_POOL_FLAG_HOST_VISIBLE */
@@ -364,6 +365,9 @@ namespace SushiSYCL::LevelZeroBackend
                              std::uint32_t count, void** waits) = nullptr;
             int (*list_launch)(void* list, void* kernel, const GroupCount* groups, void* signal,
                                std::uint32_t count, void** waits) = nullptr;
+            int (*list_launch_cooperative)(void* list, void* kernel, const GroupCount* groups,
+                                           void* signal, std::uint32_t count,
+                                           void** waits) = nullptr;
             int (*event_pool_create)(void* context, const EventPoolDescription* description,
                                      std::uint32_t device_count, void** devices,
                                      void** pool) = nullptr;
@@ -393,6 +397,7 @@ namespace SushiSYCL::LevelZeroBackend
                                  void** kernel) = nullptr;
             int (*kernel_destroy)(void* kernel) = nullptr;
             int (*kernel_get_properties)(void* kernel, KernelProperties* properties) = nullptr;
+            int (*kernel_suggest_cooperative_groups)(void* kernel, std::uint32_t* count) = nullptr;
             int (*kernel_set_group_size)(void* kernel, std::uint32_t x, std::uint32_t y,
                                          std::uint32_t z) = nullptr;
             int (*kernel_set_argument)(void* kernel, std::uint32_t index, std::size_t size,

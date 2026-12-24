@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string_view>
@@ -57,6 +58,13 @@ namespace SushiSYCL::LevelZeroBackend
 
             /// @brief Gives @p launch of this kernel to the command list @p list.
             Status launch(void* list, const GpuBackend::GridLaunch& launch);
+
+            /// @brief Returns how many groups of the sizes of @p launch the device runs at once.
+            [[nodiscard]] Result<std::uint64_t>
+            resident_groups(const GpuBackend::GridLaunch& launch);
+
+            /// @brief Gives @p launch to @p list with all its groups at once.
+            Status launch_together(void* list, const GpuBackend::GridLaunch& launch);
 
         private:
             /// @brief Takes over @p kernel.

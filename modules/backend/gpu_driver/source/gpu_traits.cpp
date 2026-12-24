@@ -36,6 +36,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_aspects.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 #include <SushiSYCL/matrix_products/matrix_product_queries.hpp>
@@ -169,7 +170,11 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_ASPECT_USM_ATOMIC_SHARED,
                  traits.has_concurrent_shared_memory && traits.has_host_atomics)
             .set(Runtime::K_ASPECT_USM_SYSTEM, traits.reaches_system_memory)
-            .set(Runtime::K_ASPECT_FREE_MEMORY, traits.tells_free_memory);
+            .set(Runtime::K_ASPECT_FREE_MEMORY, traits.tells_free_memory)
+            .set(Runtime::K_WORK_GROUP_PROGRESS,
+                 static_cast<std::uint64_t>(traits.work_group_progress))
+            .set(Runtime::K_SUB_GROUP_PROGRESS,
+                 static_cast<std::uint64_t>(traits.sub_group_progress));
         add_identity(facts, traits);
         if (traits.units)
         {

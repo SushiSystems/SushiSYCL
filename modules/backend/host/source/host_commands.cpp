@@ -34,6 +34,7 @@
 #include <cstring>
 
 #include "range_chunks.hpp"
+#include "resident_groups.hpp"
 
 namespace SushiSYCL::HostBackend
 {
@@ -81,6 +82,11 @@ namespace SushiSYCL::HostBackend
                 worker.workers.group_runner(thread).run(
                     command, {group / columns / rows, group / columns % rows, group % columns});
             });
+    }
+
+    void run_command(const ResidentGroupCommand& command, HostWorker& /*worker*/)
+    {
+        command.residents->run(command);
     }
 
     void run_command(const CopyCommand& command, HostWorker& /*worker*/)

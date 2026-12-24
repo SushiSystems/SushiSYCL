@@ -46,6 +46,8 @@ using namespace SushiSYCL::HipBackend;
 
 static_assert(int{hipDeviceAttributeConcurrentManagedAccess} ==
               static_cast<int>(HipAttribute::HasConcurrentAccess));
+static_assert(int{hipDeviceAttributeCooperativeLaunch} ==
+              static_cast<int>(HipAttribute::LaunchesTogether));
 static_assert(int{hipDeviceAttributeHostNativeAtomicSupported} ==
               static_cast<int>(HipAttribute::HasHostAtomics));
 static_assert(int{hipDeviceAttributeIntegrated} == static_cast<int>(HipAttribute::IsIntegrated));

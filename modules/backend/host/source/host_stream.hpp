@@ -40,6 +40,8 @@
 
 namespace SushiSYCL::HostBackend
 {
+    class ResidentGroups;
+
     /// @brief Hands commands to the workers of a context and returns at once.
     class HostStream final : public Runtime::Stream
     {
@@ -60,6 +62,10 @@ namespace SushiSYCL::HostBackend
             Status wait_for(const Runtime::Marker& marker) override;
             Status record(Runtime::Marker& marker) override;
             Status synchronise() override;
+
+            /// @brief Gives @p launch, whose groups @p residents runs at once.
+            /// @pre @p launch has work-groups, and @p residents have started and outlive the stream.
+            Status launch_together(const Runtime::KernelLaunch& launch, ResidentGroups& residents);
 
         private:
             std::shared_ptr<CommandLane> lane_;
