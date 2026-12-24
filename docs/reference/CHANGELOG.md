@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — enqueue_functions: Added the functions of the oneAPI extension that give a command and return no event (`modules/extension/enqueue_functions/`).
+- 2026-12-24 — kernel_properties: Added the properties a kernel type states about itself, such as `work_group_size` and `sub_group_size` (`modules/extension/kernel_properties/`).
+- 2026-12-24 — queues: Added the hints `prefetch` and `mem_advise` to `queue` and `handler` (`modules/api/queues/`).
 - 2026-12-24 — commands: Added `KernelNeeds`, by which a kernel type fixes the sizes of its groups and names what a device must have (`modules/direct/commands/`).
 - 2026-12-24 — queues: Added the barriers of the oneAPI extension to `queue` and `handler` (`modules/api/queues/`).
 - 2026-12-24 — matrix: Added `joint_matrix`, its operations and `matrix_combinations`, which lists products on NVIDIA GPUs (`modules/extension/matrix/`).

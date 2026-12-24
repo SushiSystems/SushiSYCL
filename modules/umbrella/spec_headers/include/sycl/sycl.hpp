@@ -78,6 +78,10 @@
 #include <SushiSYCL/index_space/nd_range.hpp>
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/index_space/sub_group.hpp>
+#include <SushiSYCL/kernel_properties/device_has.hpp>
+#include <SushiSYCL/kernel_properties/embedded_properties.hpp>
+#include <SushiSYCL/kernel_properties/sub_group_size.hpp>
+#include <SushiSYCL/kernel_properties/work_group_size.hpp>
 #include <SushiSYCL/math/common_functions.hpp>
 #include <SushiSYCL/math/fast_functions.hpp>
 #include <SushiSYCL/math/geometric_functions.hpp>

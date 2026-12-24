@@ -97,6 +97,8 @@ set(SUSHISYCL_MODULE_TIERS
     usm_allocation      api
     property_lists      extension
     matrix              extension
+    kernel_properties   extension
+    enqueue_functions   extension
     spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
@@ -227,7 +229,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     usm_allocation      properties
     usm_allocation      queues
     matrix_products     device_info
-    matrix              property_lists)
+    matrix              property_lists
+    kernel_properties   property_lists
+    enqueue_functions   property_lists)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

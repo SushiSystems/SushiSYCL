@@ -105,6 +105,8 @@ lists what is missing.
   [`queues`](../modules/api/queues/README.md),
   [`usm_allocation`](../modules/api/usm_allocation/README.md)
 - extension: [`property_lists`](../modules/extension/property_lists/README.md),
-  [`matrix`](../modules/extension/matrix/README.md)
+  [`matrix`](../modules/extension/matrix/README.md),
+  [`kernel_properties`](../modules/extension/kernel_properties/README.md),
+  [`enqueue_functions`](../modules/extension/enqueue_functions/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

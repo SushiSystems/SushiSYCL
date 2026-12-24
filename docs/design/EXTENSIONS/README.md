@@ -58,6 +58,12 @@ The owner named this as the interoperation the stack needs. Page
 [EXTERNAL_RESOURCES](EXTERNAL_RESOURCES.md) holds the calls, the handle rules and what happens to a
 signal after a failure.
 
+**Ruling: a property states what it asks for.** Each kernel property has a function that adds its
+part to the needs of the kernel, and the launch reads the sum. A new property is one more type, and
+neither the queue nor the reading changes. The launch functions take no kernel property beside the
+kernel, as the specification of the enqueue functions says, so the kernel's own `get` is the one
+source.
+
 **Ruling: an extension keeps its vendor's names.** The specification sets
 `sycl::ext::<vendorstring>` aside so that extensions of different vendors do not collide, and
 section 6.3.1 asks nothing else. SushiSYCL offers the same extension under the same name, which is
@@ -102,21 +108,20 @@ lists no product, and sushiblas takes its path without matrices there.
 | `runtime/device_architecture` | runtime | The key of the device's architecture |
 | `runtime/matrix_products` | runtime | The key of the fragments a device multiplies |
 | `extension/property_lists` | extension | `properties`, `property_value`, and the sorting that makes two lists of the same properties one type |
-| `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for` and the other launch functions without an event |
+| `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for`, `barrier` and the other functions without an event |
 | `extension/external_memory` | extension | The import, map, unmap and release calls, `supports_importing_handle_type`, the handle types, the aspect |
 | `extension/external_semaphore` | extension | The import and release calls, the wait and signal commands of `queue` and `handler`, the aspect |
 | `extension/intel_device_info` | extension | The Intel device descriptors and their aspects |
 | `extension/device_architecture` | extension | The `architecture` enumeration and `ext_oneapi_architecture_is` |
 | `extension/forward_progress` | extension | The progress capabilities, root groups, `use_root_sync` |
-| `extension/kernel_properties` | extension | `properties_tag`, `sub_group_size` and the other kernel properties |
-| `extension/group_local_memory` | extension | `group_local_memory_for_overwrite` and `group_local_memory` |
+| `extension/kernel_properties` | extension | `properties_tag`, `sub_group_size` and the other kernel properties, and what they ask of a launch |
 | `extension/matrix` | extension | `joint_matrix` and its operations over the target's matrix primitives, `matrix_combinations`, the prefetch hint |
 
 ### How each maps
 
 | Extension | Runtime path |
 | --- | --- |
-| Enqueue functions | The in-order queue's launch path with no event object made |
+| Enqueue functions | The member functions of `queue` and `handler`, whose event is dropped. An in-order queue makes a marker when somebody asks for the end of a command, so a dropped event costs its share of the queue alone |
 | Enqueue barrier | Members of `queue` and `handler`. On an in-order queue, a command without work behind the given events; on an out-of-order queue, the last barrier that every later command goes behind (API). A list that is given and empty holds nothing, as the specification says |
 | Peer access | `PeerAccessCapability` on the context; `cuda` answers it, `host` does not have it. On the single-GPU development machine, phase 3 tests single-device queries, fake multi-device capability unit tests and `cuda.h` ABI checks; physical two-GPU transfer stays unverified until run on a two-GPU host |
 | External memory | `ExternalMemoryCapability`; `cuda` imports Win32 NT handles (tested on Windows) and POSIX opaque file descriptors (Linux GPU verification awaits a native Linux GPU or a confirmed WSL2 probe; BACKENDS, Open question 5) |
@@ -124,15 +129,15 @@ lists no product, and sushiblas takes its path without matrices there.
 | Intel device info | Keys of `runtime/intel_device_info`; `cuda` answers `uuid`, `pci_address` and `free_memory` |
 | Device architecture | The key of `runtime/device_architecture`: `nvidia_gpu_sm_86` on the RTX 3080 Ti, `x86_64` on the host |
 | Forward progress | `use_root_sync` validates residency through `CooperativeLaunchCapability::max_active_work_groups` and launches concurrently (`cuLaunchCooperativeKernel` on `cuda`, one dedicated OS worker thread per work-group on `host` so atomic spin loops in `ticketed_launch.hpp` never deadlock); `kernel::ext_oneapi_get_info` exposes `max_num_work_groups` on kernels from `api/kernel_bundles` (API). `group_barrier(root_group)` is deferred after v0.1.0 since no consumer calls it; progress capabilities are keys of `runtime/forward_progress` |
-| Kernel properties | Read at compile time from both `get(properties_tag)` on the kernel functor and launch-site `properties{...}` arguments; `work_group_size<N...>` becomes a constant in the kernel and `.reqntid` in the PTX (COMPILATION, page CODE_GENERATION); emits SPIR-V `SubgroupSize` when `sub_group_size<N>` is specified on Intel targets, and throws `errc::kernel_not_supported` when the device lacks a requested size |
-| Group local memory | The contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
+| Kernel properties | Read at compile time from `get(properties_tag)` of the kernel's type, through `KernelNeeds` of the direct tier (API, page DIRECT), so the queue knows no extension. A size of a work-group is a constant in the kernel, `.reqntid` in the PTX and `LocalSize` in SPIR-V; `sub_group_size<N>` is `SubgroupSize` in SPIR-V (COMPILATION, page CODE_GENERATION). Groups the kernel does not take throw `errc::nd_range`, and a device without the size or an aspect throws `errc::kernel_not_supported` |
+| Group local memory | `api/memory_spaces`, over the contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
 | Matrix | The target's matrix primitives; `matrix_combinations` reads `K_HALF_PRODUCT_EDGE`, which `cuda` answers with 16 |
 
 ## Phases
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | planned |
+| 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | built |
 | 2 | Device architecture, Intel device information, forward progress and root groups | planned |
 | 3 | Peer access, external memory and external semaphores on cuda (page EXTERNAL_RESOURCES) | planned |
 | 4 | Property lists and joint_matrix on NVPTX | built |

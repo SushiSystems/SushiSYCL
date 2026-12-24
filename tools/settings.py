@@ -144,6 +144,8 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("usm_allocation", "queues"),
     ("matrix_products", "device_info"),
     ("matrix", "property_lists"),
+    ("kernel_properties", "property_lists"),
+    ("enqueue_functions", "property_lists"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"
