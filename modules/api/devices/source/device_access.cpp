@@ -37,6 +37,7 @@
 #include <vector>
 
 #include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/backend_interface/device_flag.hpp>
 #include <SushiSYCL/device_info/device_query.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/runtime_root/process_runtime.hpp>
@@ -123,7 +124,8 @@ namespace SushiSYCL::Api
         return at_boundary("a query of a device",
                            [&]
                            {
-                               const Result<bool> known = answer_of<bool>(device, query);
+                               const Result<bool> known = Runtime::ask_flag(
+                                   device->device(), Runtime::DeviceQuery<bool>(query));
                                answer = known && known.value();
                                return known.status();
                            });

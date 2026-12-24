@@ -47,14 +47,6 @@ namespace SushiSYCL::Api
     /// @brief Returns whether @p device has @p feature; it lacks one nobody can tell of.
     [[nodiscard]] inline bool has_aspect(DeviceHandle device, sycl::aspect feature) noexcept
     {
-        const ProcessorKind kind = identify_device(device).kind;
-        switch (feature)
-        {
-            case sycl::aspect::cpu: return kind == ProcessorKind::Cpu;
-            case sycl::aspect::gpu: return kind == ProcessorKind::Gpu;
-            case sycl::aspect::accelerator: return kind == ProcessorKind::Accelerator;
-            default: break;
-        }
         const auto position = static_cast<std::size_t>(feature);
         bool answer = false;
         return position < K_ASPECT_COUNT &&

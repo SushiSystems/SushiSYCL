@@ -7,6 +7,7 @@ the plugins below include them, and neither includes the other.
 | --- | --- |
 | `backend.hpp` | `Backend`, which finds the platforms, and `Platform` |
 | `device.hpp` | `Device`, which answers queries and opens a context, and `ask()` for a typed answer |
+| `device_flag.hpp` | `ask_flag()`, a yes or no about a device, also where the runtime knows it in place of the backend |
 | `context.hpp` | `Context`, which creates streams and markers and hands out capabilities |
 | `stream.hpp` | `Stream`, one in-order lane of commands, and `SetPattern` |
 | `kernel_launch.hpp`, `strided_copy.hpp` | What a launch and a copy of rows need |

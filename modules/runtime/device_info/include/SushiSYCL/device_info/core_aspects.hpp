@@ -34,6 +34,15 @@
 
 namespace SushiSYCL::Runtime
 {
+    /// @brief Asks whether the device is the CPU of the host.
+    inline constexpr DeviceQuery<bool> K_ASPECT_CPU{"aspect::cpu"};
+
+    /// @brief Asks whether the device is a graphics processor.
+    inline constexpr DeviceQuery<bool> K_ASPECT_GPU{"aspect::gpu"};
+
+    /// @brief Asks whether the device is another processor made to compute.
+    inline constexpr DeviceQuery<bool> K_ASPECT_ACCELERATOR{"aspect::accelerator"};
+
     /// @brief Asks whether kernels may use 16-bit floating point.
     inline constexpr DeviceQuery<bool> K_ASPECT_FP16{"aspect::fp16"};
 

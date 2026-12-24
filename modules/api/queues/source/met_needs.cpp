@@ -36,6 +36,7 @@
 #include <vector>
 
 #include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/backend_interface/device_flag.hpp>
 #include <SushiSYCL/commands/device_needs.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/device_info/device_query.hpp>
@@ -53,6 +54,7 @@ namespace SushiSYCL::Api
                 Runtime::ask(device, Runtime::K_SUB_GROUP_SIZES);
             return sizes && std::ranges::contains(sizes.value(), size);
         }
+
         /// @brief Returns whether @p device promises at least @p needed where @p question asks.
         bool promises(const Runtime::Device& device,
                       const Runtime::DeviceQuery<std::uint64_t>& question, std::uint8_t needed)
@@ -71,7 +73,7 @@ namespace SushiSYCL::Api
                                 [&device](const char* flag)
                                 {
                                     const Result<bool> answer =
-                                        Runtime::ask(device, Runtime::DeviceQuery<bool>(flag));
+                                        Runtime::ask_flag(device, Runtime::DeviceQuery<bool>(flag));
                                     return answer && answer.value();
                                 });
         if (!has_everything)

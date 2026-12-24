@@ -32,13 +32,13 @@
 
 #include "distinct_names.hpp"
 
-static_assert(are_distinct(SushiSYCL::Runtime::K_ASPECT_FP16.name(),
-                           SushiSYCL::Runtime::K_ASPECT_FP64.name(),
-                           SushiSYCL::Runtime::K_ASPECT_ATOMIC64.name(),
-                           SushiSYCL::Runtime::K_ASPECT_QUEUE_PROFILING.name(),
-                           SushiSYCL::Runtime::K_ASPECT_USM_DEVICE.name(),
-                           SushiSYCL::Runtime::K_ASPECT_USM_HOST.name(),
-                           SushiSYCL::Runtime::K_ASPECT_USM_ATOMIC_HOST.name(),
-                           SushiSYCL::Runtime::K_ASPECT_USM_SHARED.name(),
-                           SushiSYCL::Runtime::K_ASPECT_USM_ATOMIC_SHARED.name(),
-                           SushiSYCL::Runtime::K_ASPECT_USM_SYSTEM.name()));
+static_assert(are_distinct(
+    SushiSYCL::Runtime::K_ASPECT_CPU.name(), SushiSYCL::Runtime::K_ASPECT_GPU.name(),
+    SushiSYCL::Runtime::K_ASPECT_ACCELERATOR.name(), SushiSYCL::Runtime::K_ASPECT_FP16.name(),
+    SushiSYCL::Runtime::K_ASPECT_FP64.name(), SushiSYCL::Runtime::K_ASPECT_ATOMIC64.name(),
+    SushiSYCL::Runtime::K_ASPECT_QUEUE_PROFILING.name(),
+    SushiSYCL::Runtime::K_ASPECT_USM_DEVICE.name(), SushiSYCL::Runtime::K_ASPECT_USM_HOST.name(),
+    SushiSYCL::Runtime::K_ASPECT_USM_ATOMIC_HOST.name(),
+    SushiSYCL::Runtime::K_ASPECT_USM_SHARED.name(),
+    SushiSYCL::Runtime::K_ASPECT_USM_ATOMIC_SHARED.name(),
+    SushiSYCL::Runtime::K_ASPECT_USM_SYSTEM.name()));

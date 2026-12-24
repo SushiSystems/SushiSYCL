@@ -17,4 +17,5 @@ sushisycl_add_module_tests(
         compile_strided_copy.cpp
         test_context.cpp
         test_device.cpp
+        test_device_flag.cpp
         test_module_cache.cpp)

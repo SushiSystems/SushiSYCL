@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — devices: Fixed `device_has<aspect::gpu>` and its like, which refused a kernel on a device of that very kind (`modules/api/queues/`).
 - 2026-12-24 — status: Added `GraphMisuse`, for a call a graph does not allow (`modules/foundation/status/`).
 - 2026-12-24 — imported_resources: Added memory and semaphores of Vulkan in a queue, by the calls of the oneAPI extension for bindless images (`modules/extension/imported_resources/`).
 - 2026-12-24 — peer_memory: Added the members of `device` that open its memory to the kernels of another device (`modules/extension/peer_memory/`).

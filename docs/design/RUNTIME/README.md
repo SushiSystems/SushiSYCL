@@ -192,7 +192,9 @@ backend implements the ones it supports and the interfaces stay narrow.
 A device query is a typed key of `runtime/device_info`. That module holds the key and value types
 and the keys of SYCL 2020's own queries; a module that adds queries, such as an extension, declares
 its keys in a runtime module of its own, and a device answers a key it does not know with
-`unsupported`. Adding a query edits no existing module.
+`unsupported`. Adding a query edits no existing module. `ask_flag` of `runtime/backend_interface`
+answers the yes-or-no questions a backend is not asked: the three aspects that name a kind of
+device.
 
 The plugin entry point is `sushisycl_backend_entry(std::uint32_t abi_version, Backend** backend)`,
 with C linkage. It returns the ABI version the plugin was built for and hands over a backend only
