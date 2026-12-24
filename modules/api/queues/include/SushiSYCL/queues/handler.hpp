@@ -213,15 +213,15 @@ namespace sycl
                         });
                 }
 
-                /// @brief Holds the commands that follow in the queue until those @p earlier names
-                /// have ended; without a name it holds nothing.
+                /// @brief Holds the commands that follow in the queue until those @p earlier names, and
+                /// those the group depends on, have ended; without any it holds nothing.
                 void ext_oneapi_barrier(const std::vector<event>& earlier)
                 {
                     depends_on(earlier);
                     command_.keep(
-                        [is_barrier = !earlier.empty()](SushiSYCL::Api::QueueCommands& queue)
+                        [](SushiSYCL::Api::QueueCommands& queue)
                         {
-                            if (is_barrier)
+                            if (queue.dependencies().count != 0)
                             {
                                 queue.block(SushiSYCL::Api::BarrierKind::BehindDependencies);
                             }
@@ -236,6 +236,20 @@ namespace sycl
                         {
                             queue.copy(destination, source, size);
                         });
+                }
+
+                /// @brief Announces that the device will use the memory; no device moves it ahead, so the
+                /// command ends with those it depends on.
+                void prefetch(void* /*memory*/, std::size_t /*size*/)
+                {
+                    keep_nothing();
+                }
+
+                /// @brief Describes the use of the memory by a number of the backend; no backend acts on
+                /// it, so the command ends with those it depends on.
+                void mem_advise(void* /*memory*/, std::size_t /*size*/, int /*advice*/)
+                {
+                    keep_nothing();
                 }
 
                 /// @brief Copies @p count elements from @p source to @p destination.
@@ -281,10 +295,7 @@ namespace sycl
                 void update_host(accessor<DataT, Dimensions, Mode, Target, IsPlaceholder> data)
                 {
                     accesses_.move_to_host(SushiSYCL::Api::AccessorParts::data_in(accesses_, data));
-                    command_.keep(
-                        [](SushiSYCL::Api::QueueCommands& /*queue*/)
-                        {
-                        });
+                    keep_nothing();
                 }
 
                 /// @brief Writes @p value to each element of @p destination.
@@ -326,6 +337,15 @@ namespace sycl
                 handler(SushiSYCL::Api::SharedQueue& queue, const device& target) noexcept
                     : accesses_(queue, target)
                 {
+                }
+
+                /// @brief Keeps a command that has no work.
+                void keep_nothing()
+                {
+                    command_.keep(
+                        [](SushiSYCL::Api::QueueCommands& /*queue*/)
+                        {
+                        });
                 }
 
                 /// @brief Keeps @p function until @p give gets it with the queue; its placeholder

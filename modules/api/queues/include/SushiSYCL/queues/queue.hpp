@@ -272,7 +272,7 @@ namespace sycl
                 {
                     if (earlier.empty())
                     {
-                        return SushiSYCL::Api::QueueCommands(record_->share, {}).finish();
+                        return end_behind({});
                     }
                     return block(List(earlier), SushiSYCL::Api::BarrierKind::BehindDependencies);
                 }
@@ -492,6 +492,47 @@ namespace sycl
                     return copy_bytes(List(earlier), destination, source, size);
                 }
 
+                /// @brief Announces that the device will use the memory; no device moves
+                /// them ahead, so the command ends with those before.
+                event prefetch(void* /*memory*/, std::size_t /*size*/)
+                {
+                    return end_behind({});
+                }
+
+                /// @brief Announces the use of the memory behind @p earlier.
+                event prefetch(void* /*memory*/, std::size_t /*size*/, event earlier)
+                {
+                    return end_behind(List(earlier));
+                }
+
+                /// @brief Announces the use of the memory behind @p earlier.
+                event prefetch(void* /*memory*/, std::size_t /*size*/,
+                               const std::vector<event>& earlier)
+                {
+                    return end_behind(List(earlier));
+                }
+
+                /// @brief Describes the use of the memory by a number of the backend;
+                /// no backend acts on it, so the command ends with those before.
+                event mem_advise(void* /*memory*/, std::size_t /*size*/, int /*advice*/)
+                {
+                    return end_behind({});
+                }
+
+                /// @brief Describes the use of the memory behind @p earlier.
+                event mem_advise(void* /*memory*/, std::size_t /*size*/, int /*advice*/,
+                                 event earlier)
+                {
+                    return end_behind(List(earlier));
+                }
+
+                /// @brief Describes the use of the memory behind @p earlier.
+                event mem_advise(void* /*memory*/, std::size_t /*size*/, int /*advice*/,
+                                 const std::vector<event>& earlier)
+                {
+                    return end_behind(List(earlier));
+                }
+
                 /// @brief Copies @p count elements from @p source to @p destination.
                 template <typename Element>
                 event copy(const Element* source, Element* destination, std::size_t count)
@@ -673,6 +714,12 @@ namespace sycl
                     SushiSYCL::Api::QueueCommands commands(record_->share, earlier.view());
                     commands.block(kind);
                     return commands.finish();
+                }
+
+                /// @brief Gives a command without work, behind @p earlier.
+                event end_behind(const List& earlier)
+                {
+                    return SushiSYCL::Api::QueueCommands(record_->share, earlier.view()).finish();
                 }
 
                 /// @brief Copies @p size bytes, behind @p earlier.

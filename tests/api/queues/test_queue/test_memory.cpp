@@ -105,3 +105,23 @@ TEST(Medium_QueueMemory, RunsACommandBehindTheOneOfAnotherQueue)
     downstream.copy(numbers.data(), copy.data(), copy.size(), filled).wait();
     EXPECT_EQ(copy.back(), 9);
 }
+
+TEST(Medium_QueueMemory, EndsAHintBehindTheCommandsItDependsOn)
+{
+    queue made;
+    Numbers numbers{};
+    const sycl::event filled = made.fill(numbers.data(), 3, numbers.size());
+    made.prefetch(numbers.data(), sizeof(numbers), filled).wait();
+    EXPECT_EQ(numbers.back(), 3);
+    const sycl::event again = made.fill(numbers.data(), 4, numbers.size());
+    made.mem_advise(numbers.data(), sizeof(numbers), 0, again).wait();
+    EXPECT_EQ(numbers.back(), 4);
+    made.submit(
+            [&](sycl::handler& group)
+            {
+                group.depends_on(made.fill(numbers.data(), 5, numbers.size()));
+                group.prefetch(numbers.data(), sizeof(numbers));
+            })
+        .wait();
+    EXPECT_EQ(numbers.back(), 5);
+}

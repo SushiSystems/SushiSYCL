@@ -137,6 +137,22 @@ TEST(Medium_QueueBarriers, AreCommandsOfAHandlerToo)
     EXPECT_EQ(number.seen(), 7);
 }
 
+TEST(Medium_QueueBarriers, HoldWhatFollowsBehindTheDependenciesOfTheirGroup)
+{
+    sycl::queue queue;
+    SlowNumber number;
+    const sycl::event set = number.set_in(queue);
+    queue.submit(
+        [&set](sycl::handler& group)
+        {
+            group.ext_oneapi_barrier(std::vector<sycl::event>{});
+            group.depends_on(set);
+        });
+    number.read_in(queue);
+    queue.wait();
+    EXPECT_EQ(number.seen(), 7);
+}
+
 TEST(Medium_QueueBarriers, HoldNothingWithAnEmptyList)
 {
     sycl::queue queue;

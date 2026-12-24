@@ -96,7 +96,8 @@ One or more objects of `sycl::reduction` may stand between the extent and the ke
 (`modules/api/reduction/`). The exported `issue_launch` lends such a kernel memory of its lane,
 which the kernels of the lane use one after the other.
 
-The two USM hints and kernel bundles are not declared yet.
+`prefetch` and `mem_advise` are hints, and no backend acts on them: they end behind what they depend
+on. Kernel bundles are not declared yet.
 
 The module depends on `access_modes`, `accessors`, `buffer_requests`, `buffers`, `commands`,
 `devices`, `event_tickets`, `events`, `exceptions`, `index_space`, `item_shapes`, `launch`,
