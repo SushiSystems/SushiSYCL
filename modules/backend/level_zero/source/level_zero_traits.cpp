@@ -1,0 +1,142 @@
+/**************************************************************************/
+/* level_zero_traits.cpp                                                  */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file level_zero_traits.cpp
+ * @brief Asks Level Zero about a GPU.
+ * @author Mustafa Garip
+ * @see modules/backend/level_zero/README.md
+ */
+
+#include "level_zero_traits.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace SushiSYCL::LevelZeroBackend
+{
+    namespace
+    {
+        /// @brief Returns the list @p ask fills, or an empty one when the driver refuses it.
+        template <typename Properties, typename Ask>
+        std::vector<Properties> list_of(Ask ask, void* device)
+        {
+            std::uint32_t count = 0;
+            if (ask(device, &count, nullptr) != 0)
+            {
+                return {};
+            }
+            std::vector<Properties> properties(count);
+            if (ask(device, &count, properties.data()) != 0)
+            {
+                return {};
+            }
+            properties.resize(count);
+            return properties;
+        }
+
+        /// @brief Returns the bytes of all memories of @p device.
+        std::uint64_t memory_of(const LevelZeroApi& api, void* device)
+        {
+            std::uint64_t bytes = 0;
+            for (const DeviceMemoryProperties& memory :
+                 list_of<DeviceMemoryProperties>(api.device_get_memory_properties, device))
+            {
+                bytes += memory.bytes;
+            }
+            return bytes;
+        }
+
+        /// @brief Returns the bytes of the largest cache of @p device.
+        std::uint64_t cache_of(const LevelZeroApi& api, void* device)
+        {
+            std::uint64_t bytes = 0;
+            for (const DeviceCacheProperties& cache :
+                 list_of<DeviceCacheProperties>(api.device_get_cache_properties, device))
+            {
+                bytes = std::max<std::uint64_t>(bytes, cache.bytes);
+            }
+            return bytes;
+        }
+
+        /// @brief Returns the time of one tick of a timer of @p frequency, rounded up.
+        std::uint64_t nanoseconds_per_tick(std::uint64_t frequency) noexcept
+        {
+            constexpr std::uint64_t K_SECOND = 1'000'000'000;
+            return frequency == 0 ? K_SECOND : (K_SECOND + frequency - 1) / frequency;
+        }
+
+        /// @brief Returns whether @p capabilities hold every bit of @p wanted.
+        bool has_all(std::uint32_t capabilities, std::uint32_t wanted) noexcept
+        {
+            return (capabilities & wanted) == wanted;
+        }
+    } // namespace
+
+    GpuBackend::GpuTraits read_level_zero_traits(const LevelZeroApi& api, void* device,
+                                                 const DeviceProperties& properties,
+                                                 std::string driver_version)
+    {
+        // A question the driver refuses leaves its answers at zero, which offers nothing.
+        DeviceComputeProperties compute;
+        static_cast<void>(api.device_get_compute_properties(device, &compute));
+        DeviceModuleProperties module;
+        static_cast<void>(api.device_get_module_properties(device, &module));
+        DeviceMemoryAccess access;
+        static_cast<void>(api.device_get_memory_access(device, &access));
+
+        GpuBackend::GpuTraits traits;
+        traits.name = properties.name.data();
+        constexpr std::uint32_t K_INTEL = 0x8086;
+        traits.vendor = properties.vendor_id == K_INTEL ? "Intel Corporation" : "unknown";
+        traits.vendor_id = properties.vendor_id;
+        traits.version = "device " + std::to_string(properties.device_id);
+        traits.driver_version = std::move(driver_version);
+        traits.compute_units = std::uint64_t{properties.subslice_units} *
+                               properties.slice_subslices * properties.slices;
+        traits.memory_bytes = memory_of(api, device);
+        traits.allocation_bytes = properties.allocation_bytes;
+        traits.cache_bytes = cache_of(api, device);
+        traits.local_memory_bytes = compute.local_memory_bytes;
+        traits.group_items = compute.group_items;
+        traits.group_sizes = {compute.group_sizes[2], compute.group_sizes[1],
+                              compute.group_sizes[0]};
+        const auto* const sizes = compute.sub_group_sizes.data();
+        traits.sub_group_sizes.assign(
+            sizes, sizes + std::min<std::size_t>(compute.sub_group_size_count,
+                                                 compute.sub_group_sizes.size()));
+        traits.timer_step_ns = nanoseconds_per_tick(properties.timer_frequency);
+        traits.has_fp16 = has_all(module.flags, K_MODULE_FP16);
+        traits.has_fp64 = has_all(module.flags, K_MODULE_FP64);
+        traits.has_atomic64 = has_all(module.flags, K_MODULE_ATOMIC64);
+        traits.shares_host_memory = has_all(properties.flags, K_DEVICE_INTEGRATED);
+        traits.has_shared_memory = has_all(access.shared, K_ACCESS_READ_WRITE);
+        traits.has_concurrent_shared_memory =
+            has_all(access.shared, K_ACCESS_TOGETHER | K_ACCESS_ATOMIC);
+        traits.has_host_atomics = has_all(access.host, K_ACCESS_ATOMIC);
+        traits.reaches_system_memory = has_all(access.system, K_ACCESS_READ_WRITE);
+        return traits;
+    }
+} // namespace SushiSYCL::LevelZeroBackend

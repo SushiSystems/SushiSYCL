@@ -1,0 +1,376 @@
+/**************************************************************************/
+/* driver_api.hpp                                                         */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file driver_api.hpp
+ * @brief Declares the part of Level Zero 1.7 this backend calls.
+ * @author Mustafa Garip
+ * @see modules/backend/level_zero/README.md
+ */
+
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace SushiSYCL::LevelZeroBackend
+{
+    /// @brief Names what a structure given to the driver is.
+    enum class StructureType : std::uint32_t
+    {
+        DeviceComputeProperties = 0x4,      /**< DEVICE_COMPUTE_PROPERTIES */
+        DeviceModuleProperties = 0x5,       /**< DEVICE_MODULE_PROPERTIES */
+        QueueGroupProperties = 0x6,         /**< COMMAND_QUEUE_GROUP_PROPERTIES */
+        DeviceMemoryProperties = 0x7,       /**< DEVICE_MEMORY_PROPERTIES */
+        DeviceMemoryAccessProperties = 0x8, /**< DEVICE_MEMORY_ACCESS_PROPERTIES */
+        DeviceCacheProperties = 0x9,        /**< DEVICE_CACHE_PROPERTIES */
+        DriverProperties = 0x1,             /**< DRIVER_PROPERTIES */
+        ContextDescription = 0xd,           /**< CONTEXT_DESC */
+        QueueDescription = 0xe,             /**< COMMAND_QUEUE_DESC */
+        EventPoolDescription = 0x10,        /**< EVENT_POOL_DESC */
+        EventDescription = 0x11,            /**< EVENT_DESC */
+        DeviceMemoryDescription = 0x15,     /**< DEVICE_MEM_ALLOC_DESC */
+        HostMemoryDescription = 0x16,       /**< HOST_MEM_ALLOC_DESC */
+        ModuleDescription = 0x1b,           /**< MODULE_DESC */
+        KernelDescription = 0x1d,           /**< KERNEL_DESC */
+        KernelProperties = 0x1e,            /**< KERNEL_PROPERTIES */
+        DeviceProperties = 0x20006,         /**< DEVICE_PROPERTIES_1_2; the timer is in Hz. */
+    };
+
+    inline constexpr std::uint32_t K_API_VERSION = 0x10007; /**< ZE_API_VERSION_1_7 */
+    inline constexpr std::uint32_t K_INIT_GPU_ONLY = 1;     /**< ZE_INIT_FLAG_GPU_ONLY */
+    inline constexpr std::uint32_t K_DEVICE_GPU = 1;        /**< ZE_DEVICE_TYPE_GPU */
+    inline constexpr std::uint32_t K_DEVICE_INTEGRATED = 1; /**< DEVICE_PROPERTY_FLAG_INTEGRATED */
+    inline constexpr std::uint32_t K_MODULE_FP16 = 1;       /**< DEVICE_MODULE_FLAG_FP16 */
+    inline constexpr std::uint32_t K_MODULE_FP64 = 2;       /**< DEVICE_MODULE_FLAG_FP64 */
+    inline constexpr std::uint32_t K_MODULE_ATOMIC64 = 4;   /**< DEVICE_MODULE_FLAG_INT64_ATOMICS */
+    inline constexpr std::uint32_t K_ACCESS_READ_WRITE = 1; /**< MEMORY_ACCESS_CAP_FLAG_RW */
+    inline constexpr std::uint32_t K_ACCESS_TOGETHER = 4;   /**< ..._CAP_FLAG_CONCURRENT */
+    inline constexpr std::uint32_t K_ACCESS_ATOMIC = 8;     /**< ..._CAP_FLAG_CONCURRENT_ATOMIC */
+    inline constexpr std::uint32_t K_GROUP_COMPUTES = 1;    /**< ..._GROUP_PROPERTY_FLAG_COMPUTE */
+    inline constexpr std::uint32_t K_QUEUE_IN_ORDER = 2;    /**< COMMAND_QUEUE_FLAG_IN_ORDER */
+    inline constexpr std::uint32_t K_QUEUE_ASYNCHRONOUS = 2; /**< COMMAND_QUEUE_MODE_ASYNCHRONOUS */
+    inline constexpr std::uint32_t K_EVENT_HOST_VISIBLE = 1; /**< EVENT_POOL_FLAG_HOST_VISIBLE */
+    inline constexpr std::uint32_t K_SCOPE_HOST = 4;         /**< EVENT_SCOPE_FLAG_HOST */
+    inline constexpr std::uint32_t K_FORMAT_SPIRV = 0;       /**< MODULE_FORMAT_IL_SPIRV */
+    inline constexpr std::uint32_t K_REACH_ALL_USM = 7;      /**< KERNEL_INDIRECT_ACCESS_FLAG_* */
+    inline constexpr std::uint64_t K_NO_TIME_LIMIT = ~std::uint64_t{0}; /**< UINT64_MAX */
+
+    /// @brief Holds the version of a driver, as `ze_driver_properties_t` lays it out.
+    struct DriverProperties
+    {
+            StructureType type = StructureType::DriverProperties; /**< stype */
+            void* next = nullptr;                                 /**< pNext */
+            std::array<std::uint8_t, 16> uuid{};                  /**< uuid */
+            std::uint32_t version = 0;                            /**< driverVersion */
+    };
+
+    /// @brief Holds what a device is, as `ze_device_properties_t` lays it out.
+    struct DeviceProperties
+    {
+            StructureType type = StructureType::DeviceProperties; /**< stype */
+            void* next = nullptr;                                 /**< pNext */
+            std::uint32_t kind = 0;                               /**< type */
+            std::uint32_t vendor_id = 0;                          /**< vendorId */
+            std::uint32_t device_id = 0;                          /**< deviceId */
+            std::uint32_t flags = 0;                              /**< flags */
+            std::uint32_t subdevice_id = 0;                       /**< subdeviceId */
+            std::uint32_t clock_rate = 0;                         /**< coreClockRate */
+            std::uint64_t allocation_bytes = 0;                   /**< maxMemAllocSize */
+            std::uint32_t hardware_contexts = 0;                  /**< maxHardwareContexts */
+            std::uint32_t queue_priority = 0;                     /**< maxCommandQueuePriority */
+            std::uint32_t unit_threads = 0;                       /**< numThreadsPerEU */
+            std::uint32_t unit_width = 0;                         /**< physicalEUSimdWidth */
+            std::uint32_t subslice_units = 0;                     /**< numEUsPerSubslice */
+            std::uint32_t slice_subslices = 0;                    /**< numSubslicesPerSlice */
+            std::uint32_t slices = 0;                             /**< numSlices */
+            std::uint64_t timer_frequency = 0;                    /**< timerResolution */
+            std::uint32_t timer_bits = 0;                         /**< timestampValidBits */
+            std::uint32_t kernel_timer_bits = 0;                  /**< kernelTimestampValidBits */
+            std::array<std::uint8_t, 16> uuid{};                  /**< uuid */
+            std::array<char, 256> name{};                         /**< name */
+    };
+
+    /// @brief Holds the limits of a launch, as `ze_device_compute_properties_t` lays them out.
+    struct DeviceComputeProperties
+    {
+            StructureType type = StructureType::DeviceComputeProperties; /**< stype */
+            void* next = nullptr;                                        /**< pNext */
+            std::uint32_t group_items = 0;                               /**< maxTotalGroupSize */
+            std::array<std::uint32_t, 3> group_sizes{};                  /**< maxGroupSizeX, Y, Z */
+            std::array<std::uint32_t, 3> group_counts{};    /**< maxGroupCountX, Y, Z */
+            std::uint32_t local_memory_bytes = 0;           /**< maxSharedLocalMemory */
+            std::uint32_t sub_group_size_count = 0;         /**< numSubGroupSizes */
+            std::array<std::uint32_t, 8> sub_group_sizes{}; /**< subGroupSizes */
+    };
+
+    /// @brief Holds what kernels may use, as `ze_device_module_properties_t` lays it out.
+    struct DeviceModuleProperties
+    {
+            StructureType type = StructureType::DeviceModuleProperties; /**< stype */
+            void* next = nullptr;                                       /**< pNext */
+            std::uint32_t spirv_version = 0;              /**< spirvVersionSupported */
+            std::uint32_t flags = 0;                      /**< flags */
+            std::array<std::uint32_t, 3> float_flags{};   /**< fp16flags, fp32flags, fp64flags */
+            std::uint32_t argument_bytes = 0;             /**< maxArgumentsSize */
+            std::uint32_t print_bytes = 0;                /**< printfBufferSize */
+            std::array<std::uint8_t, 16> native_kernel{}; /**< nativeKernelSupported */
+    };
+
+    /// @brief Holds one memory of a device, as `ze_device_memory_properties_t` lays it out.
+    struct DeviceMemoryProperties
+    {
+            StructureType type = StructureType::DeviceMemoryProperties; /**< stype */
+            void* next = nullptr;                                       /**< pNext */
+            std::uint32_t flags = 0;                                    /**< flags */
+            std::uint32_t clock_rate = 0;                               /**< maxClockRate */
+            std::uint32_t bus_width = 0;                                /**< maxBusWidth */
+            std::uint64_t bytes = 0;                                    /**< totalSize */
+            std::array<char, 256> name{};                               /**< name */
+    };
+
+    /// @brief Says how a device reaches USM, as `ze_device_memory_access_properties_t` lays it out.
+    struct DeviceMemoryAccess
+    {
+            StructureType type = StructureType::DeviceMemoryAccessProperties; /**< stype */
+            void* next = nullptr;                                             /**< pNext */
+            std::uint32_t host = 0;          /**< hostAllocCapabilities */
+            std::uint32_t device = 0;        /**< deviceAllocCapabilities */
+            std::uint32_t shared = 0;        /**< sharedSingleDeviceAllocCapabilities */
+            std::uint32_t shared_across = 0; /**< sharedCrossDeviceAllocCapabilities */
+            std::uint32_t system = 0;        /**< sharedSystemAllocCapabilities */
+    };
+
+    /// @brief Holds one cache of a device, as `ze_device_cache_properties_t` lays it out.
+    struct DeviceCacheProperties
+    {
+            StructureType type = StructureType::DeviceCacheProperties; /**< stype */
+            void* next = nullptr;                                      /**< pNext */
+            std::uint32_t flags = 0;                                   /**< flags */
+            std::size_t bytes = 0;                                     /**< cacheSize */
+    };
+
+    /// @brief Holds a kind of engine, as `ze_command_queue_group_properties_t` lays it out.
+    struct QueueGroupProperties
+    {
+            StructureType type = StructureType::QueueGroupProperties; /**< stype */
+            void* next = nullptr;                                     /**< pNext */
+            std::uint32_t flags = 0;                                  /**< flags */
+            std::size_t pattern_bytes = 0; /**< maxMemoryFillPatternSize */
+            std::uint32_t queues = 0;      /**< numQueues */
+    };
+
+    /// @brief Describes a context, as `ze_context_desc_t` lays it out.
+    struct ContextDescription
+    {
+            StructureType type = StructureType::ContextDescription; /**< stype */
+            const void* next = nullptr;                             /**< pNext */
+            std::uint32_t flags = 0;                                /**< flags */
+    };
+
+    /// @brief Describes a queue, as `ze_command_queue_desc_t` lays it out.
+    struct QueueDescription
+    {
+            StructureType type = StructureType::QueueDescription; /**< stype */
+            const void* next = nullptr;                           /**< pNext */
+            std::uint32_t ordinal = 0;                            /**< ordinal */
+            std::uint32_t index = 0;                              /**< index */
+            std::uint32_t flags = 0;                              /**< flags */
+            std::uint32_t mode = 0;                               /**< mode */
+            std::uint32_t priority = 0;                           /**< priority */
+    };
+
+    /// @brief Describes a pool of events, as `ze_event_pool_desc_t` lays it out.
+    struct EventPoolDescription
+    {
+            StructureType type = StructureType::EventPoolDescription; /**< stype */
+            const void* next = nullptr;                               /**< pNext */
+            std::uint32_t flags = 0;                                  /**< flags */
+            std::uint32_t count = 0;                                  /**< count */
+    };
+
+    /// @brief Describes an event, as `ze_event_desc_t` lays it out.
+    struct EventDescription
+    {
+            StructureType type = StructureType::EventDescription; /**< stype */
+            const void* next = nullptr;                           /**< pNext */
+            std::uint32_t index = 0;                              /**< index */
+            std::uint32_t signal_scope = 0;                       /**< signal */
+            std::uint32_t wait_scope = 0;                         /**< wait */
+    };
+
+    /// @brief Describes memory of a device, as `ze_device_mem_alloc_desc_t` lays it out.
+    struct DeviceMemoryDescription
+    {
+            StructureType type = StructureType::DeviceMemoryDescription; /**< stype */
+            const void* next = nullptr;                                  /**< pNext */
+            std::uint32_t flags = 0;                                     /**< flags */
+            std::uint32_t ordinal = 0;                                   /**< ordinal */
+    };
+
+    /// @brief Describes memory of the host, as `ze_host_mem_alloc_desc_t` lays it out.
+    struct HostMemoryDescription
+    {
+            StructureType type = StructureType::HostMemoryDescription; /**< stype */
+            const void* next = nullptr;                                /**< pNext */
+            std::uint32_t flags = 0;                                   /**< flags */
+    };
+
+    /// @brief Describes code, as `ze_module_desc_t` lays it out.
+    struct ModuleDescription
+    {
+            StructureType type = StructureType::ModuleDescription; /**< stype */
+            const void* next = nullptr;                            /**< pNext */
+            std::uint32_t format = K_FORMAT_SPIRV;                 /**< format */
+            std::size_t size = 0;                                  /**< inputSize */
+            const std::uint8_t* code = nullptr;                    /**< pInputModule */
+            const char* build_flags = nullptr;                     /**< pBuildFlags */
+            const void* constants = nullptr;                       /**< pConstants */
+    };
+
+    /// @brief Describes a kernel, as `ze_kernel_desc_t` lays it out.
+    struct KernelDescription
+    {
+            StructureType type = StructureType::KernelDescription; /**< stype */
+            const void* next = nullptr;                            /**< pNext */
+            std::uint32_t flags = 0;                               /**< flags */
+            const char* name = nullptr;                            /**< pKernelName */
+    };
+
+    /// @brief Holds what a kernel needs, as `ze_kernel_properties_t` lays it out.
+    struct KernelProperties
+    {
+            StructureType type = StructureType::KernelProperties; /**< stype */
+            void* next = nullptr;                                 /**< pNext */
+            std::uint32_t argument_count = 0;                     /**< numKernelArgs */
+            std::array<std::uint32_t, 3> group_sizes{};           /**< requiredGroupSizeX, Y, Z */
+            std::uint32_t sub_group_count = 0;                    /**< requiredNumSubGroups */
+            std::uint32_t sub_group_size = 0;                     /**< requiredSubgroupSize */
+            std::uint32_t largest_sub_group = 0;                  /**< maxSubgroupSize */
+            std::uint32_t most_sub_groups = 0;                    /**< maxNumSubgroups */
+            std::uint32_t local_bytes = 0;                        /**< localMemSize */
+            std::uint32_t private_bytes = 0;                      /**< privateMemSize */
+            std::uint32_t spill_bytes = 0;                        /**< spillMemSize */
+            std::array<std::uint8_t, 32> uuid{};                  /**< uuid */
+    };
+
+    /// @brief Holds the part of an array a copy touches, as `ze_copy_region_t` lays it out.
+    struct CopyRegion
+    {
+            std::array<std::uint32_t, 3> origin{}; /**< originX, Y, Z */
+            std::uint32_t width = 0;               /**< width */
+            std::uint32_t height = 0;              /**< height */
+            std::uint32_t depth = 0;               /**< depth */
+    };
+
+    /// @brief Counts the groups of a launch, the fastest dimension first, as `ze_group_count_t`.
+    using GroupCount = std::array<std::uint32_t, 3>;
+
+    /**
+     * @brief Holds the address of each function of Level Zero that is called.
+     *
+     * A driver, a device, a context, a command list, an event, a module and a kernel are opaque
+     * pointers here. Every function returns the number of a `ze_result_t`.
+     */
+    struct LevelZeroApi
+    {
+            int (*init)(std::uint32_t flags) = nullptr;
+            int (*driver_get)(std::uint32_t* count, void** drivers) = nullptr;
+            int (*driver_get_api_version)(void* driver, std::uint32_t* version) = nullptr;
+            int (*driver_get_properties)(void* driver, DriverProperties* properties) = nullptr;
+            int (*device_get)(void* driver, std::uint32_t* count, void** devices) = nullptr;
+            int (*device_get_properties)(void* device, DeviceProperties* properties) = nullptr;
+            int (*device_get_compute_properties)(void* device,
+                                                 DeviceComputeProperties* properties) = nullptr;
+            int (*device_get_module_properties)(void* device,
+                                                DeviceModuleProperties* properties) = nullptr;
+            int (*device_get_memory_properties)(void* device, std::uint32_t* count,
+                                                DeviceMemoryProperties* properties) = nullptr;
+            int (*device_get_memory_access)(void* device, DeviceMemoryAccess* access) = nullptr;
+            int (*device_get_cache_properties)(void* device, std::uint32_t* count,
+                                               DeviceCacheProperties* properties) = nullptr;
+            int (*device_get_queue_groups)(void* device, std::uint32_t* count,
+                                           QueueGroupProperties* groups) = nullptr;
+            int (*context_create)(void* driver, const ContextDescription* description,
+                                  void** context) = nullptr;
+            int (*context_destroy)(void* context) = nullptr;
+            int (*list_create_immediate)(void* context, void* device,
+                                         const QueueDescription* description,
+                                         void** list) = nullptr;
+            int (*list_destroy)(void* list) = nullptr;
+            int (*list_synchronize)(void* list, std::uint64_t nanoseconds) = nullptr;
+            int (*list_wait_on_events)(void* list, std::uint32_t count, void** events) = nullptr;
+            int (*list_signal_event)(void* list, void* event) = nullptr;
+            int (*list_write_timestamp)(void* list, std::uint64_t* destination, void* signal,
+                                        std::uint32_t count, void** waits) = nullptr;
+            int (*list_copy)(void* list, void* destination, const void* source, std::size_t size,
+                             void* signal, std::uint32_t count, void** waits) = nullptr;
+            int (*list_copy_region)(void* list, void* destination,
+                                    const CopyRegion* destination_region,
+                                    std::uint32_t destination_pitch,
+                                    std::uint32_t destination_slice_pitch, const void* source,
+                                    const CopyRegion* source_region, std::uint32_t source_pitch,
+                                    std::uint32_t source_slice_pitch, void* signal,
+                                    std::uint32_t count, void** waits) = nullptr;
+            int (*list_fill)(void* list, void* destination, const void* pattern,
+                             std::size_t pattern_size, std::size_t size, void* signal,
+                             std::uint32_t count, void** waits) = nullptr;
+            int (*list_launch)(void* list, void* kernel, const GroupCount* groups, void* signal,
+                               std::uint32_t count, void** waits) = nullptr;
+            int (*event_pool_create)(void* context, const EventPoolDescription* description,
+                                     std::uint32_t device_count, void** devices,
+                                     void** pool) = nullptr;
+            int (*event_pool_destroy)(void* pool) = nullptr;
+            int (*event_create)(void* pool, const EventDescription* description,
+                                void** event) = nullptr;
+            int (*event_destroy)(void* event) = nullptr;
+            int (*event_synchronize)(void* event, std::uint64_t nanoseconds) = nullptr;
+            int (*event_query)(void* event) = nullptr;
+            int (*event_reset)(void* event) = nullptr;
+            int (*mem_alloc_device)(void* context, const DeviceMemoryDescription* description,
+                                    std::size_t size, std::size_t alignment, void* device,
+                                    void** pointer) = nullptr;
+            int (*mem_alloc_shared)(void* context, const DeviceMemoryDescription* on_device,
+                                    const HostMemoryDescription* on_host, std::size_t size,
+                                    std::size_t alignment, void* device, void** pointer) = nullptr;
+            int (*mem_alloc_host)(void* context, const HostMemoryDescription* description,
+                                  std::size_t size, std::size_t alignment,
+                                  void** pointer) = nullptr;
+            int (*mem_free)(void* context, void* pointer) = nullptr;
+            int (*module_create)(void* context, void* device, const ModuleDescription* description,
+                                 void** module, void** log) = nullptr;
+            int (*module_destroy)(void* module) = nullptr;
+            int (*log_get_string)(void* log, std::size_t* size, char* text) = nullptr;
+            int (*log_destroy)(void* log) = nullptr;
+            int (*kernel_create)(void* module, const KernelDescription* description,
+                                 void** kernel) = nullptr;
+            int (*kernel_destroy)(void* kernel) = nullptr;
+            int (*kernel_get_properties)(void* kernel, KernelProperties* properties) = nullptr;
+            int (*kernel_set_group_size)(void* kernel, std::uint32_t x, std::uint32_t y,
+                                         std::uint32_t z) = nullptr;
+            int (*kernel_set_argument)(void* kernel, std::uint32_t index, std::size_t size,
+                                       const void* value) = nullptr;
+            int (*kernel_set_indirect_access)(void* kernel, std::uint32_t flags) = nullptr;
+    };
+} // namespace SushiSYCL::LevelZeroBackend

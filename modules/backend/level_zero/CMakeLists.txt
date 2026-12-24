@@ -1,0 +1,25 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+sushisycl_add_module(
+    NAME level_zero TIER backend INTERNAL
+    SOURCES
+        command_stream.cpp
+        event_pool.cpp
+        level_zero_backend.cpp
+        level_zero_context.cpp
+        level_zero_driver.cpp
+        level_zero_errors.cpp
+        level_zero_kernel.cpp
+        level_zero_library.cpp
+        level_zero_library_name_linux.cpp
+        level_zero_library_name_windows.cpp
+        level_zero_module.cpp
+        level_zero_traits.cpp
+        usable_spirv.cpp
+    DEPENDS backend_interface device_image gpu_driver status
+    PRIVATE_DEPENDS dynamic_library logging version)
+
+sushisycl_add_plugin(MODULE level_zero ENTRY plugin_entry.cpp)

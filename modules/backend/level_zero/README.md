@@ -1,0 +1,46 @@
+# level_zero
+
+The backend that runs kernels on Intel GPUs, built as the plugin `sushisycl_backend_level_zero`. The
+code is an internal module, so its tests reach it without the plugin; `source/plugin_entry.cpp`
+alone belongs to the plugin.
+
+| Header | Holds |
+| --- | --- |
+| `level_zero_backend.hpp` | `LevelZeroBackend`, which lists the GPUs of each driver as one platform |
+| `usable_spirv.hpp` | The SPIR-V modules of an image |
+| `level_zero_library.hpp` | `load_level_zero_api()`, which finds the loader's functions |
+| `level_zero_status.hpp` | What a result of Level Zero means |
+| `driver_api.hpp` | The types, numbers and functions of Level Zero that are called |
+
+The plugin builds with no file from Intel. It loads `ze_loader.dll` or `libze_loader.so.1` at run
+time and needs a driver of Level Zero 1.7 or later, the first with in-order command lists. On a
+machine without the loader it lists no device and writes one `INFO` line; an older driver gets one
+`WARN` line with its version.
+
+A program compiled with `spir64` runs on every Intel GPU, since the driver compiles the SPIR-V at
+the first launch. The driver chooses the size of a kernel's sub-groups. A GPU without `double`
+refuses a module that uses it, and the log carries the driver's words.
+
+## How it fits the shared code
+
+How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`. Level
+Zero differs from CUDA in four places, and `source/` closes each:
+
+- **A stream** is an immediate command list that runs in order (`CommandStream`).
+- **An event** is signalled once. The event of a marker therefore takes a new one from the
+  `EventPool` at each record. A reset under a waiting stream would stop the stream for good, so an
+  event is used again only when it is signalled and every stream that waited for it has passed: each
+  such stream names the next event it signals, and that one must be reached too.
+- **A timed marker** writes the device's clock to host memory. The clock starts again after its last
+  bit, so times are compared as differences shorter than half a round (`DeviceClock`).
+- **A kernel** keeps the arguments of its next launch, so launches of one kernel take turns
+  (`LevelZeroKernel`). A kernel with dynamic local memory has a second argument, which holds its
+  size.
+
+The devices of one driver share a context, so a stream on one waits for a marker of another. A
+marker of another driver is waited for on the host.
+
+The module depends on `backend_interface`, `device_image`, `gpu_driver` and `status`, and its
+sources on `dynamic_library`, `logging` and `version`.
+
+The tests are in `tests/backend/level_zero/`.

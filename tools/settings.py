@@ -55,6 +55,7 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("gpu_driver", "launch_groups"),
     ("cuda", "gpu_driver"),
     ("hip", "gpu_driver"),
+    ("level_zero", "gpu_driver"),
     ("host_target", "driver"),
     ("nvptx_target", "driver"),
     ("amdgcn_target", "driver"),

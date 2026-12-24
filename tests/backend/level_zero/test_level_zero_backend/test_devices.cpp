@@ -1,0 +1,96 @@
+/**************************************************************************/
+/* test_devices.cpp                                                       */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_devices.cpp
+ * @brief Tests which devices the Level Zero backend lists, over a driver that runs nothing.
+ * @author Mustafa Garip
+ * @see tests/backend/level_zero/README.md
+ */
+
+#include <SushiSYCL/level_zero/level_zero_backend.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <vector>
+
+#include <SushiLog/log/log_capture.hpp>
+#include <SushiSYCL/backend_interface/device.hpp>
+#include <SushiSYCL/device_info/core_aspects.hpp>
+#include <SushiSYCL/device_info/core_queries.hpp>
+
+#include "fake_level_zero.hpp"
+
+using namespace SushiSYCL::Runtime;
+
+TEST(Small_LevelZeroBackend, ListsNothingOnAMachineWithoutLevelZero)
+{
+    SushiSYCL::LevelZeroBackend::LevelZeroBackend backend(
+        []
+        {
+            return SushiSYCL::LevelZeroBackend::LoadedLevelZeroApi{nullptr, "no loader"};
+        });
+    EXPECT_TRUE(backend.find_platforms().empty());
+}
+
+TEST(Small_LevelZeroBackend, ListsAGpuWithWhatTheDriverTells)
+{
+    auto backend = fake_level_zero_backend();
+    const std::vector<Platform> platforms = backend.find_platforms();
+    ASSERT_EQ(platforms.size(), 1U);
+    EXPECT_EQ(platforms[0].version, "1.6.33578");
+    const Device& device = *platforms[0].devices.at(0);
+    EXPECT_EQ(ask(device, K_DEVICE_NAME).value(), "Test GPU");
+    EXPECT_EQ(ask(device, K_MAX_ALLOCATION_SIZE).value(), 4096U);
+    EXPECT_EQ(ask(device, K_SUB_GROUP_SIZES).value(), (std::vector<std::uint64_t>{16, 32}));
+    EXPECT_EQ(ask(device, K_MAX_WORK_ITEM_SIZES).value(),
+              (std::vector<std::uint64_t>{256, 512, 512}));
+}
+
+TEST(Small_LevelZeroBackend, SaysWhenAGpuHasNoDouble)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().module_flags = SushiSYCL::LevelZeroBackend::K_MODULE_FP16;
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_TRUE(ask(device, K_ASPECT_FP16).value());
+    EXPECT_FALSE(ask(device, K_ASPECT_FP64).value());
+}
+
+TEST(Small_LevelZeroBackend, LeavesOutADeviceThatIsNoGpu)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().device.kind = 2;
+    EXPECT_TRUE(backend.find_platforms().empty());
+}
+
+TEST(Small_LevelZeroBackend, NamesADriverThatIsTooOld)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().api_version = 0x10006;
+    const SushiLog::LogCapture capture;
+    EXPECT_TRUE(backend.find_platforms().empty());
+    ASSERT_FALSE(capture.records().empty());
+    EXPECT_NE(capture.records()[0].message.find("Level Zero 1.6"), std::string::npos);
+}

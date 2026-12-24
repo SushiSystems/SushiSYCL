@@ -47,13 +47,14 @@ makes in a header of its internal module and loads the vendor library at run tim
 so neither builds against an SDK. COMPILATION's pages AMD_TOOLS and INTEL_TOOLS say which files each
 needs on the user's machine.
 
-**Ruling: `cuda` and `hip` share their streams, markers, memory and loader.** The two interfaces
-differ in names, types and a few constants, and a second copy of the logic would drift.
-`backend/gpu_driver` holds that logic once, over the abstract class `GpuDriver`, whose functions are
-the driver calls the logic makes. `cuda` and `hip` each implement it over their own table of entry
-points. The small tests run the logic over a driver that records its calls, without a GPU.
-`level_zero` stays apart: command lists, pools of events and kernel arguments have another shape.
-Decided on 2026-12-24 under the owner's delegation.
+**Ruling: the three GPU plugins share their streams, markers, memory and loader.** The checks of a
+launch, the split of a strided copy, the host's clock, aligned allocations and the choice of an
+image's code are the same on every vendor's GPU, and a second copy would drift. `backend/gpu_driver`
+holds that logic once, over the abstract class `GpuDriver`, whose functions are the driver calls the
+logic makes. `cuda` and `hip` implement it almost call by call. `level_zero` implements it over
+command lists, one-shot events and kernels that carry their arguments, and keeps those behind the
+class. The small tests run each part over a driver that records its calls, without a GPU. Decided on
+2026-12-24 under the owner's delegation.
 
 **A plain range becomes groups in one place.** A GPU launches groups, so `backend/launch_groups`
 turns the range of a `parallel_for` into `ceil(items / 256)` groups of one dimension, and the entry
@@ -107,7 +108,7 @@ point of the kernel leaves out the items past the end (COMPILATION). All three G
 | Launch | `cuLaunchKernel`, the kernel object as its one parameter; `CooperativeLaunchCapability` reports `max_active_work_groups` via `cuOccupancyMaxActiveBlocksPerMultiprocessor * sm_count`, refuses oversized cooperative grids with `Status::Unsupported`, and calls `cuLaunchCooperativeKernel` with the kernel object as its one parameter (EXTENSIONS) |
 | Copy, set | `cuMemcpyAsync`; `cuMemcpy2DAsync` per slice of a strided copy, whose slice is one row where its rows lie side by side; rows further apart than 2 GiB are copied one by one; `cuMemsetD8Async`, `cuMemsetD16Async`, `cuMemsetD32Async` |
 | Memory and semaphores shared with Vulkan | `cuImportExternalMemory`, `cuImportExternalSemaphore`, and a wait and a signal on the stream (EXTENSIONS, page EXTERNAL_RESOURCES) |
-| USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; the context's own `AllocationTable` answers what a pointer is, which costs no call of the driver and is the same for `hip` |
+| USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; the context's own `AllocationTable` answers what a pointer is, which costs no call of the driver and is the same for every GPU plugin |
 | Prefetch, advice | `cuMemPrefetchAsync`, `cuMemAdvise` |
 | Modules | `cuModuleLoadDataEx` on a cubin of the device's major version whose minor version is not above the device's, else on the PTX, which the driver compiles and caches; `cuModuleGetFunction`; `cuModuleUnload` when an image is unregistered |
 | Profiling | A timed marker before and after the command; `Marker::elapsed_since` calls `cuEventElapsedTime`; `Marker::reached_at`, behind SYCL `command_start`, adds the time since a reference event whose host time is known; a marker recorded more than 1 s after the last reference takes a new one, because the driver's 32-bit `float` of milliseconds is exact to 0.12 µs up to 2 s, and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
@@ -155,13 +156,14 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 | Concern | `hip` | `level_zero` |
 | --- | --- | --- |
 | Library | `amdhip64_7.dll` or `amdhip64_6.dll`; `libamdhip64.so.7` or `.so.6` | `ze_loader.dll`; `libze_loader.so.1` |
-| Stream | `hipStreamCreateWithFlags` with `hipStreamNonBlocking`, one per runtime queue | An in-order immediate command list per runtime queue |
-| Marker | A pooled `hipEvent_t`, created with `hipEventDisableTiming` unless the queue is timed | An event from a pool, with timestamps where the queue is timed |
+| Stream | `hipStreamCreateWithFlags` with `hipStreamNonBlocking`, one per runtime queue | An in-order immediate command list per runtime queue, which needs Level Zero 1.7 |
+| Marker | A pooled `hipEvent_t`, created with `hipEventDisableTiming` unless the queue is timed | A place that takes a new event from a pool at each record, since an event is signalled once; a timed one comes with `zeCommandListAppendWriteGlobalTimestamp` |
 | Ordered memory | `hipMallocAsync` and `hipFreeAsync`, offered where the device supports memory pools | None; deferred frees (RUNTIME) |
-| Launch | `hipModuleLaunchKernel`, the kernel object as its one parameter; HIP does not tell the size a kernel takes, so nothing is compared | `zeCommandListAppendLaunchKernel`, the kernel object as its one argument |
+| Launch | `hipModuleLaunchKernel`, the kernel object as its one parameter; HIP does not tell the size a kernel takes, so nothing is compared | `zeCommandListAppendLaunchKernel`, the kernel object as its first argument and dynamic local memory as its second; launches of one kernel take turns, since the kernel holds its arguments |
 | USM | `hipMalloc`, `hipMallocManaged`, `hipHostMalloc` | `zeMemAllocDevice`, `zeMemAllocShared`, `zeMemAllocHost` |
 | Modules | `hipModuleLoadData` on the code object of the device's architecture | `zeModuleCreate` on the SPIR-V module |
 | Sub-group sizes | `{32}` on RDNA (CDNA wave64 deferred until hardware is available) | Device-reported (`{16, 32}` on Xe/Xe2), chosen by driver unless the kernel requests one |
+| Aspects | As `cuda`, by the device's properties | `fp16`, `fp64` and `atomic64` only where the device's module properties name them |
 
 The `hip` plugin needs HIP 6 or later, the versions those two library names carry. The owner's
 AMD driver ships HIP 5.7 as `amdhip64.dll`, so phase 3 runs there after a driver update. Each plugin
@@ -197,7 +199,7 @@ from the program and reads no device image (RUNTIME, Device images).
 | `foundation/cpu_info` | foundation | The CPU's name, hardware threads and physical memory, one adapter per platform |
 | `backend/allocation_table` | backend | The USM allocations of one context, found by any address inside them |
 | `backend/launch_groups` | backend | The groups a launch runs in on a GPU |
-| `backend/gpu_driver` | backend | `GpuDriver`, and the context, stream, marker, memory and loader over it that `cuda` and `hip` share |
+| `backend/gpu_driver` | backend | `GpuDriver`, and the context, stream, marker, memory and loader over it that the GPU plugins share |
 | `backend/cuda` | backend | The CUDA plugin, built as `sushisycl_backend_cuda` |
 | `backend/work_group_runner` | backend | One work-group on one thread: the turns of its work-items, barriers, exchanges and local memory |
 | `backend/host` | backend | The host plugin, built as `sushisycl_backend_host` |
