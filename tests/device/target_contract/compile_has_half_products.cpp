@@ -35,7 +35,8 @@
 
 #include <SushiSYCL/target_contract/matrix_order.hpp>
 
-namespace
+/// @brief Holds the targets, whose templates nobody calls, outside an unnamed namespace.
+namespace HalfProductsChecks
 {
     using SushiSYCL::MatrixOrder;
 
@@ -78,8 +79,8 @@ namespace
             static void add_product(SumFragment& result, const HalfFragment& first,
                                     const HalfFragment& second, const SumFragment& addend);
     };
-} // namespace
+} // namespace HalfProductsChecks
 
-static_assert(SushiSYCL::has_half_products_v<Complete>);
-static_assert(!SushiSYCL::has_half_products_v<WithoutProduct>);
+static_assert(SushiSYCL::has_half_products_v<HalfProductsChecks::Complete>);
+static_assert(!SushiSYCL::has_half_products_v<HalfProductsChecks::WithoutProduct>);
 static_assert(!SushiSYCL::has_half_products_v<int>);
