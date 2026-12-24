@@ -5,7 +5,7 @@ output in a program fills the record and the runtime library reads it.
 
 | Header | Holds |
 | --- | --- |
-| `kernel_slot.hpp` | `KernelSlot`: the kernel's symbol, its binary, its code for the host and one handle per device |
+| `kernel_slot.hpp` | `KernelSlot`: the kernel's symbol, its source, its code for the host and one handle per device |
 
 The program fills the first three fields when it is compiled. The handles start as null and belong to
 the runtime library: `modules/runtime/kernel_registry/` stores each one there after it has found it,

@@ -40,7 +40,7 @@ namespace SushiSYCL::TargetHost
 namespace SushiSYCL::Runtime
 {
     /**
-     * @brief Names one kernel of one binary and keeps the handles the runtime found for it.
+     * @brief Names one kernel of one source and keeps the handles the runtime found for it.
      *
      * The binary fills everything but the handles, which belong to the runtime library alone.
      */
@@ -50,7 +50,7 @@ namespace SushiSYCL::Runtime
             static constexpr std::size_t K_DEVICES = 16;
 
             const char* name = nullptr;   /**< Holds the symbol of the kernel's entry point. */
-            const void* binary = nullptr; /**< Names the binary by an address inside it. */
+            const void* source = nullptr; /**< Names the source by an address in its object. */
             const TargetHost::HostKernel* host_kernel =
                 nullptr; /**< Runs the kernel on the host; null when it was not compiled for it. */
             const void* handles[K_DEVICES] = {}; /**< Holds one handle per position in the runtime's

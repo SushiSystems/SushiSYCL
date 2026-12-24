@@ -44,7 +44,7 @@ namespace SushiSYCL::Runtime
     /// @brief Holds the image of one source and the loaders that may have loaded it.
     struct KernelRegistry::Unit
     {
-            const void* binary;                 /**< Names the binary the source is part of. */
+            const void* source;                 /**< Names the source by its address. */
             const std::byte* bytes;             /**< Points to the image. */
             DeviceImage::Image image;           /**< Views the image. */
             std::vector<KernelLoader*> loaders; /**< Lists the loaders asked for a kernel of it. */
@@ -68,7 +68,7 @@ namespace SushiSYCL::Runtime
 
     KernelRegistry::~KernelRegistry() = default;
 
-    Status KernelRegistry::add(const void* binary, std::span<const std::byte> bytes)
+    Status KernelRegistry::add(const void* source, std::span<const std::byte> bytes)
     {
         try
         {
@@ -82,7 +82,7 @@ namespace SushiSYCL::Runtime
                 return Status::Unsupported;
             }
             auto unit = std::make_shared<Unit>(
-                Unit{binary, bytes.data(), std::move(read.image), std::vector<KernelLoader*>()});
+                Unit{source, bytes.data(), std::move(read.image), std::vector<KernelLoader*>()});
             const std::scoped_lock lock(mutex_);
             removed_.reserve(removed_.size() + units_.size() + 1);
             units_.push_back(std::move(unit));
@@ -138,7 +138,7 @@ namespace SushiSYCL::Runtime
 
     Result<KernelHandle> KernelRegistry::load(const KernelSlot& slot, KernelLoader& loader)
     {
-        const std::vector<std::shared_ptr<Unit>> units = units_with(slot.binary, slot.name, loader);
+        const std::vector<std::shared_ptr<Unit>> units = units_with(slot.source, slot.name, loader);
         std::vector<const DeviceImage::Image*> images;
         images.reserve(units.size());
         for (const std::shared_ptr<Unit>& unit : units)
@@ -149,13 +149,13 @@ namespace SushiSYCL::Runtime
     }
 
     std::vector<std::shared_ptr<KernelRegistry::Unit>>
-    KernelRegistry::units_with(const void* binary, std::string_view name, KernelLoader& loader)
+    KernelRegistry::units_with(const void* source, std::string_view name, KernelLoader& loader)
     {
         std::vector<std::shared_ptr<Unit>> found;
         const std::scoped_lock lock(mutex_);
         for (const std::shared_ptr<Unit>& unit : units_)
         {
-            if (unit->binary != binary || !holds(unit->image, name))
+            if (unit->source != source || !holds(unit->image, name))
             {
                 continue;
             }

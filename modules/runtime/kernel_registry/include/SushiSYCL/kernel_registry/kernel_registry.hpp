@@ -64,12 +64,12 @@ namespace SushiSYCL::Runtime
             ~KernelRegistry();
 
             /**
-             * @brief Adds the image of one source of @p binary.
+             * @brief Adds the image of @p source.
              *
              * @param bytes The image, which stays where it is until `remove`.
              * @return `Status::Unsupported` for bytes that are no image this version reads.
              */
-            Status add(const void* binary, std::span<const std::byte> bytes);
+            Status add(const void* source, std::span<const std::byte> bytes);
 
             /**
              * @brief Forgets the image that starts at @p bytes; one nobody added is ignored.
@@ -110,9 +110,9 @@ namespace SushiSYCL::Runtime
             /// @brief Gives @p loader every form of the kernel of @p slot and returns its answer.
             Result<KernelHandle> load(const KernelSlot& slot, KernelLoader& loader);
 
-            /// @brief Returns the images of @p binary that hold @p name, and notes that @p loader
+            /// @brief Returns the images of @p source that hold @p name, and notes that @p loader
             /// may load them.
-            std::vector<std::shared_ptr<Unit>> units_with(const void* binary, std::string_view name,
+            std::vector<std::shared_ptr<Unit>> units_with(const void* source, std::string_view name,
                                                           KernelLoader& loader);
 
             /// @brief Unloads the code of the images removed since the last call.

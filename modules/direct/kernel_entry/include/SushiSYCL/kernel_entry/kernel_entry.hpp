@@ -35,6 +35,10 @@
 #include <SushiSYCL/kernel_entry/kernel_slot_of.hpp>
 #include <SushiSYCL/status/status.hpp>
 
+#if defined(__SYCL_DEVICE_ONLY__)
+#include <SushiSYCL/kernel_entry/device_invoker.hpp>
+#endif
+
 #if SUSHISYCL_COMPILES_KERNELS
 namespace SushiSYCL
 {
@@ -62,7 +66,11 @@ namespace SushiSYCL
             SUSHISYCL_KERNEL_ENTRY_POINT(Name)
             void enter(Argument argument)
             {
+#if defined(__SYCL_DEVICE_ONLY__)
+                run_on_device(argument);
+#else
                 static_cast<void>(argument);
+#endif
             }
 
             /// @brief Returns how the launch ended.

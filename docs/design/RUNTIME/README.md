@@ -118,7 +118,7 @@ practices](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-lib
 Four rules follow:
 
 - Building the root loads no plugin. The plugins are loaded and the devices listed at the first
-  call that asks for a device, so a registration only records the binary's anchor and its images
+  call that asks for a device, so a registration only records the source's anchor and its image
   under the registry's lock.
 - The registry's lock is never held across a backend call or a library load. Resolution reads the
   image under the lock, loads the module without it and publishes the handle under it again, so an
@@ -255,10 +255,9 @@ target the consumer builds (including AMD targets that carry no PTX fallback).
 
 ### Device images
 
-`runtime/kernel_registry` keeps the images each binary registered, keyed by the binary's anchor
-(COMPILATION). Multiple translation units in one binary that instantiate the same external-linkage
-template kernel register idempotently under `(anchor, name)`, and unregistration removes only the
-departing unit's records. Before resolving `(anchor, name, device)`, the registry empties the
+`runtime/kernel_registry` keeps the images each source registered, keyed by the source's anchor
+(COMPILATION). The registration objects of a binary live and end with it, so unloading a binary
+removes its own records only. Before resolving `(anchor, name, device)`, the registry empties the
 release list (handling a dynamically reloaded binary that reuses an earlier virtual address), then
 gives the context's `KernelLoader` a `KernelCode`: the symbol, the host's code when the program has
 it, and the images that hold the kernel. The backend decides which form it runs, so the registry
@@ -325,7 +324,7 @@ is.
 | `runtime/backend_interface` | runtime | The plugin interfaces and the entry point's ABI version |
 | `runtime/plugin_loader` | runtime | Finding and loading the plugins |
 | `runtime/kernel_slots` | runtime | `KernelSlot`, the record a binary keeps per kernel; installed, since the launch templates fill it |
-| `runtime/kernel_registry` | runtime | Images by binary, and resolution through the context's loader |
+| `runtime/kernel_registry` | runtime | Images by source, and resolution through the context's loader |
 | `runtime/submission` | runtime | Commands, the in-order queue and what it holds back, marks, points the host reaches, failure tracking |
 | `runtime/host_tasks` | runtime | Work on threads of the host between marks |
 | `runtime/usm` | runtime | Allocation and pointer queries through the context, `OrderedMemoryCapability`, the deferred frees and a queue's scratch memory |

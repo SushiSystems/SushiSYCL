@@ -2,6 +2,11 @@
 
 - `test_kernel_entry.cpp`: what the front end hands to the receiver of a launch.
 - `test_kernel_slot_of.cpp`: each kernel has one slot, with its symbol and the host's code.
+- `test_range_item.cpp`: the number of a work-item turns into the indices of a line, a plane and a
+  volume, and a number past the end runs nothing.
+- `compile_device_invoker.cpp`: a device pass for each GPU compiles a launch over a range and one with
+  work-groups.
+- `compile_source_anchor.cpp`: the anchor's address is a constant.
 - `test_launch_argument.cpp`: the shape gives the kernel its index.
 - `compile_front_end.cpp`: a source without `-fsycl` compiles no kernels.
 

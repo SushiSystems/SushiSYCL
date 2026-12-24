@@ -23,7 +23,7 @@
 
 /**
  * @file kernel_slot_of.hpp
- * @brief Declares the slot each kernel has in the binary that launches it.
+ * @brief Declares the slot each kernel has in the source that launches it.
  * @author Mustafa Garip
  * @see modules/direct/kernel_entry/README.md
  */
@@ -31,15 +31,13 @@
 #pragma once
 
 #include <SushiSYCL/kernel_entry/front_end.hpp>
+#include <SushiSYCL/kernel_entry/source_anchor.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
 #include <SushiSYCL/target_host/host_kernel.hpp>
 
 #if SUSHISYCL_COMPILES_KERNELS
 namespace SushiSYCL
 {
-    /// @brief Names this binary by its address; every binary has one of its own.
-    [[gnu::visibility("hidden")]] inline constexpr char K_BINARY_ANCHOR = 0;
-
 #if defined(__SUSHISYCL_HOST_TARGET__)
     /// @brief Returns the host's code of the kernel whose object is an @p Argument, compiled for the
     /// one way it is launched.
@@ -67,6 +65,6 @@ namespace SushiSYCL
     /// @brief Holds the slot of the kernel @p Name, whose object is an @p Argument.
     template <typename Name, typename Argument>
     [[gnu::visibility("hidden")]] inline Runtime::KernelSlot kernel_slot_of{
-        __builtin_sycl_unique_stable_name(Name), &K_BINARY_ANCHOR, host_kernel_of<Argument>(), {}};
+        __builtin_sycl_unique_stable_name(Name), &K_SOURCE_ANCHOR, host_kernel_of<Argument>(), {}};
 } // namespace SushiSYCL
 #endif

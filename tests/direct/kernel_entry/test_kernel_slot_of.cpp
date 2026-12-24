@@ -105,8 +105,8 @@ TEST(Small_KernelSlotOf, SY_IN_MODE(HoldsTheHostsCodeOfAKernelWithWorkGroups))
     EXPECT_EQ(count, 6);
 }
 
-TEST(Small_KernelSlotOf, SY_IN_MODE(NamesTheBinaryItIsIn))
+TEST(Small_KernelSlotOf, SY_IN_MODE(NamesTheSourceItIsIn))
 {
-    EXPECT_EQ((SushiSYCL::kernel_slot_of<SlotKernel, CountItems>.binary),
-              &SushiSYCL::K_BINARY_ANCHOR);
+    EXPECT_EQ((SushiSYCL::kernel_slot_of<SlotKernel, CountItems>.source),
+              &SushiSYCL::K_SOURCE_ANCHOR);
 }

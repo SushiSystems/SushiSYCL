@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — image_registration: Added the object that gives the image of a source to the runtime and takes it back (`modules/api/image_registration/`).
+- 2026-12-24 — kernel_registry: Fixed kernels of one symbol in two sources of a binary, which could run each other's code; images are now kept by source (`modules/runtime/kernel_registry/`).
+- 2026-12-24 — kernel_entry: Added the entry point of a kernel on a GPU (`modules/direct/kernel_entry/`).
 - 2026-12-24 — target_spirv: Added the primitives of Intel's GPUs in SPIR-V (`modules/device/target_spirv/`).
 - 2026-12-24 — target_amdgcn: Added the primitives of AMD's RDNA GPUs (`modules/device/target_amdgcn/`).
 - 2026-12-24 — target_nvptx: Added the primitives of NVIDIA's GPUs (`modules/device/target_nvptx/`).

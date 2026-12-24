@@ -41,9 +41,6 @@
 #if !defined(__clang__) || __clang_major__ < 23
 #error "SushiSYCL's kernels need clang 23 or later as the front end of sushisycl++."
 #endif
-#if defined(__SYCL_DEVICE_ONLY__)
-#error "SushiSYCL compiles kernels for the host target alone so far (-fsycl-targets=host)."
-#endif
 /// @brief Marks the function whose body is the kernel named @p Name.
 #define SUSHISYCL_KERNEL_ENTRY_POINT(Name) [[clang::sycl_kernel_entry_point(Name)]]
 #endif

@@ -6,7 +6,10 @@ kernel, and the slot that names the kernel to the library.
 | Header | Holds |
 | --- | --- |
 | `kernel_entry.hpp` | `KernelEntry`, with the entry point and the `sycl_kernel_launch` the front end calls in its place |
-| `kernel_slot_of.hpp` | `kernel_slot_of<Name, Argument>`, the slot of a kernel in the binary that launches it |
+| `kernel_slot_of.hpp` | `kernel_slot_of<Name, Argument>`, the slot of a kernel in the source that launches it |
+| `source_anchor.hpp` | `K_SOURCE_ANCHOR`, whose address names a source and its device image |
+| `device_invoker.hpp` | `run_on_device()`, the body of every kernel in a device pass |
+| `range_item.hpp` | `run_range_item()`, which turns the number of a work-item into the indices of a range |
 | `launch_argument.hpp` | `LaunchArgument`, the one parameter of every kernel: a shape and the kernel object |
 | `front_end.hpp` | `SUSHISYCL_COMPILES_KERNELS`, 1 in a source `sushisycl++` compiles with `-fsycl` |
 
@@ -15,13 +18,22 @@ of `sycl_kernel_launch<Name>(symbol, argument)`. `KernelEntry` fills the launch 
 passes it to the receiver through a plain function pointer: the front end allows one entry point per
 kernel name, and a kernel may be launched through several receivers.
 
-The slot and the address that names its binary have hidden visibility, so two binaries that contain
-the same kernel keep a slot each.
+The slot has hidden visibility, so two binaries that contain the same kernel keep a slot each. It names
+its source by the address of `K_SOURCE_ANCHOR`, which every source has of its own. Two sources of one
+program may hold kernels of one symbol, for example unnamed lambdas in functions of one name in
+unnamed namespaces, and each launch then finds the image its own source was compiled to. Sources
+that launch the same kernel share a slot, and either image serves it.
 
-A source compiled by any other compiler sees `LaunchArgument` alone. The device pass is refused with
-one line, since kernels are compiled for the host target only.
+In a device pass the entry point is the kernel. `run_on_device()` asks the `CurrentTarget` which
+work-item it is and runs that one. A launch with work-groups hands the kernel its `WorkItemPlace`. A
+plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so the
+work-items past the end of the range leave at once, and the others divide their number into the
+indices of the range. A kernel object the device cannot take stops the compiler with one line.
 
-The module depends on `commands`, `kernel_slots`, `status`, `target_contract` and `target_host`.
+A source compiled by any other compiler sees `LaunchArgument` alone.
+
+The module depends on `commands`, `current_target`, `kernel_slots`, `status`, `target_contract` and
+`target_host`.
 
 `docs/design/COMPILATION/README.md` holds the contract with the front end. The tests are in
 `tests/direct/kernel_entry/`.

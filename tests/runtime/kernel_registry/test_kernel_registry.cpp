@@ -54,8 +54,8 @@ using Calls = std::vector<std::string>;
 
 namespace
 {
-    /// @brief Names two binaries by their addresses.
-    constexpr char K_BINARIES[2] = {};
+    /// @brief Names two sources by their addresses.
+    constexpr char K_SOURCES[2] = {};
 
     /// @brief Returns the bytes of an image that holds the kernel @p name for one target.
     std::vector<std::byte> image_with(std::string_view name)
@@ -96,13 +96,13 @@ namespace
     };
 } // namespace
 
-TEST(Small_KernelRegistry, FindsAKernelInTheImageOfItsBinary)
+TEST(Small_KernelRegistry, FindsAKernelInTheImageOfItsSource)
 {
     RecordingContext context;
     KernelRegistry registry;
     const std::vector<std::byte> image = image_with("fill");
-    ASSERT_EQ(registry.add(&K_BINARIES[0], image), Status::Ok);
-    KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
+    ASSERT_EQ(registry.add(&K_SOURCES[0], image), Status::Ok);
+    KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     EXPECT_TRUE(registry.find(slot, 0, context));
     EXPECT_EQ(context.recording().calls, Calls{"find fill"});
 }
@@ -113,8 +113,8 @@ TEST(Small_KernelRegistry, AsksTheBackendOncePerDevice)
     RecordingContext second;
     KernelRegistry registry;
     const std::vector<std::byte> image = image_with("fill");
-    ASSERT_EQ(registry.add(&K_BINARIES[0], image), Status::Ok);
-    KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
+    ASSERT_EQ(registry.add(&K_SOURCES[0], image), Status::Ok);
+    KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     const KernelHandle handle = registry.find(slot, 0, first).value();
     EXPECT_EQ(registry.find(slot, 0, first).value(), handle);
     EXPECT_EQ(first.recording().calls.size(), 1U);
@@ -127,8 +127,8 @@ TEST(Small_KernelRegistry, LooksADeviceBeyondTheSlotUpAtEachLaunch)
     RecordingContext context;
     KernelRegistry registry;
     const std::vector<std::byte> image = image_with("fill");
-    ASSERT_EQ(registry.add(&K_BINARIES[0], image), Status::Ok);
-    KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
+    ASSERT_EQ(registry.add(&K_SOURCES[0], image), Status::Ok);
+    KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     const KernelHandle handle = registry.find(slot, KernelSlot::K_DEVICES, context).value();
     EXPECT_EQ(registry.find(slot, KernelSlot::K_DEVICES, context).value(), handle);
     EXPECT_EQ(context.recording().calls.size(), 2U);
@@ -141,9 +141,9 @@ TEST(Small_KernelRegistry, GivesTheBackendTheProgramsOwnCodeAndTheImages)
     context.load_with(loader);
     KernelRegistry registry;
     const std::vector<std::byte> image = image_with("fill");
-    ASSERT_EQ(registry.add(&K_BINARIES[0], image), Status::Ok);
+    ASSERT_EQ(registry.add(&K_SOURCES[0], image), Status::Ok);
     constexpr SushiSYCL::TargetHost::HostKernel K_KERNEL{nullptr, nullptr};
-    KernelSlot slot{"fill", &K_BINARIES[0], &K_KERNEL, {}};
+    KernelSlot slot{"fill", &K_SOURCES[0], &K_KERNEL, {}};
     EXPECT_EQ(registry.find(slot, 0, context).value(), &K_KERNEL);
     EXPECT_EQ(loader.images(), 1U);
 }
@@ -155,19 +155,19 @@ TEST(Small_KernelRegistry, RefusesAKernelWithoutCodeForTheDeviceAndSaysSo)
     ProgramCodeLoader loader;
     context.load_with(loader);
     KernelRegistry registry;
-    KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
+    KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     EXPECT_EQ(registry.find(slot, 0, context).status(), Status::Unsupported);
     EXPECT_EQ(capture.records().size(), 1U);
 }
 
-TEST(Small_KernelRegistry, LeavesTheImagesOfOtherBinariesOut)
+TEST(Small_KernelRegistry, LeavesTheImagesOfOtherSourcesOut)
 {
     const SushiLog::LogCapture capture;
     RecordingContext context;
     KernelRegistry registry;
     const std::vector<std::byte> image = image_with("fill");
-    ASSERT_EQ(registry.add(&K_BINARIES[1], image), Status::Ok);
-    KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
+    ASSERT_EQ(registry.add(&K_SOURCES[1], image), Status::Ok);
+    KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     EXPECT_EQ(registry.find(slot, 0, context).status(), Status::Unsupported);
     EXPECT_TRUE(context.recording().calls.empty());
 }
@@ -179,9 +179,9 @@ TEST(Small_KernelRegistry, TriesTheNextImageWhenOneHasNoCodeForTheDevice)
     KernelRegistry registry;
     const std::vector<std::byte> first = image_with("fill");
     const std::vector<std::byte> second = image_with("fill");
-    ASSERT_EQ(registry.add(&K_BINARIES[0], first), Status::Ok);
-    ASSERT_EQ(registry.add(&K_BINARIES[0], second), Status::Ok);
-    KernelSlot slot{"fill", &K_BINARIES[0], nullptr, {}};
+    ASSERT_EQ(registry.add(&K_SOURCES[0], first), Status::Ok);
+    ASSERT_EQ(registry.add(&K_SOURCES[0], second), Status::Ok);
+    KernelSlot slot{"fill", &K_SOURCES[0], nullptr, {}};
     EXPECT_TRUE(registry.find(slot, 0, context));
     EXPECT_EQ(context.recording().calls, (Calls{"find fill", "find fill"}));
 }
@@ -192,10 +192,10 @@ TEST(Small_KernelRegistry, UnloadsARemovedImageAtTheNextSearch)
     KernelRegistry registry;
     const std::vector<std::byte> first = image_with("fill");
     const std::vector<std::byte> second = image_with("scale");
-    ASSERT_EQ(registry.add(&K_BINARIES[0], first), Status::Ok);
-    ASSERT_EQ(registry.add(&K_BINARIES[1], second), Status::Ok);
-    KernelSlot fill{"fill", &K_BINARIES[0], nullptr, {}};
-    KernelSlot scale{"scale", &K_BINARIES[1], nullptr, {}};
+    ASSERT_EQ(registry.add(&K_SOURCES[0], first), Status::Ok);
+    ASSERT_EQ(registry.add(&K_SOURCES[1], second), Status::Ok);
+    KernelSlot fill{"fill", &K_SOURCES[0], nullptr, {}};
+    KernelSlot scale{"scale", &K_SOURCES[1], nullptr, {}};
     ASSERT_TRUE(registry.find(fill, 0, context));
     registry.remove(first.data());
     EXPECT_EQ(context.recording().calls, Calls{"find fill"});
@@ -208,6 +208,6 @@ TEST(Small_KernelRegistry, RefusesBytesThatAreNoImage)
     const SushiLog::LogCapture capture;
     KernelRegistry registry;
     const std::vector<std::byte> bytes(64);
-    EXPECT_EQ(registry.add(&K_BINARIES[0], bytes), Status::Unsupported);
+    EXPECT_EQ(registry.add(&K_SOURCES[0], bytes), Status::Unsupported);
     EXPECT_EQ(capture.records().size(), 1U);
 }
