@@ -5,7 +5,10 @@ What the device pass for SPIR-V compiles a kernel against. Intel GPUs take it th
 - `SushiSYCL/target_spirv/spirv_target.hpp`: `SpirvTarget`, the GPU's side of `target_contract`.
 - `SushiSYCL/target_spirv/spirv_math.hpp`: `SpirvMath`, the instructions of OpenCL.std. The GPU's
   driver supplies their code, so the pass links no library.
-- `SushiSYCL/target_spirv/spirv_operations.hpp`: `SpirvOperations`, the atomic instructions, and
+- `SushiSYCL/target_spirv/spirv_instructions.hpp`: the functions whose calls `llvm-spirv` turns into
+  atomic instructions, barriers and the shuffle of a sub-group. Each is an instruction of SPIR-V
+  1.4 itself except the addition of floating-point atomics.
+- `SushiSYCL/target_spirv/spirv_operations.hpp`: `SpirvOperations`, the atomic operations, and
   `spirv_words.hpp`, SPIR-V's numbers for scopes and memory orders.
 - `SushiSYCL/target_spirv/spirv_variables.hpp`: the variables that tell a work-item its place.
 - `SushiSYCL/target_spirv/spirv_sizes.hpp`: `SpirvSizes`, which calls an empty function named for

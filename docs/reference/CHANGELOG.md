@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — target_spirv: Fixed kernels for Intel GPUs that pass values between the work-items of a sub-group, which the translator refused; they take the shuffle of SPIR-V 1.3 (`modules/device/target_spirv/`).
 - 2026-12-24 — driver: Fixed kernels with debug information for NVIDIA GPUs, whose PTX `ptxas` refused for the way it named its source files (`modules/compiler/nvptx_target/`).
 - 2026-12-24 — runtime: Changed the start of a program with `SY_DEVICE_FILTER`, which no longer starts the driver of a backend the filter leaves out (`modules/runtime/runtime_root/`).
 - 2026-12-24 — shared_queue: Fixed the end of a queue, a graph or a buffer without host memory left, which ended the program; it now waits for the commands (`modules/api/shared_queue/`).

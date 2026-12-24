@@ -48,8 +48,9 @@ native binaries, is Open question 8.
 1.4, as DPC++ and AdaptiveCpp do. The translator may use four extensions: the addition of
 floating-point atomics, branch hints, functions shared by several modules, and the instruction set
 of line tables. Every other one stays off, so that a module asks a driver for nothing it was not
-written for. The pass does not vectorise, since the GPU's compiler does. LLVM's SPIR-V back end is
-Open question 9.
+written for. The headers declare the functions the translator knows, as they declare libdevice's
+for NVIDIA, so the pass needs no option of Intel's clang for them. The pass does not vectorise,
+since the GPU's compiler does. LLVM's SPIR-V back end is Open question 9.
 
 **Ruling: compiling for Intel needs no file from Intel.** Math becomes OpenCL.std instructions
 (DEVICE_LIBRARY), so no device library is linked, and the target fetches nothing at setup.

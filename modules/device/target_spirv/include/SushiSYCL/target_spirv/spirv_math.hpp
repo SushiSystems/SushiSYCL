@@ -30,6 +30,78 @@
 
 #pragma once
 
+/// @brief Declares OpenCL.std's @p name for `float` and `double` with one operand.
+#define SUSHISYCL_OPENCL_UNARY(name)                                                               \
+    extern __attribute__((sycl_device, const)) float __spirv_ocl_##name(float) noexcept;           \
+    extern __attribute__((sycl_device, const)) double __spirv_ocl_##name(double) noexcept;
+/// @brief Declares OpenCL.std's @p name for `float` and `double` with two operands.
+#define SUSHISYCL_OPENCL_BINARY(name)                                                              \
+    extern __attribute__((sycl_device, const)) float __spirv_ocl_##name(float, float) noexcept;    \
+    extern __attribute__((sycl_device, const)) double __spirv_ocl_##name(double, double) noexcept;
+/// @brief Declares OpenCL.std's @p name for `float` and `double` with a whole second operand.
+#define SUSHISYCL_OPENCL_WHOLE(name)                                                               \
+    extern __attribute__((sycl_device, const)) float __spirv_ocl_##name(float, int) noexcept;      \
+    extern __attribute__((sycl_device, const)) double __spirv_ocl_##name(double, int) noexcept;
+
+SUSHISYCL_OPENCL_UNARY(acos)
+SUSHISYCL_OPENCL_UNARY(acosh)
+SUSHISYCL_OPENCL_UNARY(asin)
+SUSHISYCL_OPENCL_UNARY(asinh)
+SUSHISYCL_OPENCL_UNARY(atan)
+SUSHISYCL_OPENCL_UNARY(atanh)
+SUSHISYCL_OPENCL_UNARY(cbrt)
+SUSHISYCL_OPENCL_UNARY(ceil)
+SUSHISYCL_OPENCL_UNARY(cos)
+SUSHISYCL_OPENCL_UNARY(cosh)
+SUSHISYCL_OPENCL_UNARY(cospi)
+SUSHISYCL_OPENCL_UNARY(erf)
+SUSHISYCL_OPENCL_UNARY(erfc)
+SUSHISYCL_OPENCL_UNARY(exp)
+SUSHISYCL_OPENCL_UNARY(exp10)
+SUSHISYCL_OPENCL_UNARY(exp2)
+SUSHISYCL_OPENCL_UNARY(expm1)
+SUSHISYCL_OPENCL_UNARY(fabs)
+SUSHISYCL_OPENCL_UNARY(floor)
+SUSHISYCL_OPENCL_UNARY(lgamma)
+SUSHISYCL_OPENCL_UNARY(log)
+SUSHISYCL_OPENCL_UNARY(log10)
+SUSHISYCL_OPENCL_UNARY(log1p)
+SUSHISYCL_OPENCL_UNARY(log2)
+SUSHISYCL_OPENCL_UNARY(rint)
+SUSHISYCL_OPENCL_UNARY(round)
+SUSHISYCL_OPENCL_UNARY(rsqrt)
+SUSHISYCL_OPENCL_UNARY(sin)
+SUSHISYCL_OPENCL_UNARY(sinh)
+SUSHISYCL_OPENCL_UNARY(sinpi)
+SUSHISYCL_OPENCL_UNARY(sqrt)
+SUSHISYCL_OPENCL_UNARY(tan)
+SUSHISYCL_OPENCL_UNARY(tanh)
+SUSHISYCL_OPENCL_UNARY(tgamma)
+SUSHISYCL_OPENCL_UNARY(trunc)
+SUSHISYCL_OPENCL_BINARY(atan2)
+SUSHISYCL_OPENCL_BINARY(copysign)
+SUSHISYCL_OPENCL_BINARY(fmax)
+SUSHISYCL_OPENCL_BINARY(fmin)
+SUSHISYCL_OPENCL_BINARY(fmod)
+SUSHISYCL_OPENCL_BINARY(hypot)
+SUSHISYCL_OPENCL_BINARY(pow)
+SUSHISYCL_OPENCL_BINARY(remainder)
+SUSHISYCL_OPENCL_WHOLE(ldexp)
+SUSHISYCL_OPENCL_WHOLE(pown)
+
+#undef SUSHISYCL_OPENCL_UNARY
+#undef SUSHISYCL_OPENCL_BINARY
+#undef SUSHISYCL_OPENCL_WHOLE
+
+/// @brief Returns a product and a sum of numbers with one rounding.
+extern __attribute__((sycl_device, const)) float __spirv_ocl_fma(float, float, float) noexcept;
+/// @brief Returns a product and a sum of numbers with one rounding.
+extern __attribute__((sycl_device, const)) double __spirv_ocl_fma(double, double, double) noexcept;
+/// @brief Returns the sine of a number and writes its cosine.
+extern __attribute__((sycl_device)) float __spirv_ocl_sincos(float, float*) noexcept;
+/// @brief Returns the sine of a number and writes its cosine.
+extern __attribute__((sycl_device)) double __spirv_ocl_sincos(double, double*) noexcept;
+
 namespace SushiSYCL::TargetSpirv
 {
 /// @brief Declares @p name for `float` and `double` as an instruction of OpenCL.std.

@@ -30,10 +30,12 @@
 
 #pragma once
 
+#include <cstdint>
 #include <type_traits>
 
 #include <SushiSYCL/target_contract/atomic_access.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
+#include <SushiSYCL/target_spirv/spirv_instructions.hpp>
 #include <SushiSYCL/target_spirv/spirv_words.hpp>
 
 namespace SushiSYCL::TargetSpirv
@@ -64,8 +66,10 @@ namespace SushiSYCL::TargetSpirv
             template <typename Object>
             [[nodiscard]] static auto load(Object* object, AtomicAccess how) noexcept
             {
-                return __spirv_AtomicLoad(object, spirv_scope(how.scope),
-                                          spirv_semantics(how.order));
+                using Value = std::conditional_t<sizeof(Object) == sizeof(std::uint32_t),
+                                                 std::uint32_t, std::uint64_t>;
+                return __spirv_AtomicLoad<Value>(object, spirv_scope(how.scope),
+                                                 spirv_semantics(how.order));
             }
 
             /// @brief Gives the object the bits @p value.

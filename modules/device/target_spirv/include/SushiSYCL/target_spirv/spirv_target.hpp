@@ -42,6 +42,7 @@
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
+#include <SushiSYCL/target_spirv/spirv_instructions.hpp>
 #include <SushiSYCL/target_spirv/spirv_math.hpp>
 #include <SushiSYCL/target_spirv/spirv_operations.hpp>
 #include <SushiSYCL/target_spirv/spirv_sizes.hpp>
@@ -136,7 +137,8 @@ namespace SushiSYCL::TargetSpirv
             /// @brief Returns the word the lane @p lane of the sub-group passes.
             [[nodiscard]] static std::uint32_t shuffle(std::uint32_t word, std::uint32_t lane)
             {
-                return __spirv_SubgroupShuffleINTEL(word, lane);
+                return __spirv_GroupNonUniformShuffle(spirv_scope(GroupScope::SubGroup), word,
+                                                      lane);
             }
     };
 } // namespace SushiSYCL::TargetSpirv

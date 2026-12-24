@@ -5,6 +5,8 @@ writes no code.
 
 - `compile_spirv_target.cpp`: the target keeps the contract, and everything it offers compiles.
 - `compile_spirv_math.cpp`: every math function, for `float` and `double`.
+- `compile_spirv_instructions.cpp`: the functions named for atomic instructions, barriers and the
+  shuffle.
 - `compile_spirv_operations.cpp`: the atomic operations of every type in every memory.
 - `compile_spirv_sizes.cpp`: the calls that name the sizes of a kernel.
 - `compile_spirv_variables.cpp`: each variable of a work-item.

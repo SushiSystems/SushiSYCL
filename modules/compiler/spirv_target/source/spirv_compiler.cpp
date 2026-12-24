@@ -65,9 +65,7 @@ namespace SushiSYCL::Compiler
                              "-mrelocation-model",
                              "static",
                              "-mframe-pointer=all",
-                             "-fdeclare-spirv-builtins",
                              "-ffine-grained-bitfield-accesses",
-                             "-fno-offload-use-alloca-addrspace-for-srets",
                              "-fno-threadsafe-statics",
                              "-Wspir-compat",
                              "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_spirv/"
