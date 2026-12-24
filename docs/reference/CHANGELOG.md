@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — package: Fixed the package of a Debug build, which a consumer that maps its Debug build to Release packages, as every Sushi repository does, could not link (`cmake/`).
 - 2026-12-25 — package: Fixed `add_sycl_to_target()` with `SOURCES` in a target that precompiles headers, whose build stopped; those sources now do without them (`cmake/`).
 - 2026-12-25 — shared_graphs: Fixed an update after one that had failed half-way, which could leave commands of the failed one in the graph (`modules/api/shared_graphs/`).
 - 2026-12-25 — graph: Changed the update of a graph to answer with an `UpdateOutcome`, so commands the device refuses are refused and logged once (`modules/runtime/graph/`).

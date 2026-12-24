@@ -3,7 +3,8 @@
 An out-of-tree consumer of an installed SushiSYCL. It finds the package with `find_package`
 and nothing else, refuses a target that hands it SushiSYCL's warnings or sanitizer, and
 builds `consumer.cpp` against `SushiSYCL::SushiSYCL` twice, as C++17 and as C++26. A target that
-raises the language mode of the C++17 program stops its compile. The program asks the installed
+raises the language mode of the C++17 program stops its compile. The project maps its Debug build to
+Release packages, as every Sushi repository does, and the installation it finds is a Debug one. The program asks the installed
 library for its version and fails unless it equals the one the tree builds.
 
 `sycl_consumer.cpp` includes `<sycl/sycl.hpp>` alone and uses it without a kernel: it finds the default

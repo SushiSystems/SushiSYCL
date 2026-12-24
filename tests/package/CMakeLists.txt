@@ -16,11 +16,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # The installed library is built under the release C runtime and no iterator checking in every
-# build type (sushi_pin_abi() in SushiBuild); the consumer takes the same. `sy test
-# --package` installs the tree it just built, which is a Debug install under the default type, so
-# Debug closes the list: the Release imports win when the install has them, the Debug one otherwise.
+# build type (sushi_pin_abi() in SushiBuild); the consumer takes the same, with the function's map
+# of a Debug build to Release packages. `sy test --package` installs the tree it just built, a Debug
+# install under the default type, which has to serve that consumer too.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
-set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG Release RelWithDebInfo MinSizeRel None "" Debug)
+set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG Release RelWithDebInfo MinSizeRel None "")
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
     add_compile_definitions("$<$<COMPILE_LANGUAGE:CXX>:_ITERATOR_DEBUG_LEVEL=0>")
 endif()
