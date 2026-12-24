@@ -91,8 +91,9 @@ inline SushiSYCL::Runtime::DeviceFacts facts_of(SushiSYCL::Runtime::DeviceKind k
 class FakeBackend final : public SushiSYCL::Runtime::Backend
 {
     public:
-        /// @brief Answers to @p name and has no platform yet.
-        explicit FakeBackend(std::string name) : name_(std::move(name))
+        /// @brief Answers to @p name, has no platform yet and counts its searches in @p searches.
+        explicit FakeBackend(std::string name, int* searches = nullptr)
+            : name_(std::move(name)), searches_(searches)
         {
         }
 
@@ -120,11 +121,16 @@ class FakeBackend final : public SushiSYCL::Runtime::Backend
 
         std::vector<SushiSYCL::Runtime::Platform> find_platforms() override
         {
+            if (searches_ != nullptr)
+            {
+                ++*searches_;
+            }
             return std::move(platforms_);
         }
 
     private:
         std::string name_;
+        int* searches_;
         std::vector<SushiSYCL::Runtime::Platform> platforms_;
 };
 

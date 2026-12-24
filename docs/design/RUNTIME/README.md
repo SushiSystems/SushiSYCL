@@ -277,7 +277,8 @@ backend call, and the launch path takes neither, since it reads the inline slot.
 ### Devices and selection
 
 At start the root loads the plugins and lists their devices. `SY_DEVICE_FILTER` (for example
-`cuda:0,host`) limits what the program sees; CI sets it to `host`. An entry it cannot read is left
+`cuda:0,host`) limits what the program sees, and a backend no entry names is not asked for its
+devices, so its driver does not start. An entry it cannot read is left
 out with a line in the log, so a filter of such entries alone hides every device: a misspelt filter
 never hands the program a device it did not name. `default_selector_v` prefers a GPU to the host
 device.

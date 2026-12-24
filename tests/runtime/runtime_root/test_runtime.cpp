@@ -54,8 +54,8 @@ using SushiSYCL::Runtime::RuntimePlatform;
 namespace
 {
     /**
-     * @brief Returns a runtime over a `cuda` backend with two platforms, of two GPUs and of one, and
-     *        a `host` backend with one CPU.
+     * @brief Returns a runtime over a `cuda` backend with two platforms, of two GPUs and of one,
+     *        and a `host` backend with one CPU.
      */
     std::unique_ptr<SushiSYCL::Runtime::Runtime> runtime_with(std::string filter, int& loads)
     {
@@ -149,6 +149,19 @@ TEST(Small_Runtime, LeavesOutAPlatformWhoseDevicesTheFilterHides)
     const auto runtime = runtime_with("cuda:1,host", loads);
     EXPECT_EQ(platform_names(*runtime), (Names{"desktop", "machine"}));
     EXPECT_EQ(runtime->devices()[1]->platform(), 1U);
+}
+
+TEST(Small_Runtime, AsksNoBackendTheFilterHides)
+{
+    int loads = 0;
+    int searches = 0;
+    auto source = std::make_unique<FakeSource>(loads);
+    source->add(std::make_unique<FakeBackend>("hip", &searches));
+    source->add(std::make_unique<FakeBackend>("cuda", &searches));
+    SushiSYCL::Runtime::Runtime runtime(std::move(source), "cuda");
+    const SushiLog::LogCapture capture;
+    EXPECT_TRUE(runtime.devices().empty());
+    EXPECT_EQ(searches, 1);
 }
 
 TEST(Small_Runtime, GivesTheFirstGpuAsTheDefaultDevice)

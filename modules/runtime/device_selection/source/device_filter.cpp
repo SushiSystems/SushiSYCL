@@ -83,6 +83,15 @@ namespace SushiSYCL::Runtime
         return filter;
     }
 
+    bool DeviceFilter::admits_backend(std::string_view backend) const
+    {
+        return admits_all_ || std::ranges::any_of(entries_,
+                                                  [backend](const Entry& entry)
+                                                  {
+                                                      return entry.backend == backend;
+                                                  });
+    }
+
     bool DeviceFilter::admits(std::string_view backend, std::uint32_t index) const
     {
         return admits_all_ || std::ranges::any_of(entries_,

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-24 — driver: Fixed kernels with debug information for NVIDIA GPUs, whose PTX `ptxas` refused for the way it named its source files (`modules/compiler/nvptx_target/`).
+- 2026-12-24 — runtime: Changed the start of a program with `SY_DEVICE_FILTER`, which no longer starts the driver of a backend the filter leaves out (`modules/runtime/runtime_root/`).
 - 2026-12-24 — shared_queue: Fixed the end of a queue, a graph or a buffer without host memory left, which ended the program; it now waits for the commands (`modules/api/shared_queue/`).
 - 2026-12-24 — hip: Added the log line that names the time limit of a display GPU when it stops a kernel, as `cuda` has (`modules/backend/cuda_interface/`).
 - 2026-12-24 — kernel_entry: Changed launches with more groups in a slow dimension than the device takes, which now run with all groups in the last one (`modules/direct/kernel_entry/`).

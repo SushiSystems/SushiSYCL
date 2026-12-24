@@ -49,8 +49,8 @@ namespace SushiSYCL::Runtime
 {
     namespace
     {
-        /// @brief Returns how many host tasks may run at a time. Most of them wait for something, so
-        /// there may be more than the host has hardware threads.
+        /// @brief Returns how many host tasks may run at a time. Most of them wait for something,
+        /// so there may be more than the host has hardware threads.
         std::uint32_t most_host_threads() noexcept
         {
             return 4 * std::max(1U, std::thread::hardware_concurrency());
@@ -120,7 +120,11 @@ namespace SushiSYCL::Runtime
                            const DeviceFilter filter = DeviceFilter::parse(device_filter_);
                            for (const LoadedBackend& loaded : backends_)
                            {
-                               list_devices(loaded.backend(), filter);
+                               // Asking a driver for its devices starts it, which takes long.
+                               if (filter.admits_backend(loaded.backend().name()))
+                               {
+                                   list_devices(loaded.backend(), filter);
+                               }
                            }
                            if (devices_.empty())
                            {

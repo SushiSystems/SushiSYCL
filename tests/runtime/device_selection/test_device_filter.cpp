@@ -80,6 +80,15 @@ TEST(Small_DeviceFilter, AdmitsTheDevicesItNames)
     EXPECT_EQ(admitted("hip"), Devices{});
 }
 
+TEST(Small_DeviceFilter, AdmitsTheBackendsOfTheDevicesItNames)
+{
+    const DeviceFilter filter = DeviceFilter::parse("cuda:7,host");
+    EXPECT_TRUE(filter.admits_backend("cuda"));
+    EXPECT_TRUE(filter.admits_backend("host"));
+    EXPECT_FALSE(filter.admits_backend("hip"));
+    EXPECT_TRUE(DeviceFilter::parse("").admits_backend("hip"));
+}
+
 TEST(Small_DeviceFilter, LeavesOutEachEntryItCannotReadWithOneLine)
 {
     for (const std::string_view entry : std::array<std::string_view, 6>{

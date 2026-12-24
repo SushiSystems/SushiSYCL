@@ -8,7 +8,8 @@ An internal module: which devices a program sees, and which of them it gets when
   accelerator, then the CPU, and takes the first of two equals.
 
 A filter is a list with commas. `cuda` admits every device of that backend, and `cuda:1` admits its
-second one. An empty filter admits every device. An entry that cannot be read is left out with one
+second one. The runtime root does not ask a backend that no entry names for its devices. An empty
+filter admits every device. An entry that cannot be read is left out with one
 `WARN` line, so a filter that holds nothing else admits no device.
 
 The module depends on `device_info` and `logging`.

@@ -57,6 +57,9 @@ namespace SushiSYCL::Runtime
              */
             [[nodiscard]] static DeviceFilter parse(std::string_view text);
 
+            /// @brief Returns whether the program may see a device of the backend @p backend.
+            [[nodiscard]] bool admits_backend(std::string_view backend) const;
+
             /// @brief Returns whether the program sees device @p index of the backend @p backend.
             [[nodiscard]] bool admits(std::string_view backend, std::uint32_t index) const;
 
