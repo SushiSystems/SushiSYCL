@@ -71,9 +71,10 @@ with the triple `amdgcn-amd-amdhsa` and `-emit-llvm-bc` needs none. It runs at `
 the kernel into its entry point and gives work-group memory its address space. The clang of a ROCm
 then reads that code with `-x ir`, optimises it at `-O3` for the GPU, links the device libraries
 with `-mlink-builtin-bitcode` and writes an object, and the `ld.lld` beside it writes the code
-object. Every step that knows the GPU is AMD's, one front end parses the source for every target,
-and the bitcode of the device libraries meets the LLVM that wrote it. Decided on 2026-12-24 under
-the owner's delegation; it takes the place of an own build of LLVM with the AMDGPU target.
+object. It ignores the host libraries that Microsoft's headers name for the linker. Every step that
+knows the GPU is AMD's, one front end parses the source for every target, and the bitcode of the
+device libraries meets the LLVM that wrote it. Decided on 2026-12-24 under the owner's delegation;
+it takes the place of an own build of LLVM with the AMDGPU target.
 
 **Ruling: the AMD tools are the `lib/llvm` folder of a ROCm, named by `amd_tools`.** The target
 reads `clang` and `ld.lld` from its `bin/` and four files from `amdgcn/bitcode/`: `ocml.bc`,

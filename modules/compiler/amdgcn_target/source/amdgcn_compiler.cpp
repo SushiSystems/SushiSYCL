@@ -129,7 +129,9 @@ namespace SushiSYCL::Compiler
         }
         ToolOutput linked = run_tool(
             {tools_ + "/bin/ld.lld",
-             {"-m", "elf64_amdgpu", "--no-undefined", "-shared", "-o", linked_path, object_path},
+             // A host header may name a library of the host, which no code object links.
+             {"-m", "elf64_amdgpu", "--no-undefined", "--no-dependent-libraries", "-shared", "-o",
+              linked_path, object_path},
              true},
             linked_path, runner, files);
         if (!linked.is_ready())

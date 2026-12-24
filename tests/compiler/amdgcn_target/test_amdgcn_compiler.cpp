@@ -140,6 +140,12 @@ TEST_F(Small_AmdgcnCompiler, CompilesWithAmdsCompilerAndLinksWhatItWrote)
     EXPECT_EQ(runner_.commands[1].arguments.back(), value_after(runner_.commands[0], "-o"));
 }
 
+TEST_F(Small_AmdgcnCompiler, LinksNoLibraryThatAHeaderOfTheHostNames)
+{
+    (void)finish();
+    EXPECT_TRUE(has_argument(runner_.commands[1], "--no-dependent-libraries"));
+}
+
 TEST_F(Small_AmdgcnCompiler, ReturnsTheCodeObjectAndTheKernelsItDescribes)
 {
     const DeviceCode code = finish();
