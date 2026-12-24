@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_spirv_target.cpp
  * @brief Checks that a device pass for SPIR-V compiles everything the target offers.

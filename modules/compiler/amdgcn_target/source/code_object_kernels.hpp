@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file code_object_kernels.hpp
  * @brief Declares the search for kernels in an AMD code object.

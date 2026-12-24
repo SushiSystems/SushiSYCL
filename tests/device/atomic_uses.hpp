@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file atomic_uses.hpp
  * @brief Declares a function that changes objects of each type in each memory.

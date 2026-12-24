@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_kernels.hpp
  * @brief Declares the search for kernels in a SPIR-V module.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file amdgcn_architecture.cpp
  * @brief Implements the names of AMD architectures.

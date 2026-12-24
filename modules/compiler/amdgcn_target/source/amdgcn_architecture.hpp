@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file amdgcn_architecture.hpp
  * @brief Declares which AMD architectures a line can name.

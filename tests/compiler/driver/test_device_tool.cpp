@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_device_tool.cpp
  * @brief Tests what the run of a target's tool comes to.

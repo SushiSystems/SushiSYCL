@@ -85,8 +85,7 @@ namespace
     {
         // The longest path Windows has.
         std::wstring path(32768, L'\0');
-        path.resize(
-            GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size())));
+        path.resize(GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size())));
         const std::filesystem::path folder = std::filesystem::path(path).parent_path();
         return to_utf8(folder.generic_wstring());
     }

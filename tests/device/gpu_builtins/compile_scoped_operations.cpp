@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_scoped_operations.cpp
  * @brief Checks clang's numbers for orders and scopes against the ones the compiler defines.

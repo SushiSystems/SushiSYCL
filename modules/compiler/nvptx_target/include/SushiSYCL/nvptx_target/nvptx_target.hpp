@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file nvptx_target.hpp
  * @brief Declares the target of NVIDIA GPUs.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file range_item.hpp
  * @brief Declares how a numbered work-item finds its place in a plain range.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_dependency_file.cpp
  * @brief Tests that a build system sees the files of every pass and none of the driver's own.

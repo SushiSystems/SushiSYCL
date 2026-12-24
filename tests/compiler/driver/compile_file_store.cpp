@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_file_store.cpp
  * @brief Checks at compile time that a file store is an interface its owner can delete through.

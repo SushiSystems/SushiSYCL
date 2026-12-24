@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file scripted_runner.hpp
  * @brief Declares a process runner that starts nothing for the tests of the compiler driver.

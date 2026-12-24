@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file host_job.hpp
  * @brief Declares what the driver learns from the front end's job for the host.
@@ -54,7 +53,7 @@ namespace SushiSYCL::Compiler
                                                             macros, include paths, warnings. */
             std::string triple;                          /**< Names the host's machine. */
             std::string cpu;                             /**< Names the host's processor. */
-            std::vector<std::string> cpu_features;       /**< The host's `-target-feature` values. */
+            std::vector<std::string> cpu_features; /**< The host's `-target-feature` values. */
             std::string contraction;        /**< The mode of `-ffp-contract`; empty without one. */
             bool has_debug_info = false;    /**< Says whether the object describes its source. */
             std::string precompiled_header; /**< The host's `-include-pch`; empty without one. */

@@ -49,7 +49,8 @@ TEST(Small_FrontEnd, KeepsTheUsersArgumentsLastAndInOrder)
 {
     const std::vector<std::string> arguments{"-O2", "-c", "a.cpp", "-o", "a.o"};
 
-    const Command command = FrontEnd("clang++").host_pass(arguments, {{"FIRST", "SECOND"}, {}, false});
+    const Command command =
+        FrontEnd("clang++").host_pass(arguments, {{"FIRST", "SECOND"}, {}, false});
 
     EXPECT_EQ(command.program, "clang++");
     ASSERT_GE(command.arguments.size(), arguments.size());

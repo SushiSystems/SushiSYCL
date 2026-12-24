@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_kernels.cpp
  * @brief Implements the reader of a SPIR-V module's entry points.
@@ -76,8 +75,8 @@ namespace SushiSYCL::Compiler
             }
             if ((first & 0xFFFFU) == K_ENTRY_POINT && length > K_ENTRY_NAME_WORD)
             {
-                const std::string_view text = module.substr(
-                    (position + K_ENTRY_NAME_WORD) * K_WORD, (length - K_ENTRY_NAME_WORD) * K_WORD);
+                const std::string_view text = module.substr((position + K_ENTRY_NAME_WORD) * K_WORD,
+                                                            (length - K_ENTRY_NAME_WORD) * K_WORD);
                 names.emplace_back(text.substr(0, text.find('\0')));
             }
             position += length;

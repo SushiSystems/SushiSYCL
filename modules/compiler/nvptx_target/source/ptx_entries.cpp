@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file ptx_entries.cpp
  * @brief Implements the search for kernels in PTX.

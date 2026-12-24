@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file integration_header.hpp
  * @brief Declares the header that puts a source's device image into its object.

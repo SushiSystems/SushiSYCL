@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spaced_atomics.hpp
  * @brief Declares the atomic operations of a GPU, which names the memory each object is in.
@@ -115,13 +114,12 @@ namespace SushiSYCL::GpuBuiltins
                 using Bits = BitsOf<Value>;
                 const Bits wanted = __builtin_bit_cast(Bits, expected);
                 const Bits bits = __builtin_bit_cast(Bits, desired);
-                const Bits before =
-                    in_space(reinterpret_cast<Bits*>(address), how.space,
-                             [how, failure, wanted, bits](auto* object) -> Bits
-                             {
-                                 return Operations::compare_exchange(object, wanted, bits, how,
-                                                                     failure);
-                             });
+                const Bits before = in_space(reinterpret_cast<Bits*>(address), how.space,
+                                             [how, failure, wanted, bits](auto* object) -> Bits
+                                             {
+                                                 return Operations::compare_exchange(
+                                                     object, wanted, bits, how, failure);
+                                             });
                 if (before == wanted)
                 {
                     return true;

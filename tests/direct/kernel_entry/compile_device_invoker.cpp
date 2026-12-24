@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_device_invoker.cpp
  * @brief Checks that a device pass compiles the two forms of a launch into kernels.

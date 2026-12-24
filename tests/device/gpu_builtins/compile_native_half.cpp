@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_native_half.cpp
  * @brief Checks the numbers `_Float16` turns into and back, at the ends of the format and at a tie.

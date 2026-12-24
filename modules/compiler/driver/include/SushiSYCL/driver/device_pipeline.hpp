@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file device_pipeline.hpp
  * @brief Declares the compile of a source for devices that have a pass of their own.

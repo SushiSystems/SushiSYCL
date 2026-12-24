@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_target.hpp
  * @brief Declares the target of GPUs that take SPIR-V.

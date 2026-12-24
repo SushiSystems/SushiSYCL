@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file image_registration.cpp
  * @brief Implements the registration of device images with the runtime of the process.
@@ -49,13 +48,13 @@ namespace SushiSYCL
                                          std::size_t size) noexcept
         : bytes_(bytes)
     {
-        const Status status = Api::at_boundary(
-            "the registration of a device image",
-            [&]
-            {
-                return Runtime::process_runtime().kernels().add(source,
-                                                                std::as_bytes(std::span(bytes, size)));
-            });
+        const Status status =
+            Api::at_boundary("the registration of a device image",
+                             [&]
+                             {
+                                 return Runtime::process_runtime().kernels().add(
+                                     source, std::as_bytes(std::span(bytes, size)));
+                             });
         // The registry has a line of its own for an image it cannot read.
         if (status == Status::OutOfHostMemory)
         {

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file kernel_consumer.cpp
  * @brief Runs a kernel that the installed `sushisycl++` compiled.

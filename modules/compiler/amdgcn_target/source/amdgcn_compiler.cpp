@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file amdgcn_compiler.cpp
  * @brief Implements the compile of kernels for AMD GPUs.
@@ -128,11 +127,11 @@ namespace SushiSYCL::Compiler
         {
             return stopped_by(object);
         }
-        ToolOutput linked = run_tool({tools_ + "/bin/ld.lld",
-                                      {"-m", "elf64_amdgpu", "--no-undefined", "-shared", "-o",
-                                       linked_path, object_path},
-                                      true},
-                                     linked_path, runner, files);
+        ToolOutput linked = run_tool(
+            {tools_ + "/bin/ld.lld",
+             {"-m", "elf64_amdgpu", "--no-undefined", "-shared", "-o", linked_path, object_path},
+             true},
+            linked_path, runner, files);
         if (!linked.is_ready())
         {
             return stopped_by(linked);

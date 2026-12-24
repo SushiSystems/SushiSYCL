@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_has_launch_place.cpp
  * @brief Checks which targets can start a kernel.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_spirv_operations.cpp
  * @brief Checks that SPIR-V has the atomic operations of every type and memory.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_nvptx_target.cpp
  * @brief Tests which names the NVIDIA target answers to.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file nvptx_architecture.hpp
  * @brief Declares the NVIDIA architectures a line can name.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_front_end_memory.cpp
  * @brief Checks that a device pass gives a kernel both kinds of local memory.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_device_compiler.cpp
  * @brief Checks at compile time that a device compiler can be deleted by its owner.

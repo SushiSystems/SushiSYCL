@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file file_store.hpp
  * @brief Declares how the driver reaches the files of a compile.
@@ -44,7 +43,8 @@ namespace SushiSYCL::Compiler
             virtual ~FileStore() = default;
 
             /// @brief Returns the bytes of the file at @p path, or nothing when it cannot be read.
-            [[nodiscard]] virtual std::optional<std::string> read(const std::string& path) const = 0;
+            [[nodiscard]] virtual std::optional<std::string>
+            read(const std::string& path) const = 0;
 
             /// @brief Replaces the file at @p path with @p bytes and returns whether all were written.
             [[nodiscard]] virtual bool write(const std::string& path, const std::string& bytes) = 0;

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file integration_header.cpp
  * @brief Implements the text of the integration header.

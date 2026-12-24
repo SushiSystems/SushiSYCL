@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file memory_files.hpp
  * @brief Declares a file store in memory for the tests of the compiler driver.

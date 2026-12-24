@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_spirv_variables.cpp
  * @brief Checks that a device pass for SPIR-V reads each variable of a work-item.

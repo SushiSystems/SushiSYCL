@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file shuffle_groups.hpp
  * @brief Declares the group algorithms of a target whose sub-groups exchange 32-bit words.
@@ -74,9 +73,8 @@ namespace SushiSYCL
 
             /// @brief Returns the values of @p scope combined in the order of the work-items.
             template <typename Value, typename Combine>
-            [[nodiscard, gnu::always_inline]] static Value reduce(GroupScope scope,
-                                                                  const Value& value,
-                                                                  Combine combine)
+            [[nodiscard, gnu::always_inline]] static Value
+            reduce(GroupScope scope, const Value& value, Combine combine)
             {
                 const Value part = reduce_lanes(value, combine);
                 const std::uint32_t count = Target::sub_group_count();
@@ -113,7 +111,8 @@ namespace SushiSYCL
             /// @brief Returns @p first combined with the values before that of the calling work-item.
             template <typename Value, typename Combine>
             [[nodiscard, gnu::always_inline]] static Value
-            exclusive_scan(GroupScope scope, const Value& value, const Value& first, Combine combine)
+            exclusive_scan(GroupScope scope, const Value& value, const Value& first,
+                           Combine combine)
             {
                 const std::uint32_t lane = Target::sub_group_local_id();
                 const Value part = scan_lanes(value, combine);

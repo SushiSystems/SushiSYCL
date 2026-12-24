@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file scoped_operations.hpp
  * @brief Declares clang's atomic operations with a scope, for the atomics of a GPU.

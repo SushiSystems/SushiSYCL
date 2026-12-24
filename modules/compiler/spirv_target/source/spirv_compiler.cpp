@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_compiler.cpp
  * @brief Implements the compile of kernels to SPIR-V.
@@ -87,8 +86,7 @@ namespace SushiSYCL::Compiler
         const std::string module_path = build.code_path + ".spv";
         ToolOutput module =
             run_tool({translator_of(build.front_end),
-                      {"-spirv-max-version=1.4",
-                       "-spirv-debug-info-version=nonsemantic-shader-200",
+                      {"-spirv-max-version=1.4", "-spirv-debug-info-version=nonsemantic-shader-200",
                        "-spirv-ext=-all,+SPV_EXT_shader_atomic_float_add,+SPV_KHR_expect_assume,"
                        "+SPV_KHR_linkonce_odr,+SPV_KHR_non_semantic_info",
                        "-o", module_path, build.code_path},

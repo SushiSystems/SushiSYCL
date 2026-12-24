@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file device_pipeline.cpp
  * @brief Implements the passes of a source that has device targets.
@@ -157,8 +156,9 @@ namespace SushiSYCL::Compiler
         }
         if (jobs.size() > 1)
         {
-            return refuse("the line compiles several sources; with a GPU target each source needs a "
-                          "line of its own");
+            return refuse(
+                "the line compiles several sources; with a GPU target each source needs a "
+                "line of its own");
         }
 
         const HostJob job = parse_host_job(jobs.front());
@@ -196,8 +196,7 @@ namespace SushiSYCL::Compiler
                 continue;
             }
             const PassOptions pass = compiler->pass_options(target.name, line.job.has_debug_info);
-            DevicePassOptions options =
-                pass_options_of(pass, line.job, line.contraction, target);
+            DevicePassOptions options = pass_options_of(pass, line.job, line.contraction, target);
             if (line.job.action == JobAction::PrecompileHeader)
             {
                 options.output = line.job.output + "." + target.name;
@@ -292,13 +291,13 @@ namespace SushiSYCL::Compiler
         compiled.code = compiler.finish(
             {target.name, front_end_.program(), options.output, line.job.has_debug_info}, runner_,
             files_);
-        return {compiled.code.problem.empty() ? compiled.code.exit_code : 1, compiled.code.problem,
-                {}};
+        return {
+            compiled.code.problem.empty() ? compiled.code.exit_code : 1, compiled.code.problem, {}};
     }
 
-    CompileOutcome
-    DevicePipeline::write_integration(const std::vector<CompiledTarget>& compiled,
-                                      const TemporaryFiles& folder, const std::string& header) const
+    CompileOutcome DevicePipeline::write_integration(const std::vector<CompiledTarget>& compiled,
+                                                     const TemporaryFiles& folder,
+                                                     const std::string& header) const
     {
         DeviceImage::Image image;
         for (const CompiledTarget& target : compiled)

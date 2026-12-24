@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file system_file_store.cpp
  * @brief Implements the file store over the file system.

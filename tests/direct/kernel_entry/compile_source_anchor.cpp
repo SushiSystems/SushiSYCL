@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_source_anchor.cpp
  * @brief Checks that a source can use the address of its anchor as a constant.

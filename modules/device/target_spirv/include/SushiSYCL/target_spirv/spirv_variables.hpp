@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_variables.hpp
  * @brief Declares SPIR-V's variables of a work-item; dimension 0 is the fastest.

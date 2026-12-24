@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_spirv_math.cpp
  * @brief Checks that a device pass for SPIR-V compiles every math function.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file shuffled_host.hpp
  * @brief Declares a target of the host whose group algorithms are those of the GPUs.

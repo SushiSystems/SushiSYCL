@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_compiler.hpp
  * @brief Declares the compile of kernels for GPUs that take SPIR-V.

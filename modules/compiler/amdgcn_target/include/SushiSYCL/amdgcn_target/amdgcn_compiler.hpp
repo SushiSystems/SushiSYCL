@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file amdgcn_compiler.hpp
  * @brief Declares the compile of kernels for AMD GPUs.

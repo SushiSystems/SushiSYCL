@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_spirv_words.cpp
  * @brief Checks the numbers of scopes and orders against SPIR-V 1.6, 3.27 and 3.25.

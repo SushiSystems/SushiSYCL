@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file temporary_files.cpp
  * @brief Implements the folder of one compile.
@@ -42,7 +41,9 @@ namespace SushiSYCL::Compiler
     }
 
     TemporaryFiles::TemporaryFiles(FileStore& files, const std::string& object, bool is_kept)
-        : files_(files), folder_(object + ".sushisycl"), is_kept_(is_kept),
+        : files_(files),
+          folder_(object + ".sushisycl"),
+          is_kept_(is_kept),
           is_ready_(files.create_folder(folder_))
     {
     }

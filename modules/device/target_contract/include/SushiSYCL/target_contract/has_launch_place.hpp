@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file has_launch_place.hpp
  * @brief Asks whether a target tells a kernel's entry point which work-item it is.

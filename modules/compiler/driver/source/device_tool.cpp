@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file device_tool.cpp
  * @brief Implements the run of a target's own tool.

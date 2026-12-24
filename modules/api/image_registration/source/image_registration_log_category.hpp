@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file image_registration_log_category.hpp
  * @brief Declares the log category of image_registration.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_amdgcn_target.cpp
  * @brief Tests which names the AMD target answers to.

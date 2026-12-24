@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_device_pipeline.cpp
  * @brief Tests which passes a line with a GPU target runs and what each leaves for the next.
@@ -166,8 +165,7 @@ TEST_F(Small_DevicePipeline, EmbedsTheCodeOfTheDevicePassInTheHostPass)
     EXPECT_FALSE(is_device_pass(runner_.commands[1]));
     EXPECT_NE(header_.find("#embed \"device.image\""), std::string::npos);
 
-    const auto read =
-        SushiSYCL::DeviceImage::read_image(std::as_bytes(std::span(image_)));
+    const auto read = SushiSYCL::DeviceImage::read_image(std::as_bytes(std::span(image_)));
     ASSERT_EQ(read.status, SushiSYCL::DeviceImage::ImageReadStatus::Ok);
     ASSERT_EQ(read.image.targets.size(), 1U);
     EXPECT_EQ(read.image.targets[0].name, "listed");

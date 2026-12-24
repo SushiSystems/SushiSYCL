@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file nvptx_target.cpp
  * @brief Implements the names of the target.

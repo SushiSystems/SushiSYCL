@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_spirv_compiler.cpp
  * @brief Tests the way from LLVM code to a SPIR-V module.

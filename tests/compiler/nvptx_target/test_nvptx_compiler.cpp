@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_nvptx_compiler.cpp
  * @brief Tests the front end's options for an NVIDIA GPU and the way from PTX to a cubin.
@@ -109,9 +108,9 @@ TEST_F(Small_NvptxCompiler, TakesTheFirstPtxVersionThatKnowsANewerArchitecture)
 
 TEST_F(Small_NvptxCompiler, NamesTheSettingOfMissingTools)
 {
-    EXPECT_NE(NvptxCompiler("").pass_options("nvidia_gpu_sm_86", false).problem.find(
-                  "SY_NVIDIA_TOOLS"),
-              std::string::npos);
+    EXPECT_NE(
+        NvptxCompiler("").pass_options("nvidia_gpu_sm_86", false).problem.find("SY_NVIDIA_TOOLS"),
+        std::string::npos);
 }
 
 TEST_F(Small_NvptxCompiler, ReturnsTheCubinBeforeThePtxAndTheNamesOfTheEntries)

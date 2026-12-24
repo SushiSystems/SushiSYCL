@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file device_compiler.hpp
  * @brief Declares what the driver asks of a target that has a device pass.
@@ -48,7 +47,7 @@ namespace SushiSYCL::Compiler
             std::vector<std::string> arguments; /**< Names the machine and how its code is made. */
             std::string output_action;          /**< The option that says what the pass writes. */
             std::string output_suffix;          /**< Ends the name of the file the pass writes. */
-            std::string problem;                /**< Says why there is no pass; empty when there is. */
+            std::string problem; /**< Says why there is no pass; empty when there is. */
     };
 
     /// @brief Holds what the front end made for one target.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file driver_settings.cpp
  * @brief Implements the reader of the driver's settings.
@@ -72,7 +71,8 @@ namespace SushiSYCL::Compiler
         /// @brief Returns the refusal of the line numbered @p number.
         ReadSettings refuse_line(std::size_t number, std::string_view reason)
         {
-            return {{}, "sushisycl.toml, line " + std::to_string(number) + ": " + std::string(reason)};
+            return {{},
+                    "sushisycl.toml, line " + std::to_string(number) + ": " + std::string(reason)};
         }
     } // namespace
 
@@ -91,8 +91,9 @@ namespace SushiSYCL::Compiler
             }
             const std::size_t equals = line.find('=');
             const std::string_view key = trimmed(line.substr(0, equals));
-            const std::string_view value =
-                equals == std::string_view::npos ? std::string_view{} : trimmed(line.substr(equals + 1));
+            const std::string_view value = equals == std::string_view::npos
+                                               ? std::string_view{}
+                                               : trimmed(line.substr(equals + 1));
             if (key == "format_version")
             {
                 if (value != K_FORMAT_VERSION)

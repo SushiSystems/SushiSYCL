@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_driver_settings.cpp
  * @brief Tests how `sushisycl.toml` is read and which value comes first.

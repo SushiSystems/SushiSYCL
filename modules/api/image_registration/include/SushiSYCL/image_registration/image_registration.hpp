@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file image_registration.hpp
  * @brief Declares the object that ties a source's device code to the binary it is part of.

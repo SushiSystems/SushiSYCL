@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file dependency_file.cpp
  * @brief Implements the merge of dependency files.

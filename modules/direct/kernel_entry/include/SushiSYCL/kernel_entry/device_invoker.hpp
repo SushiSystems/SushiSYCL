@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file device_invoker.hpp
  * @brief Declares how the device runs one work-item of a launch.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_temporary_files.cpp
  * @brief Tests how long the folder of a compile lives.

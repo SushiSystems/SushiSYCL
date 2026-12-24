@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file driver_settings.hpp
  * @brief Declares the settings of an installed driver and their file.

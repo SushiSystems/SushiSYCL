@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file amdgcn_math.hpp
  * @brief Declares the math functions of kernels on an AMD GPU.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file code_object_kernels.cpp
  * @brief Implements the reader of a code object's symbols.
@@ -74,9 +73,9 @@ namespace SushiSYCL::Compiler
                 /// @brief Returns the text at @p offset up to its zero byte.
                 [[nodiscard]] std::string_view text(std::uint64_t offset) noexcept
                 {
-                    const std::size_t end = offset < bytes_.size()
-                                                ? bytes_.find('\0', static_cast<std::size_t>(offset))
-                                                : std::string_view::npos;
+                    const std::size_t end =
+                        offset < bytes_.size() ? bytes_.find('\0', static_cast<std::size_t>(offset))
+                                               : std::string_view::npos;
                     if (end == std::string_view::npos)
                     {
                         is_broken_ = true;

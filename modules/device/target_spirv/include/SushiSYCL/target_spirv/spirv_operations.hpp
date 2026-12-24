@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_operations.hpp
  * @brief Declares SPIR-V's atomic instructions as the operations of a GPU's atomics.

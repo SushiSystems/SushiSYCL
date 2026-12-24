@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_words.hpp
  * @brief Declares the numbers SPIR-V gives scopes and memory orders.

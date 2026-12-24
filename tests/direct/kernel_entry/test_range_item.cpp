@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_range_item.cpp
  * @brief Tests which item of a range a work-item of a device runs.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_amdgcn_compiler.cpp
  * @brief Tests the front end's options for an AMD GPU and the way from LLVM code to a code object.
@@ -69,8 +68,9 @@ namespace
         constexpr std::size_t K_TEXTS = K_SYMBOLS + 3 * 24;
         constexpr std::string_view K_NAMES("\0fill\0fill.kd\0copy.kd\0", 22);
         std::string bytes(K_TEXTS, '\0');
-        bytes.replace(0, 6, "\x7f"
-                            "ELF\x02\x01");
+        bytes.replace(0, 6,
+                      "\x7f"
+                      "ELF\x02\x01");
         put(bytes, 0x28, 8, K_SECTIONS);
         put(bytes, 0x3C, 2, 2);
         // Section 0 holds the symbols and names section 1, which holds their texts.
@@ -135,8 +135,7 @@ TEST_F(Small_AmdgcnCompiler, CompilesWithAmdsCompilerAndLinksWhatItWrote)
     ASSERT_EQ(runner_.commands.size(), 2U);
     EXPECT_EQ(runner_.commands[0].program, "rocm/bin/clang");
     EXPECT_TRUE(has_argument(runner_.commands[0], "-O3"));
-    EXPECT_TRUE(
-        has_argument(runner_.commands[0], "rocm/amdgcn/bitcode/oclc_isa_version_1036.bc"));
+    EXPECT_TRUE(has_argument(runner_.commands[0], "rocm/amdgcn/bitcode/oclc_isa_version_1036.bc"));
     EXPECT_EQ(runner_.commands[1].program, "rocm/bin/ld.lld");
     EXPECT_EQ(runner_.commands[1].arguments.back(), value_after(runner_.commands[0], "-o"));
 }

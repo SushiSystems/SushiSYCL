@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file spirv_math.hpp
  * @brief Declares the math functions of kernels in SPIR-V.

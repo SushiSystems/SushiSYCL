@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file nvptx_compiler.hpp
  * @brief Declares the compile of kernels for NVIDIA GPUs.

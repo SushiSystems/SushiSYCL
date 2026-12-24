@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file nvptx_compiler.cpp
  * @brief Implements the compile of kernels for NVIDIA GPUs.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_nvptx_target.cpp
  * @brief Checks that a device pass for an NVIDIA GPU compiles everything the target offers.

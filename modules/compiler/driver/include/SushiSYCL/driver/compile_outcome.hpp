@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_outcome.hpp
  * @brief Declares what a compile line came to.
@@ -40,6 +39,6 @@ namespace SushiSYCL::Compiler
     {
             int exit_code = 0;   /**< What `sushisycl++` exits with. */
             std::string problem; /**< One line for the user; empty when a compiler ran. */
-            std::string note;    /**< One line of advice about a line that compiled; may be empty. */
+            std::string note; /**< One line of advice about a line that compiled; may be empty. */
     };
 } // namespace SushiSYCL::Compiler

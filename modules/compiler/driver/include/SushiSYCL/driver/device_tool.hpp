@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file device_tool.hpp
  * @brief Declares how a target runs a tool of its own on the code of a pass.

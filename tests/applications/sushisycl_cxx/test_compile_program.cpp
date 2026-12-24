@@ -63,14 +63,13 @@ TEST(Medium_CompileProgram, NamesAFrontEndThatDoesNotExist)
 {
     std::ostringstream errors;
 
-    const int exit_code =
-        compile_program({"-fsycl", "-fsycl-targets=host", "-c", "a.cpp"}, "",
-                        [](std::string_view name)
-                        {
-                            return std::string(
-                                name == "SY_FRONT_END" ? "sushisycl-no-such-clang++" : "");
-                        },
-                        errors);
+    const int exit_code = compile_program(
+        {"-fsycl", "-fsycl-targets=host", "-c", "a.cpp"}, "",
+        [](std::string_view name)
+        {
+            return std::string(name == "SY_FRONT_END" ? "sushisycl-no-such-clang++" : "");
+        },
+        errors);
 
     EXPECT_EQ(exit_code, 1);
     EXPECT_NE(errors.str().find("cannot start 'sushisycl-no-such-clang++'"), std::string::npos);

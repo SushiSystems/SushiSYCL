@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file dependency_file.hpp
  * @brief Declares how the dependencies of several passes become one list.

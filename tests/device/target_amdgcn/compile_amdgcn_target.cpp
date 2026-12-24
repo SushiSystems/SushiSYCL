@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_amdgcn_target.cpp
  * @brief Checks that a device pass for an AMD GPU compiles everything the target offers.

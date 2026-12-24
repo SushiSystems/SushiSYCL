@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_compile_outcome.cpp
  * @brief Checks at compile time that the outcome of a line can be handed around.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_front_end_jobs.cpp
  * @brief Tests which jobs are read from what `clang++ -###` prints.
@@ -43,15 +42,15 @@ using Jobs = std::vector<std::vector<std::string>>;
 TEST(Small_FrontEndJobs, ReturnsTheArgumentsOfEachCompileJobAndNoOther)
 {
     // The form of clang 23's output on Windows, cut to a few arguments.
-    const std::string printed = "clang version 23.0.0git\n"
-                                "InstalledDir: C:\\llvm\\bin\n"
-                                " \"C:\\\\llvm\\\\bin\\\\clang++.exe\" \"-cc1\" \"-triple\" \"x86\" "
-                                "\"-x\" \"c++\" \"a.cpp\"\n"
-                                " \"C:\\\\llvm\\\\bin\\\\clang++.exe\" \"-cc1\" \"b.cpp\"\n"
-                                " \"C:\\\\llvm\\\\bin\\\\lld-link.exe\" \"-out:a.exe\"\n";
+    const std::string printed =
+        "clang version 23.0.0git\n"
+        "InstalledDir: C:\\llvm\\bin\n"
+        " \"C:\\\\llvm\\\\bin\\\\clang++.exe\" \"-cc1\" \"-triple\" \"x86\" "
+        "\"-x\" \"c++\" \"a.cpp\"\n"
+        " \"C:\\\\llvm\\\\bin\\\\clang++.exe\" \"-cc1\" \"b.cpp\"\n"
+        " \"C:\\\\llvm\\\\bin\\\\lld-link.exe\" \"-out:a.exe\"\n";
 
-    EXPECT_EQ(front_end_jobs(printed),
-              (Jobs{{"-triple", "x86", "-x", "c++", "a.cpp"}, {"b.cpp"}}));
+    EXPECT_EQ(front_end_jobs(printed), (Jobs{{"-triple", "x86", "-x", "c++", "a.cpp"}, {"b.cpp"}}));
 }
 
 TEST(Small_FrontEndJobs, UndoesTheEscapesOfAnArgument)

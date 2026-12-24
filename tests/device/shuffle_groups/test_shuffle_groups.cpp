@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_shuffle_groups.cpp
  * @brief Tests that shuffles combine the values of a group in the order of its work-items.
@@ -137,13 +136,13 @@ TEST_P(Small_ShuffleGroups, InclusiveScanEndsAtTheWorkItem)
 
 TEST_P(Small_ShuffleGroups, ExclusiveScanStartsWithTheFirstValueAndEndsBeforeTheWorkItem)
 {
-    const std::vector<Neighbours> runs = results_in_group(
-        GetParam(),
-        [](std::uint64_t item)
-        {
-            return ShuffledHost::exclusive_scan(GroupScope::WorkGroup, run_of(item + 1), run_of(0),
-                                                Join{});
-        });
+    const std::vector<Neighbours> runs =
+        results_in_group(GetParam(),
+                         [](std::uint64_t item)
+                         {
+                             return ShuffledHost::exclusive_scan(
+                                 GroupScope::WorkGroup, run_of(item + 1), run_of(0), Join{});
+                         });
     for (std::uint64_t item = 0; item < runs.size(); ++item)
     {
         expect_run(runs[item], 0, item);

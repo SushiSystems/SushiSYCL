@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file front_end_jobs.cpp
  * @brief Implements the reader of clang's `-###` output.

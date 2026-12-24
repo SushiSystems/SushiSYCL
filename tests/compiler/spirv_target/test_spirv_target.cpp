@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_spirv_target.cpp
  * @brief Tests which name the SPIR-V target answers to.

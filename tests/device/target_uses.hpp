@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file target_uses.hpp
  * @brief Declares functions that use everything a target of a device pass offers.
@@ -56,8 +55,7 @@ void use_atomics(Value* object, Value value, SushiSYCL::MemorySpace space)
     using SushiSYCL::MemoryOrder;
     const SushiSYCL::AtomicAccess how{MemoryOrder::AcquireRelease, SushiSYCL::MemoryScope::Device,
                                       space};
-    Value expected =
-        Target::atomic_load(object, {MemoryOrder::Acquire, how.scope, space});
+    Value expected = Target::atomic_load(object, {MemoryOrder::Acquire, how.scope, space});
     Target::atomic_store(object, value, {MemoryOrder::Release, how.scope, space});
     static_cast<void>(
         Target::atomic_compare_exchange(object, expected, value, how, MemoryOrder::Relaxed));

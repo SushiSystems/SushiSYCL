@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file front_end_memory.hpp
  * @brief Declares how a GPU's kernels reach the local memory of their work-group.

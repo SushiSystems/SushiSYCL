@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_system_file_store.cpp
  * @brief Tests files and folders on the disk, reached by UTF-8 paths.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file host_job.cpp
  * @brief Implements the split of a front-end job into language and code generation.

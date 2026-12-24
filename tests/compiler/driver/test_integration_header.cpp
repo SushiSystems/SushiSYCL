@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_integration_header.cpp
  * @brief Tests what the header that embeds a device image holds.

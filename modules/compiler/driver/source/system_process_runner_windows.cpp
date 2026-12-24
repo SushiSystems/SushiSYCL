@@ -259,8 +259,7 @@ namespace SushiSYCL::Compiler
         ProcessOutcome run_line(std::wstring line)
         {
             OwnedHandle process;
-            std::string problem =
-                start(std::move(line), GetStdHandle(STD_ERROR_HANDLE), process);
+            std::string problem = start(std::move(line), GetStdHandle(STD_ERROR_HANDLE), process);
             return problem.empty() ? wait_for(process) : ProcessOutcome{0, std::move(problem)};
         }
 
@@ -326,9 +325,9 @@ namespace SushiSYCL::Compiler
                 }
 
             private:
-                std::wstring text_;                /**< The line. */
+                std::wstring text_;                 /**< The line. */
                 std::optional<TemporaryFile> file_; /**< Holds the arguments of a long line. */
-                std::string problem_;              /**< Is empty when the line can be started. */
+                std::string problem_;               /**< Is empty when the line can be started. */
         };
     } // namespace
 

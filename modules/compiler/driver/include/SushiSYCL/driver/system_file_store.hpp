@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file system_file_store.hpp
  * @brief Declares the files of the operating system as a file store.

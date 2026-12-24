@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file temporary_files.hpp
  * @brief Declares where the passes of one source leave files for each other.

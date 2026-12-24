@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_spaced_atomics.cpp
  * @brief Checks that a device pass compiles the atomic operations of every type and memory.

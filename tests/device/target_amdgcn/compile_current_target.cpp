@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_current_target.cpp
  * @brief Checks that the header makes an AMD GPU the target of the pass.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file compile_nvptx_math.cpp
  * @brief Checks that a device pass for an NVIDIA GPU compiles every math function.

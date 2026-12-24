@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file native_half.hpp
  * @brief Declares how a GPU converts 16-bit floating-point numbers.

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file source_anchor.hpp
  * @brief Declares the address that names a source to the runtime library.

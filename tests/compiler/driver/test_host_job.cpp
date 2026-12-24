@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_host_job.cpp
  * @brief Tests what a device pass takes over from the host's job and what stays with the host.
@@ -44,26 +43,41 @@ using Words = std::vector<std::string>;
 
 TEST(Small_HostJob, KeepsHowTheSourceIsParsed)
 {
-    const HostJob job = parse_host_job(
-        {"-D", "NAME=1", "-I", "modules", "-internal-isystem", "C:/std", "-std=c++17",
-         "-fms-extensions", "-fdelayed-template-parsing", "-Wall", "-ferror-limit", "19", "-x",
-         "c++", "a.cpp"});
+    const HostJob job =
+        parse_host_job({"-D", "NAME=1", "-I", "modules", "-internal-isystem", "C:/std",
+                        "-std=c++17", "-fms-extensions", "-fdelayed-template-parsing", "-Wall",
+                        "-ferror-limit", "19", "-x", "c++", "a.cpp"});
 
-    EXPECT_EQ(job.language_arguments,
-              (Words{"-D", "NAME=1", "-I", "modules", "-internal-isystem", "C:/std", "-std=c++17",
-                     "-fms-extensions", "-fdelayed-template-parsing", "-Wall", "-ferror-limit",
-                     "19"}));
+    EXPECT_EQ(
+        job.language_arguments,
+        (Words{"-D", "NAME=1", "-I", "modules", "-internal-isystem", "C:/std", "-std=c++17",
+               "-fms-extensions", "-fdelayed-template-parsing", "-Wall", "-ferror-limit", "19"}));
     EXPECT_EQ(job.input_kind, "c++");
     EXPECT_EQ(job.input, "a.cpp");
 }
 
 TEST(Small_HostJob, LeavesTheHostsCodeGenerationOut)
 {
-    const HostJob job = parse_host_job(
-        {"-O0", "-fmath-errno", "-fms-volatile", "-mrelocation-model", "pic", "-pic-level", "2",
-         "-mframe-pointer=none", "-funwind-tables=2", "-tune-cpu", "generic", "-gcodeview",
-         "-gno-column-info", "-mllvm", "-some-pass", "-vectorize-loops", "-faddrsig",
-         "--dependent-lib=msvcrt", "-fsanitize=address", "a.cpp"});
+    const HostJob job = parse_host_job({"-O0",
+                                        "-fmath-errno",
+                                        "-fms-volatile",
+                                        "-mrelocation-model",
+                                        "pic",
+                                        "-pic-level",
+                                        "2",
+                                        "-mframe-pointer=none",
+                                        "-funwind-tables=2",
+                                        "-tune-cpu",
+                                        "generic",
+                                        "-gcodeview",
+                                        "-gno-column-info",
+                                        "-mllvm",
+                                        "-some-pass",
+                                        "-vectorize-loops",
+                                        "-faddrsig",
+                                        "--dependent-lib=msvcrt",
+                                        "-fsanitize=address",
+                                        "a.cpp"});
 
     EXPECT_EQ(job.language_arguments, Words{});
 }

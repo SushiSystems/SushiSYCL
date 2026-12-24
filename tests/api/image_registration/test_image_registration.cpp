@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_image_registration.cpp
  * @brief Tests that the runtime of the process knows an image exactly as long as its registration.

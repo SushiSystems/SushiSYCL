@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file front_end_jobs.hpp
  * @brief Declares the reader of the jobs clang++ prints for a compile line.
