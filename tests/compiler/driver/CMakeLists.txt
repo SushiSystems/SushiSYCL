@@ -12,16 +12,27 @@ sushisycl_apply_build_policy(sy_argument_writer)
 sushisycl_add_module_tests(
     MODULE driver
     SOURCES
+        compile_compile_outcome.cpp
+        compile_device_compiler.cpp
         compile_device_target.cpp
+        compile_file_store.cpp
         compile_process_runner.cpp
         test_compile_driver.cpp
+        test_dependency_file.cpp
+        test_device_pipeline.cpp
+        test_device_tool.cpp
+        test_driver_settings.cpp
         test_front_end.cpp
+        test_front_end_jobs.cpp
+        test_host_job.cpp
+        test_integration_header.cpp
         test_launch_line.cpp
         test_response_file.cpp
         test_sycl_options.cpp
+        test_system_file_store.cpp
         test_system_process_runner/test_arguments.cpp
         test_system_process_runner/test_signals_linux.cpp
-        test_text_file.cpp)
+        test_temporary_files.cpp)
 
 add_dependencies(sy_driver_tests sy_argument_writer)
 target_compile_definitions(sy_driver_tests PRIVATE

@@ -32,8 +32,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -42,30 +40,12 @@
 #include <SushiSYCL/driver/device_target.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
 
+#include "../memory_files.hpp"
+#include "../scripted_runner.hpp"
+
 using namespace SushiSYCL::Compiler;
 
 using Line = std::vector<std::string>;
-
-/// @brief Records the commands it is given and starts nothing.
-class RecordingRunner final : public ProcessRunner
-{
-    public:
-        /// @brief Takes the outcome of every command.
-        explicit RecordingRunner(ProcessOutcome outcome) : outcome_(std::move(outcome))
-        {
-        }
-
-        ProcessOutcome run(const Command& command) override
-        {
-            commands.push_back(command);
-            return outcome_;
-        }
-
-        std::vector<Command> commands; /**< Every command, in order. */
-
-    private:
-        ProcessOutcome outcome_; /**< What every command comes to. */
-};
 
 /// @brief A target with one name and one macro.
 class NamedTarget final : public DeviceTarget
@@ -91,6 +71,11 @@ class NamedTarget final : public DeviceTarget
             return {std::string(macro_)};
         }
 
+        const DeviceCompiler* device_compiler() const noexcept override
+        {
+            return nullptr;
+        }
+
     private:
         std::string_view name_;  /**< The name it claims. */
         std::string_view macro_; /**< The macro it asks for. */
@@ -103,15 +88,8 @@ class Small_CompileDriver : public testing::Test
         /// @brief Returns the outcome of @p line; `flags.rsp` holds `-fsycl -fsycl-targets=one`.
         CompileOutcome compile(const Line& line, const std::string& default_front_end = "")
         {
-            const CompileDriver driver({&one_, &two_}, runner_,
-                                       [](const std::string& path) -> std::optional<std::string>
-                                       {
-                                           return path == "flags.rsp"
-                                                      ? std::optional<std::string>(
-                                                            "-fsycl -fsycl-targets=one")
-                                                      : std::nullopt;
-                                       });
-            return driver.run(line, default_front_end);
+            files_.files["flags.rsp"] = "-fsycl -fsycl-targets=one";
+            return CompileDriver({&one_, &two_}, runner_, files_).run(line, default_front_end);
         }
 
         /// @brief Returns the one command the driver started, or an empty one.
@@ -123,10 +101,15 @@ class Small_CompileDriver : public testing::Test
         /// @brief Returns whether the started command has @p argument.
         bool started_with(std::string_view argument) const
         {
-            return std::ranges::contains(started().arguments, argument);
+            return has_argument(started(), argument);
         }
 
-        RecordingRunner runner_{{3, {}}};     /**< Every compiler exits with 3. */
+        /// @brief Ends every compiler with 3.
+        ScriptedRunner runner_{[](const Command&)
+                               {
+                                   return ProcessOutcome{3, {}};
+                               }};
+        MemoryFiles files_;                   /**< Holds the response file. */
         NamedTarget one_{"one", "ONE_MACRO"}; /**< The first target of the table. */
         NamedTarget two_{"two", "TWO_MACRO"}; /**< The second target of the table. */
 };
@@ -187,12 +170,13 @@ TEST_F(Small_CompileDriver, TakesTheDefaultFrontEndForALineTypedByHand)
 
 TEST(Small_CompileDriverFailure, NamesTheCompilerThatDoesNotStart)
 {
-    RecordingRunner runner({0, "no such file"});
-    const CompileDriver driver({}, runner,
-                               [](const std::string&)
-                               {
-                                   return std::nullopt;
-                               });
+    MemoryFiles files;
+    ScriptedRunner runner(
+        [](const Command&)
+        {
+            return ProcessOutcome{0, "no such file"};
+        });
+    const CompileDriver driver({}, runner, files);
 
     const CompileOutcome outcome = driver.run({"--launch", "c++", "a.cpp"}, "");
 

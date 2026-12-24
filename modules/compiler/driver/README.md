@@ -7,15 +7,26 @@ starts them (`docs/design/COMPILATION/README.md`).
 - `SushiSYCL/driver/compile_driver.hpp`: `CompileDriver`, the whole path of a line. A line without
   `-fsycl` goes to its own compiler unchanged. A line with it is compiled by the front end for the
   targets it names, or refused with one line that says why.
-- `SushiSYCL/driver/device_target.hpp`: `DeviceTarget`, the interface of a target. A new target is a
-  module that implements it and one row in the table `compile_program()` builds.
+- `SushiSYCL/driver/device_target.hpp` and `device_compiler.hpp`: `DeviceTarget`, the interface of a
+  target, and `DeviceCompiler`, what a target adds to a device pass and makes of its output. A new
+  target is a module that implements both and one row in the table `compile_program()` builds.
+- `SushiSYCL/driver/device_pipeline.hpp`: `DevicePipeline`, the passes of one source for the targets
+  that have a device pass, and the host pass that takes their image.
 - `SushiSYCL/driver/front_end.hpp`: `FrontEnd`, the one place that knows clang's SYCL flags.
+  `front_end_jobs.hpp` and `host_job.hpp` read the `-cc1` line the front end prints for the host.
 - `SushiSYCL/driver/process_runner.hpp` and `system_process_runner.hpp`: the interface that starts a
-  program, and its implementation over `CreateProcessW` and `posix_spawnp`.
-- `SushiSYCL/driver/launch_line.hpp`, `sycl_options.hpp`, `response_file.hpp`, `text_file.hpp`: the
-  parts of a command line.
+  program, and its implementation over `CreateProcessW` and `posix_spawn`.
+- `SushiSYCL/driver/file_store.hpp` and `system_file_store.hpp`: the interface that reads and writes
+  files, and its implementation over the file system.
+- `SushiSYCL/driver/driver_settings.hpp`: where the tools are, from `sushisycl.toml` and the
+  environment.
+- `SushiSYCL/driver/device_tool.hpp`, `dependency_file.hpp`, `integration_header.hpp`,
+  `temporary_files.hpp`: one step of the pipeline each.
+- `SushiSYCL/driver/launch_line.hpp`, `sycl_options.hpp`, `response_file.hpp`: the parts of a command
+  line.
 
-The module depends on the standard library and the operating system.
+The module depends on `runtime/device_image`, whose writer packs the image, on the standard library
+and on the operating system.
 
 ## The command line
 
@@ -29,11 +40,11 @@ typed by hand.
 
 | Option | Meaning |
 | --- | --- |
-| `--front-end` | The clang++ that compiles lines with `-fsycl`. Without it: the compiler after `--launch`, then the environment variable `SY_FRONT_END` |
+| `--front-end` | The clang++ that compiles lines with `-fsycl`. Without it: the compiler after `--launch`, then the settings below |
 | `--passthrough-launcher` | One word put before the compiler of a line without `-fsycl`, such as `ccache`; repeated for a launcher of several words |
 | `--launch` | The compiler of the build follows, then its arguments |
 | `-fsycl`, `-fno-sycl` | The last of the two decides whether the line is a SYCL line |
-| `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host` is the one target today |
+| `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64` exist |
 
 A line is refused, with exit code 1, for a target no module claims, for `-fsycl` without targets,
 for any other `-fsycl-` or `-fno-sycl-` option, and for `cl` or `clang-cl` on a SYCL line. The value
@@ -42,6 +53,44 @@ handed to and is never read as an option.
 
 Options are also found inside `@file` arguments, quoted as GNU tools quote them, which is what CMake
 writes for clang++ on every system. `--rsp-quoting=windows` with an `@file` is refused.
+
+With a GPU target a line compiles one source. A line with several is refused, since each source gets
+an image of its own.
+
+## What a line with a GPU target leaves behind
+
+The files between the passes lie in `<object>.sushisycl/`, which the driver deletes after the host
+pass and keeps with `-save-temps`. The dependency file of the line also lists what the device passes
+read. A source without a kernel becomes a plain object, and the driver prints one line that says so.
+
+A line that precompiles a header writes the host's precompiled header as `<name>` and one for each
+GPU target as `<name>.<target>`; `-include-pch <name>` then gives each pass its own.
+
+## Settings
+
+The driver reads `sushisycl.toml` in the folder of its program:
+
+```toml
+format_version = 1
+front_end = 'C:/llvm/bin/clang++.exe'
+nvidia_tools = 'C:/cuda'
+amd_tools = 'C:/rocm/lib/llvm'
+```
+
+| Key | Names | Variable that comes before it |
+| --- | --- | --- |
+| `front_end` | The clang++ that compiles lines with `-fsycl` | `SY_FRONT_END` |
+| `nvidia_tools` | The folder with `ptxas` in `bin/` and libdevice in `nvvm/libdevice/` | `SY_NVIDIA_TOOLS` |
+| `amd_tools` | The `lib/llvm` folder of a ROCm | `SY_AMD_TOOLS` |
+
+Paths stand in single quotes, which leave a backslash alone. A key that is missing or empty names
+nothing, and a compile that needs it stops with one line that names both the key and the variable.
+Without the file, the variables alone count.
+
+| Version | The reader |
+| --- | --- |
+| 1 | Reads it; it is the current one |
+| Any other | Refuses the line and names both versions |
 
 ## Long lines
 

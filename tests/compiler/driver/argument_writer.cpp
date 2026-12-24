@@ -33,13 +33,20 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 
 #include <SushiSYCL/driver/response_file.hpp>
+#include <SushiSYCL/driver/system_file_store.hpp>
 
 int write_arguments(const std::vector<std::string>& arguments)
 {
     const std::vector<std::string> words =
-        SushiSYCL::Compiler::expand_response_files(arguments, SushiSYCL::Compiler::read_text_file)
+        SushiSYCL::Compiler::expand_response_files(
+            arguments,
+            [](const std::string& path)
+            {
+                return SushiSYCL::Compiler::SystemFileStore().read(path);
+            })
             .arguments;
     if (words.size() < 2)
     {
@@ -51,5 +58,6 @@ int write_arguments(const std::vector<std::string>& arguments)
     {
         file << words[index] << '\0';
     }
+    std::cerr << "wrote " << words.size() - 2 << " argument(s)";
     return std::stoi(words[1]);
 }

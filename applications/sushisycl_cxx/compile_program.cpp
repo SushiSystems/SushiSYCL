@@ -30,26 +30,49 @@
 
 #include "compile_program.hpp"
 
+#include <optional>
 #include <ostream>
 
+#include <SushiSYCL/amdgcn_target/amdgcn_target.hpp>
 #include <SushiSYCL/driver/compile_driver.hpp>
+#include <SushiSYCL/driver/system_file_store.hpp>
 #include <SushiSYCL/driver/system_process_runner.hpp>
-#include <SushiSYCL/driver/text_file.hpp>
 #include <SushiSYCL/host_target/host_target.hpp>
+#include <SushiSYCL/nvptx_target/nvptx_target.hpp>
+#include <SushiSYCL/spirv_target/spirv_target.hpp>
 
 namespace SushiSYCL::Compiler
 {
     int compile_program(const std::vector<std::string>& arguments,
-                        const std::string& default_front_end, std::ostream& errors)
+                        const std::string& program_folder, const VariableReader& read_variable,
+                        std::ostream& errors)
     {
-        const HostTarget host;
-        SystemProcessRunner runner;
-        const CompileDriver driver({&host}, runner, read_text_file);
+        SystemFileStore files;
+        const std::optional<std::string> file =
+            program_folder.empty() ? std::nullopt : files.read(program_folder + "/sushisycl.toml");
+        const ReadSettings read = file ? read_driver_settings(*file) : ReadSettings{};
+        if (!read.problem.empty())
+        {
+            errors << "sushisycl++: error: " << read.problem << '\n';
+            return 1;
+        }
+        const DriverSettings settings = with_variables(read.settings, read_variable);
 
-        const CompileOutcome outcome = driver.run(arguments, default_front_end);
+        const HostTarget host;
+        const NvptxTarget nvptx(settings.nvidia_tools);
+        const AmdgcnTarget amdgcn(settings.amd_tools);
+        const SpirvTarget spirv;
+        SystemProcessRunner runner;
+        const CompileDriver driver({&host, &nvptx, &amdgcn, &spirv}, runner, files);
+
+        const CompileOutcome outcome = driver.run(arguments, settings.front_end);
         if (!outcome.problem.empty())
         {
             errors << "sushisycl++: error: " << outcome.problem << '\n';
+        }
+        if (!outcome.note.empty())
+        {
+            errors << "sushisycl++: note: " << outcome.note << '\n';
         }
         return outcome.exit_code;
     }

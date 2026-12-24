@@ -51,6 +51,13 @@ namespace SushiSYCL::Compiler
             std::string problem; /**< Says why the program did not start; empty when it ran. */
     };
 
+    /// @brief Holds what became of a program and what it wrote to its standard error.
+    struct CapturedRun
+    {
+            ProcessOutcome outcome; /**< What became of the program. */
+            std::string errors;     /**< Everything it wrote there. */
+    };
+
     /// @brief Starts programs and waits for them.
     class ProcessRunner
     {
@@ -63,5 +70,8 @@ namespace SushiSYCL::Compiler
              * The program shares this process's streams, environment and working directory.
              */
             [[nodiscard]] virtual ProcessOutcome run(const Command& command) = 0;
+
+            /// @brief Runs @p command as `run` does, but keeps its standard error from the user.
+            [[nodiscard]] virtual CapturedRun capture(const Command& command) = 0;
     };
 } // namespace SushiSYCL::Compiler

@@ -45,5 +45,8 @@ namespace SushiSYCL::Compiler
              * when the program reads one.
              */
             [[nodiscard]] ProcessOutcome run(const Command& command) override;
+
+            /// @brief Runs @p command and reads its standard error through a pipe.
+            [[nodiscard]] CapturedRun capture(const Command& command) override;
     };
 } // namespace SushiSYCL::Compiler

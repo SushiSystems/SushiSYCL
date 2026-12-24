@@ -96,9 +96,21 @@ per source that holds the image bytes with `#embed` and a static registration ob
 includes it first. Loading the binary registers its images with the runtime and unloading it
 unregisters them, so a shared library loaded at run time brings its kernels and takes them away.
 
-v0.1.0 has two targets: `nvidia_gpu_sm_<NN>`, compiled to PTX and to a cubin by `ptxas`, and
-`host`, which needs no device pass. Any other target name stops the compile with one line that
-names it and lists the supported ones.
+**Ruling: a kernel is found by its source and its name.** Two sources of one program may hold
+different kernels of one symbol: unnamed lambdas in functions of one name, in unnamed namespaces. A
+key that names the binary alone would launch either one's code for both. Every source therefore has
+an address of its own, `K_SOURCE_ANCHOR`, and the registry's key is the pair of that address and the
+name. Decided on 2026-12-24 under the owner's delegation.
+
+Five targets exist: `host`, which needs no device pass, `nvidia_gpu_sm_<NN>`, compiled to PTX and to
+a cubin by `ptxas`, `amd_gpu_gfx<NNNN>`, compiled to a code object, and `spir64`, compiled to
+SPIR-V. Each GPU target is a module behind `DeviceTarget` with payload kinds of its own. Any other
+name stops the compile with one line that names it and lists the supported ones.
+
+**Ruling: one front end compiles for every target.** It parses the source for each device and, for
+AMD and SPIR-V, writes LLVM code. The vendor's own LLVM, or `llvm-spirv`, turns that into what the
+device loads. A second front end for AMD would parse the same headers under other rules, and two
+`FrontEnd`s would have to agree on every flag.
 
 **Ruling: the NVIDIA tools come from pinned NVIDIA archives fetched at setup, and no CUDA
 installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. When a target is an
@@ -108,13 +120,8 @@ SHA-256. The program's user needs only the display driver. The page [NVIDIA_TOOL
 holds the review of how other implementations obtain these files, the pin, and the rule that sets
 the PTX version. The owner approved the dependency on 2026-12-19.
 
-**After v0.1.0, AMD and Intel GPUs.** The `amd_gpu_gfx<NNNN>` target compiles code objects with
-LLVM alone and links AMD's device libraries, which `sy setup` builds with the front end that links
-them. The `spir64` target compiles SPIR-V through the Khronos translator and needs no file from
-Intel. Each is one more module behind `DeviceTarget` and brings payload kinds of its own. The pages
-[AMD_TOOLS](AMD_TOOLS.md) and [INTEL_TOOLS](INTEL_TOOLS.md) hold their reviews and rulings; their
-plugins are in BACKENDS and their primitives in DEVICE_LIBRARY. The owner approved the plan on
-2026-12-19, with AMD first.
+The pages [AMD_TOOLS](AMD_TOOLS.md) and [INTEL_TOOLS](INTEL_TOOLS.md) hold the reviews and rulings
+for the other two vendors; the plugins are in BACKENDS and the primitives in DEVICE_LIBRARY.
 
 ## Literature review
 
@@ -166,58 +173,55 @@ plugins are in BACKENDS and their primitives in DEVICE_LIBRARY. The owner approv
    straight to the host pass, so it costs one process beside the compiler itself.
 2. **Base line, with a GPU target.** `FrontEnd` asks the clang driver for the plain host compile's
    `-cc1` job with `-###`. That line carries the system include paths, the macros and the language
-   flags the user chose.
-3. **Device pass, per GPU target.** `compiler/driver` turns the base line into the device base line:
-   it keeps the language flags, sets `-O3`, `-ffp-contract=fast` unless the user named a mode, and
-   line tables when the host has debug options, drops the host's code generation flags (page
-   CODE_GENERATION) and names the pass's own precompiled header (page COMPILE_SPEED).
-   `DeviceTarget::device_pass` derives the target's `-cc1` line from it: the triple becomes
-   `nvptx64-nvidia-cuda`, `-aux-triple` takes the host triple, the CPU becomes `sm_86`,
-   `-target-feature +ptx80` sets the PTX version matched to the `cuda` plugin's driver floor (page
-   NVIDIA_TOOLS), and the pass adds `-fsycl-is-device`, `-fsycl-unique-prefix=<prefix>`,
-   `-D__SYCL_CUDA_ARCH__=860`, `-D__SUSHISYCL_TARGET_HEADER__` naming the NVPTX target's header
-   (DEVICE_LIBRARY), the NVIDIA tools' libdevice through `-mlink-builtin-bitcode`, and SushiSYCL's
-   device headers through `-internal-isystem`. When the user requested a dependency file, the pass
-   writes `<object>.sushisycl/device_<target>.d`. Inside the entry point, a `static_assert` checks
-   `sizeof(LaunchArgument)` against `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES` so every target
-   enforces its own parameter limit. It emits PTX, in which the driver gives every entry with a
-   fixed group size its `.reqntid` (page CODE_GENERATION). When the PTX contains at least one
-   `.entry`, the NVIDIA tools' `ptxas -arch=sm_86 -O3`, with `-lineinfo` when the device line has
-   line tables, turns that into a cubin.
-4. **Image.** If no target produced a kernel `.entry`, the driver skips image packing and the
-   integration header and goes straight to the host pass. Otherwise the `device_image` writer packs,
-   per target, the cubin, the PTX and the kernel names read from the PTX `.entry` lines.
-5. **Integration header.** `a.o.sushisycl/a.image.hpp` embeds the image with `#embed` (accepted by
-   clang 23 in every C++ mode) and defines its registration object.
-6. **Host pass.** The user's own line without its SYCL options, plus `-Xclang -fsycl-is-host` and
+   flags the user chose. `parse_host_job` splits it into what a device pass shares and what stays
+   with the host. Two jobs, a line with two sources, are refused, since each source gets an image of
+   its own. No job, a line that only links, goes straight to the host pass.
+3. **Device pass, per GPU target.** `DevicePipeline` gives the pass the language flags, the host's
+   triple and CPU as `-aux-triple` and `-aux-target-cpu`, `-ffp-contract=fast` unless the user named
+   a mode, and the pass's own precompiled header (page COMPILE_SPEED). The target's `DeviceCompiler`
+   adds the rest: its triple, CPU and features, the optimisation level, the line tables, its
+   libraries and `-D__SUSHISYCL_TARGET_HEADER__`, which names the header of its primitives
+   (DEVICE_LIBRARY). When the user asked for a dependency file, the pass writes one of its own.
+   Inside the entry point, a `static_assert` checks `sizeof(LaunchArgument)` against
+   `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES`, so every target enforces its own parameter limit.
+4. **The vendor's tool.** `DeviceCompiler::finish` reads the names of the kernels and makes the
+   forms the device loads: `ptxas` writes a cubin beside the PTX, AMD's clang and `ld.lld` write a
+   code object, `llvm-spirv` writes SPIR-V. NVIDIA's names are read from the PTX, so a source
+   without a kernel starts no `ptxas`.
+5. **Image.** If no target produced a kernel, the driver skips the image, prints one line that says
+   so and goes to the host pass. Otherwise the `device_image` writer packs, per target, the names
+   and the forms.
+6. **Integration header.** `a.o.sushisycl/integration.hpp` embeds the image with `#embed` (accepted
+   by clang 23 in every C++ mode) and defines an `ImageRegistration`
+   (`modules/api/image_registration/`), which hands the bytes and the address of `K_SOURCE_ANCHOR`
+   to the runtime.
+7. **Host pass.** The user's own line without its SYCL options, plus `-Xclang -fsycl-is-host` and
    `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target. A probe showed that clang's driver then
-   writes the `-cc1` line of step 2 with those two flags and nothing else changed, so the pass needs
-   no `-###` query, and precompiled headers, preprocessing and linking work as in any compile. With
-   an image it also gets the `-fsycl-unique-prefix` of the device passes and the integration header
-   through `-include`. It defines no `__SUSHISYCL_TARGET_HEADER__`: the computed include falls back
-   to the host target's header, which a source compiled without `-fsycl` needs as well, because
-   kernel bodies are parsed there even when no host invoker is instantiated. With a GPU target and
-   `-MF <depfile>`, the host pass writes `<object>.sushisycl/host.d`;
-   the driver merges `host.d` and every `device_<target>.d` into `<depfile>`, deduplicates entries
-   and removes every path inside `<object>.sushisycl/` before deleting that directory, so Ninja
-   incremental builds neither rebuild on deleted temporaries nor miss device-only header edits. It
-   writes `a.o`.
+   writes the `-cc1` line of step 2 with those two flags and nothing else changed, so precompiled
+   headers, preprocessing and linking work as in any compile. With an image it also gets the
+   integration header through `-include`. It defines no `__SUSHISYCL_TARGET_HEADER__`: the computed
+   include falls back to the host target's header, which a source compiled without `-fsycl` needs as
+   well, because kernel bodies are parsed there even when no host invoker is instantiated. It writes
+   `a.o` and the user's dependency file. The driver then adds what the device passes read to that
+   file, lists each path once and leaves out its own temporary files, so that Ninja sees edits to
+   headers only a device reads.
 
-The prefix hashes the source path normalised relative to the working directory (after applying any
-`-ffile-prefix-map` or `-fdebug-prefix-map`) and the target list, never a raw machine-specific
-absolute path, so rebuilds and cross-directory compiler caches stay reproducible. Intermediate
-files go in `<object>.sushisycl/` and are deleted after the host pass unless `-save-temps` is
-given. Windows starts no program with a line over 32,766 characters, so the runner's Windows adapter
-then passes the arguments through a file of its own in the temporary folder, as clang's driver does.
+A line that preprocesses runs the host pass alone. A line that checks the syntax or writes a
+precompiled header runs every pass and no vendor's tool.
+
+Intermediate files go in `<object>.sushisycl/` and are deleted after the host pass unless
+`-save-temps` is given. Windows starts no program with a line over 32,766 characters, so the
+runner's Windows adapter then passes the arguments through a file of its own in the temporary
+folder, as clang's driver does.
 
 ### Finding a kernel
 
 `sycl_kernel_launch<K>(name, object)` runs in the host pass, in the consumer's binary. For the
 `host` target it instantiates the host invoker of `K` right there and stores its address in the
-kernel's slot, so the host device calls the kernel through a function pointer and reads no image. For a GPU it hands the runtime the kernel
-name and the binary's anchor: a hidden variable, one per binary, whose address identifies the
-binary that registered the image. The registry key is the pair (anchor, kernel name). Two shared
-libraries that both instantiate one kernel template keep separate images and separate cached
+kernel's slot, so the host device calls the kernel through a function pointer and reads no image.
+For a GPU it hands the runtime the kernel's name and the address of the source's `K_SOURCE_ANCHOR`,
+a constant with internal linkage, which the registration object of the same source names too. Two
+shared libraries that both instantiate one kernel template keep separate images and separate cached
 handles, and unloading one leaves the other untouched.
 
 Each kernel type keeps a slot, a variable template with hidden visibility, so every binary has its
@@ -227,10 +231,10 @@ starts. The slot embeds an inline array of 16 atomic handles, avoiding heap allo
 and destructor leaks when a binary unloads, and eliminating one pointer indirection on the launch
 path; a kernel on a device behind the sixteenth is looked up at each launch. The first launch on a
 device resolves the name and stores that device's handle, and every later launch on it reads the
-handle with one atomic load. When two translation units in one binary instantiate the same template kernel
-with external linkage, both register the same `(anchor, kernel name)` pair; `kernel_registry`
-stores per-unit image records idempotently so resolution picks the first active image and
-unregistration removes only the departing unit's records (RUNTIME). Unregistering a binary drops
+handle with one atomic load. When two sources of one binary instantiate the same template kernel
+with external linkage, the linker keeps one slot, which names one of the two sources, and that
+source's image serves every launch. Both images hold the kernel when both sources were compiled for
+the same targets, which a CMake target ensures. Unregistering a binary drops
 its records and leaves the release of its backend modules to the runtime's next call (RUNTIME).
 The slot dies with its binary, which the program unloads only after draining the queues that ran
 its kernels.
@@ -274,11 +278,13 @@ needs no runtime library beside it, and the linker leaves the writer out of the 
 ### Driver configuration
 
 Without `--front-end` and `--launch`, the driver takes the front end from `SY_FRONT_END`, else from
-`sushisycl.toml` beside its executable, which phase 4 writes at install:
-`format_version = 1`, `front_end` (the clang++ path) and `nvidia_tools` (the directory holding
-`bin/ptxas` and `nvvm/libdevice/libdevice.10.bc`, written by `sy setup`, or a CUDA toolkit's root;
-page NVIDIA_TOOLS). `SY_NVIDIA_TOOLS` overrides the latter. The file is a persistent format owned
-by `compiler/driver`.
+`sushisycl.toml` beside its executable, which the configure writes in the build tree and the install
+copies: `format_version = 1`, then a path in single quotes for each of `front_end` (the clang++),
+`nvidia_tools` (the directory holding `bin/ptxas` and `nvvm/libdevice/libdevice.10.bc`, written by
+`sy setup`, or a CUDA toolkit's root; page NVIDIA_TOOLS) and `amd_tools` (the `lib/llvm` folder of a
+ROCm; page AMD_TOOLS). `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` come before the file. A target whose
+tools are not named stops the compile with one line that names the setting. The file is a persistent
+format owned by `compiler/driver`.
 
 ### The consumer's CMake
 
@@ -297,18 +303,21 @@ same way, against the driver built in the same tree (`cmake/SushiSYCLKernels.cma
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/device_image` | foundation | The image format: writer, reader, version table |
-| `compiler/driver` | compiler | The argument model, the pass pipeline, the device base line, the interfaces `DeviceTarget` and `ProcessRunner`, `FrontEnd`, `sushisycl.toml` |
+| `api/image_registration` | api | `ImageRegistration`, the object that ties an image to the binary that holds it |
+| `compiler/driver` | compiler | The argument model, `DevicePipeline`, the split of the host's job, the interfaces `DeviceTarget`, `DeviceCompiler`, `ProcessRunner` and `FileStore`, `FrontEnd`, `sushisycl.toml` |
 | `compiler/nvptx_target` | compiler | The NVPTX pass: flags, the PTX version per architecture, libdevice, `ptxas`, the `.entry` scan |
-| `compiler/amdgcn_target` | compiler | The AMD pass, after v0.1.0: flags, the device libraries, `ld.lld`, the kernel-name scan |
-| `compiler/spirv_target` | compiler | The SPIR-V pass, after v0.1.0: flags, `llvm-spirv`, the kernel-name scan |
+| `compiler/amdgcn_target` | compiler | The AMD pass: flags, the device libraries, AMD's clang and `ld.lld`, the symbols of the code object |
+| `compiler/spirv_target` | compiler | The SPIR-V pass: flags, `llvm-spirv`, the entry points of the module |
 | `compiler/host_target` | compiler | The flags of the host pass when `host` is a target |
 | `applications/sushisycl_cxx` | none, a program | `main`: builds the target table and runs the pipeline |
 
-A new target is a new module implementing `DeviceTarget` and one row in the target table that
-`main` builds; nothing in `compiler/driver` changes. `ProcessRunner` is the only code that starts
-a process, so the small tests run the whole pipeline over recorded `-###` lines with a runner that
-records commands and starts nothing. The tests that hold kernels are built through the driver
-itself, when the build has a front end.
+A new target is a new module implementing `DeviceTarget` and one row in the target table that `main`
+builds; nothing in `compiler/driver` changes. `ProcessRunner` is the only code that starts a process
+and `FileStore` the only one that reaches a file, so the small tests run the whole pipeline over
+recorded `-###` lines with a runner that starts nothing and files in memory. The device pass of each
+GPU target also checks the sources of its primitives while the tests are built
+(`sushisycl_add_device_checks`), which needs no vendor's tool. The tests that hold kernels are built
+through the driver itself, when the build has a front end.
 
 ### Cost per source
 
@@ -325,11 +334,11 @@ SushiSYCL takes at most as long as on intel-llvm.
 | --- | --- | --- |
 | 1 | The device image format with its writer and reader | verified |
 | 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | verified |
-| 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | planned |
-| 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | planned |
+| 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | built |
+| 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | built |
 | 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | planned |
-| 6 | The AMD target: device pass, device libraries built at setup, `ld.lld`, code objects in the image (page AMD_TOOLS) | planned |
-| 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | planned |
+| 6 | The AMD target: device pass, AMD's clang and device libraries, `ld.lld`, code objects in the image (page AMD_TOOLS) | built |
+| 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | built |
 | 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED) | planned |
 
 ## Open questions
@@ -344,11 +353,9 @@ SushiSYCL takes at most as long as on intel-llvm.
    joins the targets?
 5. How does a compiler cache wrap the driver? `gpu-development` admits a host-and-device object to
    the cache only after a trial shows two cached builds produce identical slices.
-6. Which front end compiles for AMD? The clang 23 nightly has no AMDGPU code generator, and the
-   clang 21 release that has one is two versions behind the front end of the other targets. Phase 6
-   therefore takes one of two paths behind `FrontEnd`: an upstream clang release once Open question
-   1 is settled (preferred, keeping one front end for all targets), or a pinned intel/llvm build
-   configured with `AMDGPU;NVPTX;SPIRV;X86` targets (page AMD_TOOLS).
+6. Does a kernel in SPIR-V that computes in `double` reach an Intel GPU without 64-bit numbers? Arc
+   GPUs have none, and the driver then refuses the whole module. DPC++ splits images by the aspects
+   their kernels use. The consumers' kernels on an Intel GPU decide whether SushiSYCL needs that.
 7. Do generic targets such as `gfx11-generic` load through the HIP runtime of AMD's Windows driver?
    One generic code object would replace a list of architectures. It needs code object version 6
    in the runtime and costs some speed, which sushiblas's kernels measure.

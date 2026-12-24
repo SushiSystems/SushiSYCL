@@ -37,6 +37,27 @@
 
 namespace SushiSYCL::Compiler
 {
+    struct HostJob;
+
+    /// @brief Holds what the host pass of a line gets beside the user's arguments.
+    struct HostPassOptions
+    {
+            std::vector<std::string> macros; /**< The macros the line's targets define. */
+            std::string integration_header;  /**< The header to include first; may be empty. */
+            bool has_device_pass = false;    /**< Says whether device passes read the source too. */
+    };
+
+    /// @brief Holds what one device pass gets beside the host's language arguments.
+    struct DevicePassOptions
+    {
+            std::vector<std::string> target_arguments; /**< What the target adds to the line. */
+            std::string output_action;                 /**< Says what an object compile writes. */
+            std::string contraction;                   /**< The mode of `-ffp-contract`. */
+            std::string precompiled_header;            /**< The pass's own header; may be empty. */
+            std::string dependency_file; /**< Where the pass writes its files; may be empty. */
+            std::string output;          /**< Where the result goes; empty for a syntax check. */
+    };
+
     /// @brief Builds the command lines of one clang++; it alone knows the front end's SYCL flags.
     class FrontEnd final
     {
@@ -51,12 +72,21 @@ namespace SushiSYCL::Compiler
             [[nodiscard]] bool takes_msvc_options() const;
 
             /**
+             * @brief Returns the command that prints the jobs of a plain host compile.
+             * @param arguments The user's line without its SYCL options.
+             */
+            [[nodiscard]] Command job_query(const std::vector<std::string>& arguments) const;
+
+            /// @brief Returns the command that compiles the source of @p job for a device.
+            [[nodiscard]] Command device_pass(const HostJob& job,
+                                              const DevicePassOptions& options) const;
+
+            /**
              * @brief Returns the command that compiles the host half of a SYCL source.
              * @param arguments The user's line without its SYCL options.
-             * @param macros The macros the targets of the line define.
              */
             [[nodiscard]] Command host_pass(const std::vector<std::string>& arguments,
-                                            const std::vector<std::string>& macros) const;
+                                            const HostPassOptions& options) const;
 
         private:
             std::string program_; /**< The clang++ to start. */

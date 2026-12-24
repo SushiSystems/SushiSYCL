@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — sushisycl_cxx: Added `sushisycl.toml`, which names the front end and the vendors' tools (`applications/sushisycl_cxx/`).
+- 2026-12-24 — driver: Added device passes, device images and precompiled headers per target (`modules/compiler/driver/`).
+- 2026-12-24 — driver: Added the targets `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64` (`modules/compiler/`).
 - 2026-12-24 — design: Removed the phases neither the standard nor a consumer uses: the public direct interface and compiler-based barrier lowering on the host (`docs/design/`).
 - 2026-12-24 — queues: Added `property::queue::enable_profiling` and `event::get_profiling_info` with the times a command was given, began and ended (`modules/api/queues/`, `modules/api/events/`).
 - 2026-12-24 — backend_interface: Added `Marker::reached_at`, the time of a marker on the host's clock (`modules/runtime/backend_interface/`).

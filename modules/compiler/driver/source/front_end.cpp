@@ -30,12 +30,26 @@
 
 #include <SushiSYCL/driver/front_end.hpp>
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <string_view>
 #include <utility>
 
+#include <SushiSYCL/driver/host_job.hpp>
+#include <SushiSYCL/driver/temporary_files.hpp>
+
 namespace SushiSYCL::Compiler
 {
+    namespace
+    {
+        /// @brief Puts @p more behind the words of @p line.
+        void append(std::vector<std::string>& line, const std::vector<std::string>& more)
+        {
+            line.insert(line.end(), more.begin(), more.end());
+        }
+    } // namespace
+
     FrontEnd::FrontEnd(std::string program) : program_(std::move(program))
     {
     }
@@ -54,15 +68,80 @@ namespace SushiSYCL::Compiler
         return stem == "cl" || stem == "clang-cl";
     }
 
+    Command FrontEnd::job_query(const std::vector<std::string>& arguments) const
+    {
+        Command command{program_, {"-###"}, true};
+        // Kept temporary files split a compile into one job per stage.
+        std::ranges::copy_if(arguments, std::back_inserter(command.arguments),
+                             [](const std::string& argument)
+                             {
+                                 return !keeps_temporary_files(argument);
+                             });
+        return command;
+    }
+
+    Command FrontEnd::device_pass(const HostJob& job, const DevicePassOptions& options) const
+    {
+        Command command{program_, {"-cc1", "-fsycl-is-device", "-aux-triple", job.triple}, true};
+        std::vector<std::string>& line = command.arguments;
+        if (!job.cpu.empty())
+        {
+            line.insert(line.end(), {"-aux-target-cpu", job.cpu});
+        }
+        for (const std::string& feature : job.cpu_features)
+        {
+            line.insert(line.end(), {"-aux-target-feature", feature});
+        }
+        append(line, options.target_arguments);
+        line.push_back("-ffp-contract=" + options.contraction);
+        append(line, job.language_arguments);
+        if (!options.dependency_file.empty())
+        {
+            line.insert(line.end(), {"-dependency-file", options.dependency_file});
+        }
+        if (!options.precompiled_header.empty())
+        {
+            line.insert(line.end(), {"-include-pch", options.precompiled_header});
+        }
+        if (job.action == JobAction::PrecompileHeader || !options.precompiled_header.empty())
+        {
+            line.emplace_back("-fpch-instantiate-templates");
+        }
+        switch (job.action)
+        {
+            case JobAction::CheckSyntax: line.emplace_back("-fsyntax-only"); break;
+            case JobAction::PrecompileHeader: line.emplace_back("-emit-pch"); break;
+            case JobAction::Compile: line.push_back(options.output_action); break;
+            case JobAction::Preprocess: break;
+        }
+        if (!options.output.empty())
+        {
+            line.insert(line.end(), {"-o", options.output});
+        }
+        line.insert(line.end(), {"-x", job.input_kind, job.input});
+        return command;
+    }
+
     Command FrontEnd::host_pass(const std::vector<std::string>& arguments,
-                                const std::vector<std::string>& macros) const
+                                const HostPassOptions& options) const
     {
         Command command{program_, {"-Xclang", "-fsycl-is-host"}, true};
-        for (const std::string& macro : macros)
+        std::vector<std::string>& line = command.arguments;
+        for (const std::string& macro : options.macros)
         {
-            command.arguments.push_back("-D" + macro);
+            line.push_back("-D" + macro);
         }
-        command.arguments.insert(command.arguments.end(), arguments.begin(), arguments.end());
+        if (options.has_device_pass)
+        {
+            // The device pass honours an attribute the host pass ignores, so the layouts differ.
+            line.emplace_back("-Werror=ignored-attributes");
+            line.emplace_back("-fpch-instantiate-templates");
+        }
+        if (!options.integration_header.empty())
+        {
+            line.insert(line.end(), {"-include", options.integration_header});
+        }
+        append(line, arguments);
         return command;
     }
 } // namespace SushiSYCL::Compiler

@@ -33,22 +33,17 @@
 #include <string>
 #include <vector>
 
-#include <SushiSYCL/driver/text_file.hpp>
+#include <SushiSYCL/driver/compile_outcome.hpp>
+#include <SushiSYCL/driver/device_pipeline.hpp>
 
 namespace SushiSYCL::Compiler
 {
     class DeviceTarget;
+    class FileStore;
     class FrontEnd;
     class ProcessRunner;
     struct LaunchLine;
     struct SyclOptions;
-
-    /// @brief Holds the result of one compile line.
-    struct CompileOutcome
-    {
-            int exit_code = 0;   /**< What `sushisycl++` exits with. */
-            std::string problem; /**< One line for the user; empty when a compiler ran. */
-    };
 
     /// @brief Runs the passes of a compile line that asks for SYCL and hands on any other line.
     class CompileDriver final
@@ -58,9 +53,10 @@ namespace SushiSYCL::Compiler
              * @brief Takes the target table and what the driver reaches the system through.
              * @param targets The targets a line can name; each outlives the driver.
              * @param runner Starts the compilers; it outlives the driver.
+             * @param files Holds what the compilers read and write; it outlives the driver.
              */
             CompileDriver(std::vector<const DeviceTarget*> targets, ProcessRunner& runner,
-                          FileReader read_file);
+                          FileStore& files);
 
             CompileDriver(const CompileDriver&) = delete;
             CompileDriver& operator=(const CompileDriver&) = delete;
@@ -77,10 +73,10 @@ namespace SushiSYCL::Compiler
                                              const std::string& default_front_end) const;
 
         private:
-            /// @brief Holds the macros of a line's targets, or why its target list was refused.
+            /// @brief Holds the targets of a line, or why its target list was refused.
             struct ResolvedTargets
             {
-                    std::vector<std::string> macros; /**< The macros of every target, in order. */
+                    std::vector<LineTarget> targets; /**< The targets, in the line's order. */
                     std::string problem;             /**< Empty when every name has a target. */
             };
 
@@ -89,7 +85,7 @@ namespace SushiSYCL::Compiler
                                                       const FrontEnd& front_end,
                                                       const SyclOptions& options) const;
 
-            /// @brief Returns the macros of the targets @p names spell.
+            /// @brief Returns the targets @p names spell.
             [[nodiscard]] ResolvedTargets
             resolve_targets(const std::vector<std::string>& names) const;
 
@@ -98,6 +94,6 @@ namespace SushiSYCL::Compiler
 
             std::vector<const DeviceTarget*> targets_; /**< The targets a line can name. */
             ProcessRunner& runner_;                    /**< Starts the compilers. */
-            FileReader read_file_;                     /**< Reads response files. */
+            FileStore& files_;                         /**< Holds the files of a compile. */
     };
 } // namespace SushiSYCL::Compiler

@@ -7,9 +7,19 @@
 - `test_system_process_runner/`: real processes. `test_arguments.cpp` starts `sy_argument_writer` and
   compares what it received, a line of over 40,000 characters included; `test_signals_linux.cpp` ends a
   shell with a signal.
-- `test_text_file.cpp`: a file with a name outside ASCII.
-- `compile_device_target.cpp`, `compile_process_runner.cpp`: the two interfaces can be deleted through.
+- `test_device_pipeline.cpp`: the commands a line with GPU targets starts, in order, and the files it
+  leaves, over a scripted runner and files in memory.
+- `test_front_end_jobs.cpp`, `test_host_job.cpp`: the lines clang prints with `-###`, recorded from
+  clang 23.
+- `test_dependency_file.cpp`, `test_integration_header.cpp`, `test_temporary_files.cpp`,
+  `test_device_tool.cpp`: one step of the pipeline each.
+- `test_driver_settings.cpp`: the settings file, and the variables that come before it.
+- `test_system_file_store.cpp`: real files, one with a name outside ASCII.
+- `compile_device_target.cpp`, `compile_device_compiler.cpp`, `compile_process_runner.cpp`,
+  `compile_file_store.cpp`: the interfaces can be deleted through. `compile_compile_outcome.cpp`: a new
+  outcome reports success.
 
 | Helper | Holds |
 | --- | --- |
 | `argument_writer.hpp` | The program `sy_argument_writer`, which writes its arguments to a file, with an entry point per platform |
+| `../scripted_runner.hpp`, `../memory_files.hpp` | A runner that answers from a list and files in memory, which the tests of the targets share |

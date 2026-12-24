@@ -4,7 +4,7 @@ An AMD GPU runs a code object: an ELF file built for one architecture, such as `
 one needs a front end with LLVM's AMDGPU code generator, LLVM's `ld.lld` to link it, and AMD's
 device libraries, the bitcode that holds the math. Running one needs the HIP runtime. This page
 reviews how other implementations obtain these, and records what SushiSYCL takes for the
-`amd_gpu_gfx<NNNN>` target that follows v0.1.0 (COMPILATION, Solution). The `hip` plugin is in
+`amd_gpu_gfx<NNNN>` target (COMPILATION, Solution). The `hip` plugin is in
 BACKENDS and the AMD primitives in DEVICE_LIBRARY.
 
 ## Literature review
@@ -65,25 +65,30 @@ on; generic targets are Open question 7.
 DPC++ uses the device libraries that the installed ROCm distributes, and Codeplay's users lost
 HIP 5.5 and later when those changed.
 
-**Ruling: the AMD target compiles with LLVM alone.** The device pass targets
-`amdgcn-amd-amdhsa` with the architecture as its CPU and links the device libraries with
-`-mlink-builtin-bitcode`; the front end's `ld.lld` links the object into a code object. No AMD tool
-runs. Because the v0.1.0 clang 23 nightly omits the AMDGPU code generator, phase 6 configures
-`FrontEnd` to use either an upstream clang release once local memory lands (preferred, keeping one
-front end across all targets) or a pinned intel/llvm build compiled with `AMDGPU;NVPTX;SPIRV;X86`
-targets (COMPILATION, Open question 6).
+**Ruling: the front end writes LLVM code and AMD's own LLVM finishes it.** The clang 23 nightly that
+parses SYCL lists no AMDGPU code generator, but its AST and its LLVM code know the target: the pass
+with the triple `amdgcn-amd-amdhsa` and `-emit-llvm-bc` needs none. It runs at `-O1`, which inlines
+the kernel into its entry point and gives work-group memory its address space. The clang of a ROCm
+then reads that code with `-x ir`, optimises it at `-O3` for the GPU, links the device libraries
+with `-mlink-builtin-bitcode` and writes an object, and the `ld.lld` beside it writes the code
+object. Every step that knows the GPU is AMD's, one front end parses the source for every target,
+and the bitcode of the device libraries meets the LLVM that wrote it. Decided on 2026-12-24 under
+the owner's delegation; it takes the place of an own build of LLVM with the AMDGPU target.
 
-**Ruling: the device libraries are built at setup by the front end that links them.** When a
-target is an AMD GPU, `sy setup` fetches `amd/device-libs` at a pinned ROCm tag and builds it with
-the configured front end, so the bitcode's writer and its reader are one LLVM. The pin sits beside
-the NVIDIA one in sushicore's toolchain table. A front-end upgrade rebuilds them.
+**Ruling: the AMD tools are the `lib/llvm` folder of a ROCm, named by `amd_tools`.** The target
+reads `clang` and `ld.lld` from its `bin/` and four files from `amdgcn/bitcode/`: `ocml.bc`,
+`oclc_unsafe_math_off.bc`, `oclc_finite_only_off.bc` and the `oclc_isa_version_<NNNN>.bc` of the
+architecture. LLVM reads code of its own version and of older ones, so the ROCm's LLVM is as new as
+the front end's or newer; ROCm 10.1.0 holds a 24. sushicore already provisions that ROCm on Windows.
+
+**Ruling: the code object has version 5.** HIP 6 and later load it, which is the `hip` plugin's
+floor (BACKENDS).
 
 **Ruling: the AMD target covers RDNA GPUs in wave32 in phase 6.** RDNA GPUs (`gfx10*`, `gfx11*`,
 `gfx12*`) run with `-target-feature +wavefrontsize32` (32-lane sub-groups), matching the owner's
 integrated Radeon that phase 6 tests on. CDNA and GCN GPUs (`gfx9*`, wave64 only) are refused in
-phase 6 because no hardware is available to verify them; `TargetIntrinsics` exposes
-`K_DEFAULT_SUB_GROUP_SIZE` as a target property (DEVICE_LIBRARY) so wave64 support adds a target
-configuration later without reshaping kernel-side code.
+phase 6 because no hardware is available to verify them. `sub_group_max_size()` is a function of the
+target (DEVICE_LIBRARY), so waves of 64 add a target later without reshaping kernel-side code.
 
 **Ruling: the user's machine needs AMD's display driver on Windows and the HIP runtime on Linux.**
 The `hip` plugin loads HIP 6 or later (BACKENDS). AMD's Windows driver installs that library, and

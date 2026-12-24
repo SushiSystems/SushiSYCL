@@ -31,19 +31,37 @@
 #if defined(__linux__)
 
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "compile_program.hpp"
 
-/// @brief Hands the arguments and `SY_FRONT_END` to the driver.
+namespace
+{
+    /// @brief Returns the environment variable @p name, or an empty text when it is not set.
+    std::string environment_variable(const char* name)
+    {
+        const char* const value = std::getenv(name);
+        return value == nullptr ? "" : value;
+    }
+
+    /// @brief Returns the folder this program lies in.
+    std::string program_folder()
+    {
+        std::error_code error;
+        return std::filesystem::read_symlink("/proc/self/exe", error).parent_path().string();
+    }
+} // namespace
+
+/// @brief Hands the arguments, the program's folder and the environment to the driver.
 int main(int count, char** words)
 {
-    const char* const front_end = std::getenv("SY_FRONT_END");
     return SushiSYCL::Compiler::compile_program(
-        std::vector<std::string>(words + (count > 0 ? 1 : 0), words + count),
-        front_end == nullptr ? "" : front_end, std::cerr);
+        std::vector<std::string>(words + (count > 0 ? 1 : 0), words + count), program_folder(),
+        environment_variable, std::cerr);
 }
 
 #endif

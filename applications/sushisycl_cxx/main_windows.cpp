@@ -31,6 +31,7 @@
 #if defined(_WIN32)
 
 #include <cstddef>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -48,6 +49,16 @@
 
 namespace
 {
+    /// @brief Returns UTF-8 @p text as UTF-16.
+    std::wstring to_utf16(std::string_view text)
+    {
+        const int length = static_cast<int>(text.size());
+        const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), length, nullptr, 0);
+        std::wstring wide(static_cast<std::size_t>(size), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, text.data(), length, wide.data(), size);
+        return wide;
+    }
+
     /// @brief Returns UTF-16 @p text as UTF-8.
     std::string to_utf8(std::wstring_view text)
     {
@@ -60,15 +71,28 @@ namespace
     }
 
     /// @brief Returns the environment variable @p name, or an empty text when it is not set.
-    std::string environment_variable(const wchar_t* name)
+    std::string environment_variable(const char* name)
     {
-        std::wstring value(GetEnvironmentVariableW(name, nullptr, 0), L'\0');
-        value.resize(GetEnvironmentVariableW(name, value.data(), static_cast<DWORD>(value.size())));
+        const std::wstring wide_name = to_utf16(name);
+        std::wstring value(GetEnvironmentVariableW(wide_name.c_str(), nullptr, 0), L'\0');
+        value.resize(GetEnvironmentVariableW(wide_name.c_str(), value.data(),
+                                             static_cast<DWORD>(value.size())));
         return to_utf8(value);
+    }
+
+    /// @brief Returns the folder this program lies in, with forward slashes.
+    std::string program_folder()
+    {
+        // The longest path Windows has.
+        std::wstring path(32768, L'\0');
+        path.resize(
+            GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size())));
+        const std::filesystem::path folder = std::filesystem::path(path).parent_path();
+        return to_utf8(folder.generic_wstring());
     }
 } // namespace
 
-/// @brief Hands the arguments and `SY_FRONT_END` to the driver.
+/// @brief Hands the arguments, the program's folder and the environment to the driver.
 int wmain(int count, wchar_t** words)
 {
     std::vector<std::string> arguments;
@@ -76,7 +100,7 @@ int wmain(int count, wchar_t** words)
     {
         arguments.push_back(to_utf8(words[index]));
     }
-    return SushiSYCL::Compiler::compile_program(arguments, environment_variable(L"SY_FRONT_END"),
+    return SushiSYCL::Compiler::compile_program(arguments, program_folder(), environment_variable,
                                                 std::cerr);
 }
 

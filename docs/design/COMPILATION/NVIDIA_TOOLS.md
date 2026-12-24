@@ -10,15 +10,15 @@ SushiSYCL takes (COMPILATION, Solution).
 
 ## Literature review
 
-- **DPC++ (intel/llvm) and Codeplay's oneAPI for NVIDIA GPUs.** The compile line names an
-  installed CUDA toolkit with `--cuda-path`
-  ([Get Started Guide](https://intel.github.io/llvm/GetStartedGuide.html)). Clang runs `ptxas`
-  from it even when `-nocudalib` leaves libdevice out, and the compile fails when `ptxas` is missing
-  ([Codeplay support](https://support.codeplay.com/t/oneapi-for-nvidia-cross-compilation/643)).
-  Libspirv, the math layer of the NVIDIA target, declares libdevice's `__nv_*` functions and calls
-  them, and the CUDA adapter's tracing uses CUPTI from the toolkit. Codeplay's plugin "relies on
-  CUDA being installed" on the machine that runs the program too, with CUDA's `bin` and `lib` on the
-  search paths
+- **DPC++ (intel/llvm) and Codeplay's oneAPI for NVIDIA GPUs.** The compile line names an installed
+  CUDA toolkit with `--cuda-path` ([Get Started
+  Guide](https://intel.github.io/llvm/GetStartedGuide.html)). Clang runs `ptxas` from it even when
+  `-nocudalib` leaves libdevice out, and the compile fails when `ptxas` is missing ([Codeplay
+  support](https://support.codeplay.com/t/oneapi-for-nvidia-cross-compilation/643)). Libspirv, the
+  math layer of the NVIDIA target, declares libdevice's `__nv_*` functions and calls them, and the
+  CUDA adapter's tracing uses CUPTI from the toolkit. Codeplay's plugin "relies on CUDA being
+  installed" on the machine that runs the program too, with CUDA's `bin` and `lib` on the search
+  paths
   ([guide](https://developer.codeplay.com/products/oneapi/nvidia/latest/guides/get-started-guide-nvidia)).
 - **AdaptiveCpp.** Its generic flow stores LLVM IR at compile time. The running program generates
   PTX from it and hands that to the driver with `cuModuleLoadDataEx`, so no `ptxas` runs
@@ -98,7 +98,9 @@ no PTX version, and no CUDA installation is there for clang to read one from. Be
 plugin already requires a CUDA 12.0 display driver (BACKENDS), every supported machine accepts PTX
 ISA 8.0. The NVPTX target therefore sets `-target-feature +ptx80` for `sm_86` (and any architecture
 up to `sm_90`), and raises it only for architectures or features that require a newer ISA, staying
-loadable on every driver the plugin supports.
+loadable on every driver the plugin supports. `sm_100` takes PTX 8.6 and `sm_120` PTX 8.7, the first
+versions LLVM knows them in. Architectures below `sm_70` are refused, because PTX gives their atomic
+operations no memory order.
 
 **An installed toolkit can stand in.** `nvidia_tools` in `sushisycl.toml`, or `SY_NVIDIA_TOOLS`,
 names the directory that holds the three files. A CUDA toolkit's root has the same layout, so the

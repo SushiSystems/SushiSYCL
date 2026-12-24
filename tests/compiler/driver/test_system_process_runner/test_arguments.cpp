@@ -37,11 +37,12 @@
 #include <string>
 #include <vector>
 
-#include <SushiSYCL/driver/text_file.hpp>
+#include <SushiSYCL/driver/system_file_store.hpp>
 
+using SushiSYCL::Compiler::CapturedRun;
 using SushiSYCL::Compiler::Command;
 using SushiSYCL::Compiler::ProcessOutcome;
-using SushiSYCL::Compiler::read_text_file;
+using SushiSYCL::Compiler::SystemFileStore;
 using SushiSYCL::Compiler::SystemProcessRunner;
 
 /// @brief Starts the argument writer and reads what it wrote.
@@ -92,12 +93,21 @@ TEST_F(Medium_SystemProcessRunner, PassesEveryArgumentAsItIsWritten)
     const ProcessOutcome outcome = runner_.run(writer(words));
 
     EXPECT_EQ(outcome.problem, "");
-    EXPECT_EQ(read_text_file(path_), written(words));
+    EXPECT_EQ(SystemFileStore().read(path_), written(words));
 }
 
 TEST_F(Medium_SystemProcessRunner, ReturnsTheExitCodeOfTheProgram)
 {
     EXPECT_EQ(runner_.run(writer({}, 7)).exit_code, 7);
+}
+
+TEST_F(Medium_SystemProcessRunner, CapturesWhatAProgramWritesToItsStandardError)
+{
+    const CapturedRun run = runner_.capture(writer({"a word"}, 7));
+
+    EXPECT_EQ(run.outcome.problem, "");
+    EXPECT_EQ(run.outcome.exit_code, 7);
+    EXPECT_EQ(run.errors, "wrote 1 argument(s)");
 }
 
 TEST_F(Medium_SystemProcessRunner, SaysWhyAProgramDidNotStart)
@@ -112,7 +122,7 @@ TEST_F(Medium_SystemProcessRunner, PassesALineLongerThanWindowsTakes)
     const ProcessOutcome outcome = runner_.run(writer(words));
 
     EXPECT_EQ(outcome.problem, "");
-    EXPECT_EQ(read_text_file(path_), written(words));
+    EXPECT_EQ(SystemFileStore().read(path_), written(words));
 }
 
 TEST_F(Medium_SystemProcessRunner, RunsALongLineWholeOrSaysThatItDidNot)
@@ -123,7 +133,7 @@ TEST_F(Medium_SystemProcessRunner, RunsALongLineWholeOrSaysThatItDidNot)
 
     const ProcessOutcome outcome = runner_.run(command);
 
-    const std::optional<std::string> text = read_text_file(path_);
+    const std::optional<std::string> text = SystemFileStore().read(path_);
     EXPECT_EQ(outcome.problem.empty(), text == written(words));
     EXPECT_EQ(outcome.problem.empty(), text.has_value());
 }

@@ -36,14 +36,20 @@
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/driver/host_job.hpp>
+
+#include "../scripted_runner.hpp"
+
 using SushiSYCL::Compiler::Command;
+using SushiSYCL::Compiler::DevicePassOptions;
 using SushiSYCL::Compiler::FrontEnd;
+using SushiSYCL::Compiler::HostJob;
 
 TEST(Small_FrontEnd, KeepsTheUsersArgumentsLastAndInOrder)
 {
     const std::vector<std::string> arguments{"-O2", "-c", "a.cpp", "-o", "a.o"};
 
-    const Command command = FrontEnd("clang++").host_pass(arguments, {"FIRST", "SECOND"});
+    const Command command = FrontEnd("clang++").host_pass(arguments, {{"FIRST", "SECOND"}, {}, false});
 
     EXPECT_EQ(command.program, "clang++");
     ASSERT_GE(command.arguments.size(), arguments.size());
@@ -51,6 +57,43 @@ TEST(Small_FrontEnd, KeepsTheUsersArgumentsLastAndInOrder)
     EXPECT_EQ(std::ranges::count(command.arguments, "-DFIRST"), 1);
     EXPECT_EQ(std::ranges::count(command.arguments, "-DSECOND"), 1);
     EXPECT_TRUE(command.reads_response_files);
+}
+
+TEST(Small_FrontEnd, IncludesTheIntegrationHeaderBeforeTheUsersArguments)
+{
+    const Command command =
+        FrontEnd("clang++").host_pass({"-include", "own.hpp", "a.cpp"}, {{}, "first.hpp", true});
+
+    EXPECT_EQ(value_after(command, "-include"), "first.hpp");
+    EXPECT_TRUE(has_argument(command, "-Werror=ignored-attributes"));
+}
+
+TEST(Small_FrontEnd, AsksForTheJobsOfAPlainCompile)
+{
+    const Command command = FrontEnd("clang++").job_query({"-save-temps", "-c", "a.cpp"});
+
+    EXPECT_EQ(command.arguments, (std::vector<std::string>{"-###", "-c", "a.cpp"}));
+}
+
+TEST(Small_FrontEnd, CompilesTheSourceOfAJobForADevice)
+{
+    HostJob job;
+    job.triple = "x86";
+    job.cpu = "x86-64";
+    job.language_arguments = {"-std=c++17"};
+    job.input_kind = "c++";
+    job.input = "a.cpp";
+    DevicePassOptions options;
+    options.target_arguments = {"-triple", "nvptx64"};
+    options.output_action = "-S";
+    options.contraction = "fast";
+    options.output = "a.ptx";
+
+    EXPECT_EQ(FrontEnd("clang++").device_pass(job, options).arguments,
+              (std::vector<std::string>{"-cc1", "-fsycl-is-device", "-aux-triple", "x86",
+                                        "-aux-target-cpu", "x86-64", "-triple", "nvptx64",
+                                        "-ffp-contract=fast", "-std=c++17", "-S", "-o", "a.ptx",
+                                        "-x", "c++", "a.cpp"}));
 }
 
 TEST(Small_FrontEnd, KnowsTheCompilersOfMsvcsFormByTheirName)

@@ -36,6 +36,8 @@
 
 namespace SushiSYCL::Compiler
 {
+    class DeviceCompiler;
+
     /// @brief Describes what one kind of target asks of a compile.
     class DeviceTarget
     {
@@ -50,5 +52,8 @@ namespace SushiSYCL::Compiler
 
             /// @brief Returns the macros the host pass defines when the line names this target.
             [[nodiscard]] virtual std::vector<std::string> host_pass_macros() const = 0;
+
+            /// @brief Returns what compiles the target's kernels, or null when the host pass does.
+            [[nodiscard]] virtual const DeviceCompiler* device_compiler() const noexcept = 0;
     };
 } // namespace SushiSYCL::Compiler

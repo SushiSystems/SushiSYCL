@@ -34,7 +34,9 @@
 #include <initializer_list>
 #include <utility>
 
+#include <SushiSYCL/driver/device_pipeline.hpp>
 #include <SushiSYCL/driver/device_target.hpp>
+#include <SushiSYCL/driver/file_store.hpp>
 #include <SushiSYCL/driver/front_end.hpp>
 #include <SushiSYCL/driver/launch_line.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
@@ -48,7 +50,7 @@ namespace SushiSYCL::Compiler
         /// @brief Returns the outcome of a line no compiler was started for.
         CompileOutcome refuse(std::string problem)
         {
-            return {1, std::move(problem)};
+            return {1, std::move(problem), {}};
         }
 
         /// @brief Runs @p command and returns its exit code, or why it did not start.
@@ -59,7 +61,7 @@ namespace SushiSYCL::Compiler
             {
                 return refuse("cannot start '" + command.program + "': " + outcome.problem);
             }
-            return {outcome.exit_code, {}};
+            return {outcome.exit_code, {}, {}};
         }
 
         /// @brief Returns the user's own compile behind the words of its launcher, if it has one.
@@ -86,8 +88,8 @@ namespace SushiSYCL::Compiler
     } // namespace
 
     CompileDriver::CompileDriver(std::vector<const DeviceTarget*> targets, ProcessRunner& runner,
-                                 FileReader read_file)
-        : targets_(std::move(targets)), runner_(runner), read_file_(std::move(read_file))
+                                 FileStore& files)
+        : targets_(std::move(targets)), runner_(runner), files_(files)
     {
     }
 
@@ -105,7 +107,11 @@ namespace SushiSYCL::Compiler
             return refuse("no front end; name a clang++ with --front-end or SY_FRONT_END");
         }
 
-        const ExpandedArguments expanded = expand_response_files(line.arguments, read_file_);
+        const ExpandedArguments expanded = expand_response_files(line.arguments,
+                                                                 [this](const std::string& path)
+                                                                 {
+                                                                     return files_.read(path);
+                                                                 });
         if (!expanded.problem.empty())
         {
             return refuse(expanded.problem);
@@ -137,7 +143,21 @@ namespace SushiSYCL::Compiler
         {
             return refuse(targets.problem);
         }
-        return run_command(runner_, front_end.host_pass(options.other_arguments, targets.macros));
+        std::vector<std::string> macros;
+        bool has_device_pass = false;
+        for (const LineTarget& target : targets.targets)
+        {
+            const std::vector<std::string> more = target.target->host_pass_macros();
+            macros.insert(macros.end(), more.begin(), more.end());
+            has_device_pass = has_device_pass || target.target->device_compiler() != nullptr;
+        }
+        if (has_device_pass)
+        {
+            return DevicePipeline(front_end, runner_, files_)
+                .compile(options.other_arguments, targets.targets, macros);
+        }
+        return run_command(runner_,
+                           front_end.host_pass(options.other_arguments, {macros, {}, false}));
     }
 
     CompileDriver::ResolvedTargets
@@ -162,8 +182,7 @@ namespace SushiSYCL::Compiler
                     "unknown target '" + name + "'; the targets are: " + supported_targets();
                 break;
             }
-            const std::vector<std::string> macros = (*target)->host_pass_macros();
-            resolved.macros.insert(resolved.macros.end(), macros.begin(), macros.end());
+            resolved.targets.push_back({name, *target});
         }
         return resolved;
     }

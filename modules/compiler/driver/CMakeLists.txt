@@ -7,10 +7,19 @@ sushisycl_add_module(
     NAME driver TIER compiler INTERNAL
     SOURCES
         compile_driver.cpp
+        dependency_file.cpp
+        device_pipeline.cpp
+        device_tool.cpp
+        driver_settings.cpp
         front_end.cpp
+        front_end_jobs.cpp
+        host_job.cpp
+        integration_header.cpp
         launch_line.cpp
         response_file.cpp
         sycl_options.cpp
+        system_file_store.cpp
         system_process_runner_linux.cpp
         system_process_runner_windows.cpp
-        text_file.cpp)
+        temporary_files.cpp
+    DEPENDS device_image)

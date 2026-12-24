@@ -67,17 +67,17 @@ long enough to take one that other work did not touch.
 
 ### SushiSYCL's own header
 
-The host pass over `<sycl/sycl.hpp>` as phase 2 of API left it, with devices, queues, events and USM,
-without a precompiled header. Processor time, medians of five on the same machine:
+The host pass over `<sycl/sycl.hpp>` as phase 2 of API left it, with devices, queues, events and
+USM, without a precompiled header. Processor time, medians of five on the same machine:
 
 | Source | C++17 | C++26 |
 | --- | --- | --- |
 | The header alone, `-fsyntax-only` | 2,470 ms | 3,200 ms |
 | The header and one kernel, `-O2`, to an object | 3,380 ms | 4,140 ms |
 
-Three traces each split the reading. The vector intrinsics of `<immintrin.h>`, which `<limits>` brings
-in, take 1.6 to 1.7 s in both modes; the rest of the standard headers 1.1 to 1.4 s in C++17 and 2.0 to
-2.1 s in C++26; SushiSYCL's own headers 0.3 to 0.4 s and 0.8 to 1.0 s.
+Three traces each split the reading. The vector intrinsics of `<immintrin.h>`, which `<limits>`
+brings in, take 1.6 to 1.7 s in both modes; the rest of the standard headers 1.1 to 1.4 s in C++17
+and 2.0 to 2.1 s in C++26; SushiSYCL's own headers 0.3 to 0.4 s and 0.8 to 1.0 s.
 
 With groups, atomics, reductions, host tasks and buffers added, the header alone takes 1,625 ms in
 C++17 and 2,344 ms in C++26 in a new session (processor time, medians of five). A source with the
@@ -155,12 +155,13 @@ one source and links host objects (COMPILATION, Solution).
 
 ## Decided by measurement
 
-COMPILATION phase 8 measures three more changes on sushiblas's SYCL sources, and each is kept only if
-a full build or a one-file rebuild gets faster by more than the spread of the runs.
+COMPILATION phase 8 measures three more changes on sushiblas's SYCL sources, and each is kept only
+if a full build or a one-file rebuild gets faster by more than the spread of the runs.
 
-- **The light `<intrin.h>` in the host pass.** It would save about half of the reading in a source that
-  has no precompiled header. Host code may call a vector function after including `<intrin.h>` alone,
-  so the light header would have to serve only the includes that come from the standard library.
+- **The light `<intrin.h>` in the host pass.** It would save about half of the reading in a source
+  that has no precompiled header. Host code may call a vector function after including `<intrin.h>`
+  alone, so the light header would have to serve only the includes that come from the standard
+  library.
 - **Reusing a cubin.** `ptxas` turns the same PTX into the same cubin, so the driver can keep the
   last ones in the build directory under the SHA-256 of the PTX, the `ptxas` version and its
   options. An edit to host code alone would then skip `ptxas`. With line tables in the PTX, an added

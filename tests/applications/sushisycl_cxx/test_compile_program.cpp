@@ -34,26 +34,43 @@
 
 #include <sstream>
 #include <string>
+#include <string_view>
 
 using SushiSYCL::Compiler::compile_program;
+
+namespace
+{
+    /// @brief Returns no value for any environment variable.
+    std::string no_variable(const char*)
+    {
+        return {};
+    }
+} // namespace
 
 TEST(Small_CompileProgram, PrintsOneLineAndFailsForAnUnknownTarget)
 {
     std::ostringstream errors;
 
     const int exit_code =
-        compile_program({"-fsycl", "-fsycl-targets=moon", "-c", "a.cpp"}, "clang++", errors);
+        compile_program({"-fsycl", "-fsycl-targets=moon", "-c", "a.cpp"}, "", no_variable, errors);
 
     EXPECT_EQ(exit_code, 1);
-    EXPECT_EQ(errors.str(), "sushisycl++: error: unknown target 'moon'; the targets are: host\n");
+    EXPECT_EQ(errors.str(), "sushisycl++: error: unknown target 'moon'; the targets are: host, "
+                            "nvidia_gpu_sm_<NN>, amd_gpu_gfx<NNNN>, spir64\n");
 }
 
 TEST(Medium_CompileProgram, NamesAFrontEndThatDoesNotExist)
 {
     std::ostringstream errors;
 
-    const int exit_code = compile_program({"-fsycl", "-fsycl-targets=host", "-c", "a.cpp"},
-                                          "sushisycl-no-such-clang++", errors);
+    const int exit_code =
+        compile_program({"-fsycl", "-fsycl-targets=host", "-c", "a.cpp"}, "",
+                        [](std::string_view name)
+                        {
+                            return std::string(
+                                name == "SY_FRONT_END" ? "sushisycl-no-such-clang++" : "");
+                        },
+                        errors);
 
     EXPECT_EQ(exit_code, 1);
     EXPECT_NE(errors.str().find("cannot start 'sushisycl-no-such-clang++'"), std::string::npos);

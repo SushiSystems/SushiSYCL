@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* text_file.hpp                                                          */
+/* system_file_store.hpp                                                  */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -21,24 +21,27 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
- * @file text_file.hpp
- * @brief Declares the reader of whole text files.
+ * @file system_file_store.hpp
+ * @brief Declares the files of the operating system as a file store.
  * @author Mustafa Garip
  * @see modules/compiler/driver/README.md
  */
 
 #pragma once
 
-#include <functional>
-#include <optional>
-#include <string>
+#include <SushiSYCL/driver/file_store.hpp>
 
 namespace SushiSYCL::Compiler
 {
-    /// @brief Returns the text of the file at a UTF-8 path, or nothing when it cannot be read.
-    using FileReader = std::function<std::optional<std::string>(const std::string& path)>;
-
-    /// @brief Reads the file at @p path from the disk; a relative path starts at the working directory.
-    [[nodiscard]] std::optional<std::string> read_text_file(const std::string& path);
+    /// @brief Reaches the files on the disk.
+    class SystemFileStore final : public FileStore
+    {
+        public:
+            [[nodiscard]] std::optional<std::string> read(const std::string& path) const override;
+            [[nodiscard]] bool write(const std::string& path, const std::string& bytes) override;
+            [[nodiscard]] bool create_folder(const std::string& path) override;
+            void remove_folder(const std::string& path) noexcept override;
+    };
 } // namespace SushiSYCL::Compiler

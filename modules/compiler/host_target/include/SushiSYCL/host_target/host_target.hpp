@@ -50,5 +50,8 @@ namespace SushiSYCL::Compiler
 
             /// @brief Returns the macro that makes a launch instantiate the host's copy of a kernel.
             [[nodiscard]] std::vector<std::string> host_pass_macros() const override;
+
+            /// @brief Returns null, since the host pass compiles the kernels.
+            [[nodiscard]] const DeviceCompiler* device_compiler() const noexcept override;
     };
 } // namespace SushiSYCL::Compiler

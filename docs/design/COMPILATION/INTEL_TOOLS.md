@@ -2,9 +2,9 @@
 
 An Intel GPU takes SPIR-V, which its driver compiles when a module loads, or a native binary that
 Intel's offline compiler `ocloc` writes ahead of time. Running either needs the Level Zero loader
-and Intel's GPU driver. This page reviews how other implementations produce and load that code,
-and records what SushiSYCL takes for the `spir64` target that follows v0.1.0 (COMPILATION,
-Solution). The `level_zero` plugin is in BACKENDS and the SPIR-V primitives in DEVICE_LIBRARY.
+and Intel's GPU driver. This page reviews how other implementations produce and load that code, and
+records what SushiSYCL takes for the `spir64` target (COMPILATION, Solution). The `level_zero`
+plugin is in BACKENDS and the SPIR-V primitives in DEVICE_LIBRARY.
 
 ## Literature review
 
@@ -26,8 +26,8 @@ Solution). The `level_zero` plugin is in BACKENDS and the SPIR-V primitives in D
   notes](https://sources.debian.org/src/llvm-toolchain-20/1%3A20.1.8-1/llvm/docs/ReleaseNotes.md),
   [SPIR-V target](https://www.llvm.org/docs/SPIRVUsage.html)). The clang 23 nightly on the owner's
   machine carries both: the `spirv64` code generator and `llvm-spirv.exe`.
-- **SPIR-V's OpenCL.std extended instruction set** holds the math functions as instructions, so
-  the driver's compiler supplies their code
+- **SPIR-V's OpenCL.std extended instruction set** holds the math functions as instructions, so the
+  driver's compiler supplies their code
   ([specification](https://registry.khronos.org/SPIR-V/specs/unified1/OpenCL.ExtendedInstructionSet.100.html)).
 - **The Level Zero loader** is open source and built for Linux and Windows
   ([level-zero](https://github.com/oneapi-src/level-zero)). On Windows it loads drivers from
@@ -44,8 +44,12 @@ on every launch after the first. SushiSYCL keeps no cache of its own; whether it
 native binaries, is Open question 8.
 
 **Ruling: the SPIR-V target compiles through the Khronos translator.** The device pass targets
-`spir64-unknown-unknown` and the front end's `llvm-spirv` turns its bitcode into SPIR-V, as DPC++
-and AdaptiveCpp do. LLVM's SPIR-V back end is Open question 9.
+`spir64-unknown-unknown` and the `llvm-spirv` beside the front end turns its bitcode into SPIR-V
+1.4, as DPC++ and AdaptiveCpp do. The translator may use four extensions: the addition of
+floating-point atomics, branch hints, functions shared by several modules, and the instruction set
+of line tables. Every other one stays off, so that a module asks a driver for nothing it was not
+written for. The pass does not vectorise, since the GPU's compiler does. LLVM's SPIR-V back end is
+Open question 9.
 
 **Ruling: compiling for Intel needs no file from Intel.** Math becomes OpenCL.std instructions
 (DEVICE_LIBRARY), so no device library is linked, and the target fetches nothing at setup.

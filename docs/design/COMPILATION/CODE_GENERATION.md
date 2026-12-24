@@ -30,9 +30,9 @@ and DPC++ do with these settings and records the ones every SushiSYCL device pas
   ([NVPTXLowerArgs.cpp](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Target/NVPTX/NVPTXLowerArgs.cpp)).
   When it can trace every use as a read, the uses load straight from parameter space. A grid
   constant on `sm_70` with PTX 7.7 or later gets a generic pointer into parameter space. Any other
-  parameter is copied into local memory first. A kernel object whose call
-  operator is not inlined hands its address to that call as `this`, so it takes the third way:
-  each thread copies the whole object into local memory before the kernel starts.
+  parameter is copied into local memory first. A kernel object whose call operator is not inlined
+  hands its address to that call as `this`, so it takes the third way: each thread copies the whole
+  object into local memory before the kernel starts.
 
 ## The choice
 
@@ -51,19 +51,19 @@ both passes parse the source alike. It replaces the optimisation level, the cont
 debug options, the CPU, every `-target-feature` and the relocation model. It drops `-fms-volatile`,
 which gives volatile accesses acquire and release ordering in host code built for MSVC. A device
 pass cannot read the host's precompiled header, so `-include-pch` names the device pass's own file
-instead (page COMPILE_SPEED); until phase 8 writes that file, the flag is dropped and CMake's forced
-`-include` of the header source gives both passes the same declarations. A phase 3 medium test
-covers the second form and a phase 8 one the first.
+instead (page COMPILE_SPEED).
 
 **Ruling: every device pass compiles at `-O3`, whatever the host's level, and `ptxas` runs with
-`-O3`.** nvcc does the same. A consumer's Debug build then runs the kernels its Release build runs,
-so its Debug tests exercise the code that ships. SushiSYCL offers no unoptimised device build for a
-device debugger.
+`-O3`.** For AMD the level belongs to AMD's compiler, which runs after the front end's pass (page
+AMD_TOOLS). nvcc does the same. A consumer's Debug build then runs the kernels its Release build
+runs, so its Debug tests exercise the code that ships. SushiSYCL offers no unoptimised device build
+for a device debugger.
 
 **Ruling: debug information becomes line tables on the device.** When the base line carries debug
 options, the device pass emits line tables only (`-debug-info-kind=line-tables-only`, in DWARF; the
-host's CodeView never reaches the device), and `ptxas` gets `-lineinfo`, as with nvcc's
-`-lineinfo`. A profiler maps each instruction to its source line, and the code stays optimised.
+host's CodeView never reaches the device). NVIDIA's pass emits line directives alone, since `ptxas`
+optimises no code with other debug information, and `ptxas` gets `-lineinfo`, as with nvcc. A
+profiler maps each instruction to its source line, and the code stays optimised.
 
 **Ruling: the device fuses multiplies and adds across statements (`-ffp-contract=fast`) unless the
 user's line names `-ffp-contract`.** This is nvcc's default and clang's default for CUDA. A fused
@@ -106,7 +106,8 @@ marked `sycl_kernel_entry_point`, with a warning, so the attribute cannot carry 
 sushisycl.required_group_size 32 4 1`, and the driver, which reads the `.entry` lines for the kernel
 names already, writes `.reqntid 32, 4, 1` after that entry's parameters. A probe showed the comment
 surviving `-O3` in C++17 and C++26 and `ptxas` accepting the result. A launch whose group size
-differs throws `errc::nd_range`.
+differs throws `errc::nd_range`. The entry and the driver get this with the kernel property itself
+(EXTENSIONS).
 
 **Ruling: the target's properties are constants.** The architecture, the sub-group size where the
 hardware fixes it, and the parameter limit are `static constexpr` members of `CurrentTarget`, so

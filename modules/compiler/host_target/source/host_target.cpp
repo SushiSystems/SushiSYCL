@@ -46,4 +46,9 @@ namespace SushiSYCL::Compiler
     {
         return {"__SUSHISYCL_HOST_TARGET__"};
     }
+
+    const DeviceCompiler* HostTarget::device_compiler() const noexcept
+    {
+        return nullptr;
+    }
 } // namespace SushiSYCL::Compiler

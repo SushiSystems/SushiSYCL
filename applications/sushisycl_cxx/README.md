@@ -5,8 +5,12 @@ line is in `modules/compiler/driver/README.md`.
 
 - `compile_program.hpp`: `compile_program()` builds the target table, runs the driver and prints
   `sushisycl++: error: <reason>` for a line it refuses.
-- `main_linux.cpp` and `main_windows.cpp`: the entry points. Each hands over the arguments and
-  `SY_FRONT_END`; the Windows one converts them from UTF-16 to UTF-8.
+- `main_linux.cpp` and `main_windows.cpp`: the entry points. Each hands over the arguments, the
+  folder of the program and a reader of environment variables; the Windows one converts them between
+  UTF-16 and UTF-8.
 
-`sy build` puts the program in `build/<tree>/applications/`. It is not installed yet: the CMake
-package that carries it is COMPILATION phase 4.
+The target table holds `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64`.
+
+`sy build` puts the program in `build/<tree>/applications/`, with a `sushisycl.toml` that holds the
+paths the tree was configured with. The CMake package installs both and names the program
+`SushiSYCL::Compiler`.

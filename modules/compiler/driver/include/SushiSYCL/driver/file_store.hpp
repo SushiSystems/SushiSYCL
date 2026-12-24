@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_text_file.cpp                                                     */
+/* file_store.hpp                                                         */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -21,39 +21,38 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
- * @file test_text_file.cpp
- * @brief Tests that a text file is read whole, by a UTF-8 path.
+ * @file file_store.hpp
+ * @brief Declares how the driver reaches the files of a compile.
  * @author Mustafa Garip
- * @see tests/compiler/driver/README.md
+ * @see modules/compiler/driver/README.md
  */
 
-#include <SushiSYCL/driver/text_file.hpp>
+#pragma once
 
-#include <gtest/gtest.h>
-
-#include <filesystem>
-#include <fstream>
 #include <optional>
 #include <string>
 
-using SushiSYCL::Compiler::read_text_file;
-
-TEST(Medium_TextFile, ReadsEveryByteOfAFileWithANameOutsideAscii)
+namespace SushiSYCL::Compiler
 {
-    const std::string text("a\r\nb\0c\n", 7);
-    const std::filesystem::path path =
-        std::filesystem::path(testing::TempDir()) / u8"sushisycl_metin_ş漢.txt";
-    std::ofstream(path, std::ios::binary) << text;
-    const std::u8string name = path.u8string();
+    /// @brief Reads and writes files whose paths are UTF-8; a relative path starts at the working
+    /// directory.
+    class FileStore
+    {
+        public:
+            virtual ~FileStore() = default;
 
-    const std::optional<std::string> read = read_text_file({name.begin(), name.end()});
-    std::filesystem::remove(path);
+            /// @brief Returns the bytes of the file at @p path, or nothing when it cannot be read.
+            [[nodiscard]] virtual std::optional<std::string> read(const std::string& path) const = 0;
 
-    EXPECT_EQ(read, text);
-}
+            /// @brief Replaces the file at @p path with @p bytes and returns whether all were written.
+            [[nodiscard]] virtual bool write(const std::string& path, const std::string& bytes) = 0;
 
-TEST(Medium_TextFile, ReturnsNothingForAFileThatDoesNotExist)
-{
-    EXPECT_EQ(read_text_file(testing::TempDir() + "sushisycl_no_such_file"), std::nullopt);
-}
+            /// @brief Creates the folder at @p path, empty, and returns whether it is there.
+            [[nodiscard]] virtual bool create_folder(const std::string& path) = 0;
+
+            /// @brief Deletes the folder at @p path with everything in it.
+            virtual void remove_folder(const std::string& path) noexcept = 0;
+    };
+} // namespace SushiSYCL::Compiler

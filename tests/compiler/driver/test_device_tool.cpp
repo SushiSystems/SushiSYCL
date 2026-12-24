@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* text_file.cpp                                                          */
+/* test_device_tool.cpp                                                   */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -21,34 +21,60 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
- * @file text_file.cpp
- * @brief Defines the reader of whole text files.
+ * @file test_device_tool.cpp
+ * @brief Tests what the run of a target's tool comes to.
  * @author Mustafa Garip
- * @see modules/compiler/driver/README.md
+ * @see tests/compiler/driver/README.md
  */
 
-#include <SushiSYCL/driver/text_file.hpp>
+#include <SushiSYCL/driver/device_tool.hpp>
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
+#include <gtest/gtest.h>
 
-namespace SushiSYCL::Compiler
+#include "../memory_files.hpp"
+#include "../scripted_runner.hpp"
+
+using SushiSYCL::Compiler::Command;
+using SushiSYCL::Compiler::ProcessOutcome;
+using SushiSYCL::Compiler::run_tool;
+using SushiSYCL::Compiler::stopped_by;
+using SushiSYCL::Compiler::ToolOutput;
+
+namespace
 {
-    std::optional<std::string> read_text_file(const std::string& path)
+    /// @brief Runs a tool that ends with @p outcome and leaves the file `out`.
+    ToolOutput run_with(const ProcessOutcome& outcome)
     {
-        std::ifstream file(std::filesystem::path(std::u8string(path.begin(), path.end())),
-                           std::ios::binary);
-        if (!file)
-        {
-            return std::nullopt;
-        }
-        std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-        if (file.bad())
-        {
-            return std::nullopt;
-        }
-        return text;
+        MemoryFiles files;
+        files.files["out"] = "code";
+        ScriptedRunner runner(
+            [&](const Command&)
+            {
+                return outcome;
+            });
+        return run_tool({"tool", {}, false}, "out", runner, files);
     }
-} // namespace SushiSYCL::Compiler
+} // namespace
+
+TEST(Small_DeviceTool, ReturnsTheFileTheToolWrote)
+{
+    const ToolOutput output = run_with({0, {}});
+    EXPECT_TRUE(output.is_ready());
+    EXPECT_EQ(output.bytes, "code");
+}
+
+TEST(Small_DeviceTool, HandsOnTheExitCodeOfAToolThatRefusedItsInput)
+{
+    const ToolOutput output = run_with({7, {}});
+    EXPECT_FALSE(output.is_ready());
+    EXPECT_EQ(stopped_by(output).exit_code, 7);
+    EXPECT_EQ(stopped_by(output).problem, "");
+}
+
+TEST(Small_DeviceTool, NamesAToolThatDidNotStart)
+{
+    EXPECT_EQ(stopped_by(run_with({0, "no such file"})).problem,
+              "cannot start 'tool': no such file");
+}

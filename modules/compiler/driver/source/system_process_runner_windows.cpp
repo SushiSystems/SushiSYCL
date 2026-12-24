@@ -163,53 +163,186 @@ namespace SushiSYCL::Compiler
                 bool written_ = false; /**< Says whether the text is in the file. */
         };
 
-        /// @brief Starts @p line, waits for its program and returns the outcome.
-        ProcessOutcome run_line(std::wstring line)
+        /// @brief Closes a handle at the end.
+        class OwnedHandle final
+        {
+            public:
+                OwnedHandle() = default;
+
+                OwnedHandle(const OwnedHandle&) = delete;
+                OwnedHandle& operator=(const OwnedHandle&) = delete;
+                OwnedHandle(OwnedHandle&&) = delete;
+                OwnedHandle& operator=(OwnedHandle&&) = delete;
+
+                ~OwnedHandle()
+                {
+                    close();
+                }
+
+                /// @brief Closes the handle now.
+                void close() noexcept
+                {
+                    if (handle_ != nullptr)
+                    {
+                        CloseHandle(handle_);
+                        handle_ = nullptr;
+                    }
+                }
+
+                /// @brief Returns the handle, or null.
+                [[nodiscard]] HANDLE get() const noexcept
+                {
+                    return handle_;
+                }
+
+                /// @brief Returns where a system call stores the handle.
+                [[nodiscard]] HANDLE* address() noexcept
+                {
+                    return &handle_;
+                }
+
+            private:
+                HANDLE handle_ = nullptr; /**< Is null when there is nothing to close. */
+        };
+
+        /// @brief Returns everything a program writes to the pipe @p reader reads.
+        std::string read_to_end(HANDLE reader)
+        {
+            std::string text;
+            std::array<char, 4096> block{};
+            DWORD count = 0;
+            while (ReadFile(reader, block.data(), static_cast<DWORD>(block.size()), &count,
+                            nullptr) != 0 &&
+                   count != 0)
+            {
+                text.append(block.data(), count);
+            }
+            return text;
+        }
+
+        /// @brief Starts @p line, whose program writes its errors to @p errors, and returns an empty
+        /// text or why it did not start.
+        std::string start(std::wstring line, HANDLE errors, OwnedHandle& process)
         {
             STARTUPINFOW startup{};
             startup.cb = sizeof(startup);
             startup.dwFlags = STARTF_USESTDHANDLES;
             startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
             startup.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
-            startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
-            PROCESS_INFORMATION process{};
+            startup.hStdError = errors;
+            PROCESS_INFORMATION started{};
             if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr,
-                               &startup, &process) == 0)
+                               &startup, &started) == 0)
             {
-                return {0, last_error()};
+                return last_error();
             }
-            CloseHandle(process.hThread);
+            CloseHandle(started.hThread);
+            *process.address() = started.hProcess;
+            return {};
+        }
 
+        /// @brief Waits for @p process and returns what became of it.
+        ProcessOutcome wait_for(const OwnedHandle& process)
+        {
             ProcessOutcome outcome;
             DWORD exit_code = 0;
-            if (WaitForSingleObject(process.hProcess, INFINITE) == WAIT_FAILED ||
-                GetExitCodeProcess(process.hProcess, &exit_code) == 0)
+            if (WaitForSingleObject(process.get(), INFINITE) == WAIT_FAILED ||
+                GetExitCodeProcess(process.get(), &exit_code) == 0)
             {
                 outcome.problem = last_error();
             }
             outcome.exit_code = static_cast<int>(exit_code);
-            CloseHandle(process.hProcess);
             return outcome;
         }
+
+        /// @brief Runs @p line with this process's own standard error.
+        ProcessOutcome run_line(std::wstring line)
+        {
+            OwnedHandle process;
+            std::string problem =
+                start(std::move(line), GetStdHandle(STD_ERROR_HANDLE), process);
+            return problem.empty() ? wait_for(process) : ProcessOutcome{0, std::move(problem)};
+        }
+
+        /// @brief Runs @p line and reads its standard error.
+        CapturedRun capture_line(std::wstring line)
+        {
+            OwnedHandle reader;
+            OwnedHandle writer;
+            if (CreatePipe(reader.address(), writer.address(), nullptr, 0) == 0 ||
+                SetHandleInformation(writer.get(), HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) == 0)
+            {
+                return {{0, last_error()}, {}};
+            }
+            OwnedHandle process;
+            std::string problem = start(std::move(line), writer.get(), process);
+            if (!problem.empty())
+            {
+                return {{0, std::move(problem)}, {}};
+            }
+            // The pipe ends when the program holds its only writing end.
+            writer.close();
+            std::string errors = read_to_end(reader.get());
+            return {wait_for(process), std::move(errors)};
+        }
+
+        /// @brief Holds the line that starts a command, and its response file while it runs.
+        class StartLine final
+        {
+            public:
+                /// @brief Writes the line, through a file when Windows takes none that long.
+                explicit StartLine(const Command& command)
+                    : text_(command_line(command.program, command.arguments))
+                {
+                    if (text_.size() < K_LONGEST_LINE)
+                    {
+                        return;
+                    }
+                    if (!command.reads_response_files)
+                    {
+                        problem_ = "its command line is longer than Windows allows";
+                        return;
+                    }
+                    file_.emplace(response_file_text(command.arguments));
+                    if (!file_->is_written())
+                    {
+                        problem_ = "its command line needs a response file and the temporary "
+                                   "folder took none";
+                        return;
+                    }
+                    text_ = command_line(command.program, {"@" + file_->path()});
+                }
+
+                /// @brief Returns the line.
+                [[nodiscard]] const std::wstring& text() const noexcept
+                {
+                    return text_;
+                }
+
+                /// @brief Returns why there is no line, or an empty text.
+                [[nodiscard]] const std::string& problem() const noexcept
+                {
+                    return problem_;
+                }
+
+            private:
+                std::wstring text_;                /**< The line. */
+                std::optional<TemporaryFile> file_; /**< Holds the arguments of a long line. */
+                std::string problem_;              /**< Is empty when the line can be started. */
+        };
     } // namespace
 
     ProcessOutcome SystemProcessRunner::run(const Command& command)
     {
-        std::wstring line = command_line(command.program, command.arguments);
-        if (line.size() < K_LONGEST_LINE)
-        {
-            return run_line(std::move(line));
-        }
-        if (!command.reads_response_files)
-        {
-            return {0, "its command line is longer than Windows allows"};
-        }
-        const TemporaryFile file(response_file_text(command.arguments));
-        if (!file.is_written())
-        {
-            return {0, "its command line needs a response file and the temporary folder took none"};
-        }
-        return run_line(command_line(command.program, {"@" + file.path()}));
+        const StartLine line(command);
+        return line.problem().empty() ? run_line(line.text()) : ProcessOutcome{0, line.problem()};
+    }
+
+    CapturedRun SystemProcessRunner::capture(const Command& command)
+    {
+        const StartLine line(command);
+        return line.problem().empty() ? capture_line(line.text())
+                                      : CapturedRun{{0, line.problem()}, {}};
     }
 } // namespace SushiSYCL::Compiler
 

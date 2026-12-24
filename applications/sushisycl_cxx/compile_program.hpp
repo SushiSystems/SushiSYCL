@@ -34,15 +34,19 @@
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/driver/driver_settings.hpp>
+
 namespace SushiSYCL::Compiler
 {
     /**
      * @brief Builds the target table and compiles as @p arguments say.
      * @param arguments The arguments after the program's name, in UTF-8.
-     * @param default_front_end The value of `SY_FRONT_END`; empty when it is not set.
+     * @param program_folder The folder of the program, where `sushisycl.toml` is looked for.
+     * @param read_variable Reads the environment variables that come before the file.
      * @param errors Takes the line that says why no compiler ran.
      * @return The exit code of the program.
      */
     [[nodiscard]] int compile_program(const std::vector<std::string>& arguments,
-                                      const std::string& default_front_end, std::ostream& errors);
+                                      const std::string& program_folder,
+                                      const VariableReader& read_variable, std::ostream& errors);
 } // namespace SushiSYCL::Compiler

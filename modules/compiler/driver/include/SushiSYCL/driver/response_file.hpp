@@ -30,13 +30,16 @@
 
 #pragma once
 
+#include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
-#include <SushiSYCL/driver/text_file.hpp>
-
 namespace SushiSYCL::Compiler
 {
+    /// @brief Returns the text of the file at a UTF-8 path, or nothing when it cannot be read.
+    using FileReader = std::function<std::optional<std::string>(const std::string& path)>;
+
     /// @brief Holds arguments with their response files read in.
     struct ExpandedArguments
     {

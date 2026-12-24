@@ -46,6 +46,9 @@ set(SUSHISYCL_MODULE_TIERS
     host                backend
     driver              compiler
     host_target         compiler
+    nvptx_target        compiler
+    amdgcn_target       compiler
+    spirv_target        compiler
     commands            direct
     launch_shapes       direct
     work_groups         direct
@@ -106,6 +109,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     runtime_root        usm
     host                work_group_runner
     host_target         driver
+    nvptx_target        driver
+    amdgcn_target       driver
+    spirv_target        driver
     launch_shapes       commands
     combining_tree      commands
     launch_options      commands
