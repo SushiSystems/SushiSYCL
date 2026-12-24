@@ -18,8 +18,9 @@ whether it is there.
 ## sy build
 
 Asks for a built SushiLog package first, and builds one when there is none for this compiler; the
-output says `reused` or `built`. Then it configures the tree when it needs it and builds the library,
-the programs under `applications/` and the tests. `-D SY_HEADER_CHECKS=ON` also compiles each public header alone.
+output says `reused` or `built`. Then it configures the tree when it needs it and builds the
+library, the programs under `applications/` and the tests. `-D SY_HEADER_CHECKS=ON` also compiles
+each public header alone.
 
 ```bash
 sy build                      # debug, in build/default-debug/
@@ -40,11 +41,11 @@ tree. Benchmarks measure the type that ships: `sy build --benchmarks --type rele
 
 ## sy test
 
-Builds when needed, then runs the tests. The quarantined ones are left out. Without a label it runs `small`
-and `medium`; `large` needs `--filter` or `--all`. CTest writes a JUnit file under the tree's `Testing` folder,
-and a repository that carries the shared budget reader prints one budget line after the run.
-A run with `--sanitize` judges no time limit, since the sanitizer slows every test; its oracle is
-the sanitizer's report.
+Builds when needed, then runs the tests. The quarantined ones are left out. Without a label it runs
+`small` and `medium`; `large` needs `--filter` or `--all`. CTest writes a JUnit file under the
+tree's `Testing` folder, and a repository that carries the shared budget reader prints one budget
+line after the run. A run with `--sanitize` judges no time limit, since the sanitizer slows every
+test; its oracle is the sanitizer's report.
 
 ```bash
 sy test                                # small and medium
@@ -56,8 +57,9 @@ sy test --all                          # every size; the large ones need real ha
 sy test --package                      # also the consumer of the installed package
 ```
 
-The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>`; `--filter` reaches
-into them by the names of the cases, `<suite>.<case>`. `tests/README.md` describes the shards.
+The cases of a program run in CTest tests named `<program>.<size>_shard_<i>of<N>`; `--filter`
+reaches into them by the names of the cases, `<suite>.<case>`. `tests/README.md` describes the
+shards.
 
 `--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
 and runs its programs, each compiled once as C++17 and once as C++26.
@@ -82,8 +84,8 @@ name, the pick runs.
 ## sy clean
 
 Says which build trees it would remove, with their sizes, and removes them only with `--yes`.
-Without it nothing is removed and the exit code is 2, so a script that expected the trees gone
-sees that they are not. `sy build` and `sy test` take no `--clean`: a build never removes a tree. One
+Without it nothing is removed and the exit code is 2, so a script that expected the trees gone sees
+that they are not. `sy build` and `sy test` take no `--clean`: a build never removes a tree. One
 configured with another generator, or for another source folder, is refused with a message that
 names `sy clean`, because CMake cannot change either in place.
 
@@ -134,7 +136,9 @@ the tree when it is new enough. With neither, the tests that hold kernels are le
 everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that tree. The
 `intel-llvm` toolchain SushiCore pins is a clang 23.
 
-Compiling kernels for a GPU takes the tools of its vendor, named in the same way:
+Compiling kernels for a GPU takes the tools of its vendor. `nvidia_tools` and `amd_tools` in
+`cli/config.local.toml` name them for every tree, and so do the variables of the environment below;
+`-D` names them for one tree, as long as neither is set.
 
 | Variable | What it names |
 | --- | --- |
@@ -145,8 +149,8 @@ Compiling kernels for a GPU takes the tools of its vendor, named in the same way
 `spir64`, the target of Intel's GPUs, needs no tool beside the front end.
 
 The configure writes the first two and the front end into `sushisycl.toml` beside `sushisycl++`, in
-`build/<tree>/applications/`. The environment variables `SY_FRONT_END`, `SY_NVIDIA_TOOLS` and
-`SY_AMD_TOOLS` come before that file.
+`build/<tree>/applications/`, and `sy build` configures a tree again when they change. The
+environment variables `SY_FRONT_END`, `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` come before that file.
 
 ## Where GoogleTest comes from
 

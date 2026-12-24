@@ -168,6 +168,17 @@ def test_a_configure_names_the_provisioned_vcpkg_tree_on_windows(project, platfo
     assert named == expected
 
 
+def test_a_configured_tree_takes_the_gpu_tools_the_configuration_names(project):
+    project.configure_tree("Debug")
+    config = replace(project.workspace.config, nvidia_tools="/opt/cuda")
+
+    assert project_service.build(workspace=replace(project.workspace, config=config)) == 0
+
+    configure, compile_ = project.commands
+    assert "-DSY_NVIDIA_TOOLS=/opt/cuda" in configure
+    assert _is_compile(compile_)
+
+
 def test_build_leaves_a_configured_tree_alone(project):
     project.configure_tree("Debug")
 

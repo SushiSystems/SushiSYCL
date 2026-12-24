@@ -68,6 +68,23 @@ def test_a_visual_studio_generator_is_multi_config():
     assert Config(generator="Visual Studio 17 2022").is_multi_config(K_NONE_FOUND)
 
 
+def test_the_tools_of_a_gpu_vendor_go_to_the_variable_that_names_them():
+    assert Config(nvidia_tools="/opt/cuda").gpu_tools() == {"SY_NVIDIA_TOOLS": "/opt/cuda"}
+    assert Config(amd_tools="/opt/rocm/lib/llvm").gpu_tools() == {
+        "SY_AMD_TOOLS": "/opt/rocm/lib/llvm"}
+
+
+def test_tools_nobody_named_leave_the_tree_as_it_is():
+    assert Config().gpu_tools() == {}
+
+
+def test_the_variables_of_the_gpu_tools_are_those_the_driver_reads():
+    overrides = PROFILE.env_overrides()
+
+    assert (overrides["nvidia_tools"], overrides["amd_tools"]) == (
+        "SY_NVIDIA_TOOLS", "SY_AMD_TOOLS")
+
+
 def test_the_compiler_and_generator_variables_carry_the_program_name():
     overrides = PROFILE.env_overrides()
 

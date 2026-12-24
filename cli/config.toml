@@ -13,5 +13,7 @@
 # generator = "Ninja"                # also SY_CMAKE_GENERATOR
 # vs_vcvars = "C:/.../vcvars64.bat"  # the MSVC environment a clang++ on Windows needs
 # vcpkg_root = "C:/path/to/vcpkg"    # also SY_VCPKG_ROOT; its GoogleTest builds the tests on Windows
+# nvidia_tools = "C:/path/to/cuda"   # also SY_NVIDIA_TOOLS; holds bin/ptxas and nvvm/libdevice
+# amd_tools = "C:/path/to/rocm/lib/llvm"  # also SY_AMD_TOOLS
 
 [tool]

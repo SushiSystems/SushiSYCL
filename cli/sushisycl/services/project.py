@@ -310,8 +310,8 @@ def build(build_type: BuildType | None = None,
         space.console.error("--lean builds no benchmark programs, so --benchmarks cannot join it")
         return 2
     defines = [*defines, *benchmarks_defines(benchmarks)]
-    switches = tree_switches(lean)
     root, cfg = space.root, space.config
+    switches = {**tree_switches(lean), **cfg.gpu_tools()}
     build_type = resolve_build_type(build_type)
     tree = build_dir(root, sanitizer, build_type, tree_path)
     # Chosen on every build, so that a changed library reaches the link and the search path.

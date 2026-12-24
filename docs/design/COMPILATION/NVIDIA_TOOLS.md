@@ -104,5 +104,7 @@ operations no memory order.
 
 **An installed toolkit can stand in.** `nvidia_tools` in `sushisycl.toml`, or `SY_NVIDIA_TOOLS`,
 names the directory that holds the three files. A CUDA toolkit's root has the same layout, so the
-setting can point at one and the fetch is skipped on that machine. CI and the release use the pinned
-fetch. COMPILATION phase 5 builds the fetch and the setting.
+setting can point at one and the fetch is skipped on that machine. `nvidia_tools` in the CLI's
+configuration sets it for every tree `sy` configures. CI and the release use the pinned fetch.
+COMPILATION phase 5 holds both. The setting is written; the fetch waits for the pin in sushicore's
+toolchain table, which is another repository.

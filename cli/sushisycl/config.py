@@ -26,6 +26,7 @@ PROFILE = ModuleProfile(
     root_marker="CMakeLists.txt",
     env_fields=("cxx", "generator", "cmake_exe", "ctest_exe", "ninja_exe", "vs_vcvars",
                 "vcpkg_root", "vcpkg_triplet"),
+    extra_env_overrides={"nvidia_tools": "SY_NVIDIA_TOOLS", "amd_tools": "SY_AMD_TOOLS"},
 )
 
 #: The compiler a consumer's package build hands the CLI; it outranks the configured one.
@@ -49,6 +50,16 @@ class Config(StackConfig):
 
     # The compiler SUSHISTACK_CXX names; empty outside a package build. It outranks `cxx`.
     stack_cxx: str = ""
+
+    # The folder with NVIDIA's bin/ptxas and nvvm/libdevice, and the lib/llvm folder of a ROCm.
+    nvidia_tools: str = ""
+    amd_tools: str = ""
+
+    def gpu_tools(self) -> dict[str, str]:
+        """Returns the folder of each GPU vendor's tools under its cache variable, if it is set."""
+        folders = {"SY_NVIDIA_TOOLS": self.nvidia_tools, "SY_AMD_TOOLS": self.amd_tools}
+        return {variable: Path(self.expand(folder)).as_posix()
+                for variable, folder in folders.items() if folder}
 
     def _toolchain_clang(self, host: Host) -> str:
         """Returns the clang++ of the toolchain ``llvm_root`` names, or '' when it has none."""
