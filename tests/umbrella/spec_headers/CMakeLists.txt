@@ -6,6 +6,7 @@
 sushisycl_add_module_tests(
     MODULE spec_headers RUNTIME
     SOURCES
+        compile_sycl.cpp
         ext/oneapi/compile_bindless_images.cpp
         ext/oneapi/compile_group_local_memory.cpp
         ext/oneapi/experimental/compile_enqueue_functions.cpp

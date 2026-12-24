@@ -55,6 +55,11 @@ a device cannot answer, as `sycl_ext_intel_device_info` holds Intel GPU counts, 
 gates each query by an aspect, and SushiSYCL defines the macro and reports those aspects absent. The
 macro is 5, the version the consumers test for. The names version 5 calls deprecated are left out.
 
+**Ruling: `<sycl/sycl.hpp>` defines the macro of every extension.** A program asks the macro before it
+includes the extension's header, which another implementation may not have. So a macro has a header of
+its own in the extension's module where the rest is not in `<sycl/sycl.hpp>`, and the umbrella
+includes that one alone.
+
 **Ruling: Vulkan and SYCL share memory and order on the GPU.** SushiSYCL imports both the memory and
 the semaphore a Vulkan program exports, so neither the data nor the wait passes through the host.
 The owner named this as the interoperation the stack needs. Page

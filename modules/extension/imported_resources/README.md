@@ -7,8 +7,9 @@ the host. The names are those of the oneAPI extension for bindless images, in
 
 | Header | Holds |
 | --- | --- |
-| `external_memory_functions.hpp` | `supports_importing_handle_type`, `import_external_memory`, `map_external_linear_memory`, `unmap_external_linear_memory`, `release_external_memory`, and the macro `SUSHISYCL_EXT_EXTERNAL_MEMORY` |
-| `external_semaphore_functions.hpp` | `import_external_semaphore`, `release_external_semaphore`, and the macro `SUSHISYCL_EXT_EXTERNAL_SEMAPHORE` |
+| `external_memory_functions.hpp` | `supports_importing_handle_type`, `import_external_memory`, `map_external_linear_memory`, `unmap_external_linear_memory`, `release_external_memory` |
+| `external_semaphore_functions.hpp` | `import_external_semaphore`, `release_external_semaphore` |
+| `resource_macros.hpp` | `SUSHISYCL_EXT_EXTERNAL_MEMORY` and `SUSHISYCL_EXT_EXTERNAL_SEMAPHORE`, which `<sycl/sycl.hpp>` defines too |
 | `semaphore_members.hpp` | `ext_oneapi_wait_external_semaphore` and `ext_oneapi_signal_external_semaphore` of `queue` and `handler` |
 | `external_mem_handle_type.hpp`, `external_semaphore_handle_type.hpp` | The kinds of handles, and which semaphores count |
 | `resource_handles.hpp` | `resource_fd`, `resource_win32_handle`, `resource_win32_name` |

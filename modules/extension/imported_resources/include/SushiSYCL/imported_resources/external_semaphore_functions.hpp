@@ -37,11 +37,9 @@
 #include <SushiSYCL/imported_resources/external_semaphore_descriptor.hpp>
 #include <SushiSYCL/imported_resources/resource_access.hpp>
 #include <SushiSYCL/imported_resources/resource_device.hpp>
+#include <SushiSYCL/imported_resources/resource_macros.hpp>
 #include <SushiSYCL/imported_resources/resource_request.hpp>
 #include <SushiSYCL/queues/queue.hpp>
-
-/// @brief Says that queues can take turns with another interface through its semaphores.
-#define SUSHISYCL_EXT_EXTERNAL_SEMAPHORE 1
 
 namespace sycl
 {

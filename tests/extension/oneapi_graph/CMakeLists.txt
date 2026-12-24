@@ -6,6 +6,7 @@
 sushisycl_add_module_tests(
     MODULE oneapi_graph
     SOURCES
+        compile_graph_macro.cpp
         test_command_graph/test_recording.cpp
         test_graph_access.cpp
         test_graph_members.cpp

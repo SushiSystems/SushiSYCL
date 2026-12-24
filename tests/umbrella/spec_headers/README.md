@@ -9,4 +9,6 @@
   program does.
 - `test_sycl/test_math.cpp`: every math function in a kernel, for `float` and `double`, against the
   library of the host.
+- `compile_sycl.cpp`: `<sycl/sycl.hpp>` alone defines the macro of every extension, so a program can
+  ask before it includes the extension's header.
 - `ext/oneapi/`: the paths of the oneAPI extensions declare their names, one source for each.

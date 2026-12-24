@@ -5,6 +5,7 @@
 - `compile_resource_handles.cpp`, `compile_external_mem_descriptor.cpp`,
   `compile_external_semaphore_descriptor.cpp`, `compile_external_mem.cpp`,
   `compile_external_semaphore.cpp`: descriptions and names are plain data.
+- `compile_resource_macros.cpp`: the two macros a program asks.
 - `test_resource_request.cpp`: a handle type that does not fit its resource is refused.
 - `test_resource_access.cpp`: the exported functions over a fake device: an import, a mapping and
   their end, a kind the device does not list, and a device without the capability.

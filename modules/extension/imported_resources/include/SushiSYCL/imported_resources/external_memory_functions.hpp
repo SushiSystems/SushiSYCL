@@ -46,11 +46,9 @@
 #include <SushiSYCL/imported_resources/external_mem_handle_type.hpp>
 #include <SushiSYCL/imported_resources/resource_access.hpp>
 #include <SushiSYCL/imported_resources/resource_device.hpp>
+#include <SushiSYCL/imported_resources/resource_macros.hpp>
 #include <SushiSYCL/imported_resources/resource_request.hpp>
 #include <SushiSYCL/queues/queue.hpp>
-
-/// @brief Says that memory of another interface can be used as USM.
-#define SUSHISYCL_EXT_EXTERNAL_MEMORY 1
 
 namespace SushiSYCL::Api
 {

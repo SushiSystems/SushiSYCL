@@ -47,6 +47,7 @@
 #include <SushiSYCL/exceptions/exception_list.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
 #include <SushiSYCL/oneapi_graph/graph_access.hpp>
+#include <SushiSYCL/oneapi_graph/graph_macro.hpp>
 #include <SushiSYCL/oneapi_graph/graph_properties.hpp>
 #include <SushiSYCL/oneapi_graph/graph_share.hpp>
 #include <SushiSYCL/oneapi_graph/node.hpp>
@@ -56,9 +57,6 @@
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/queue.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
-
-/// @brief Says that a program can record commands into a graph and launch it.
-#define SUSHISYCL_EXT_GRAPH 1
 
 namespace SushiSYCL::Api
 {

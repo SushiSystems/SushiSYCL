@@ -20,6 +20,7 @@ sushisycl_add_module_tests(
         compile_external_semaphore_descriptor.cpp
         compile_external_semaphore_handle_type.cpp
         compile_resource_handles.cpp
+        compile_resource_macros.cpp
         test_external_memory_functions.cpp
         test_external_semaphore_functions.cpp
         test_resource_access.cpp

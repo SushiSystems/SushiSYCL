@@ -5,7 +5,8 @@ in `sycl::ext::oneapi::experimental`. A program includes `<sycl/ext/oneapi/exper
 
 | Header | Holds |
 | --- | --- |
-| `command_graph.hpp` | `command_graph` in both states, and the macro `SUSHISYCL_EXT_GRAPH` |
+| `command_graph.hpp` | `command_graph` in both states |
+| `graph_macro.hpp` | `SUSHISYCL_EXT_GRAPH`, which `<sycl/sycl.hpp>` defines too |
 | `graph_members.hpp` | `ext_oneapi_graph` of `queue` and `handler`, and `execute_graph` |
 | `graph_properties.hpp` | `property::graph::updatable` and `property::node::depends_on` |
 | `node.hpp` | `node`, which names a command of a graph |
