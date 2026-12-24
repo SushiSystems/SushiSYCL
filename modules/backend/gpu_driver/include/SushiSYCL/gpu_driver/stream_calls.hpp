@@ -82,6 +82,7 @@ namespace SushiSYCL::GpuBackend
             [[nodiscard]] virtual Result<StreamHandle> create_stream() = 0;
 
             /// @brief Destroys @p stream.
+            /// @pre Every command of the stream has ended.
             virtual void destroy_stream(StreamHandle stream) noexcept = 0;
 
             /// @brief Blocks the calling thread until @p stream has run every command.

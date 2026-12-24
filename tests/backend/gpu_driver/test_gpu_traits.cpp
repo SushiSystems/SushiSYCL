@@ -63,6 +63,16 @@ TEST(Small_GpuTraits, AnswersInSubGroupsOf32)
     EXPECT_EQ(answer(facts, K_MAX_WORK_ITEM_SIZES), (std::vector<std::uint64_t>{64, 1024, 1024}));
 }
 
+TEST(Small_GpuTraits, CountsSubGroupsOfTheSmallestSize)
+{
+    GpuTraits traits;
+    traits.group_items = 512;
+    traits.sub_group_sizes = {32, 16};
+    EXPECT_EQ(answer(gpu_facts(traits), K_MAX_SUB_GROUPS), 32U);
+    traits.sub_group_sizes.clear();
+    EXPECT_EQ(answer(gpu_facts(traits), K_MAX_SUB_GROUPS), 512U);
+}
+
 TEST(Small_GpuTraits, NeedsBothConcurrentAccessAndHostAtomicsToUpdateSharedMemoryAtOnce)
 {
     GpuTraits traits;

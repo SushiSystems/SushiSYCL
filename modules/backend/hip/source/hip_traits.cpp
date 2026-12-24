@@ -77,6 +77,7 @@ namespace SushiSYCL::HipBackend
         traits.driver_version = std::move(driver_version);
         traits.compute_units = ask(HipAttribute::ComputeUnits);
         traits.memory_bytes = memory;
+        traits.allocation_bytes = memory;
         traits.cache_bytes = ask(HipAttribute::CacheSize);
         traits.local_memory_bytes = ask(HipAttribute::LocalMemory);
         traits.group_items = ask(HipAttribute::GroupItems);

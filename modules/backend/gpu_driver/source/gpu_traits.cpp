@@ -30,6 +30,7 @@
 
 #include <SushiSYCL/gpu_driver/gpu_traits.hpp>
 
+#include <algorithm>
 #include <vector>
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
@@ -41,14 +42,19 @@ namespace SushiSYCL::GpuBackend
 {
     namespace
     {
-        /// @brief Counts the work-items of a warp and of a wave.
-        constexpr std::uint64_t K_SUB_GROUP_SIZE = 32;
-
-        /// @brief Counts the bytes of a line of the last cache of NVIDIA's and AMD's GPUs.
+        /// @brief Counts the bytes of a line of the last cache of a GPU.
         constexpr std::uint64_t K_CACHE_LINE_BYTES = 128;
 
         /// @brief Counts the groups of a plain range one processor holds at a time.
         constexpr std::uint64_t K_RANGE_GROUPS_PER_UNIT = 8;
+
+        /// @brief Returns the smallest size of a sub-group, or 1 when none is known.
+        std::uint64_t smallest_sub_group(const GpuTraits& traits) noexcept
+        {
+            const auto smallest = std::ranges::min_element(traits.sub_group_sizes);
+            return smallest == traits.sub_group_sizes.end() ? 1
+                                                            : std::max<std::uint64_t>(*smallest, 1);
+        }
 
         /// @brief Returns the numbers of every memory order.
         std::vector<std::uint64_t> every_order()
@@ -91,14 +97,14 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_GLOBAL_MEMORY_SIZE, traits.memory_bytes)
             .set(Runtime::K_CACHE_SIZE, traits.cache_bytes)
             .set(Runtime::K_CACHE_LINE_SIZE, K_CACHE_LINE_BYTES)
-            .set(Runtime::K_MAX_ALLOCATION_SIZE, traits.memory_bytes)
+            .set(Runtime::K_MAX_ALLOCATION_SIZE, traits.allocation_bytes)
             .set(Runtime::K_TIMER_RESOLUTION, traits.timer_step_ns)
             .set(Runtime::K_HOST_UNIFIED_MEMORY, traits.shares_host_memory)
             .set(Runtime::K_MAX_WORK_GROUP_SIZE, traits.group_items)
             .set(Runtime::K_MAX_WORK_ITEM_SIZES,
                  std::vector<std::uint64_t>(traits.group_sizes.begin(), traits.group_sizes.end()))
-            .set(Runtime::K_MAX_SUB_GROUPS, traits.group_items / K_SUB_GROUP_SIZE)
-            .set(Runtime::K_SUB_GROUP_SIZES, std::vector<std::uint64_t>{K_SUB_GROUP_SIZE})
+            .set(Runtime::K_MAX_SUB_GROUPS, traits.group_items / smallest_sub_group(traits))
+            .set(Runtime::K_SUB_GROUP_SIZES, traits.sub_group_sizes)
             .set(Runtime::K_RANGE_GROUP_SIZE, std::uint64_t{K_GPU_RANGE_GROUP_SIZE})
             .set(Runtime::K_RANGE_GROUP_COUNT, traits.compute_units * K_RANGE_GROUPS_PER_UNIT)
             .set(Runtime::K_LOCAL_MEMORY_SIZE, traits.local_memory_bytes)
@@ -107,9 +113,9 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_FENCE_ORDERS, every_order())
             .set(Runtime::K_ATOMIC_SCOPES, every_scope())
             .set(Runtime::K_FENCE_SCOPES, every_scope())
-            .set(Runtime::K_ASPECT_FP16, true)
-            .set(Runtime::K_ASPECT_FP64, true)
-            .set(Runtime::K_ASPECT_ATOMIC64, true)
+            .set(Runtime::K_ASPECT_FP16, traits.has_fp16)
+            .set(Runtime::K_ASPECT_FP64, traits.has_fp64)
+            .set(Runtime::K_ASPECT_ATOMIC64, traits.has_atomic64)
             .set(Runtime::K_ASPECT_QUEUE_PROFILING, true)
             .set(Runtime::K_ASPECT_USM_DEVICE, true)
             .set(Runtime::K_ASPECT_USM_HOST, true)

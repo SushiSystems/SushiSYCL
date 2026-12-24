@@ -60,6 +60,7 @@ namespace SushiSYCL::CudaBackend
         traits.driver_version = std::move(driver_version);
         traits.compute_units = ask(CudaAttribute::ComputeUnits);
         traits.memory_bytes = memory;
+        traits.allocation_bytes = memory;
         traits.cache_bytes = ask(CudaAttribute::CacheSize);
         traits.local_memory_bytes = ask(CudaAttribute::LocalMemory);
         traits.group_items = ask(CudaAttribute::GroupItems);
