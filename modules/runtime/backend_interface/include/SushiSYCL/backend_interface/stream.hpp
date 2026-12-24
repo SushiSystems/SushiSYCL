@@ -45,6 +45,8 @@ namespace SushiSYCL::Runtime
     {
             std::uint32_t bits = 0; /**< Holds the element in its lowest bytes. */
             std::uint32_t size = 1; /**< Counts the bytes of the element. */
+
+            friend bool operator==(const SetPattern&, const SetPattern&) = default;
     };
 
     /**

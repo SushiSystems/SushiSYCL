@@ -60,6 +60,8 @@ struct DriverRecord
         std::string refused_code = "refused";     /**< Is code no device of the test runs. */
         bool shares_with_others = true;           /**< Says it imports, and reaches peers. */
         bool reaches_peers = true;                /**< Answers whether a peer's memory opens. */
+        bool has_graphs = true;                   /**< Says it runs a graph at once. */
+        bool replaces_commands = true;            /**< Says a node of a graph can change. */
         std::uintptr_t last_handle = 0;           /**< Is the last handle given out. */
 
         /// @brief Writes @p call down and returns how it ends.

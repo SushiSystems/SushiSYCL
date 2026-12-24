@@ -45,6 +45,7 @@
 #include "driver_record.hpp"
 #include "recording_external_memory.hpp"
 #include "recording_external_semaphores.hpp"
+#include "recording_graphs.hpp"
 #include "recording_peers.hpp"
 
 /// @brief Answers from a `DriverRecord`.
@@ -258,6 +259,11 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
             return record_.shares_with_others ? &peers_ : nullptr;
         }
 
+        SushiSYCL::GpuBackend::GraphCalls* graphs() noexcept override
+        {
+            return record_.has_graphs ? &graphs_ : nullptr;
+        }
+
     private:
         /// @brief Returns a block 64 bytes behind the last one, or the failure of @p call.
         Result<void*> allocate_as(const std::string& call, std::size_t size)
@@ -285,6 +291,7 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
         RecordingExternalMemory external_memory_{record_};
         RecordingExternalSemaphores external_semaphores_{record_};
         RecordingPeers peers_{record_};
+        RecordingGraphs graphs_{record_};
 };
 
 /// @brief Returns an open context over a driver that writes to @p record.

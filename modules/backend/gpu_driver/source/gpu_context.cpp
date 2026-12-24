@@ -68,6 +68,10 @@ namespace SushiSYCL::GpuBackend
         {
             peers_.emplace(*peers);
         }
+        if (GraphCalls* const graphs = driver_->graphs())
+        {
+            graphs_.emplace(*graphs, *driver_);
+        }
     }
 
     Result<std::unique_ptr<Runtime::Stream>> GpuContext::create_stream()
@@ -142,6 +146,10 @@ namespace SushiSYCL::GpuBackend
         if (name == Runtime::PeerAccessCapability::K_CAPABILITY_NAME)
         {
             return offered<Runtime::PeerAccessCapability>(peers_);
+        }
+        if (name == Runtime::GraphCapability::K_CAPABILITY_NAME)
+        {
+            return offered<Runtime::GraphCapability>(graphs_);
         }
         return nullptr;
     }

@@ -42,6 +42,7 @@
 #include "gpu_cooperation.hpp"
 #include "gpu_external_memory.hpp"
 #include "gpu_external_semaphores.hpp"
+#include "gpu_graphs.hpp"
 #include "gpu_kernel_loader.hpp"
 #include "gpu_memory.hpp"
 #include "gpu_ordered_memory.hpp"
@@ -76,6 +77,7 @@ namespace SushiSYCL::GpuBackend
             std::optional<GpuExternalMemory> external_memory_;
             std::optional<GpuExternalSemaphores> external_semaphores_;
             std::optional<GpuPeers> peers_;
+            std::optional<GpuGraphs> graphs_;
             GpuKernelLoader kernels_;
             EventClock clock_;
     };

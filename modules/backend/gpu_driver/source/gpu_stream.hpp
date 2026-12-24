@@ -36,6 +36,8 @@
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
 #include <SushiSYCL/gpu_driver/stream_calls.hpp>
 
+#include "split_commands.hpp"
+
 namespace SushiSYCL::GpuBackend
 {
     /// @brief Owns one stream of the driver and gives it the commands.
@@ -62,10 +64,8 @@ namespace SushiSYCL::GpuBackend
             [[nodiscard]] StreamHandle handle() const noexcept;
 
         private:
-            /// @brief Copies @p rows, one by one where a stride is more than the driver takes.
-            Status copy_rows(const RowCopy& rows);
-
             StreamCalls& calls_;
             StreamHandle stream_;
+            SplitCommands commands_;
     };
 } // namespace SushiSYCL::GpuBackend

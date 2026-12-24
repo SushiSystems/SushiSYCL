@@ -54,6 +54,21 @@ namespace SushiSYCL::GpuBackend
     {
     };
 
+    /// @brief Names a graph the driver takes nodes for.
+    enum class GraphHandle : std::uintptr_t
+    {
+    };
+
+    /// @brief Names a node of a graph of the driver.
+    enum class NodeHandle : std::uintptr_t
+    {
+    };
+
+    /// @brief Names a graph in the form the driver launches.
+    enum class GraphLaunchHandle : std::uintptr_t
+    {
+    };
+
     /// @brief Returns the handle that names the object of the driver at @p object.
     template <typename Handle>
     [[nodiscard]] Handle handle_of(const void* object) noexcept

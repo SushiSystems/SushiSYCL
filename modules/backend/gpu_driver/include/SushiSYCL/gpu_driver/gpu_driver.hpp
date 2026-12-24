@@ -34,6 +34,7 @@
 #include <SushiSYCL/external_resources/external_memory.hpp>
 #include <SushiSYCL/gpu_driver/event_calls.hpp>
 #include <SushiSYCL/gpu_driver/external_semaphore_calls.hpp>
+#include <SushiSYCL/gpu_driver/graph_calls.hpp>
 #include <SushiSYCL/gpu_driver/memory_calls.hpp>
 #include <SushiSYCL/gpu_driver/module_calls.hpp>
 #include <SushiSYCL/gpu_driver/peer_calls.hpp>
@@ -70,6 +71,13 @@ namespace SushiSYCL::GpuBackend
 
             /// @brief Returns what opens the memory of other devices, or null when nothing does.
             [[nodiscard]] virtual PeerCalls* peers() noexcept
+            {
+                return nullptr;
+            }
+
+            /// @brief Returns what runs a whole graph at once, or null when the device gets its
+            /// commands one by one.
+            [[nodiscard]] virtual GraphCalls* graphs() noexcept
             {
                 return nullptr;
             }
