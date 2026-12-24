@@ -22,5 +22,5 @@ sushisycl_add_module_tests(
         test_final_data.cpp
         test_host_access.cpp
         test_region_map.cpp
-        test_retired_buffers.cpp
-        test_shared_buffer.cpp)
+        test_shared_buffer/test_data.cpp
+        test_shared_buffer/test_end.cpp)

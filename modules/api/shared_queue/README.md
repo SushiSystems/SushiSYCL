@@ -9,7 +9,8 @@ program.
 | `queue_lane.hpp` | `QueueLane`, an in-order queue with the marks made for its events |
 | `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
 | `drainable.hpp` | `Drainable`, an object the device may still use when nobody holds it |
-| `retired_objects.hpp` | `RetiredObjects`, where queues and graphs nobody holds finish |
+| `drain_state.hpp` | `DrainState`, whether the device has done with an object, still runs or waits for the host |
+| `retired_objects.hpp` | `RetiredObjects`, where queues, graphs and buffers nobody holds finish |
 | `requested_launch.hpp` | `kernel_launch_of()`, which turns a program's launch into one a backend takes |
 | `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
 | `command_times.hpp` | `CommandTimes`, when one command was given, began and ended |
@@ -97,8 +98,9 @@ when the queue ends is logged as one `ERROR` line.
 
 The last share of a queue hands it to `RetiredObjects`. A queue whose commands have ended is
 destroyed at once; another one is destroyed when a later queue is made or ends. Letting go of a
-queue blocks nobody. The list of the process is never destroyed, so the end of the program waits for
-no queue: a program that needs its last commands waits for them itself.
+queue blocks nobody. Whoever needs the memory of retired objects calls `collect_all()`, which waits
+for those the device ends without the host. The list of the process is never destroyed, so the end
+of the program waits for no queue: a program that needs its last commands waits for them itself.
 
 The module depends on `backend_interface`, `commands`, `event_tickets`, `host_tasks`, `status`,
 `submission` and `usm`, and its sources on `logging`.

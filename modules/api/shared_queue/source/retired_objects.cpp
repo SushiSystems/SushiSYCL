@@ -29,7 +29,7 @@
 
 #include <SushiSYCL/shared_queue/retired_objects.hpp>
 
-#include <algorithm>
+#include <iterator>
 #include <new>
 #include <utility>
 
@@ -39,17 +39,35 @@
 
 namespace SushiSYCL::Api
 {
+    namespace
+    {
+        /// @brief Returns the state of @p object; without host memory to look it counts as held.
+        DrainState state_of(Drainable& object) noexcept
+        {
+            try
+            {
+                return object.drain_state();
+            }
+            catch (const std::bad_alloc&)
+            {
+                return DrainState::Held;
+            }
+        }
+    } // namespace
+
     void RetiredObjects::retire(std::unique_ptr<Drainable> object) noexcept
     {
         collect();
-        if (object->has_drained())
+        if (state_of(*object) == DrainState::Drained)
         {
             return;
         }
         try
         {
+            Objects one;
+            one.push_back(std::move(object));
             const std::scoped_lock lock(mutex_);
-            objects_.push_back(std::move(object));
+            objects_.splice(objects_.end(), one);
         }
         catch (const std::bad_alloc&)
         {
@@ -61,22 +79,28 @@ namespace SushiSYCL::Api
 
     void RetiredObjects::collect() noexcept
     {
-        std::unique_ptr<Drainable> ended;
-        do
+        // The end of an object may run code of the program, so it comes without the lock.
+        static_cast<void>(take(DrainState::Drained));
+    }
+
+    bool RetiredObjects::collect_all() noexcept
+    {
+        return !take(DrainState::Running).empty();
+    }
+
+    RetiredObjects::Objects RetiredObjects::take(DrainState latest) noexcept
+    {
+        Objects taken;
+        const std::scoped_lock lock(mutex_);
+        for (auto object = objects_.begin(); object != objects_.end();)
         {
-            // The end of an object may run code of the program, which may let go of another one.
-            ended.reset();
-            const std::scoped_lock lock(mutex_);
-            const auto found = std::ranges::find_if(objects_,
-                                                    [](const std::unique_ptr<Drainable>& object)
-                                                    {
-                                                        return object->has_drained();
-                                                    });
-            if (found != objects_.end())
+            const auto next = std::next(object);
+            if (state_of(**object) <= latest)
             {
-                ended = std::move(*found);
-                objects_.erase(found);
+                taken.splice(taken.end(), objects_, object);
             }
-        } while (ended != nullptr);
+            object = next;
+        }
+        return taken;
     }
 } // namespace SushiSYCL::Api

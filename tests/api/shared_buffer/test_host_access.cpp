@@ -75,7 +75,7 @@ class Small_HostAccess : public testing::Test
         const unsigned char data[4] = {1, 2, 3, 4};
         MemoryCounts counts;
         RecordedSharedQueue queue{QueueOrder::InOrder};
-        RetiredBuffers retired;
+        RetiredObjects retired;
         HeldBuffer buffer = hold_buffer(request(), retired);
         EventTicket ticket;
         void* address = nullptr;

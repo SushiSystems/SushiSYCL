@@ -100,7 +100,7 @@ comes from that task.
 
 A buffer made from a range alone returns from its destructor at once. When its last share is gone it
 is destroyed if its commands have ended, and otherwise joins the list of retired buffers, which
-later buffers go through. An allocation for a buffer that finds no memory waits for the commands of
+later buffers go through. The list is the class that keeps retired queues and graphs too. An allocation for a buffer that finds no memory waits for the commands of
 the retired buffers, frees them and tries once more, then throws `errc::memory_allocation`. It skips
 a buffer that waits for the host, since the host may be waiting for this very thread. A USM
 allocation does not go through that list. v0.1.0 evicts no copy of a buffer that lives.

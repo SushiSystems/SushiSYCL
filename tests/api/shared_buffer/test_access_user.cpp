@@ -77,7 +77,7 @@ TEST(Small_AccessUser, EndsWithItsCommand)
     RecordedSharedQueue queue(QueueOrder::InOrder);
     const AccessUser user(*queue, queue.copy_behind());
     EXPECT_FALSE(user.has_ended());
-    EXPECT_FALSE(user.is_held());
+    EXPECT_EQ(user.drain_state(), DrainState::Running);
     queue.recording().is_reached = true;
     EXPECT_TRUE(user.has_ended());
     EXPECT_EQ(user.queue(), &*queue);
@@ -104,10 +104,10 @@ TEST(Small_AccessUser, LastsAsLongAsTheAccessOfTheHost)
     const AccessUser user(begun.mark(), ended.mark());
     begun.reach(Status::Ok);
     EXPECT_EQ(user.wait_for_data(), Status::Ok);
-    EXPECT_TRUE(user.is_held());
+    EXPECT_EQ(user.drain_state(), DrainState::Held);
     EXPECT_FALSE(user.has_ended());
     ended.reach(Status::Ok);
-    EXPECT_FALSE(user.is_held());
+    EXPECT_EQ(user.drain_state(), DrainState::Drained);
     EXPECT_TRUE(user.has_ended());
     EXPECT_EQ(user.queue(), nullptr);
 }

@@ -107,10 +107,10 @@ TEST(Small_SharedQueue, SaysWhetherACommandHasEnded)
     RecordedSharedQueue queue(QueueOrder::InOrder);
     const EventTicket ticket = queue.copy_behind();
     EXPECT_FALSE(queue->has_ended(ticket).value());
-    EXPECT_FALSE(queue->has_drained());
+    EXPECT_EQ(queue->drain_state(), DrainState::Running);
     queue.recording().is_reached = true;
     EXPECT_TRUE(queue->has_ended(ticket).value());
-    EXPECT_TRUE(queue->has_drained());
+    EXPECT_EQ(queue->drain_state(), DrainState::Drained);
 }
 
 TEST(Small_SharedQueue, WaitsForEachLaneThatHasACommand)

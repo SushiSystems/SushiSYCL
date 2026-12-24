@@ -34,6 +34,7 @@
 #include <vector>
 
 #include <SushiSYCL/event_tickets/event_reference.hpp>
+#include <SushiSYCL/shared_queue/drain_state.hpp>
 #include <SushiSYCL/shared_queue/mark_list.hpp>
 #include <SushiSYCL/status/status.hpp>
 #include <SushiSYCL/submission/mark.hpp>
@@ -64,8 +65,9 @@ namespace SushiSYCL::Api
             /// @brief Returns whether it has ended, or its device answers no longer.
             [[nodiscard]] bool has_ended() const;
 
-            /// @brief Returns whether it waits for something the host has yet to do.
-            [[nodiscard]] bool is_held() const;
+            /// @brief Returns how far its device is with it; an access of the host is held until it
+            /// ends.
+            [[nodiscard]] DrainState drain_state() const;
 
             /// @brief Blocks the calling thread until the data of the command, or for the access,
             /// is there; an access of the host is not waited for to its end.

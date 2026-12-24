@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — shared_queue: Fixed the end of a queue, a graph or a buffer without host memory left, which ended the program; it now waits for the commands (`modules/api/shared_queue/`).
 - 2026-12-24 — hip: Added the log line that names the time limit of a display GPU when it stops a kernel, as `cuda` has (`modules/backend/cuda_interface/`).
 - 2026-12-24 — kernel_entry: Changed launches with more groups in a slow dimension than the device takes, which now run with all groups in the last one (`modules/direct/kernel_entry/`).
 - 2026-12-24 — reduction: Added `sycl::reduction` over a `sycl::span` of a fixed extent, whose reducer gives that of a variable by its index (`modules/api/reduction/`).

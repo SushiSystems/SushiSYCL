@@ -96,7 +96,7 @@ namespace SushiSYCL::Api
              */
             [[nodiscard]] Status update(Runtime::Graph graph);
 
-            [[nodiscard]] bool has_drained() override;
+            [[nodiscard]] DrainState drain_state() override;
 
         private:
             /// @brief Owns @p graph and @p scratch, which its kernels borrow.

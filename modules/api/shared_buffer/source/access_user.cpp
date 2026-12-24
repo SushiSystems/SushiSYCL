@@ -99,23 +99,18 @@ namespace SushiSYCL::Api
 
     bool AccessUser::has_ended() const
     {
-        if (const auto* const command = std::get_if<Command>(&use_))
-        {
-            const Result<bool> ended = command->name().queue->has_ended(command->name().ticket);
-            return !ended || ended.value();
-        }
-        return std::get<HostUse>(use_).ended.is_issued();
+        return drain_state() == DrainState::Drained;
     }
 
-    bool AccessUser::is_held() const
+    DrainState AccessUser::drain_state() const
     {
         if (const auto* const command = std::get_if<Command>(&use_))
         {
             const Result<std::optional<Runtime::Mark>> end =
                 command->name().queue->end_of(command->name().ticket);
-            return end && end.value() && !end.value()->is_issued();
+            return end && end.value() ? drain_state_of(*end.value()) : DrainState::Drained;
         }
-        return !std::get<HostUse>(use_).ended.is_issued();
+        return std::get<HostUse>(use_).ended.is_issued() ? DrainState::Drained : DrainState::Held;
     }
 
     Status AccessUser::wait_for_data() const

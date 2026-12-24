@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_shared_buffer.cpp                                                 */
+/* test_data.cpp                                                          */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_shared_buffer.cpp
+ * @file test_data.cpp
  * @brief Tests a buffer over devices with a memory of their own.
  * @author Mustafa Garip
  * @see tests/api/shared_buffer/README.md
@@ -38,8 +38,6 @@
 #include <numeric>
 #include <thread>
 #include <vector>
-
-#include <SushiSYCL/shared_buffer/retired_buffers.hpp>
 
 #include "api/shared_queue/recorded_shared_queue.hpp"
 #include "counted_memory.hpp"
@@ -87,7 +85,7 @@ TEST(Medium_SharedBuffer, KeepsItsDataRightOnTwoDevicesAndTheHost)
     std::vector<Number> numbers = numbers_from(0, 128);
     const SeparateDevice first(QueueOrder::InOrder);
     const SeparateDevice second(QueueOrder::OutOfOrder);
-    RetiredBuffers retired;
+    RetiredObjects retired;
     const HeldBuffer buffer = hold_buffer(request_over(numbers, counts, kept), retired);
     NumberHistory history(*buffer, 0, numbers, 1);
     history.run(1500, {&first.queue(), &second.queue()});
@@ -106,7 +104,7 @@ TEST(Medium_SharedBuffer, LetsThreadsUsePartsOfItAtOnce)
     std::vector<Number> numbers = numbers_from(0, K_THREADS * K_PART);
     const SeparateDevice first(QueueOrder::InOrder);
     const SeparateDevice second(QueueOrder::OutOfOrder);
-    RetiredBuffers retired;
+    RetiredObjects retired;
     const HeldBuffer buffer = hold_buffer(request_over(numbers, counts, kept), retired);
     std::vector<NumberHistory> histories;
     for (std::size_t part = 0; part < K_THREADS; ++part)
@@ -144,7 +142,7 @@ TEST(Small_SharedBuffer, HandsNothingOverWhenNobodyHasWrittenIt)
     KeptContents kept;
     std::vector<Number> numbers(4);
     RecordedSharedQueue queue(QueueOrder::InOrder);
-    RetiredBuffers retired;
+    RetiredObjects retired;
     HeldBuffer buffer = hold_buffer(request_over(numbers, counts, kept), retired);
     EventTicket ticket;
     ASSERT_EQ(give_command(*queue, {{buffer.get(), 0, 16, false, true, false}}, ticket),
@@ -158,7 +156,7 @@ TEST(Small_SharedBuffer, WaitsForNobodyWhenItsDataGoesNowhere)
 {
     MemoryCounts counts;
     RecordedSharedQueue queue(QueueOrder::InOrder);
-    RetiredBuffers retired;
+    RetiredObjects retired;
     HeldBuffer buffer = hold_buffer(CountedMemory::request_for(counts, 16), retired);
     EventTicket ticket;
     ASSERT_EQ(give_command(*queue, {{buffer.get(), 0, 16, false, false, true}}, ticket),
@@ -174,7 +172,7 @@ TEST(Small_SharedBuffer, HandsItsDataToTheNewestDestination)
     KeptContents newest;
     std::vector<Number> numbers(4);
     std::array<Number, 4> other{};
-    RetiredBuffers retired;
+    RetiredObjects retired;
     RecordedSharedQueue queue(QueueOrder::InOrder);
     HeldBuffer buffer = hold_buffer(request_over(numbers, counts, kept), retired);
     newest.destination = other.data();
@@ -196,7 +194,7 @@ TEST(Small_SharedBuffer, FreesRetiredBuffersForACopyThatFindsNoMemory)
 {
     MemoryCounts counts;
     RecordedSharedQueue queue(QueueOrder::InOrder);
-    RetiredBuffers retired;
+    RetiredObjects retired;
     HeldBuffer old = hold_buffer(CountedMemory::request_for(counts, 16), retired);
     const HeldBuffer fresh = hold_buffer(CountedMemory::request_for(counts, 16), retired);
     EventTicket ticket;
@@ -212,12 +210,11 @@ TEST(Small_SharedBuffer, SaysWhetherACommandOnlyWaitsForTheHost)
 {
     MemoryCounts counts;
     RecordedSharedQueue queue(QueueOrder::InOrder);
-    RetiredBuffers retired;
+    RetiredObjects retired;
     const HeldBuffer buffer = hold_buffer(CountedMemory::request_for(counts, 16), retired);
-    EXPECT_TRUE(buffer->is_unused());
+    EXPECT_EQ(buffer->drain_state(), DrainState::Drained);
     EventTicket ticket;
     ASSERT_EQ(give_command(*queue, {{buffer.get(), 0, 16, false, false, true}}, ticket),
               Status::Ok);
-    EXPECT_FALSE(buffer->is_unused());
-    EXPECT_FALSE(buffer->is_held());
+    EXPECT_EQ(buffer->drain_state(), DrainState::Running);
 }

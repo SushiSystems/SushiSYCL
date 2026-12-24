@@ -80,7 +80,7 @@ class Small_CommandAccesses : public testing::Test
         std::array<unsigned char, 16> data{};
         RecordedSharedQueue queue{QueueOrder::InOrder};
         RecordedSharedQueue other{QueueOrder::OutOfOrder};
-        RetiredBuffers retired;
+        RetiredObjects retired;
         HeldBuffer buffer = hold_buffer(request(), retired);
         EventTicket ticket;
 };

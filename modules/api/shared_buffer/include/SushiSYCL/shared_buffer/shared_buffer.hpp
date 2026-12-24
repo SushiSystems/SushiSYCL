@@ -44,13 +44,14 @@
 #include <SushiSYCL/shared_buffer/final_data.hpp>
 #include <SushiSYCL/shared_buffer/region_access.hpp>
 #include <SushiSYCL/shared_buffer/region_map.hpp>
+#include <SushiSYCL/shared_queue/drainable.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::Api
 {
     struct QueueDevice;
-    class RetiredBuffers;
+    class RetiredObjects;
 
     /**
      * @brief Shares the data of one buffer between commands, devices and the host.
@@ -58,22 +59,21 @@ namespace SushiSYCL::Api
      * Any thread may call it. The one who creates it holds the first share; the last one to give its
      * share back hands the buffer to the retired ones, which let its commands finish.
      */
-    class SharedBuffer final
+    class SharedBuffer final : public Drainable
     {
         public:
             /// @brief Creates the buffer @p request describes; the callbacks belong to it once it has
             /// been created.
             /// @param retired Takes the buffer over at its end and outlives it.
-            SharedBuffer(const BufferRequest& request, RetiredBuffers& retired);
+            SharedBuffer(const BufferRequest& request, RetiredObjects& retired);
 
             SharedBuffer(const SharedBuffer&) = delete;
             SharedBuffer& operator=(const SharedBuffer&) = delete;
             SharedBuffer(SharedBuffer&&) = delete;
             SharedBuffer& operator=(SharedBuffer&&) = delete;
 
-            /// @brief Frees the copies.
-            /// @pre is_unused()
-            ~SharedBuffer() = default;
+            /// @brief Waits for the commands that use the buffer and frees the copies.
+            ~SharedBuffer() override;
 
             /// @brief Takes a share.
             void retain() noexcept;
@@ -120,14 +120,7 @@ namespace SushiSYCL::Api
              */
             [[nodiscard]] Status end();
 
-            /// @brief Returns whether every command that uses the buffer has ended.
-            [[nodiscard]] bool is_unused();
-
-            /// @brief Returns whether a command that uses the buffer waits for the host.
-            [[nodiscard]] bool is_held();
-
-            /// @brief Blocks the calling thread until every command that uses the buffer has ended.
-            void wait_until_unused();
+            [[nodiscard]] DrainState drain_state() override;
 
         private:
             using Missing = MissingBytes<AccessUser>;
@@ -154,7 +147,7 @@ namespace SushiSYCL::Api
             /// @brief Lists every user of the buffer in @p users.
             void list_all(EarlierUsers& users);
 
-            RetiredBuffers& retired_;
+            RetiredObjects& retired_;
             ByteRange all_;
             bool is_memory_lent_;
             std::atomic<std::uint32_t> shares_{1};

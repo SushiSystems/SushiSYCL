@@ -46,6 +46,7 @@
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
 #include <SushiSYCL/host_tasks/host_tasks.hpp>
+#include <SushiSYCL/shared_queue/drain_state.hpp>
 #include <SushiSYCL/shared_queue/drainable.hpp>
 #include <SushiSYCL/shared_queue/host_task_marks.hpp>
 #include <SushiSYCL/shared_queue/mark_list.hpp>
@@ -269,9 +270,8 @@ namespace SushiSYCL::Api
             /// @brief Returns whether the command @p ticket names has ended.
             [[nodiscard]] Result<bool> has_ended(const EventTicket& ticket);
 
-            /// @brief Returns whether every command given so far has ended; those of a device that
-            /// answers no longer have.
-            [[nodiscard]] bool has_drained() override;
+            /// @brief Returns how far the device is with the commands given so far.
+            [[nodiscard]] DrainState drain_state() override;
 
             /// @brief Moves up to @p capacity failures known by now to @p failures.
             /// @return How many there were room for.

@@ -14,7 +14,6 @@ accessors.
 | `earlier_users.hpp` | `EarlierUsers`, whom a command waits for |
 | `command_accesses.hpp` | `CommandAccesses`, the buffers of one command, locked while it is given |
 | `host_access.hpp` | `HostAccess`, the time in which the host uses a buffer |
-| `retired_buffers.hpp` | `RetiredBuffers`, where a buffer nobody holds waits for its commands |
 
 ## A command
 
@@ -44,12 +43,12 @@ replaces are let go of after the buffers are unlocked.
 
 ## Memory
 
-The copy on a device stays until the buffer ends. A buffer whose last share is gone is destroyed
-once its commands have ended: at once, or when a later buffer comes or goes. When an allocation for
-a buffer finds no memory, `RetiredBuffers::collect_all` waits for the commands of those buffers and
-the allocation is tried once more. It leaves out a buffer whose commands wait for the host, which
-may be the calling thread. The list of the process is never destroyed, so the end of a program waits
-for no buffer.
+The copy on a device stays until the buffer ends. A buffer whose last share is gone goes to
+`RetiredObjects` (`modules/api/shared_queue/`), which destroys it once its commands have ended: at
+once, or when a later buffer comes or goes. When an allocation for a buffer finds no memory,
+`collect_all()` waits for the commands of those buffers and the allocation is tried once more. It
+leaves out a buffer whose commands wait for the host, which may be the calling thread. The list of
+the process is never destroyed, so the end of a program waits for no buffer.
 
 The rules behind this are in `docs/design/API/BUFFERS.md`.
 

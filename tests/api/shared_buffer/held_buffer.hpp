@@ -33,8 +33,8 @@
 #include <memory>
 
 #include <SushiSYCL/buffer_requests/buffer_request.hpp>
-#include <SushiSYCL/shared_buffer/retired_buffers.hpp>
 #include <SushiSYCL/shared_buffer/shared_buffer.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 
 /// @brief Gives the share of a buffer back.
 struct ReleaseBuffer
@@ -50,7 +50,7 @@ using HeldBuffer = std::unique_ptr<SushiSYCL::Api::SharedBuffer, ReleaseBuffer>;
 
 /// @brief Makes the buffer @p request describes, which goes to @p retired at its end.
 [[nodiscard]] inline HeldBuffer hold_buffer(const SushiSYCL::Api::BufferRequest& request,
-                                            SushiSYCL::Api::RetiredBuffers& retired)
+                                            SushiSYCL::Api::RetiredObjects& retired)
 {
     return HeldBuffer(new SushiSYCL::Api::SharedBuffer(request, retired));
 }

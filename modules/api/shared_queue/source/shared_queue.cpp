@@ -307,20 +307,18 @@ namespace SushiSYCL::Api
         return end.value() ? end.value()->is_reached() : true;
     }
 
-    bool SharedQueue::has_drained()
+    DrainState SharedQueue::drain_state()
     {
         const std::scoped_lock lock(mutex_);
         std::vector<Runtime::Mark> marks;
-        if (list_all(std::nullopt, marks) != Status::Ok)
+        // A lane that cannot be marked would make whoever waits for the queue wait for the host.
+        DrainState latest =
+            list_all(std::nullopt, marks) == Status::Ok ? DrainState::Drained : DrainState::Held;
+        for (const Runtime::Mark& mark : marks)
         {
-            return false;
+            latest = std::max(latest, drain_state_of(mark));
         }
-        return std::ranges::all_of(marks,
-                                   [](const Runtime::Mark& mark)
-                                   {
-                                       const Result<bool> reached = mark.is_reached();
-                                       return !reached || reached.value();
-                                   });
+        return latest;
     }
 
     std::size_t SharedQueue::take_failures(Status* failures, std::size_t capacity)

@@ -7,6 +7,7 @@ sushisycl_add_module(
     NAME shared_queue TIER api INTERNAL
     SOURCES
         command_times.cpp
+        drain_state.cpp
         host_task_marks.cpp
         queue_lane.cpp
         requested_launch.cpp

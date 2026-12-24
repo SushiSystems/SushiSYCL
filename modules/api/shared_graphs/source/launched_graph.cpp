@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <optional>
 #include <utility>
 #include <variant>
 
@@ -135,14 +136,15 @@ namespace SushiSYCL::Api
         return updated;
     }
 
-    bool LaunchedGraph::has_drained()
+    DrainState LaunchedGraph::drain_state()
     {
         if (last_.queue.get() == nullptr)
         {
-            return true;
+            return DrainState::Drained;
         }
-        const Result<bool> ended = last_.queue.get()->has_ended(last_.ticket);
-        return !ended || ended.value();
+        const Result<std::optional<Runtime::Mark>> end =
+            last_.queue.get()->end_of(last_.ticket);
+        return end && end.value() ? drain_state_of(*end.value()) : DrainState::Drained;
     }
 
     bool LaunchedGraph::is_held() const noexcept

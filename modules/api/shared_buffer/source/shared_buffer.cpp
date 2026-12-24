@@ -30,11 +30,12 @@
 
 #include <SushiSYCL/shared_buffer/shared_buffer.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <optional>
 
-#include <SushiSYCL/shared_buffer/retired_buffers.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 
@@ -49,7 +50,7 @@ namespace SushiSYCL::Api
         }
     } // namespace
 
-    SharedBuffer::SharedBuffer(const BufferRequest& request, RetiredBuffers& retired)
+    SharedBuffer::SharedBuffer(const BufferRequest& request, RetiredObjects& retired)
         : retired_(retired),
           all_{0, request.size},
           is_memory_lent_(request.is_memory_lent),
@@ -67,6 +68,16 @@ namespace SushiSYCL::Api
         // The callbacks belong to the buffer only once nothing can go wrong any more.
         copies_.take_over(request.host_memory);
         FinalData(request.final_data).swap(final_data_);
+    }
+
+    SharedBuffer::~SharedBuffer()
+    {
+        // Nobody else holds the buffer, so its users stay as they are.
+        regions_.visit_all(
+            [](const AccessUser& user)
+            {
+                static_cast<void>(user.wait_for_data());
+            });
     }
 
     void SharedBuffer::retain() noexcept
@@ -173,38 +184,16 @@ namespace SushiSYCL::Api
         return brought == Status::Ok ? waited : brought;
     }
 
-    bool SharedBuffer::is_unused()
+    DrainState SharedBuffer::drain_state()
     {
         const std::scoped_lock lock(mutex_);
-        bool is_used = false;
+        DrainState latest = DrainState::Drained;
         regions_.visit_all(
-            [&is_used](const AccessUser& user)
+            [&latest](const AccessUser& user)
             {
-                is_used = is_used || !user.has_ended();
+                latest = std::max(latest, user.drain_state());
             });
-        return !is_used;
-    }
-
-    bool SharedBuffer::is_held()
-    {
-        const std::scoped_lock lock(mutex_);
-        bool is_held = false;
-        regions_.visit_all(
-            [&is_held](const AccessUser& user)
-            {
-                is_held = is_held || user.is_held();
-            });
-        return is_held;
-    }
-
-    void SharedBuffer::wait_until_unused()
-    {
-        EarlierUsers users;
-        {
-            const std::scoped_lock lock(mutex_);
-            list_all(users);
-        }
-        static_cast<void>(users.wait_for_data());
+        return latest;
     }
 
     RegionAccess SharedBuffer::region_access_of(const BufferAccess& access,

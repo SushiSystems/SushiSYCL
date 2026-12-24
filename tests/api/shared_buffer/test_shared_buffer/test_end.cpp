@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_retired_buffers.cpp                                               */
+/* test_end.cpp                                                           */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,13 +22,13 @@
 /**************************************************************************/
 
 /**
- * @file test_retired_buffers.cpp
+ * @file test_end.cpp
  * @brief Tests when a buffer nobody holds is destroyed.
  * @author Mustafa Garip
  * @see tests/api/shared_buffer/README.md
  */
 
-#include <SushiSYCL/shared_buffer/retired_buffers.hpp>
+#include <SushiSYCL/shared_buffer/shared_buffer.hpp>
 
 #include <gtest/gtest.h>
 
@@ -37,6 +37,7 @@
 #include <utility>
 
 #include <SushiSYCL/shared_buffer/host_access.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 
 #include "api/shared_queue/recorded_shared_queue.hpp"
 #include "counted_memory.hpp"
@@ -47,7 +48,7 @@ using SushiSYCL::Status;
 using namespace SushiSYCL::Api;
 
 /// @brief Has a queue whose device has not reached its commands, and a buffer one of them writes.
-class Small_RetiredBuffers : public testing::Test
+class Small_BufferEnd : public testing::Test
 {
     protected:
         void SetUp() override
@@ -59,11 +60,11 @@ class Small_RetiredBuffers : public testing::Test
 
         MemoryCounts counts;
         RecordedSharedQueue queue{QueueOrder::InOrder};
-        std::optional<RetiredBuffers> retired{std::in_place};
+        std::optional<RetiredObjects> retired{std::in_place};
         HeldBuffer buffer = hold_buffer(CountedMemory::request_for(counts, 16), *retired);
 };
 
-TEST_F(Small_RetiredBuffers, KeepABufferUntilItsCommandsHaveEnded)
+TEST_F(Small_BufferEnd, ComesAfterTheCommands)
 {
     buffer.reset();
     retired->collect();
@@ -74,14 +75,14 @@ TEST_F(Small_RetiredBuffers, KeepABufferUntilItsCommandsHaveEnded)
     EXPECT_EQ(counts.destroyed, 1);
 }
 
-TEST_F(Small_RetiredBuffers, DestroyABufferAtOnceWhenItsCommandsHaveEnded)
+TEST_F(Small_BufferEnd, ComesAtOnceWhenTheCommandsHaveEnded)
 {
     queue.recording().is_reached = true;
     buffer.reset();
     EXPECT_EQ(counts.destroyed, 1);
 }
 
-TEST_F(Small_RetiredBuffers, WaitForTheCommandsWhenMemoryIsNeeded)
+TEST_F(Small_BufferEnd, WaitsForTheCommandsWhenMemoryIsNeeded)
 {
     buffer.reset();
     EXPECT_TRUE(retired->collect_all());
@@ -89,7 +90,7 @@ TEST_F(Small_RetiredBuffers, WaitForTheCommandsWhenMemoryIsNeeded)
     EXPECT_FALSE(retired->collect_all());
 }
 
-TEST_F(Small_RetiredBuffers, LeaveABufferThatWaitsForTheHost)
+TEST_F(Small_BufferEnd, IsPutOffWhileTheBufferWaitsForTheHost)
 {
     MemoryCounts blocking_counts;
     HeldBuffer blocking = hold_buffer(CountedMemory::request_for(blocking_counts, 16), *retired);
@@ -107,7 +108,7 @@ TEST_F(Small_RetiredBuffers, LeaveABufferThatWaitsForTheHost)
     EXPECT_EQ(counts.destroyed, 1);
 }
 
-TEST_F(Small_RetiredBuffers, WaitAtTheirEnd)
+TEST_F(Small_BufferEnd, WaitsForTheCommandsWhenNobodyKeepsTheBuffer)
 {
     buffer.reset();
     retired.reset();

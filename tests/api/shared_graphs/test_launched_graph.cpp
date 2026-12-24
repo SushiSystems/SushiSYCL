@@ -90,11 +90,11 @@ TEST(Small_LaunchedGraph, HasDrainedWhenItsLastLaunchHasEnded)
     RecordedDevice device;
     const QueueShare queue = device.queue(QueueOrder::InOrder);
     const auto graph = build(device, copy_graph(8));
-    EXPECT_TRUE(graph->has_drained());
+    EXPECT_EQ(graph->drain_state(), DrainState::Drained);
     launch(*graph, queue);
-    EXPECT_FALSE(graph->has_drained());
+    EXPECT_EQ(graph->drain_state(), DrainState::Running);
     device.recording().is_reached = true;
-    EXPECT_TRUE(graph->has_drained());
+    EXPECT_EQ(graph->drain_state(), DrainState::Drained);
 }
 
 TEST(Small_LaunchedGraph, WaitsForItsLastLaunchBeforeItFreesItsMemory)

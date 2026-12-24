@@ -30,10 +30,11 @@
 
 #pragma once
 
+#include <list>
 #include <memory>
 #include <mutex>
-#include <vector>
 
+#include <SushiSYCL/shared_queue/drain_state.hpp>
 #include <SushiSYCL/shared_queue/drainable.hpp>
 
 namespace SushiSYCL::Api
@@ -58,8 +59,19 @@ namespace SushiSYCL::Api
             /// @brief Destroys the objects the device has done with since.
             void collect() noexcept;
 
+            /// @brief Waits for the objects that need nothing the host has yet to do, and destroys
+            /// them.
+            /// @return Whether there was one.
+            bool collect_all() noexcept;
+
         private:
+            using Objects = std::list<std::unique_ptr<Drainable>>;
+
+            /// @brief Returns the objects whose state is @p latest or an earlier one, and forgets
+            /// them.
+            [[nodiscard]] Objects take(DrainState latest) noexcept;
+
             std::mutex mutex_;
-            std::vector<std::unique_ptr<Drainable>> objects_;
+            Objects objects_;
     };
 } // namespace SushiSYCL::Api

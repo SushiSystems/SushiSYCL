@@ -72,7 +72,7 @@ TEST(Medium_SharedQueueHostTasks, RunBetweenTheCommandsOfAnInOrderQueue)
     const EventTicket last = queue.copy_behind();
     EXPECT_EQ(queue.recording().calls, (Calls{"copy 4", "record 1"}));
     EXPECT_FALSE(queue->has_ended(task.ticket()).value());
-    EXPECT_FALSE(queue->has_drained());
+    EXPECT_EQ(queue->drain_state(), DrainState::Held);
     task.end();
     ASSERT_EQ(queue->wait(last), Status::Ok);
     EXPECT_EQ(queue.recording().calls, (Calls{"copy 4", "record 1", "copy 4", "record 2"}));

@@ -37,8 +37,8 @@
 #include <SushiSYCL/shared_buffer/command_accesses.hpp>
 #include <SushiSYCL/shared_buffer/final_data.hpp>
 #include <SushiSYCL/shared_buffer/host_access.hpp>
-#include <SushiSYCL/shared_buffer/retired_buffers.hpp>
 #include <SushiSYCL/shared_buffer/shared_buffer.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status_name.hpp>
@@ -51,9 +51,9 @@ namespace SushiSYCL::Api
     {
         /// @brief Returns the place where the buffers of the process finish; it is never destroyed,
         /// as the runtime behind them is not.
-        RetiredBuffers& retired_buffers()
+        RetiredObjects& retired_buffers()
         {
-            static RetiredBuffers* const buffers = new RetiredBuffers;
+            static RetiredObjects* const buffers = new RetiredObjects;
             return *buffers;
         }
     } // namespace
@@ -63,7 +63,7 @@ namespace SushiSYCL::Api
         return at_boundary("making a buffer",
                            [&]
                            {
-                               RetiredBuffers& retired = retired_buffers();
+                               RetiredObjects& retired = retired_buffers();
                                retired.collect();
                                buffer = std::make_unique<SharedBuffer>(request, retired).release();
                                return Status::Ok;

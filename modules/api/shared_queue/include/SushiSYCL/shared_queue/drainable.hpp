@@ -30,15 +30,17 @@
 
 #pragma once
 
+#include <SushiSYCL/shared_queue/drain_state.hpp>
+
 namespace SushiSYCL::Api
 {
-    /// @brief Knows whether the device has done with it; its end waits until it has.
+    /// @brief Knows how far the device is with it; its end waits until the device has done.
     class Drainable
     {
         public:
             virtual ~Drainable() = default;
 
-            /// @brief Returns whether the device has done with everything it got from the object.
-            [[nodiscard]] virtual bool has_drained() = 0;
+            /// @brief Returns how far the device is with everything it got from the object.
+            [[nodiscard]] virtual DrainState drain_state() = 0;
     };
 } // namespace SushiSYCL::Api
