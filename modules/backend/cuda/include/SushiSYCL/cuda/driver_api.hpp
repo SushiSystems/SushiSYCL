@@ -119,6 +119,56 @@ namespace SushiSYCL::CudaBackend
             std::size_t height = 0;             /**< Height */
     };
 
+    /// @brief Holds the launch of a node, as `CUDA_KERNEL_NODE_PARAMS_v2` lays it out.
+    struct CudaKernelNode
+    {
+            void* function = nullptr;           /**< func */
+            std::array<unsigned, 3> counts{};   /**< gridDimX, gridDimY, gridDimZ */
+            std::array<unsigned, 3> sizes{};    /**< blockDimX, blockDimY, blockDimZ */
+            unsigned shared_bytes = 0;          /**< sharedMemBytes */
+            void** parameters = nullptr;        /**< kernelParams */
+            void** extra = nullptr;             /**< extra */
+            void* kernel_of_library = nullptr;  /**< kern */
+            void* context_of_library = nullptr; /**< ctx */
+    };
+
+    /// @brief Holds one side of the copy of a node, as `CUDA_MEMCPY3D_v2` lays it out.
+    struct CudaCopySide
+    {
+            std::size_t x = 0;          /**< srcXInBytes or dstXInBytes */
+            std::size_t y = 0;          /**< srcY or dstY */
+            std::size_t z = 0;          /**< srcZ or dstZ */
+            std::size_t level = 0;      /**< srcLOD or dstLOD */
+            unsigned type = 0;          /**< srcMemoryType or dstMemoryType */
+            const void* host = nullptr; /**< srcHost or dstHost */
+            CudaAddress device = 0;     /**< srcDevice or dstDevice */
+            void* array = nullptr;      /**< srcArray or dstArray */
+            void* reserved = nullptr;   /**< reserved0 or reserved1 */
+            std::size_t pitch = 0;      /**< srcPitch or dstPitch */
+            std::size_t height = 0;     /**< srcHeight or dstHeight */
+    };
+
+    /// @brief Holds the copy of a node, as `CUDA_MEMCPY3D_v2` lays it out.
+    struct CudaCopyNode
+    {
+            CudaCopySide source;      /**< Is what is read. */
+            CudaCopySide destination; /**< Is what is written. */
+            std::size_t width = 0;    /**< WidthInBytes */
+            std::size_t height = 1;   /**< Height */
+            std::size_t depth = 1;    /**< Depth */
+    };
+
+    /// @brief Holds the set of a node, as `CUDA_MEMSET_NODE_PARAMS_v1` lays it out.
+    struct CudaSetNode
+    {
+            CudaAddress destination = 0; /**< dst */
+            std::size_t pitch = 0;       /**< pitch */
+            unsigned value = 0;          /**< value */
+            unsigned element_size = 1;   /**< elementSize */
+            std::size_t width = 0;       /**< width */
+            std::size_t height = 1;      /**< height */
+    };
+
     /**
      * @brief Holds the address of each function of the driver that is called.
      *
@@ -205,6 +255,31 @@ namespace SushiSYCL::CudaBackend
                                             int peer) = nullptr;
             int (*enable_peer_access)(void* context, unsigned flags) = nullptr;
             int (*disable_peer_access)(void* context) = nullptr;
+            int (*graph_create)(void** graph, unsigned flags) = nullptr;
+            int (*graph_destroy)(void* graph) = nullptr;
+            int (*graph_add_empty_node)(void** node, void* graph, void* const* earlier,
+                                        std::size_t earlier_count) = nullptr;
+            int (*graph_add_kernel_node)(void** node, void* graph, void* const* earlier,
+                                         std::size_t earlier_count,
+                                         const CudaKernelNode* launch) = nullptr;
+            int (*graph_add_memcpy_node)(void** node, void* graph, void* const* earlier,
+                                         std::size_t earlier_count, const CudaCopyNode* copy,
+                                         void* context) = nullptr;
+            int (*graph_add_memset_node)(void** node, void* graph, void* const* earlier,
+                                         std::size_t earlier_count, const CudaSetNode* set,
+                                         void* context) = nullptr;
+            int (*graph_instantiate)(void** launch, void* graph,
+                                     unsigned long long flags) = nullptr;
+            int (*graph_exec_kernel_node_set_params)(void* launch, void* node,
+                                                     const CudaKernelNode* kernel) = nullptr;
+            int (*graph_exec_memcpy_node_set_params)(void* launch, void* node,
+                                                     const CudaCopyNode* copy,
+                                                     void* context) = nullptr;
+            int (*graph_exec_memset_node_set_params)(void* launch, void* node,
+                                                     const CudaSetNode* set,
+                                                     void* context) = nullptr;
+            int (*graph_launch)(void* launch, void* stream) = nullptr;
+            int (*graph_exec_destroy)(void* launch) = nullptr;
             int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
                                                std::size_t shared_bytes) = nullptr;
             int (*func_get_param_info)(void* function, std::size_t index, std::size_t* offset,

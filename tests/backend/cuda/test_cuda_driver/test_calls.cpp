@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_cuda_driver.cpp                                                   */
+/* test_calls.cpp                                                         */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_cuda_driver.cpp
+ * @file test_calls.cpp
  * @brief Tests what the CUDA backend tells the driver, over a driver that runs nothing.
  * @author Mustafa Garip
  * @see tests/backend/cuda/README.md

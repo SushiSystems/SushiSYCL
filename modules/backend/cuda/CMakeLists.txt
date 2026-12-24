@@ -11,6 +11,7 @@ sushisycl_add_module(
         cuda_errors.cpp
         cuda_external_memory.cpp
         cuda_external_semaphores.cpp
+        cuda_graphs.cpp
         cuda_library.cpp
         cuda_library_name_linux.cpp
         cuda_library_name_windows.cpp

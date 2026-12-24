@@ -64,6 +64,9 @@ struct CudaRecord
         SushiSYCL::GpuBackend::SemaphoreUse use; /**< Is the last wait or signal. */
         bool reaches_peers = true;               /**< Says that memory of peers can be opened. */
         const void* peer = nullptr;              /**< Is the last context opened or closed. */
+        std::vector<std::size_t> earlier;        /**< Counts what each node of a graph waits for. */
+        SushiSYCL::CudaBackend::CudaCopyNode copy; /**< Is the last copy of a graph. */
+        SushiSYCL::CudaBackend::CudaSetNode set;   /**< Is the last set of a graph. */
 };
 
 /// @brief Returns the record of the running test.
@@ -154,6 +157,96 @@ inline void add_fake_sharing(SushiSYCL::CudaBackend::CudaApi& api)
     {
         cuda_record().peer = peer;
         return answer_cuda("disable_peer_access");
+    };
+}
+
+/// @brief Writes down the sizes and the kernel object of a launch, given through @p extra.
+inline void note_cuda_launch(const std::array<unsigned, 7>& launch, void** extra)
+{
+    CudaRecord& record = cuda_record();
+    record.launch = launch;
+    const auto* const bytes = static_cast<const std::byte*>(extra[1]);
+    record.argument.assign(bytes, bytes + *static_cast<const std::size_t*>(extra[3]));
+}
+
+/// @brief Returns the counts and the sizes of the groups of @p launch and its local memory.
+inline std::array<unsigned, 7> sizes_of(const SushiSYCL::CudaBackend::CudaKernelNode& launch)
+{
+    return {launch.counts[0], launch.counts[1], launch.counts[2],   launch.sizes[0],
+            launch.sizes[1],  launch.sizes[2],  launch.shared_bytes};
+}
+
+/// @brief Fills in the functions that build, change and launch graphs.
+inline void add_fake_graphs(SushiSYCL::CudaBackend::CudaApi& api)
+{
+    using namespace SushiSYCL::CudaBackend;
+    static int handle = 0;
+    api.graph_create = [](void** graph, unsigned)
+    {
+        *graph = &handle;
+        return answer_cuda("graph_create");
+    };
+    api.graph_destroy = [](void*)
+    {
+        return answer_cuda("graph_destroy");
+    };
+    api.graph_add_empty_node = [](void** node, void*, void* const*, std::size_t count)
+    {
+        *node = &handle;
+        cuda_record().earlier.push_back(count);
+        return answer_cuda("graph_add_empty_node");
+    };
+    api.graph_add_kernel_node =
+        [](void** node, void*, void* const*, std::size_t count, const CudaKernelNode* launch)
+    {
+        *node = &handle;
+        cuda_record().earlier.push_back(count);
+        note_cuda_launch(sizes_of(*launch), launch->extra);
+        return answer_cuda("graph_add_kernel_node");
+    };
+    api.graph_add_memcpy_node =
+        [](void** node, void*, void* const*, std::size_t count, const CudaCopyNode* copy, void*)
+    {
+        *node = &handle;
+        cuda_record().earlier.push_back(count);
+        cuda_record().copy = *copy;
+        return answer_cuda("graph_add_memcpy_node");
+    };
+    api.graph_add_memset_node =
+        [](void** node, void*, void* const*, std::size_t count, const CudaSetNode* set, void*)
+    {
+        *node = &handle;
+        cuda_record().earlier.push_back(count);
+        cuda_record().set = *set;
+        return answer_cuda("graph_add_memset_node");
+    };
+    api.graph_instantiate = [](void** launch, void*, unsigned long long)
+    {
+        *launch = &handle;
+        return answer_cuda("graph_instantiate");
+    };
+    api.graph_exec_kernel_node_set_params = [](void*, void*, const CudaKernelNode* launch)
+    {
+        note_cuda_launch(sizes_of(*launch), launch->extra);
+        return answer_cuda("graph_exec_kernel_node_set_params");
+    };
+    api.graph_exec_memcpy_node_set_params = [](void*, void*, const CudaCopyNode* copy, void*)
+    {
+        cuda_record().copy = *copy;
+        return answer_cuda("graph_exec_memcpy_node_set_params");
+    };
+    api.graph_exec_memset_node_set_params = [](void*, void*, const CudaSetNode* set, void*)
+    {
+        cuda_record().set = *set;
+        return answer_cuda("graph_exec_memset_node_set_params");
+    };
+    api.graph_launch = [](void*, void*)
+    {
+        return answer_cuda("graph_launch");
+    };
+    api.graph_exec_destroy = [](void*)
+    {
+        return answer_cuda("graph_exec_destroy");
     };
 }
 
@@ -318,10 +411,7 @@ inline std::shared_ptr<const SushiSYCL::CudaBackend::CudaApi> fake_cuda()
                             unsigned size_x, unsigned size_y, unsigned size_z,
                             unsigned shared_bytes, void*, void**, void** extra)
     {
-        CudaRecord& record = cuda_record();
-        record.launch = {count_x, count_y, count_z, size_x, size_y, size_z, shared_bytes};
-        const auto* const bytes = static_cast<const std::byte*>(extra[1]);
-        record.argument.assign(bytes, bytes + *static_cast<const std::size_t*>(extra[3]));
+        note_cuda_launch({count_x, count_y, count_z, size_x, size_y, size_z, shared_bytes}, extra);
         return answer_cuda("launch_kernel");
     };
     api->launch_cooperative_kernel = [](void*, unsigned count_x, unsigned count_y, unsigned count_z,
@@ -352,5 +442,6 @@ inline std::shared_ptr<const SushiSYCL::CudaBackend::CudaApi> fake_cuda()
         return answer_cuda("func_get_param_info");
     };
     add_fake_sharing(*api);
+    add_fake_graphs(*api);
     return api;
 }

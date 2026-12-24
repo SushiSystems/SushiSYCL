@@ -162,6 +162,18 @@ namespace SushiSYCL::CudaBackend
                 .find(api.device_get_p2p_attribute, "cuDeviceGetP2PAttribute")
                 .find(api.enable_peer_access, "cuCtxEnablePeerAccess")
                 .find(api.disable_peer_access, "cuCtxDisablePeerAccess");
+            finder.find(api.graph_create, "cuGraphCreate")
+                .find(api.graph_destroy, "cuGraphDestroy")
+                .find(api.graph_add_empty_node, "cuGraphAddEmptyNode")
+                .find(api.graph_add_kernel_node, "cuGraphAddKernelNode")
+                .find(api.graph_add_memcpy_node, "cuGraphAddMemcpyNode")
+                .find(api.graph_add_memset_node, "cuGraphAddMemsetNode")
+                .find(api.graph_instantiate, "cuGraphInstantiateWithFlags")
+                .find(api.graph_exec_kernel_node_set_params, "cuGraphExecKernelNodeSetParams")
+                .find(api.graph_exec_memcpy_node_set_params, "cuGraphExecMemcpyNodeSetParams")
+                .find(api.graph_exec_memset_node_set_params, "cuGraphExecMemsetNodeSetParams")
+                .find(api.graph_launch, "cuGraphLaunch")
+                .find(api.graph_exec_destroy, "cuGraphExecDestroy");
             return finder.missing();
         }
     } // namespace

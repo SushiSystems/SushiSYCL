@@ -26,7 +26,12 @@ A device tells its architecture, such as SM 8.6, its UUID and its PCI address wh
 free memory is asked from the driver at every question, in the primary context, and the thread gets
 its own context back.
 
-How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`.
+A graph becomes one graph of the driver, instantiated once, so a launch is one `cuGraphLaunch`
+(`source/cuda_graphs.hpp`). An update sets kernels and fills in place, and a copy whose two sides
+stay in the same kind of memory. Any other copy needs a new graph.
+
+How streams, markers, memory, launches and graphs behave is in
+`modules/backend/gpu_driver/README.md`.
 
 The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
 `dynamic_library`, `intel_device_info`, `logging`, `target_contract` and `version`.

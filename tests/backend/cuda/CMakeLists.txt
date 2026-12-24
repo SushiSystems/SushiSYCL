@@ -16,7 +16,8 @@ sushisycl_add_module_tests(
         compile_driver_api.cpp
         test_cuda_backend/test_devices.cpp
         test_cuda_backend/test_plugin.cpp
-        test_cuda_driver.cpp
+        test_cuda_driver/test_calls.cpp
+        test_cuda_driver/test_graphs.cpp
         test_cuda_library.cpp
         test_usable_cuda_code.cpp)
 

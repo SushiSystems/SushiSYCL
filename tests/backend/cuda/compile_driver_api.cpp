@@ -230,4 +230,48 @@ static_assert(
 static_assert(
     SameCall<decltype(CudaApi::disable_peer_access), decltype(&cuCtxDisablePeerAccess)>::value);
 
+static_assert(sizeof(CudaKernelNode) == sizeof(CUDA_KERNEL_NODE_PARAMS));
+static_assert(offsetof(CudaKernelNode, counts) == offsetof(CUDA_KERNEL_NODE_PARAMS, gridDimX));
+static_assert(offsetof(CudaKernelNode, sizes) == offsetof(CUDA_KERNEL_NODE_PARAMS, blockDimX));
+static_assert(offsetof(CudaKernelNode, shared_bytes) ==
+              offsetof(CUDA_KERNEL_NODE_PARAMS, sharedMemBytes));
+static_assert(offsetof(CudaKernelNode, extra) == offsetof(CUDA_KERNEL_NODE_PARAMS, extra));
+static_assert(sizeof(CudaCopyNode) == sizeof(CUDA_MEMCPY3D));
+static_assert(offsetof(CudaCopyNode, source.type) == offsetof(CUDA_MEMCPY3D, srcMemoryType));
+static_assert(offsetof(CudaCopyNode, source.host) == offsetof(CUDA_MEMCPY3D, srcHost));
+static_assert(offsetof(CudaCopyNode, source.device) == offsetof(CUDA_MEMCPY3D, srcDevice));
+static_assert(offsetof(CudaCopyNode, source.pitch) == offsetof(CUDA_MEMCPY3D, srcPitch));
+static_assert(offsetof(CudaCopyNode, destination) == offsetof(CUDA_MEMCPY3D, dstXInBytes));
+static_assert(offsetof(CudaCopyNode, destination.type) == offsetof(CUDA_MEMCPY3D, dstMemoryType));
+static_assert(offsetof(CudaCopyNode, destination.pitch) == offsetof(CUDA_MEMCPY3D, dstPitch));
+static_assert(offsetof(CudaCopyNode, width) == offsetof(CUDA_MEMCPY3D, WidthInBytes));
+static_assert(offsetof(CudaCopyNode, depth) == offsetof(CUDA_MEMCPY3D, Depth));
+static_assert(sizeof(CudaSetNode) == sizeof(CUDA_MEMSET_NODE_PARAMS));
+static_assert(offsetof(CudaSetNode, value) == offsetof(CUDA_MEMSET_NODE_PARAMS, value));
+static_assert(offsetof(CudaSetNode, element_size) ==
+              offsetof(CUDA_MEMSET_NODE_PARAMS, elementSize));
+static_assert(offsetof(CudaSetNode, width) == offsetof(CUDA_MEMSET_NODE_PARAMS, width));
+static_assert(offsetof(CudaSetNode, height) == offsetof(CUDA_MEMSET_NODE_PARAMS, height));
+
+static_assert(SameCall<decltype(CudaApi::graph_create), decltype(&cuGraphCreate)>::value);
+static_assert(SameCall<decltype(CudaApi::graph_destroy), decltype(&cuGraphDestroy)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::graph_add_empty_node), decltype(&cuGraphAddEmptyNode)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::graph_add_kernel_node), decltype(&cuGraphAddKernelNode)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::graph_add_memcpy_node), decltype(&cuGraphAddMemcpyNode)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::graph_add_memset_node), decltype(&cuGraphAddMemsetNode)>::value);
+static_assert(SameCall<decltype(CudaApi::graph_instantiate), decltype(&cuGraphInstantiate)>::value);
+static_assert(SameCall<decltype(CudaApi::graph_exec_kernel_node_set_params),
+                       decltype(&cuGraphExecKernelNodeSetParams)>::value);
+static_assert(SameCall<decltype(CudaApi::graph_exec_memset_node_set_params),
+                       decltype(&cuGraphExecMemsetNodeSetParams)>::value);
+static_assert(SameCall<decltype(CudaApi::graph_launch), decltype(&cuGraphLaunch)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::graph_exec_destroy), decltype(&cuGraphExecDestroy)>::value);
+static_assert(SameCall<decltype(CudaApi::graph_exec_memcpy_node_set_params),
+                       decltype(&cuGraphExecMemcpyNodeSetParams)>::value);
+
 #endif

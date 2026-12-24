@@ -44,6 +44,7 @@ namespace SushiSYCL::CudaBackend
 {
     class CudaExternalMemory;
     class CudaExternalSemaphores;
+    class CudaGraphs;
     class CudaOpenDevice;
     class CudaPeers;
 
@@ -120,6 +121,7 @@ namespace SushiSYCL::CudaBackend
             [[nodiscard]] GpuBackend::ExternalSemaphoreCalls*
             external_semaphores() noexcept override;
             [[nodiscard]] GpuBackend::PeerCalls* peers() noexcept override;
+            [[nodiscard]] GpuBackend::GraphCalls* graphs() noexcept override;
 
         private:
             /// @brief Holds what the calls need to know about the device.
@@ -140,5 +142,6 @@ namespace SushiSYCL::CudaBackend
             std::unique_ptr<CudaExternalMemory> external_memory_;
             std::unique_ptr<CudaExternalSemaphores> external_semaphores_;
             std::unique_ptr<CudaPeers> peers_;
+            std::unique_ptr<CudaGraphs> graphs_;
     };
 } // namespace SushiSYCL::CudaBackend

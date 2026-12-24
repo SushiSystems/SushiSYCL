@@ -39,9 +39,12 @@
 #include <SushiSYCL/gpu_driver/driver_status.hpp>
 #include <SushiSYCL/logging/log.hpp>
 
+#include "cuda_addresses.hpp"
 #include "cuda_errors.hpp"
 #include "cuda_external_memory.hpp"
 #include "cuda_external_semaphores.hpp"
+#include "cuda_graphs.hpp"
+#include "cuda_launch_argument.hpp"
 #include "cuda_log_category.hpp"
 #include "cuda_open_device.hpp"
 #include "cuda_peers.hpp"
@@ -57,27 +60,6 @@ namespace SushiSYCL::CudaBackend
 
     namespace
     {
-        /// @brief Returns @p pointer as an address of the driver.
-        CudaAddress address_of(const void* pointer) noexcept
-        {
-            return static_cast<CudaAddress>(reinterpret_cast<std::uintptr_t>(pointer));
-        }
-
-        /// @brief Returns @p address as a pointer.
-        void* pointer_of(CudaAddress address) noexcept
-        {
-            return reinterpret_cast<void*>(static_cast<std::uintptr_t>(address));
-        }
-
-        /// @brief Returns where @p pointer lies: memory the driver does not know is the host's.
-        unsigned memory_type_of(const CudaApi& api, const void* pointer) noexcept
-        {
-            unsigned type = K_MEMORY_HOST;
-            const int error =
-                api.pointer_get_attribute(&type, K_POINTER_MEMORY_TYPE, address_of(pointer));
-            return error == 0 ? type : K_MEMORY_HOST;
-        }
-
         /// @brief Returns an attribute of @p device, or 0 when the driver refuses the question.
         std::uint64_t limit_of(const CudaApi& api, CudaAttribute attribute, int device) noexcept
         {
@@ -120,7 +102,8 @@ namespace SushiSYCL::CudaBackend
           traits_(std::move(traits)),
           external_memory_(std::make_unique<CudaExternalMemory>(device_)),
           external_semaphores_(std::make_unique<CudaExternalSemaphores>(device_)),
-          peers_(std::make_unique<CudaPeers>(device_))
+          peers_(std::make_unique<CudaPeers>(device_)),
+          graphs_(std::make_unique<CudaGraphs>(device_))
     {
     }
 
@@ -157,14 +140,12 @@ namespace SushiSYCL::CudaBackend
 
     Status CudaDriver::launch(StreamHandle stream, const GpuBackend::GridLaunch& launch)
     {
-        std::size_t size = launch.argument_size;
-        std::array<void*, 5> extra{pointer_of(K_LAUNCH_BUFFER), const_cast<void*>(launch.argument),
-                                   pointer_of(K_LAUNCH_SIZE), &size, pointer_of(K_LAUNCH_END)};
+        CudaLaunchArgument argument(launch);
         return device_->call("cuLaunchKernel", device_->api().launch_kernel,
                              object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
                              launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
                              launch.dynamic_local_size, object_of<void*>(stream),
-                             static_cast<void**>(nullptr), extra.data());
+                             static_cast<void**>(nullptr), argument.extra());
     }
 
     Status CudaDriver::copy(StreamHandle stream, void* destination, const void* source,
@@ -468,5 +449,10 @@ namespace SushiSYCL::CudaBackend
     GpuBackend::PeerCalls* CudaDriver::peers() noexcept
     {
         return peers_.get();
+    }
+
+    GpuBackend::GraphCalls* CudaDriver::graphs() noexcept
+    {
+        return graphs_.get();
     }
 } // namespace SushiSYCL::CudaBackend
