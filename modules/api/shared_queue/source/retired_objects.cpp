@@ -57,11 +57,11 @@ namespace SushiSYCL::Api
 
     RetiredObjects::~RetiredObjects()
     {
-        bool has_ended_one = true;
-        while (has_ended_one)
+        while (!objects_.empty())
         {
-            // The objects end here, outside the list, because an end may retire another object.
-            has_ended_one = !take(DrainState::Held).empty();
+            // The objects end outside the list, because an end may retire another object.
+            Objects ending;
+            ending.swap(objects_);
         }
     }
 
