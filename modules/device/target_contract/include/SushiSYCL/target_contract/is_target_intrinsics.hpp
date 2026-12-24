@@ -51,18 +51,18 @@ namespace SushiSYCL
     template <typename Target, typename = void>
     inline constexpr bool has_sub_group_place_v = false;
 
-    /// @brief Asks for four counts of 32 bits and the widest sub-group.
+    /// @brief Asks for five counts of 32 bits.
     template <typename Target>
     inline constexpr bool has_sub_group_place_v<
         Target,
         std::void_t<decltype(Target::sub_group_id()), decltype(Target::sub_group_count()),
                     decltype(Target::sub_group_local_id()), decltype(Target::sub_group_size()),
-                    decltype(Target::K_DEFAULT_SUB_GROUP_SIZE)>> =
+                    decltype(Target::sub_group_max_size())>> =
         std::is_same_v<decltype(Target::sub_group_id()), std::uint32_t> &&
         std::is_same_v<decltype(Target::sub_group_count()), std::uint32_t> &&
         std::is_same_v<decltype(Target::sub_group_local_id()), std::uint32_t> &&
         std::is_same_v<decltype(Target::sub_group_size()), std::uint32_t> &&
-        std::is_same_v<decltype(Target::K_DEFAULT_SUB_GROUP_SIZE), const std::uint32_t>;
+        std::is_same_v<decltype(Target::sub_group_max_size()), std::uint32_t>;
 
     /// @brief Is true for a type that says how large the groups are that serve a plain range.
     template <typename Target, typename = void>

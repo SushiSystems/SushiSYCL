@@ -53,9 +53,6 @@ namespace SushiSYCL
             static constexpr GroupScope K_SCOPE = GroupScope::SubGroup;
             static constexpr MemoryScope K_MEMORY_SCOPE = MemoryScope::SubGroup;
 
-            /// @brief Counts the work-items of a full sub-group.
-            static constexpr std::uint32_t K_MAX_SIZE = CurrentTarget::K_DEFAULT_SUB_GROUP_SIZE;
-
             /// @brief Returns the number of the sub-group in its work-group.
             [[nodiscard]] static std::uint32_t id()
             {
@@ -78,6 +75,12 @@ namespace SushiSYCL
             [[nodiscard]] static std::uint32_t size()
             {
                 return CurrentTarget::sub_group_size();
+            }
+
+            /// @brief Returns how many work-items a full sub-group holds.
+            [[nodiscard]] static std::uint32_t max_size()
+            {
+                return CurrentTarget::sub_group_max_size();
             }
     };
 

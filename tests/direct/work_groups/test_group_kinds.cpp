@@ -52,6 +52,6 @@ TEST(Small_SubGroup, KnowsItsPlaceAndItsSize)
                                                   SubGroup::id(), SubGroup::count(),
                                                   SubGroup::local_id(), SubGroup::size()};
                                           });
-    EXPECT_EQ(numbers[31], (std::array<std::uint32_t, 4>{0, 2, 31, SubGroup::K_MAX_SIZE}));
+    EXPECT_EQ(numbers[31], (std::array<std::uint32_t, 4>{0, 2, 31, SubGroup::max_size()}));
     EXPECT_EQ(numbers[35], (std::array<std::uint32_t, 4>{1, 2, 3, 8}));
 }

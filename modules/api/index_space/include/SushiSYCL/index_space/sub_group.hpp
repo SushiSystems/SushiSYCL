@@ -105,7 +105,7 @@ namespace sycl
                 /// @brief Returns the number of work-items of a full sub-group.
                 [[nodiscard]] range<1> get_max_local_range() const noexcept
                 {
-                    return SushiSYCL::SubGroup::K_MAX_SIZE;
+                    return SushiSYCL::SubGroup::max_size();
                 }
 
                 /// @brief Returns whether the calling work-item is the first of the sub-group.

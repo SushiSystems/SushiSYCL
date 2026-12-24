@@ -12,14 +12,15 @@ headers compile from C++17 on.
 | `has_math.hpp` | `has_math_v<Target>`, the part of the question that concerns math |
 | `atomic_access.hpp` | `AtomicAccess`, the order, the scope and the memory of an atomic operation |
 | `work_item_place.hpp` | `WorkItemPlace`, the indices of a group and of a work-item in it |
+| `has_launch_place.hpp` | `has_launch_place_v<Target>`, true for a target whose device starts the kernel |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
 
 ## What a target offers
 
 A target is a type with static functions:
 
-- `K_DEFAULT_SUB_GROUP_SIZE`, `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()` and
-  `sub_group_size()`.
+- `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()` and
+  `sub_group_max_size()`, the size of a full sub-group.
 - `K_RANGE_GROUP_SIZE`, how many work-items a group has that serves a plain range. The backend of the
   target reports the same number.
 - `barrier(group, visibility)` and `fence(order, visibility)`.
@@ -37,8 +38,14 @@ A target is a type with static functions:
 - `widen_half(bits)` and `narrow_to_half(number)`, between the bits of a 16-bit number and a `float`,
   and from a `double`, rounded once to the nearest number and to the even one of two.
 
-Its invoker calls the kernel with a `WorkItemPlace`, so a target has no function for the ids of a
-work-item. `docs/design/DEVICE_LIBRARY/README.md` says why, and what joins the contract later.
+The kernel receives its indices as arguments. On the host the backend passes them; on a GPU the
+kernel's entry point asks the target, which offers three things more there:
+
+- `place()`, the `WorkItemPlace` of the work-item.
+- `range_item()`, its number in a launch of a plain range.
+- `K_MAX_KERNEL_PARAM_BYTES`, the bytes of the largest kernel object the device takes.
+
+`docs/design/DEVICE_LIBRARY/README.md` says why.
 
 The module depends on the standard library alone.
 

@@ -51,9 +51,6 @@ namespace SushiSYCL::TargetHost
      */
     struct HostTarget : HostAtomics, HostHalf, HostMath
     {
-            /// @brief Counts the work-items of a full sub-group.
-            static constexpr std::uint32_t K_DEFAULT_SUB_GROUP_SIZE = K_SUB_GROUP_SIZE;
-
             /// @brief Counts the work-items of a group that serves a plain range: one takes a whole
             /// part of the range in a loop and never waits.
             static constexpr std::uint32_t K_RANGE_GROUP_SIZE = 1;
@@ -81,6 +78,12 @@ namespace SushiSYCL::TargetHost
             [[nodiscard]] static std::uint32_t sub_group_size() noexcept
             {
                 return static_cast<std::uint32_t>(size_of(*running_group, GroupScope::SubGroup));
+            }
+
+            /// @brief Returns how many work-items a full sub-group holds.
+            [[nodiscard]] static constexpr std::uint32_t sub_group_max_size() noexcept
+            {
+                return K_SUB_GROUP_SIZE;
             }
 
             /// @brief Waits until all of @p scope are here; @p visibility sees what they wrote.
