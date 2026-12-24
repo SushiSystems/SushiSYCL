@@ -48,7 +48,8 @@ namespace SushiSYCL::Api
             case Status::OutOfDeviceMemory:
             case Status::OutOfHostMemory: return sycl::errc::memory_allocation;
             case Status::SelfWait:
-            case Status::TopologyMismatch: return sycl::errc::invalid;
+            case Status::TopologyMismatch:
+            case Status::GraphMisuse: return sycl::errc::invalid;
             case Status::Unsupported:
             case Status::WeakerProgress: return sycl::errc::feature_not_supported;
             case Status::InvalidGroupSize: return sycl::errc::nd_range;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — status: Added `GraphMisuse`, for a call a graph does not allow (`modules/foundation/status/`).
 - 2026-12-24 — imported_resources: Added memory and semaphores of Vulkan in a queue, by the calls of the oneAPI extension for bindless images (`modules/extension/imported_resources/`).
 - 2026-12-24 — peer_memory: Added the members of `device` that open its memory to the kernels of another device (`modules/extension/peer_memory/`).
 - 2026-12-24 — devices: Added the aspects `ext_oneapi_external_memory_import` and `ext_oneapi_external_semaphore_import` (`modules/api/devices/`).

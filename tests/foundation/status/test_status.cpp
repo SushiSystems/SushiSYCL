@@ -47,6 +47,7 @@ namespace
                                     Status::HostTaskFailed,
                                     Status::SelfWait,
                                     Status::TopologyMismatch,
+                                    Status::GraphMisuse,
                                     Status::Unsupported,
                                     Status::InvalidGroupSize,
                                     Status::WeakerProgress,

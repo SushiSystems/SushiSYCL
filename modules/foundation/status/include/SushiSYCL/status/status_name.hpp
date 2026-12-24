@@ -48,6 +48,7 @@ namespace SushiSYCL
             case Status::HostTaskFailed: return "HostTaskFailed";
             case Status::SelfWait: return "SelfWait";
             case Status::TopologyMismatch: return "TopologyMismatch";
+            case Status::GraphMisuse: return "GraphMisuse";
             case Status::Unsupported: return "Unsupported";
             case Status::InvalidGroupSize: return "InvalidGroupSize";
             case Status::WeakerProgress: return "WeakerProgress";
