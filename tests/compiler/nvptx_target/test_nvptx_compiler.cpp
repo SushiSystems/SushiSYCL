@@ -106,6 +106,14 @@ TEST_F(Small_NvptxCompiler, TakesTheFirstPtxVersionThatKnowsANewerArchitecture)
         has_option(NvptxCompiler("tools").pass_options("nvidia_gpu_sm_120", false), "+ptx87"));
 }
 
+TEST_F(Small_NvptxCompiler, NamesTheFilesOfItsLinesInOneString)
+{
+    const NvptxCompiler compiler("tools");
+    constexpr const char* K_ONE_STRING = "-fno-dwarf-directory-asm";
+    EXPECT_TRUE(has_option(compiler.pass_options("nvidia_gpu_sm_86", true), K_ONE_STRING));
+    EXPECT_FALSE(has_option(compiler.pass_options("nvidia_gpu_sm_86", false), K_ONE_STRING));
+}
+
 TEST_F(Small_NvptxCompiler, NamesTheSettingOfMissingTools)
 {
     EXPECT_NE(

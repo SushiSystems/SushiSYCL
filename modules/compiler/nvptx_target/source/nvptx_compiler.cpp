@@ -71,9 +71,10 @@ namespace SushiSYCL::Compiler
                              "current_target.hpp>"};
         if (has_line_tables)
         {
-            // ptxas optimises code that has line directives and no other debug information.
+            // ptxas optimises code with line directives alone, and reads a file name of one string.
             options.arguments.insert(options.arguments.end(),
-                                     {"-debug-info-kind=line-directives-only", "-dwarf-version=2"});
+                                     {"-debug-info-kind=line-directives-only", "-dwarf-version=2",
+                                      "-fno-dwarf-directory-asm"});
         }
         if (tools_.empty())
         {

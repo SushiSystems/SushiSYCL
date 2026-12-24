@@ -62,8 +62,9 @@ for a device debugger.
 **Ruling: debug information becomes line tables on the device.** When the base line carries debug
 options, the device pass emits line tables only (`-debug-info-kind=line-tables-only`, in DWARF; the
 host's CodeView never reaches the device). NVIDIA's pass emits line directives alone, since `ptxas`
-optimises no code with other debug information, and `ptxas` gets `-lineinfo`, as with nvcc. A
-profiler maps each instruction to its source line, and the code stays optimised.
+optimises no code with other debug information, names each file in one string
+(`-fno-dwarf-directory-asm`), the only form `ptxas` reads, and `ptxas` gets `-lineinfo`, as with
+nvcc. A profiler maps each instruction to its source line, and the code stays optimised.
 
 **Ruling: the device fuses multiplies and adds across statements (`-ffp-contract=fast`) unless the
 user's line names `-ffp-contract`.** This is nvcc's default and clang's default for CUDA. A fused
