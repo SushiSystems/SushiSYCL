@@ -34,8 +34,7 @@
 
 #include <SushiSYCL/combining_tree/combine_groups.hpp>
 #include <SushiSYCL/commands/scratch_request.hpp>
-#include <SushiSYCL/work_groups/group_algorithms.hpp>
-#include <SushiSYCL/work_groups/group_kinds.hpp>
+#include <SushiSYCL/reduction/group_partial.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -79,7 +78,7 @@ namespace SushiSYCL::Api
             /// @brief Gives what all work-items of @p group have combined; one of them calls it.
             void add_group(std::uint64_t group, const Partial& partial) const
             {
-                combine_groups(memory_, groups_, group, partial, Merge{this},
+                combine_groups(memory_, groups_, group, partial, MergePartials<Terms>{&terms_},
                                [this](const Partial& total)
                                {
                                    terms_.finish(total);
@@ -90,7 +89,7 @@ namespace SushiSYCL::Api
             /// @param leads Whether it is the one that goes on for the group.
             void add_item(std::uint64_t group, bool leads, const Partial& partial) const
             {
-                const Partial total = reduce(WorkGroup{}, partial, Merge{this});
+                const Partial total = group_partial(terms_, partial);
                 if (leads)
                 {
                     add_group(group, total);
@@ -98,19 +97,6 @@ namespace SushiSYCL::Api
             }
 
         private:
-            /// @brief Combines two partial values, the earlier one first.
-            struct Merge
-            {
-                    const GroupTotal* owner; /**< Holds the reductions. */
-
-                    /// @brief Returns @p earlier combined with @p later.
-                    Partial operator()(Partial earlier, const Partial& later) const
-                    {
-                        owner->terms_.merge(earlier, later);
-                        return earlier;
-                    }
-            };
-
             Terms terms_;
             ScratchMemory memory_;
             std::uint64_t groups_;

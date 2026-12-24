@@ -30,10 +30,12 @@
 
 #pragma once
 
+#include <SushiSYCL/reduction/group_partial.hpp>
+
 namespace SushiSYCL::Api
 {
     /// @brief Treats one or more reductions as one.
-    /// @tparam Terms Each a `ReductionTerm`.
+    /// @tparam Terms Each a `ReductionTerm` or an `ArrayReductionTerm`.
     template <typename... Terms>
     class TermPack;
 
@@ -67,6 +69,13 @@ namespace SushiSYCL::Api
             void merge(Partial& total, const Partial& later) const
             {
                 term_.merge(total, later);
+            }
+
+            /// @brief Returns what the group has combined.
+            /// @pre Every work-item of the group calls it, here and below.
+            [[nodiscard]] Partial combine_by_parts(const Partial& partial) const
+            {
+                return term_.combine_by_parts(partial);
             }
 
             /// @brief Writes @p total to the variables.
@@ -118,6 +127,12 @@ namespace SushiSYCL::Api
             {
                 first_.merge(total.first, later.first);
                 rest_.merge(total.rest, later.rest);
+            }
+
+            /// @brief Returns what the group has combined, the first reduction before the others.
+            [[nodiscard]] Partial combine_by_parts(const Partial& partial) const
+            {
+                return {group_partial(first_, partial.first), group_partial(rest_, partial.rest)};
             }
 
             /// @brief Writes @p total to the variables.

@@ -278,7 +278,13 @@ Over a `range`, the device's facts `range_group_size` and `range_group_count` cu
 host takes groups of one work-item that loops over its part. The tree's memory belongs to the
 queue's lane (`QueueScratch`) or, in a recorded graph, to the graph's `GraphScratch` (GRAPH). An
 empty range still launches one group, which writes the identity when `initialize_to_identity` asks
-for it. Array reductions wait for `sycl::span`.
+for it.
+
+A reduction over a `sycl::span<T, N>` is `N` such reductions in the same launch. Each work-item
+holds `N` partial values, as DPC++ does, and a group exchanges them in parts of 256 bytes, since
+local memory is scarce: one exchange takes that much for each sub-group. `sycl::span` is a class of
+its own in every mode rather than an alias of `std::span` from C++20 on, so a function that takes
+one has the same name in objects of both modes.
 
 ### Modules
 
@@ -310,6 +316,7 @@ for it. Array reductions wait for `sycl::span`.
 | `api/group_algorithms` | api | Barriers, broadcast, reductions, scans, shifts, permutes, predicates |
 | `api/math` | api | The math builtins of numbers, vectors and math arrays over `device/device_math` |
 | `api/device_copyable` | api | `is_device_copyable` |
+| `api/span` | api | `span` and `dynamic_extent` |
 | `api/reduction` | api | `reduction`, `reducer` and the kernels that run a kernel with its reducers |
 
 `direct/kernel_entry` holds the `sycl_kernel_entry_point` function and the `sycl_kernel_launch`
@@ -350,7 +357,7 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
 | 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | built |
 | 6 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | verified |
-| 7 | `sycl::span`, and reductions over an array of variables | planned |
+| 7 | `sycl::span`, and reductions over an array of variables | built |
 
 ## Open questions
 

@@ -109,6 +109,7 @@
 #include <SushiSYCL/queues/queue_properties.hpp>
 #include <SushiSYCL/reduction/buffer_reduction.hpp>
 #include <SushiSYCL/reduction/reduction.hpp>
+#include <SushiSYCL/reduction/span_reduction.hpp>
 #include <SushiSYCL/span/span.hpp>
 #include <SushiSYCL/usm_allocation/alloc.hpp>
 #include <SushiSYCL/usm_allocation/device_allocation.hpp>

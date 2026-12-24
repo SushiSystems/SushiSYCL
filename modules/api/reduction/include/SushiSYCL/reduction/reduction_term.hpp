@@ -33,6 +33,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/device_copyable/is_device_copyable.hpp>
+#include <SushiSYCL/reduction/group_partial.hpp>
 #include <SushiSYCL/reduction/reducer.hpp>
 
 namespace SushiSYCL::Api
@@ -79,6 +80,13 @@ namespace SushiSYCL::Api
             void merge(Partial& total, const Partial& later) const
             {
                 total.merge(combiner_, later);
+            }
+
+            /// @brief Returns what the group has combined; one variable has no parts.
+            /// @pre Every work-item of the group calls it.
+            [[nodiscard]] Partial combine_by_parts(const Partial& partial) const
+            {
+                return exchange_partials(*this, partial);
             }
 
             /// @brief Writes @p total to the variable.

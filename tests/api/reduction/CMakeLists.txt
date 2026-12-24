@@ -10,17 +10,23 @@ sushisycl_add_module_tests(
         sushisycl_module_target_host
         sushisycl_module_work_group_runner
     SOURCES
+        compile_array_reducer.cpp
         compile_identity_source.cpp
         compile_range_slice.cpp
         compile_reducer.cpp
         compile_reduction_arguments.cpp
         compile_reduction_properties.cpp
+        test_array_partial.cpp
+        test_array_reduction_term.cpp
         test_buffer_reduction.cpp
+        test_group_partial.cpp
         test_group_total.cpp
         test_partial_value.cpp
         test_reduction.cpp
         test_reduction_kernels.cpp
         test_reduction_term.cpp
+        test_span_reduction.cpp
+        test_starts_from_identity.cpp
         test_term_pack.cpp
     KERNEL_SOURCES
         test_launch_reductions.cpp)

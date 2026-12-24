@@ -206,6 +206,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     reduction           index_space
     reduction           item_shapes
     reduction           properties
+    reduction           span
     memory_spaces       atomics
     memory_spaces       index_space
     memory_spaces       properties

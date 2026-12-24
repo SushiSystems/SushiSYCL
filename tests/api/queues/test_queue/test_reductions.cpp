@@ -32,6 +32,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -41,6 +42,7 @@
 #include <SushiSYCL/kernel_bundles/kernel_id.hpp>
 #include <SushiSYCL/memory_spaces/local_accessor.hpp>
 #include <SushiSYCL/reduction/reduction.hpp>
+#include <SushiSYCL/reduction/span_reduction.hpp>
 
 #include "language_mode.hpp"
 
@@ -140,6 +142,40 @@ TEST(Medium_QueueReductions, SY_IN_MODE(CombineTheGroupsOfAnNdRange))
     EXPECT_EQ(peak.number, static_cast<int>(K_COUNT) - 1);
     EXPECT_EQ(peak.place * 7919 % K_COUNT, K_COUNT - 1);
     EXPECT_EQ(sum, 60000.5);
+}
+
+TEST(Medium_QueueReductions, SY_IN_MODE(CountInEachVariableOfASpan))
+{
+    constexpr std::size_t K_COUNT = 10000;
+    constexpr std::size_t K_BINS = 100;
+    sycl::queue queue;
+    std::array<std::uint64_t, K_BINS> over_range{};
+    std::array<std::uint64_t, K_BINS> over_groups{};
+    int calls = 0;
+    queue
+        .parallel_for(sycl::range<1>(K_COUNT),
+                      sycl::reduction(sycl::span(over_range), sycl::plus<>()),
+                      [](sycl::id<1> index, auto& bins)
+                      {
+                          ++bins[index[0] % K_BINS];
+                      })
+        .wait();
+    queue
+        .parallel_for(sycl::nd_range<1>(K_COUNT, 20),
+                      sycl::reduction(sycl::span(over_groups), sycl::plus<>()),
+                      sycl::reduction(&calls, sycl::plus<>()),
+                      [](sycl::nd_item<1> item, auto& bins, auto& total)
+                      {
+                          bins[item.get_global_id(0) % K_BINS] += 2;
+                          ++total;
+                      })
+        .wait();
+    std::array<std::uint64_t, K_BINS> expected{};
+    expected.fill(K_COUNT / K_BINS);
+    EXPECT_EQ(over_range, expected);
+    expected.fill(2 * K_COUNT / K_BINS);
+    EXPECT_EQ(over_groups, expected);
+    EXPECT_EQ(calls, static_cast<int>(K_COUNT));
 }
 
 TEST(Medium_QueueReductions, SY_IN_MODE(ReadLocalMemoryInACommandGroup))

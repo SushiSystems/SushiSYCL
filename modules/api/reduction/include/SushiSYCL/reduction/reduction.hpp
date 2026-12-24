@@ -30,15 +30,10 @@
 
 #pragma once
 
-#include <type_traits>
-
-#include <SushiSYCL/exceptions/errc.hpp>
-#include <SushiSYCL/exceptions/exception.hpp>
-#include <SushiSYCL/group_algorithms/known_identity.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/reduction/identity_source.hpp>
-#include <SushiSYCL/reduction/reduction_properties.hpp>
 #include <SushiSYCL/reduction/reduction_term.hpp>
+#include <SushiSYCL/reduction/starts_from_identity.hpp>
 
 namespace sycl
 {
@@ -54,20 +49,10 @@ namespace sycl
         [[nodiscard]] auto reduction(T* var, BinaryOperation combiner,
                                      const property_list& properties = {})
         {
-            constexpr bool K_IS_KNOWN = has_known_identity_v<BinaryOperation, T>;
-            using Identity =
-                std::conditional_t<K_IS_KNOWN, SushiSYCL::Api::KnownIdentity<T, BinaryOperation>,
-                                   SushiSYCL::Api::NoIdentity<T>>;
-            const bool starts_over =
-                properties.has_property<property::reduction::initialize_to_identity>();
-            if (starts_over && !K_IS_KNOWN)
-            {
-                throw exception(make_error_code(errc::invalid),
-                                "a reduction starts from an identity, and nobody knows that of its "
-                                "operator");
-            }
+            using Identity = SushiSYCL::Api::DefaultIdentity<T, BinaryOperation>;
             return SushiSYCL::Api::ReductionTerm<T, BinaryOperation, Identity>(
-                var, combiner, Identity{}, starts_over);
+                var, combiner, Identity{},
+                SushiSYCL::Api::starts_from_identity<Identity>(properties));
         }
 
         /// @brief Combines as above, where @p identity changes nothing under @p combiner.
@@ -78,7 +63,7 @@ namespace sycl
             using Identity = SushiSYCL::Api::GivenIdentity<T>;
             return SushiSYCL::Api::ReductionTerm<T, BinaryOperation, Identity>(
                 var, combiner, Identity{identity},
-                properties.has_property<property::reduction::initialize_to_identity>());
+                SushiSYCL::Api::starts_from_identity<Identity>(properties));
         }
     } // namespace sushisycl_v0
 } // namespace sycl

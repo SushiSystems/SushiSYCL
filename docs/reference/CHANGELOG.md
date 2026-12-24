@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — reduction: Added `sycl::reduction` over a `sycl::span` of a fixed extent, whose reducer gives that of a variable by its index (`modules/api/reduction/`).
 - 2026-12-24 — span: Added `sycl::span` and `sycl::dynamic_extent`, one class in every mode of the language (`modules/api/span/`).
 - 2026-12-24 — benchmarks: Added `launch`, which times the direct functions and SYCL's ways to launch beside `cuLaunchKernel` (`applications/benchmarks/launch/`).
 - 2026-12-24 — cli: Added `sy bench <name> -- <options>`, which runs one program of `applications/benchmarks/` (`cli/`).

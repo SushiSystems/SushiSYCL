@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <type_traits>
+
 #include <SushiSYCL/group_algorithms/known_identity.hpp>
 #include <SushiSYCL/reduction/partial_value.hpp>
 
@@ -93,4 +95,9 @@ namespace SushiSYCL::Api
                 return Partial();
             }
     };
+
+    /// @brief Is where a reduction gets its identity from when the program gives none.
+    template <typename Value, typename Operator>
+    using DefaultIdentity = std::conditional_t<sycl::has_known_identity_v<Operator, Value>,
+                                               KnownIdentity<Value, Operator>, NoIdentity<Value>>;
 } // namespace SushiSYCL::Api

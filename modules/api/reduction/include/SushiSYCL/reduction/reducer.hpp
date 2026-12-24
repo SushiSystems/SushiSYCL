@@ -57,7 +57,13 @@ namespace sycl
         template <typename T, typename BinaryOperation, int Dimensions, typename Identity>
         class reducer
         {
-                static_assert(Dimensions == 0, "A reduction has one variable.");
+                static_assert(Dimensions == 0,
+                              "A reduction is over one variable or an array of them.");
+
+                /// @brief Says whether @p Accumulated is this type and may be changed.
+                template <typename Accumulated>
+                static constexpr bool K_IS_THIS =
+                    std::is_same_v<std::remove_reference_t<Accumulated>, reducer>;
 
             public:
                 using value_type = T;
@@ -86,59 +92,64 @@ namespace sycl
                 }
 
                 /// @brief Adds @p partial.
-                template <
-                    typename Operator = BinaryOperation,
-                    std::enable_if_t<SushiSYCL::Api::is_operator_v<Operator, plus, T>, int> = 0>
-                friend reducer& operator+=(reducer& accumulated, const T& partial)
+                /// @tparam Accumulated This reducer, which an array may have made for the one
+                /// expression, here and below.
+                template <typename Accumulated, typename Operator = BinaryOperation,
+                          std::enable_if_t<K_IS_THIS<Accumulated> &&
+                                               SushiSYCL::Api::is_operator_v<Operator, plus, T>,
+                                           int> = 0>
+                friend reducer& operator+=(Accumulated&& accumulated, const T& partial)
                 {
                     return accumulated.combine(partial);
                 }
 
                 /// @brief Multiplies by @p partial.
-                template <typename Operator = BinaryOperation,
-                          std::enable_if_t<SushiSYCL::Api::is_operator_v<Operator, multiplies, T>,
+                template <typename Accumulated, typename Operator = BinaryOperation,
+                          std::enable_if_t<K_IS_THIS<Accumulated> && SushiSYCL::Api::is_operator_v<
+                                                                         Operator, multiplies, T>,
                                            int> = 0>
-                friend reducer& operator*=(reducer& accumulated, const T& partial)
+                friend reducer& operator*=(Accumulated&& accumulated, const T& partial)
                 {
                     return accumulated.combine(partial);
                 }
 
                 /// @brief Keeps the bits @p partial has.
-                template <typename Operator = BinaryOperation,
-                          std::enable_if_t<std::is_integral_v<T> &&
+                template <typename Accumulated, typename Operator = BinaryOperation,
+                          std::enable_if_t<K_IS_THIS<Accumulated> && std::is_integral_v<T> &&
                                                SushiSYCL::Api::is_operator_v<Operator, bit_and, T>,
                                            int> = 0>
-                friend reducer& operator&=(reducer& accumulated, const T& partial)
+                friend reducer& operator&=(Accumulated&& accumulated, const T& partial)
                 {
                     return accumulated.combine(partial);
                 }
 
                 /// @brief Adds the bits of @p partial.
-                template <typename Operator = BinaryOperation,
-                          std::enable_if_t<std::is_integral_v<T> &&
+                template <typename Accumulated, typename Operator = BinaryOperation,
+                          std::enable_if_t<K_IS_THIS<Accumulated> && std::is_integral_v<T> &&
                                                SushiSYCL::Api::is_operator_v<Operator, bit_or, T>,
                                            int> = 0>
-                friend reducer& operator|=(reducer& accumulated, const T& partial)
+                friend reducer& operator|=(Accumulated&& accumulated, const T& partial)
                 {
                     return accumulated.combine(partial);
                 }
 
                 /// @brief Flips the bits of @p partial.
-                template <typename Operator = BinaryOperation,
-                          std::enable_if_t<std::is_integral_v<T> &&
+                template <typename Accumulated, typename Operator = BinaryOperation,
+                          std::enable_if_t<K_IS_THIS<Accumulated> && std::is_integral_v<T> &&
                                                SushiSYCL::Api::is_operator_v<Operator, bit_xor, T>,
                                            int> = 0>
-                friend reducer& operator^=(reducer& accumulated, const T& partial)
+                friend reducer& operator^=(Accumulated&& accumulated, const T& partial)
                 {
                     return accumulated.combine(partial);
                 }
 
                 /// @brief Adds 1.
-                template <typename Operator = BinaryOperation,
-                          std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool> &&
+                template <typename Accumulated, typename Operator = BinaryOperation,
+                          std::enable_if_t<K_IS_THIS<Accumulated> && std::is_integral_v<T> &&
+                                               !std::is_same_v<T, bool> &&
                                                SushiSYCL::Api::is_operator_v<Operator, plus, T>,
                                            int> = 0>
-                friend reducer& operator++(reducer& accumulated)
+                friend reducer& operator++(Accumulated&& accumulated)
                 {
                     return accumulated.combine(T(1));
                 }
@@ -146,6 +157,9 @@ namespace sycl
             private:
                 template <typename Value, typename Operator, typename Source>
                 friend class SushiSYCL::Api::ReductionTerm;
+
+                template <typename Value, typename Operator, int Size, typename Source>
+                friend class reducer;
 
                 /// @brief Adds to @p partial; all three outlive the reducer.
                 reducer(typename Identity::Partial& partial, const BinaryOperation& combiner,
