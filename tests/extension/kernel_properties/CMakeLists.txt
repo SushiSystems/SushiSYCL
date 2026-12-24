@@ -10,4 +10,5 @@ sushisycl_add_module_tests(
         compile_sub_group_size.cpp
         compile_work_group_size.cpp
         compile_work_item_counts.cpp
-    KERNEL_SOURCES test_embedded_properties.cpp)
+    KERNEL_SOURCES test_embedded_properties.cpp
+    GPU_SUITES Medium_EmbeddedProperties)

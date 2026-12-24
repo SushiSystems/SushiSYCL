@@ -126,6 +126,7 @@ TEST(Medium_QueueBuffers, SY_IN_MODE(GivePlaceholdersTheirMemoryAtTheLaunch))
     {
         buffer shared(numbers);
         const accessor later(shared, sycl::read_write);
+        const accessor later_on_host(shared, sycl::read_write_host_task);
         for (int round = 0; round < 3; ++round)
         {
             queue.submit(
@@ -142,11 +143,11 @@ TEST(Medium_QueueBuffers, SY_IN_MODE(GivePlaceholdersTheirMemoryAtTheLaunch))
         queue.submit(
             [&](sycl::handler& group)
             {
-                group.require(later);
+                group.require(later_on_host);
                 group.host_task(
-                    [later]
+                    [later_on_host]
                     {
-                        later[0] = 50;
+                        later_on_host[0] = 50;
                     });
             });
     }

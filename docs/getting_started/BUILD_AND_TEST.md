@@ -55,6 +55,7 @@ sy test --filter 'Small_Version.*'     # the cases a GoogleTest filter names
 sy test --filter 'Medium_Host*' --repeat 200   # again and again, until one fails
 sy test --jobs 4                       # four tests at once
 sy test --all                          # every size; the large ones need real hardware
+sy test --label large --filter 'Medium_*'   # the tests with kernels on the GPUs of SY_GPU_TARGETS
 sy test --package                      # also the consumer of the installed package
 ```
 
@@ -145,7 +146,7 @@ Compiling kernels for a GPU takes the tools of its vendor. `nvidia_tools` and `a
 | --- | --- |
 | `SY_NVIDIA_TOOLS` | The folder that holds `ptxas` in `bin/` and libdevice in `nvvm/libdevice/`, such as a CUDA toolkit |
 | `SY_AMD_TOOLS` | The `lib/llvm` folder of a ROCm |
-| `SY_GPU_TARGETS` | The GPUs the tests are compiled for, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`; empty for none |
+| `SY_GPU_TARGETS` | The GPUs the tests are compiled for and run on, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`; empty for none |
 
 `spir64`, the target of Intel's GPUs, needs no tool beside the front end.
 

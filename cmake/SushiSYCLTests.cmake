@@ -115,7 +115,8 @@ endfunction()
 # Registers one CTest test that runs <program> with <filter>, as shard <index> of <shards>.
 # GoogleTest splits the filtered cases round-robin by GTEST_TOTAL_SHARDS and GTEST_SHARD_INDEX,
 # and the test writes its per-case XML under SY_GTEST_RESULTS_DIR. GTEST_SHUFFLE and
-# GTEST_RANDOM_SEED of the calling environment reach it.
+# GTEST_RANDOM_SEED of the calling environment reach it. More arguments are variables of its
+# environment, <NAME>=<value>.
 function(sushisycl_add_shard_test program name filter labels timeout index shards)
     add_test(NAME ${name}
         COMMAND ${program} --gtest_filter=${filter}
@@ -123,7 +124,7 @@ function(sushisycl_add_shard_test program name filter labels timeout index shard
     set_tests_properties(${name} PROPERTIES
         LABELS "${labels}"
         TIMEOUT ${timeout}
-        ENVIRONMENT "GTEST_TOTAL_SHARDS=${shards};GTEST_SHARD_INDEX=${index}")
+        ENVIRONMENT "GTEST_TOTAL_SHARDS=${shards};GTEST_SHARD_INDEX=${index};${ARGN}")
     # A large shard runs on the real accelerator, of which the resource file CTest gets holds one
     # slot each, so two large shards never share one.
     if("large" IN_LIST labels)
@@ -140,6 +141,11 @@ function(sushisycl_register_size_shards program module size_group)
     list(GET parts 0 prefix)
     list(GET parts 1 label)
     list(GET parts 2 case_timeout)
+    # What a small or medium test promises must not depend on the GPU of the machine.
+    set(environment "")
+    if(NOT label STREQUAL "large")
+        set(environment "SY_DEVICE_FILTER=host")
+    endif()
     string(TOUPPER "${label}" upper)
     sushisycl_count_cases(cases "${prefix}" ${ARGN})
 
@@ -158,7 +164,8 @@ function(sushisycl_register_size_shards program module size_group)
         string(APPEND filter "-${quarantined_filter}")
         math(EXPR quarantined_timeout "${case_timeout} * ${quarantined_cases}")
         sushisycl_add_shard_test(${program} ${program}.${label}_quarantined
-            "${quarantined_filter}" "${label};${module};quarantined" ${quarantined_timeout} 0 1)
+            "${quarantined_filter}" "${label};${module};quarantined" ${quarantined_timeout} 0 1
+            ${environment})
         math(EXPR cases "${cases} - ${quarantined_cases}")
     endif()
     if(cases LESS 1)
@@ -171,7 +178,7 @@ function(sushisycl_register_size_shards program module size_group)
     math(EXPR last "${shards} - 1")
     foreach(index RANGE ${last})
         sushisycl_add_shard_test(${program} ${program}.${label}_shard_${index}of${shards}
-            "${filter}" "${label};${module}" ${timeout} ${index} ${shards})
+            "${filter}" "${label};${module}" ${timeout} ${index} ${shards} ${environment})
     endforeach()
 endfunction()
 
@@ -186,10 +193,60 @@ function(sushisycl_register_sized_tests program module)
     endforeach()
 endfunction()
 
+# Sets <out_vendor> and <out_backend> to the vendor of the GPU target <target> and to the backend
+# that runs its images.
+function(sushisycl_backend_of_target target out_vendor out_backend)
+    foreach(row IN ITEMS "nvidia_gpu_|nvidia|cuda" "amd_gpu_|amd|hip" "spir64|intel|level_zero")
+        string(REPLACE "|" ";" parts "${row}")
+        list(GET parts 0 prefix)
+        if(target MATCHES "^${prefix}")
+            list(GET parts 1 vendor)
+            list(GET parts 2 backend)
+            set(${out_vendor} ${vendor} PARENT_SCOPE)
+            set(${out_backend} ${backend} PARENT_SCOPE)
+            return()
+        endif()
+    endforeach()
+    message(FATAL_ERROR "SY_GPU_TARGETS: no backend runs the target '${target}'.")
+endfunction()
+
+# Registers the cases of <suites> once more for each vendor of SY_GPU_TARGETS, on its GPU: with the
+# label large and the vendor's, and with the vendor's backend alone in SY_DEVICE_FILTER. The cases
+# are counted in the source files that follow, each of which is compiled in two modes.
+function(sushisycl_register_gpu_shards program module suites)
+    set(cases 0)
+    set(patterns "")
+    foreach(suite IN LISTS suites)
+        sushisycl_count_cases(declared "${suite}" ${ARGN})
+        if(declared EQUAL 0)
+            message(FATAL_ERROR "${program}: no kernel source holds the suite '${suite}'.")
+        endif()
+        math(EXPR cases "${cases} + 2 * ${declared}")
+        list(APPEND patterns "${suite}.*")
+    endforeach()
+    list(JOIN patterns ":" filter)
+    math(EXPR shards "(${cases} + ${SY_SHARD_CASES_MEDIUM} - 1) / ${SY_SHARD_CASES_MEDIUM}")
+    math(EXPR timeout "10 * (${cases} + ${shards} - 1) / ${shards}")
+    math(EXPR last "${shards} - 1")
+    set(vendors "")
+    foreach(target IN LISTS SY_GPU_TARGETS)
+        sushisycl_backend_of_target("${target}" vendor backend)
+        if(vendor IN_LIST vendors)
+            continue()
+        endif()
+        list(APPEND vendors ${vendor})
+        foreach(index RANGE ${last})
+            sushisycl_add_shard_test(${program} ${program}.${vendor}_shard_${index}of${shards}
+                "${filter}" "large;${module};${vendor}" ${timeout} ${index} ${shards}
+                "SY_DEVICE_FILTER=${backend}" "SY_SKIP_WITHOUT_DEVICE=1")
+        endforeach()
+    endforeach()
+endfunction()
+
 # sushisycl_add_benchmark(<source> LINK <target>...)
-#   Builds the benchmark program of <source>, named sy_bench_<name> for benchmark_<name>.cpp, against
-#   the LINK targets, into benchmarks/<config>/ of the build tree. It carries the label benchmark and
-#   is never registered with ctest, because a benchmark measures and decides nothing.
+#   Builds the benchmark program of <source>, named sy_bench_<name> for benchmark_<name>.cpp,
+#   against the LINK targets, into benchmarks/<config>/ of the build tree. It carries the label
+#   benchmark and is never registered with ctest, because a benchmark measures and decides nothing.
 function(sushisycl_add_benchmark source)
     cmake_parse_arguments(ARG "" "" "LINK" ${ARGN})
     get_filename_component(file_name "${source}" NAME_WE)
@@ -208,24 +265,30 @@ function(sushisycl_add_benchmark source)
 endfunction()
 
 # sushisycl_add_test_program(<owner> LINK <target>... [SOURCES <file>...] [UNITY_SKIP <file>...]
-#                            [KERNEL_SOURCES <file>...] [ON_GPUS])
+#                            [KERNEL_SOURCES <file>...] [ON_GPUS [GPU_SUITES <suite>...]])
 #
 # Builds sy_<owner>_tests from paths relative to the calling folder, against the LINK targets, with
-# that folder, tests/ and the sushicore package's test support headers on its include path, so a test
-# reaches the package's tolerance helper as "tolerance.hpp". Copies the DLLs it loads beside it,
-# refuses a suite with no size prefix, and registers the cases of every size in shards.
+# that folder, tests/ and the sushicore package's test support headers on its include path, so a
+# test reaches the package's tolerance helper as "tolerance.hpp". Copies the DLLs it loads beside
+# it, refuses a suite with no size prefix, and registers the cases of every size in shards.
 #
 # KERNEL_SOURCES hold tests with kernels. sushisycl++ compiles each once as C++17 and once as
 # C++26, and both are in the program; without a front end for it they are left out. ON_GPUS compiles
-# them for SY_GPU_TARGETS too, which the program's runtime library then runs.
+# them for SY_GPU_TARGETS too, which the program's runtime library then runs. GPU_SUITES are those
+# of their suites whose promises hold on every device; they also run on those GPUs.
 function(sushisycl_add_test_program owner)
-    cmake_parse_arguments(ARG "ON_GPUS" "" "LINK;SOURCES;UNITY_SKIP;KERNEL_SOURCES" ${ARGN})
+    cmake_parse_arguments(ARG "ON_GPUS" ""
+        "LINK;SOURCES;UNITY_SKIP;KERNEL_SOURCES;GPU_SUITES" ${ARGN})
     if(NOT ARG_LINK OR (NOT ARG_SOURCES AND NOT ARG_KERNEL_SOURCES))
         message(FATAL_ERROR "sushisycl_add_test_program(${owner}): LINK and SOURCES are required.")
     endif()
     set(program "sy_${owner}_tests")
     if(NOT SUSHISYCL_KERNEL_FRONT_END)
         set(ARG_KERNEL_SOURCES "")
+        set(ARG_GPU_SUITES "")
+    endif()
+    if(NOT ARG_ON_GPUS OR NOT SY_GPU_TARGETS)
+        set(ARG_GPU_SUITES "")
     endif()
     if(NOT ARG_SOURCES AND NOT ARG_KERNEL_SOURCES)
         return()
@@ -238,6 +301,15 @@ function(sushisycl_add_test_program owner)
     foreach(source IN LISTS ARG_KERNEL_SOURCES)
         list(APPEND kernel_sources "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
     endforeach()
+    if(ARG_GPU_SUITES)
+        set(skipper "${PROJECT_SOURCE_DIR}/tests/skip_without_device.cpp")
+        list(APPEND sources "${skipper}")
+        # The C runtime of Windows calls std::getenv deprecated unless it is told otherwise.
+        set_source_files_properties("${skipper}" PROPERTIES
+            COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS
+            SKIP_PRECOMPILE_HEADERS ON
+            SKIP_UNITY_BUILD_INCLUSION ON)
+    endif()
     set(kernel_objects "")
     if(kernel_sources)
         set(on_gpus "")
@@ -287,6 +359,9 @@ function(sushisycl_add_test_program owner)
     add_dependencies(${program} ${program}_sizes)
 
     sushisycl_register_sized_tests(${program} ${owner} ${sources})
+    if(ARG_GPU_SUITES)
+        sushisycl_register_gpu_shards(${program} ${owner} "${ARG_GPU_SUITES}" ${kernel_sources})
+    endif()
 endfunction()
 
 # sushisycl_add_application_tests(<application> SOURCES <file>...)
@@ -297,7 +372,8 @@ function(sushisycl_add_application_tests application)
         LINK sushisycl_application_${application} ${ARGN})
 endfunction()
 
-# sushisycl_add_module_tests(MODULE <module> [SOURCES <file>...] [KERNEL_SOURCES <file>...]
+# sushisycl_add_module_tests(MODULE <module> [SOURCES <file>...]
+#                            [KERNEL_SOURCES <file>... [GPU_SUITES <suite>...]]
 #                            [RUNTIME] [BENCHMARKS <file>...])
 #   Builds the test program of a module, called from tests/<tier>/<module>/, against the module, and
 #   against SushiSYCL::SushiSYCL when that library compiles the module's sources or RUNTIME asks for
@@ -305,7 +381,7 @@ endfunction()
 #   becomes a benchmark program against the same libraries.
 function(sushisycl_add_module_tests)
     cmake_parse_arguments(ARG "RUNTIME" "MODULE"
-        "SOURCES;KERNEL_SOURCES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
+        "SOURCES;KERNEL_SOURCES;GPU_SUITES;BENCHMARKS;UNITY_SKIP;LINK" ${ARGN})
     if("${ARG_MODULE}" STREQUAL "")
         message(FATAL_ERROR "sushisycl_add_module_tests(): MODULE is required.")
     endif()
@@ -321,6 +397,7 @@ function(sushisycl_add_module_tests)
         LINK ${libraries}
         SOURCES ${ARG_SOURCES}
         KERNEL_SOURCES ${ARG_KERNEL_SOURCES}
+        GPU_SUITES ${ARG_GPU_SUITES}
         UNITY_SKIP ${ARG_UNITY_SKIP}
         ${on_gpus})
     if(runtime_library AND TARGET sy_${ARG_MODULE}_tests)

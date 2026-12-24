@@ -10,4 +10,5 @@ sushisycl_add_module_tests(
         test_barrier_functions.cpp
         test_memory_functions.cpp
         test_submit.cpp
-    KERNEL_SOURCES test_kernel_functions.cpp)
+    KERNEL_SOURCES test_kernel_functions.cpp
+    GPU_SUITES Medium_KernelFunctions)

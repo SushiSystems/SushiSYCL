@@ -23,8 +23,24 @@ Every comparison with a tolerance derives its bound from `tolerance.hpp`, the he
 package ships; `sushi_test_support` puts it on each test program's include path, so a test writes
 `#include "tolerance.hpp"`.
 
+## Which device a test runs on
+
+A small or a medium test runs on the host device, whatever GPU the machine has: CTest sets
+`SY_DEVICE_FILTER=host` for it.
+
 `SY_GPU_TARGETS` names GPUs, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`. The sources of a program
-that loads the runtime library are then compiled for those GPUs as well.
+that loads the runtime library are then compiled for those GPUs as well, and the suites
+`GPU_SUITES` names, whose promises hold on every device, run once more on each vendor's GPU. Their
+tests are named `<program>.<vendor>_shard_<i>of<N>` and carry the label `large` and the vendor's
+name; without such a GPU they are skipped (`skip_without_device.cpp`):
+
+```
+sy build -D SY_GPU_TARGETS=nvidia_gpu_sm_86
+sy test --label large --filter 'Medium_*'
+```
+
+A kernel of such a suite reaches only memory its device can: the elements of a `shared_vector()`
+(`shared_vector.hpp`), a buffer or an allocation of its own.
 
 ## Sources only a device pass reads
 

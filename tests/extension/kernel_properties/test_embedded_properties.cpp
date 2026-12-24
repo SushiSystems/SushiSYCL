@@ -42,6 +42,7 @@
 #include <SushiSYCL/queues/queue.hpp>
 
 #include "language_mode.hpp"
+#include "shared_vector.hpp"
 
 namespace experimental = sycl::ext::oneapi::experimental;
 
@@ -105,13 +106,13 @@ namespace
             }
     };
 
-    /// @brief Runs a @p Kernel over 16 work-items in groups of @p local on the CPU.
+    /// @brief Runs a @p Kernel over 16 work-items in groups of @p local.
     /// @return What the launch threw, or no error once each work-item has seen @p local.
     template <typename Kernel>
     std::error_code outcome_of(std::size_t local)
     {
-        std::vector<int> counts(16, 0);
-        sycl::queue queue(sycl::cpu_selector_v);
+        sycl::queue queue;
+        SharedVector<int> counts = shared_vector(queue, 16, 0);
         try
         {
             queue.parallel_for(sycl::nd_range<1>(16, local), Kernel{{counts.data()}}).wait();
@@ -120,8 +121,16 @@ namespace
         {
             return error.code();
         }
-        EXPECT_EQ(counts, std::vector<int>(16, static_cast<int>(local)));
+        EXPECT_EQ(on_host(counts), std::vector<int>(16, static_cast<int>(local)));
         return {};
+    }
+
+    /// @brief Returns how a launch ends that needs the aspect @p needed.
+    std::error_code outcome_with(sycl::aspect needed)
+    {
+        return sycl::queue().get_device().has(needed)
+                   ? std::error_code()
+                   : make_error_code(sycl::errc::kernel_not_supported);
     }
 } // namespace
 
@@ -146,6 +155,6 @@ TEST(Medium_EmbeddedProperties, SY_IN_MODE(RefuseGroupsOverTheLimit))
 TEST(Medium_EmbeddedProperties, SY_IN_MODE(RefuseADeviceWithoutWhatTheyName))
 {
     EXPECT_EQ(outcome_of<WithOddSubGroups>(4), sycl::errc::kernel_not_supported);
-    EXPECT_EQ(outcome_of<WithAspect<sycl::aspect::cpu>>(4), std::error_code());
-    EXPECT_EQ(outcome_of<WithAspect<sycl::aspect::gpu>>(4), sycl::errc::kernel_not_supported);
+    EXPECT_EQ(outcome_of<WithAspect<sycl::aspect::cpu>>(4), outcome_with(sycl::aspect::cpu));
+    EXPECT_EQ(outcome_of<WithAspect<sycl::aspect::gpu>>(4), outcome_with(sycl::aspect::gpu));
 }

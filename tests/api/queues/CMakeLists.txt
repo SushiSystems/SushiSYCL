@@ -36,4 +36,10 @@ sushisycl_add_module_tests(
         test_queue/test_host_tasks.cpp
         test_queue/test_kernels.cpp
         test_queue/test_profiling.cpp
-        test_queue/test_reductions.cpp)
+        test_queue/test_reductions.cpp
+    GPU_SUITES
+        Medium_QueueBufferCopies
+        Medium_QueueBuffers
+        Medium_QueueGroups
+        Medium_QueueKernels
+        Medium_QueueReductions)

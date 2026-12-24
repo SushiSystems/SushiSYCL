@@ -12,4 +12,5 @@ sushisycl_add_module_tests(
         test_graph_properties.cpp
         test_graph_share.cpp
         test_node.cpp
-    KERNEL_SOURCES test_command_graph/test_nodes.cpp)
+    KERNEL_SOURCES test_command_graph/test_nodes.cpp
+    GPU_SUITES Medium_CommandGraphNodes)

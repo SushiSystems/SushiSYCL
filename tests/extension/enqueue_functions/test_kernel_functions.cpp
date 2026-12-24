@@ -23,7 +23,7 @@
 
 /**
  * @file test_kernel_functions.cpp
- * @brief Tests the functions that launch a kernel on the host device.
+ * @brief Tests the functions that launch a kernel.
  * @author Mustafa Garip
  * @see tests/extension/enqueue_functions/README.md
  */
@@ -32,12 +32,14 @@
 
 #include <gtest/gtest.h>
 
+#include <numeric>
 #include <vector>
 
 #include <SushiSYCL/group_algorithms/function_objects.hpp>
 #include <SushiSYCL/reduction/reduction.hpp>
 
 #include "language_mode.hpp"
+#include "shared_vector.hpp"
 
 namespace experimental = sycl::ext::oneapi::experimental;
 
@@ -46,52 +48,47 @@ class NamedFunctionKernel;
 
 namespace
 {
-    /// @brief Holds the numbers 1 to 32 in a queue that runs its commands in order.
-    class Medium_KernelFunctions : public ::testing::Test
+    /// @brief Returns the numbers 1 to 32 for the kernels of @p queue.
+    SharedVector<int> first_numbers(const sycl::queue& queue)
     {
-        protected:
-            void SetUp() override
-            {
-                for (std::size_t index = 0; index < numbers_.size(); ++index)
-                {
-                    numbers_[index] = static_cast<int>(index) + 1;
-                }
-            }
-
-            sycl::queue queue_{sycl::property::queue::in_order{}};
-            std::vector<int> numbers_ = std::vector<int>(32, 0);
-            int sum_ = 0;
-    };
+        SharedVector<int> numbers = shared_vector(queue, 32, 0);
+        std::iota(numbers.begin(), numbers.end(), 1);
+        return numbers;
+    }
 } // namespace
 
-TEST_F(Medium_KernelFunctions, SY_IN_MODE(RunInAQueue))
+TEST(Medium_KernelFunctions, SY_IN_MODE(RunInAQueue))
 {
-    int* const number = numbers_.data();
-    experimental::single_task<NamedFunctionKernel>(queue_,
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    SharedVector<int> numbers = first_numbers(queue);
+    int* const number = numbers.data();
+    experimental::single_task<NamedFunctionKernel>(queue,
                                                    [=]
                                                    {
                                                        number[0] = 100;
                                                    });
-    experimental::parallel_for(queue_, sycl::range<1>(32),
+    experimental::parallel_for(queue, sycl::range<1>(32),
                                [=](sycl::id<1> index)
                                {
                                    number[index] *= 2;
                                });
-    experimental::nd_launch(queue_, sycl::nd_range<1>(32, 8),
+    experimental::nd_launch(queue, sycl::nd_range<1>(32, 8),
                             [=](sycl::nd_item<1> item)
                             {
                                 number[item.get_global_id(0)] +=
                                     static_cast<int>(item.get_local_range(0));
                             });
-    queue_.wait();
-    EXPECT_EQ(numbers_[0], 208);
-    EXPECT_EQ(numbers_[31], 72);
+    queue.wait();
+    EXPECT_EQ(numbers[0], 208);
+    EXPECT_EQ(numbers[31], 72);
 }
 
-TEST_F(Medium_KernelFunctions, SY_IN_MODE(RunInACommandGroupWithAConfiguration))
+TEST(Medium_KernelFunctions, SY_IN_MODE(RunInACommandGroupWithAConfiguration))
 {
-    int* const number = numbers_.data();
-    queue_.submit(
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    SharedVector<int> numbers = first_numbers(queue);
+    int* const number = numbers.data();
+    queue.submit(
         [&](sycl::handler& group)
         {
             experimental::parallel_for(group, experimental::launch_config(sycl::range<1>(32)),
@@ -100,7 +97,7 @@ TEST_F(Medium_KernelFunctions, SY_IN_MODE(RunInACommandGroupWithAConfiguration))
                                            number[index] *= 3;
                                        });
         });
-    queue_.submit(
+    queue.submit(
         [&](sycl::handler& group)
         {
             experimental::nd_launch(group, experimental::launch_config(sycl::nd_range<1>(32, 4)),
@@ -109,41 +106,46 @@ TEST_F(Medium_KernelFunctions, SY_IN_MODE(RunInACommandGroupWithAConfiguration))
                                         number[item.get_global_id(0)] += 1;
                                     });
         });
-    queue_.wait();
-    EXPECT_EQ(numbers_[0], 4);
-    EXPECT_EQ(numbers_[31], 97);
+    queue.wait();
+    EXPECT_EQ(numbers[0], 4);
+    EXPECT_EQ(numbers[31], 97);
 }
 
-TEST_F(Medium_KernelFunctions, SY_IN_MODE(TakeReductionsBehindTheKernel))
+TEST(Medium_KernelFunctions, SY_IN_MODE(TakeReductionsBehindTheKernel))
 {
-    const int* const number = numbers_.data();
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    const SharedVector<int> numbers = first_numbers(queue);
+    const int* const number = numbers.data();
+    SharedVector<int> total = shared_vector(queue, 1, 0);
     experimental::parallel_for(
-        queue_, sycl::range<1>(32),
+        queue, sycl::range<1>(32),
         [=](sycl::id<1> index, auto& sum)
         {
             sum += number[index];
         },
-        sycl::reduction(&sum_, sycl::plus<>()));
-    queue_.wait();
-    EXPECT_EQ(sum_, 528);
+        sycl::reduction(total.data(), sycl::plus<>()));
+    queue.wait();
+    EXPECT_EQ(total[0], 528);
 }
 
-TEST_F(Medium_KernelFunctions, SY_IN_MODE(RunAHostTask))
+TEST(Medium_KernelFunctions, SY_IN_MODE(RunAHostTask))
 {
-    experimental::host_task(queue_,
-                            [this]
+    sycl::queue queue{sycl::property::queue::in_order{}};
+    int number = 0;
+    experimental::host_task(queue,
+                            [&number]
                             {
-                                sum_ = 5;
+                                number = 5;
                             });
-    queue_.submit(
-        [this](sycl::handler& group)
+    queue.submit(
+        [&](sycl::handler& group)
         {
             experimental::host_task(group,
-                                    [this]
+                                    [&number]
                                     {
-                                        sum_ *= 2;
+                                        number *= 2;
                                     });
         });
-    queue_.wait();
-    EXPECT_EQ(sum_, 10);
+    queue.wait();
+    EXPECT_EQ(number, 10);
 }

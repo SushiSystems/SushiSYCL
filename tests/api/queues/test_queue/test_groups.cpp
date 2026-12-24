@@ -44,6 +44,7 @@
 #include <SushiSYCL/group_algorithms/group_reductions.hpp>
 
 #include "language_mode.hpp"
+#include "shared_vector.hpp"
 
 /// @brief Names a kernel.
 class NamedQueueGroups;
@@ -94,14 +95,14 @@ namespace
             }
     };
 
-    /// @brief Returns the code of the exception a launch of @p kernel throws.
+    /// @brief Returns the code of the exception a launch of @p kernel over @p range throws.
     template <typename Kernel>
-    std::error_code refusal_of(const Kernel& kernel)
+    std::error_code refusal_of(const sycl::nd_range<1>& range, const Kernel& kernel)
     {
         sycl::queue queue;
         try
         {
-            queue.parallel_for(sycl::nd_range<1>(64, 64), kernel).wait();
+            queue.parallel_for(range, kernel).wait();
         }
         catch (const sycl::exception& error)
         {
@@ -162,7 +163,7 @@ struct SushiSYCL::KernelNeeds<RunsTogetherWithoutGroups> : SushiSYCL::KernelNeed
 TEST(Medium_QueueGroups, SY_IN_MODE(RunEachWorkItemOnceWithItsPlace))
 {
     sycl::queue queue;
-    std::vector<std::size_t> places(6 * 8 * 10, 0);
+    SharedVector<std::size_t> places = shared_vector<std::size_t>(queue, 6 * 8 * 10, 0);
     queue
         .parallel_for<NamedQueueGroups>(sycl::nd_range<3>({6, 8, 10}, {3, 2, 5}),
                                         [place = places.data()](sycl::nd_item<3> item)
@@ -183,8 +184,8 @@ TEST(Medium_QueueGroups, SY_IN_MODE(WaitForEachOtherAndReduce))
 {
     constexpr std::size_t K_SIZE = 64;
     sycl::queue queue;
-    std::vector<int> numbers(K_SIZE * 100, 0);
-    std::vector<int> sums(numbers.size(), 0);
+    SharedVector<int> numbers = shared_vector(queue, K_SIZE * 100, 0);
+    SharedVector<int> sums = shared_vector(queue, numbers.size(), 0);
     const sycl::event filled = queue.fill(numbers.data(), 1, numbers.size());
     queue
         .parallel_for(sycl::nd_range<1>(numbers.size(), K_SIZE), filled,
@@ -199,7 +200,7 @@ TEST(Medium_QueueGroups, SY_IN_MODE(WaitForEachOtherAndReduce))
                                                              sycl::plus<>());
                       })
         .wait();
-    EXPECT_EQ(sums, std::vector<int>(sums.size(), 64 + 63 * 32));
+    EXPECT_EQ(on_host(sums), std::vector<int>(sums.size(), 64 + 63 * 32));
 }
 
 TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWhenTheyDoNotFit))
@@ -213,38 +214,42 @@ TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWhenTheyDoNotFit))
 TEST(Medium_QueueGroups, SY_IN_MODE(RunNothingOverAnEmptyRange))
 {
     sycl::queue queue;
-    int runs = 0;
+    SharedVector<int> runs = shared_vector(queue, 1, 0);
     queue
         .parallel_for(sycl::nd_range<1>(0, 4),
-                      [run = &runs](sycl::nd_item<1>)
+                      [run = runs.data()](sycl::nd_item<1>)
                       {
                           ++*run;
                       })
         .wait();
-    EXPECT_EQ(runs, 0);
+    EXPECT_EQ(runs[0], 0);
 }
 
 TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWithSubGroupsTheDeviceDoesNotHave))
 {
-    EXPECT_EQ(refusal_of(NeedsSubGroupsOf<32>{}), std::error_code());
-    EXPECT_EQ(refusal_of(NeedsSubGroupsOf<7>{}), sycl::errc::kernel_not_supported);
+    EXPECT_EQ(refusal_of({64, 64}, NeedsSubGroupsOf<32>{}), std::error_code());
+    EXPECT_EQ(refusal_of({64, 64}, NeedsSubGroupsOf<7>{}), sycl::errc::kernel_not_supported);
 }
 
 TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWithMoreProgressThanTheDevicePromises))
 {
-    EXPECT_EQ(refusal_of(NeedsSubGroupProgress{}), sycl::errc::feature_not_supported);
+    EXPECT_EQ(refusal_of({64, 64}, NeedsSubGroupProgress{}), sycl::errc::feature_not_supported);
 }
 
 TEST(Medium_QueueGroups, SY_IN_MODE(RunAtOnceWhenTheirKernelWaitsForAllOfThem))
 {
     sycl::queue queue;
     const std::size_t groups = queue.get_device().get_info<sycl::info::device::max_compute_units>();
-    int arrived = 0;
-    queue.parallel_for(sycl::nd_range<1>(groups, 1), MeetsOtherGroups{&arrived}).wait();
-    EXPECT_EQ(arrived, static_cast<int>(groups));
-    EXPECT_THROW(
-        queue.parallel_for(sycl::nd_range<1>(groups + 1, 1), MeetsOtherGroups{&arrived}).wait(),
-        sycl::exception);
+    SharedVector<int> arrived = shared_vector(queue, 1, 0);
+    queue.parallel_for(sycl::nd_range<1>(groups, 1), MeetsOtherGroups{arrived.data()}).wait();
+    EXPECT_EQ(arrived[0], static_cast<int>(groups));
+}
+
+TEST(Medium_QueueGroups, SY_IN_MODE(AreRefusedWhenMoreWaitForEachOtherThanRunAtOnce))
+{
+    // No device runs a million work-groups at once.
+    EXPECT_EQ(refusal_of(sycl::nd_range<1>(1 << 20, 1), MeetsOtherGroups{nullptr}),
+              sycl::errc::nd_range);
 }
 
 TEST(Medium_QueueGroups, SY_IN_MODE(ThatWaitForEachOtherNeedASize))

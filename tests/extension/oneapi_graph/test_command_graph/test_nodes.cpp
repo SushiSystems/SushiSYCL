@@ -39,6 +39,7 @@
 
 #include "extension/thrown_code.hpp"
 #include "language_mode.hpp"
+#include "shared_vector.hpp"
 
 namespace experimental = sycl::ext::oneapi::experimental;
 using experimental::command_graph;
@@ -79,49 +80,49 @@ namespace
 
 TEST(Medium_CommandGraphNodes, SY_IN_MODE(RunBehindTheNodesTheyDependOn))
 {
-    sycl::queue queue(sycl::cpu_selector_v);
-    std::vector<int> numbers(K_COUNT, 1);
+    sycl::queue queue;
+    SharedVector<int> numbers = shared_vector(queue, K_COUNT, 1);
     command_graph graph{queue.get_context(), queue.get_device()};
     const experimental::node first = graph.add(add_to(numbers.data(), 2));
     graph.add(double_all(numbers.data()), {depends_on(first)});
     EXPECT_EQ(numbers.front(), 1) << "Nothing runs before a launch.";
     auto executable = graph.finalize();
     queue.ext_oneapi_graph(executable).wait();
-    EXPECT_EQ(numbers, std::vector<int>(K_COUNT, 6));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(K_COUNT, 6));
     queue.ext_oneapi_graph(executable).wait();
-    EXPECT_EQ(numbers, std::vector<int>(K_COUNT, 16));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(K_COUNT, 16));
 }
 
 TEST(Medium_CommandGraphNodes, SY_IN_MODE(MayHaveNoWork))
 {
-    sycl::queue queue(sycl::cpu_selector_v);
-    std::vector<int> numbers(K_COUNT, 1);
+    sycl::queue queue;
+    SharedVector<int> numbers = shared_vector(queue, K_COUNT, 1);
     command_graph graph{queue};
     const experimental::node first = graph.add(add_to(numbers.data(), 2));
     const experimental::node joined = graph.add({depends_on(std::vector{first})});
     graph.add(double_all(numbers.data()), {depends_on(joined)});
     auto executable = graph.finalize();
     queue.ext_oneapi_graph(executable).wait();
-    EXPECT_EQ(numbers, std::vector<int>(K_COUNT, 6));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(K_COUNT, 6));
 }
 
 TEST(Medium_CommandGraphNodes, SY_IN_MODE(StayOutOfAnExecutableMadeBefore))
 {
-    sycl::queue queue(sycl::cpu_selector_v);
-    std::vector<int> numbers(K_COUNT, 1);
+    sycl::queue queue;
+    SharedVector<int> numbers = shared_vector(queue, K_COUNT, 1);
     command_graph graph{queue};
     const experimental::node first = graph.add(add_to(numbers.data(), 1));
     auto executable = graph.finalize();
     graph.add(double_all(numbers.data()), {depends_on(first)});
     queue.ext_oneapi_graph(executable).wait();
-    EXPECT_EQ(numbers, std::vector<int>(K_COUNT, 2));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(K_COUNT, 2));
 }
 
 TEST(Medium_CommandGraphNodes, SY_IN_MODE(TakeOtherArgumentsInAnUpdate))
 {
-    sycl::queue queue(sycl::cpu_selector_v);
-    std::vector<int> numbers(K_COUNT, 1);
-    std::vector<int> others(K_COUNT, 10);
+    sycl::queue queue;
+    SharedVector<int> numbers = shared_vector(queue, K_COUNT, 1);
+    SharedVector<int> others = shared_vector(queue, K_COUNT, 10);
     command_graph graph{queue};
     graph.add(add_to(numbers.data(), 1));
     command_graph next{queue};
@@ -130,14 +131,14 @@ TEST(Medium_CommandGraphNodes, SY_IN_MODE(TakeOtherArgumentsInAnUpdate))
     queue.ext_oneapi_graph(executable);
     executable.update(next);
     queue.ext_oneapi_graph(executable).wait();
-    EXPECT_EQ(numbers, std::vector<int>(K_COUNT, 2));
-    EXPECT_EQ(others, std::vector<int>(K_COUNT, 15));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(K_COUNT, 2));
+    EXPECT_EQ(on_host(others), std::vector<int>(K_COUNT, 15));
 }
 
 TEST(Medium_CommandGraphNodes, SY_IN_MODE(StayWhenAnUpdateIsRefused))
 {
-    sycl::queue queue(sycl::cpu_selector_v);
-    std::vector<int> numbers(K_COUNT, 1);
+    sycl::queue queue;
+    SharedVector<int> numbers = shared_vector(queue, K_COUNT, 1);
     command_graph graph{queue};
     const experimental::node first = graph.add(add_to(numbers.data(), 1));
     auto fixed = graph.finalize();
@@ -156,5 +157,5 @@ TEST(Medium_CommandGraphNodes, SY_IN_MODE(StayWhenAnUpdateIsRefused))
                   }),
               sycl::errc::invalid);
     queue.ext_oneapi_graph(executable).wait();
-    EXPECT_EQ(numbers, std::vector<int>(K_COUNT, 2));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(K_COUNT, 2));
 }

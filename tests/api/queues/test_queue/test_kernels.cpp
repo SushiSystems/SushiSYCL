@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "language_mode.hpp"
+#include "shared_vector.hpp"
 
 /// @brief Names a kernel.
 class NamedQueueKernel;
@@ -43,7 +44,7 @@ class NamedQueueKernel;
 TEST(Medium_QueueKernels, SY_IN_MODE(RunOncePerItemWithItsPlace))
 {
     sycl::queue queue;
-    std::vector<std::size_t> places(3 * 5 * 7, 0);
+    SharedVector<std::size_t> places = shared_vector<std::size_t>(queue, 3 * 5 * 7, 0);
     std::size_t* const place = places.data();
     queue
         .parallel_for(sycl::range<3>(3, 5, 7),
@@ -61,7 +62,7 @@ TEST(Medium_QueueKernels, SY_IN_MODE(RunOncePerItemWithItsPlace))
 TEST(Medium_QueueKernels, SY_IN_MODE(TakeAnIdANumberOrAnItem))
 {
     sycl::queue queue{sycl::property::queue::in_order{}};
-    std::vector<int> numbers(1000, 0);
+    SharedVector<int> numbers = shared_vector(queue, 1000, 0);
     int* const number = numbers.data();
     queue.parallel_for(1000,
                        [=](sycl::id<1> index)
@@ -84,14 +85,14 @@ TEST(Medium_QueueKernels, SY_IN_MODE(TakeAnIdANumberOrAnItem))
                            number[item.get_linear_id()] += 1000;
                        });
     queue.wait();
-    EXPECT_EQ(numbers, std::vector<int>(1000, 1111));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(1000, 1111));
 }
 
 TEST(Medium_QueueKernels, SY_IN_MODE(RunASingleTaskOnce))
 {
     sycl::queue queue;
-    int runs = 0;
-    int* const run = &runs;
+    SharedVector<int> runs = shared_vector(queue, 1, 0);
+    int* const run = runs.data();
     queue
         .single_task<NamedQueueKernel>(
             [=]
@@ -99,13 +100,13 @@ TEST(Medium_QueueKernels, SY_IN_MODE(RunASingleTaskOnce))
                 ++*run;
             })
         .wait();
-    EXPECT_EQ(runs, 1);
+    EXPECT_EQ(runs[0], 1);
 }
 
 TEST(Medium_QueueKernels, SY_IN_MODE(RunBehindTheCommandsTheyDependOn))
 {
     sycl::queue queue;
-    std::vector<int> numbers(4096, 0);
+    SharedVector<int> numbers = shared_vector(queue, 4096, 0);
     int* const number = numbers.data();
     sycl::event last = queue.fill(number, 1, numbers.size());
     for (int round = 0; round < 10; ++round)
@@ -117,22 +118,22 @@ TEST(Medium_QueueKernels, SY_IN_MODE(RunBehindTheCommandsTheyDependOn))
                                   });
     }
     last.wait();
-    EXPECT_EQ(numbers, std::vector<int>(4096, 1024));
+    EXPECT_EQ(on_host(numbers), std::vector<int>(4096, 1024));
 }
 
 TEST(Medium_QueueKernels, SY_IN_MODE(FillWithAPatternOfEightBytes))
 {
     sycl::queue queue;
-    std::vector<double> numbers(100, 0.0);
+    SharedVector<double> numbers = shared_vector(queue, 100, 0.0);
     queue.fill(numbers.data(), 2.5, numbers.size()).wait();
-    EXPECT_EQ(numbers, std::vector<double>(100, 2.5));
+    EXPECT_EQ(on_host(numbers), std::vector<double>(100, 2.5));
 }
 
 TEST(Medium_QueueKernels, SY_IN_MODE(RunNothingOverAnEmptyRange))
 {
     sycl::queue queue;
-    int runs = 0;
-    int* const run = &runs;
+    SharedVector<int> runs = shared_vector(queue, 1, 0);
+    int* const run = runs.data();
     queue
         .parallel_for(sycl::range<2>(4, 0),
                       [=](sycl::id<2>)
@@ -140,5 +141,5 @@ TEST(Medium_QueueKernels, SY_IN_MODE(RunNothingOverAnEmptyRange))
                           ++*run;
                       })
         .wait();
-    EXPECT_EQ(runs, 0);
+    EXPECT_EQ(runs[0], 0);
 }
