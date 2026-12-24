@@ -46,7 +46,7 @@ class GroupKernel;
 /// @brief Names the kernel that fixes its sizes.
 class FixedKernel;
 
-namespace
+namespace DeviceInvokerCheck
 {
     /// @brief Calls a kernel with the last index of a plane.
     struct PlaneShape
@@ -107,11 +107,11 @@ namespace
     struct WriteFixedItem : WriteItem
     {
     };
-} // namespace
+} // namespace DeviceInvokerCheck
 
 /// @brief Fixes groups of 4 by 32 work-items and sub-groups of 32.
 template <>
-struct SushiSYCL::KernelNeeds<WriteFixedItem>
+struct SushiSYCL::KernelNeeds<DeviceInvokerCheck::WriteFixedItem>
 {
         static constexpr GroupNeeds K_GROUPS{2, {{1, 4, 32}}, {{0, 0, 0}}, 0};
         static constexpr DeviceNeeds K_DEVICE{32, nullptr, 0};
@@ -120,6 +120,7 @@ struct SushiSYCL::KernelNeeds<WriteFixedItem>
 /// @brief Launches each kernel, which makes the front end compile them.
 void launch_each(SushiSYCL::KernelEntry& entry, std::uint64_t* results)
 {
+    using namespace DeviceInvokerCheck;
     entry.enter<RangeKernel>(
         SushiSYCL::LaunchArgument<PlaneShape, WriteItem>{{{{1, 4, 4}}}, {results}});
     entry.enter<GroupKernel>(

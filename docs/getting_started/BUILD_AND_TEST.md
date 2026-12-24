@@ -146,7 +146,7 @@ Compiling kernels for a GPU takes the tools of its vendor. `nvidia_tools` and `a
 | --- | --- |
 | `SY_NVIDIA_TOOLS` | The folder that holds `ptxas` in `bin/` and libdevice in `nvvm/libdevice/`, such as a CUDA toolkit |
 | `SY_AMD_TOOLS` | The `lib/llvm` folder of a ROCm |
-| `SY_GPU_TARGETS` | The GPUs the tests are compiled for and run on, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036`; empty for none |
+| `SY_GPU_TARGETS` | The GPUs the tests are compiled for and run on, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036;spir64`, the last for Intel; empty for none |
 
 `spir64`, the target of Intel's GPUs, needs no tool beside the front end.
 

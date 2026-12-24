@@ -236,9 +236,13 @@ function(sushisycl_register_gpu_shards program module suites)
         endif()
         list(APPEND vendors ${vendor})
         foreach(index RANGE ${last})
-            sushisycl_add_shard_test(${program} ${program}.${vendor}_shard_${index}of${shards}
+            set(shard ${program}.${vendor}_shard_${index}of${shards})
+            sushisycl_add_shard_test(${program} ${shard}
                 "${filter}" "large;${module};${vendor}" ${timeout} ${index} ${shards}
                 "SY_DEVICE_FILTER=${backend}" "SY_SKIP_WITHOUT_DEVICE=1")
+            # GoogleTest calls a run passed when skip_without_device.cpp skips all of it.
+            set_tests_properties(${shard} PROPERTIES
+                SKIP_REGULAR_EXPRESSION "SY_DEVICE_FILTER leaves no device")
         endforeach()
     endforeach()
 endfunction()
