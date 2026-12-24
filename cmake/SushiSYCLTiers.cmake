@@ -54,6 +54,7 @@ set(SUSHISYCL_MODULE_TIERS
     group_progress      runtime
     external_resources  runtime
     peer_access         runtime
+    graph               runtime
     work_group_runner   backend
     allocation_table    backend
     launch_groups       backend
@@ -256,7 +257,10 @@ set(SUSHISYCL_SAME_TIER_EDGES
     backend_interface   kernel_slots
     recording_backend   kernel_slots
     external_resources  backend_interface
-    peer_access         backend_interface)
+    peer_access         backend_interface
+    graph               backend_interface
+    graph               submission
+    graph               usm)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

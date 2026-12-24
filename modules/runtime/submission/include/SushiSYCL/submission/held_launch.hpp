@@ -58,6 +58,12 @@ namespace SushiSYCL::Runtime
                 return launch_;
             }
 
+            /// @brief Returns the copy of the kernel object, for a change before the launch is given.
+            [[nodiscard]] void* argument() noexcept
+            {
+                return argument_.get();
+            }
+
         private:
             /// @brief Frees bytes that were allocated with an alignment.
             struct FreeAligned

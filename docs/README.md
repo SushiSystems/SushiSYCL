@@ -62,7 +62,8 @@ lists what is missing.
   [`intel_device_info`](../modules/runtime/intel_device_info/README.md),
   [`group_progress`](../modules/runtime/group_progress/README.md),
   [`external_resources`](../modules/runtime/external_resources/README.md),
-  [`peer_access`](../modules/runtime/peer_access/README.md)
+  [`peer_access`](../modules/runtime/peer_access/README.md),
+  [`graph`](../modules/runtime/graph/README.md)
 - backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
   [`allocation_table`](../modules/backend/allocation_table/README.md),
   [`launch_groups`](../modules/backend/launch_groups/README.md),
