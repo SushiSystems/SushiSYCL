@@ -96,10 +96,18 @@ own backlog, cited here by its ID once filed.
 sources with SushiSYCL's headers and the flags of their own builds; nothing was compiled to code,
 linked or run. Every source passed. The host pass took 30 sources of sushiruntime, its 5 with
 graphs, and 60 of sushiblas. The device passes for NVIDIA, AMD and Intel took 12 of sushiblas each,
-and those for NVIDIA and AMD 2 of sushiruntime. sushiai and sushiengine were not read.
-sushiruntime's probe for Vulkan sharing asks for `SYCL_EXT_ONEAPI_BINDLESS_IMAGES` alone, which
-SushiSYCL leaves undefined, so it has to ask for SushiSYCL's two macros too. Phases 2 and 3 wait for
-phase 1 here to build at all.
+and those for NVIDIA and AMD 2 of sushiruntime. sushiai and sushiengine were not read. Phase 3 waits
+for phase 1 here to build at all.
+
+**sushiruntime builds on SushiSYCL, read on 2026-12-25.** Its CLI and CMake take `sushisycl` as a
+toolchain, from an installed package it is told of, so phase 2 did not wait for phase 1. The Debug
+tree for `nvidia_gpu_sm_86` and `host` builds on Windows. All 42 small and 43 medium test programs
+pass, with 713 cases of the medium ones run and 26 skipped, and so do the 6 large cases that need
+the RTX 3080 Ti alone. The 4 that need an AMD GPU beside it were skipped, because the machine's
+driver is too old for HIP. The other large cases, Linux and the Release build were not run, and the
+changes are not in a release of sushiruntime. The build found three faults of SushiSYCL, now fixed:
+a Debug package no consumer that pins its binary interface could link, extension macros
+`<sycl/sycl.hpp>` did not define, and the kinds of handles of Linux on a GPU under Windows.
 
 **The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
 `windows-latest` and `ubuntu-latest`. Each job compiles for `nvidia_gpu_sm_86` and `host`, fetches
@@ -201,7 +209,7 @@ holds the output of every criterion's run.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | sushicore offers the sushisycl toolchain from one toolchain table | planned |
-| 2 | sushiruntime builds and passes its tests on SushiSYCL | planned |
+| 2 | sushiruntime builds and passes its tests on SushiSYCL | building |
 | 3 | sushiblas builds and passes its tests on SushiSYCL | planned |
 | 4 | sushiai builds and passes its tests on SushiSYCL | planned |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |

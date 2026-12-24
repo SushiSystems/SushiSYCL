@@ -82,6 +82,30 @@ precompiled header the two take about the same: 4.22 s of the 4.65 s are the two
 `<sycl/sycl.hpp>`. So the gain is the precompiled header, whose two files take 4.1 to 4.6 s once
 and 37 MB. DPC++'s driver wrote none for a GPU target: its bundler refused the file type `pch`.
 
+### SushiRuntime's Debug build
+
+SushiRuntime at v0.10.0 with its SushiSYCL toolchain, on the same machine on 2026-12-25. DPC++
+compiles for `spir64` and `nvidia_gpu_sm_86`, SushiSYCL for `nvidia_gpu_sm_86` and `host`, so both
+make code for the CPU and the GPU. No header is precompiled. Another build kept the machine busy, so
+the numbers are processor time, the two toolchains in turn: the lower of two runs for the first two
+rows, one run for the others.
+
+| Source | DPC++ | SushiSYCL |
+| --- | --- | --- |
+| `runtime_context.cpp`, no kernel | 4.73 s | 3.94 s |
+| `runtime_probe_kernels.cpp`, `-O3` | 10.98 s | 6.12 s |
+| `test_dynamic.cpp`, test kernels | 21.77 s | 20.12 s |
+| `test_graph.cpp`, test kernels | 27.95 s | 26.52 s |
+
+The links differ more. In the last full build of the DPC++ tree 25 links of device code took 132 s,
+the longest 33 s for a test program and 25 s for `sushiruntime.dll`. SushiSYCL's 28 links took 14 s,
+the longest 2 s. So a one-file edit in the library costs DPC++ that device link too.
+
+`test_graph.cpp` costs 14.6 s for `host` alone and 25.5 s for `nvidia_gpu_sm_86` alone, which holds
+a host pass too, and the elapsed time was 1 s above that. The host pass and the GPU's are
+about equal and run one after the other, so passes that overlap would save close to half of a
+one-file rebuild there.
+
 ### SushiSYCL's own kernel tests, built by CMake
 
 The 57 objects of the tests with kernels, all rebuilt by `sy build` at 12 jobs in a Debug tree on
