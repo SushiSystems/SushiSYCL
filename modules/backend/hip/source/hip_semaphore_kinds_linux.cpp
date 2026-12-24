@@ -30,6 +30,8 @@
 
 #include "hip_semaphore_kinds.hpp"
 
+#if defined(__linux__)
+
 namespace SushiSYCL::HipBackend
 {
     std::vector<Runtime::ExternalSemaphoreKind> hip_semaphore_kinds()
@@ -37,3 +39,5 @@ namespace SushiSYCL::HipBackend
         return {};
     }
 } // namespace SushiSYCL::HipBackend
+
+#endif

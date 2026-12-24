@@ -36,4 +36,5 @@ sushisycl_add_module_tests(
         test_gpu_device/test_streams.cpp
         test_gpu_traits.cpp
         test_node_graph_calls.cpp
-        test_platform_handles.cpp)
+        test_platform_handles/test_handles_linux.cpp
+        test_platform_handles/test_handles_windows.cpp)

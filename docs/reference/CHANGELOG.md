@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — gpu_driver: Fixed memory and semaphores of Vulkan on Windows, where a GPU listed the kinds of handles Linux has and refused every NT handle (`modules/backend/gpu_driver/`, `modules/backend/hip/`).
 - 2026-12-25 — spec_headers: Fixed the `SUSHISYCL_EXT_...` macros, which a program saw only after it had included the header of the extension; `<sycl/sycl.hpp>` defines them (`modules/umbrella/spec_headers/`).
 - 2026-12-25 — package: Fixed the package of a Debug build, which a consumer that maps its Debug build to Release packages, as every Sushi repository does, could not link (`cmake/`).
 - 2026-12-25 — package: Fixed `add_sycl_to_target()` with `SOURCES` in a target that precompiles headers, whose build stopped; those sources now do without them (`cmake/`).

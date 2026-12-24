@@ -62,6 +62,30 @@ function(sushisycl_add_header_check module include_root)
     endif()
 endfunction()
 
+# Refuses a source named for one platform that lacks that platform's guard. Every source is compiled
+# on both platforms, and a linker takes the first of two equal functions without a word.
+function(sushisycl_check_platform_sources module)
+    foreach(source IN LISTS ARGN)
+        if(source MATCHES "_linux\\.cpp$")
+            set(macro "__linux__")
+        elseif(source MATCHES "_windows\\.cpp$")
+            set(macro "_WIN32")
+        else()
+            continue()
+        endif()
+        set(path "${CMAKE_CURRENT_SOURCE_DIR}/source/${source}")
+        # An edit of the source runs the configure step, and with it this check, again.
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+        file(STRINGS "${path}" guard REGEX "^#if defined\\(${macro}\\)"
+             LIMIT_COUNT 1)
+        if(NOT guard)
+            message(FATAL_ERROR
+                "sushisycl_add_module(${module}): ${source} needs '#if defined(${macro})' around "
+                "its code.")
+        endif()
+    endforeach()
+endfunction()
+
 # Declares the target of an INTERNAL module that has sources, as a static library that exports
 # nothing from the library or the program that links it.
 function(sushisycl_add_internal_library target)
@@ -117,6 +141,8 @@ function(sushisycl_add_module)
     set(target "sushisycl_module_${ARG_NAME}")
     set(include_root "${CMAKE_CURRENT_SOURCE_DIR}/include")
     set(scope INTERFACE)
+    sushisycl_check_platform_sources("${ARG_NAME}" ${ARG_SOURCES})
+
     if(ARG_INTERNAL AND ARG_SOURCES)
         sushisycl_add_internal_library(${target} ${ARG_SOURCES})
         set(scope PUBLIC)

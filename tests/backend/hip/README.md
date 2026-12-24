@@ -8,6 +8,8 @@
   change in place.
 - `test_hip_backend/test_devices.cpp`: which devices are listed, and none without HIP or with waves
   of 64; what a device answers about itself.
+- `test_hip_backend/test_semaphores_linux.cpp`, `test_hip_backend/test_semaphores_windows.cpp`: no
+  semaphore on Linux and binary ones on Windows, each compiled to nothing on the other.
 - `test_hip_library.cpp`: HIP is found on the machine, or the reason is told.
 - `compile_driver_api.cpp`: the declarations and the signatures match HIP's header, where ROCm is
   installed.

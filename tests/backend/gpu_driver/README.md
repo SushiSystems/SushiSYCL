@@ -24,7 +24,8 @@ them.
 - `test_gpu_device/test_kernels.cpp`: an image is loaded once, the next code is tried when the
   device refuses one, and an unregistered image is unloaded.
 - `test_gpu_traits.cpp`: the answers that follow from a driver's words.
-- `test_platform_handles.cpp`: the handles of memory and semaphores belong to one platform.
+- `test_platform_handles/`: the kinds of handles to memory and semaphores, one source for Linux and
+  one for Windows, each compiled to nothing on the other.
 - `compile_driver_handles.cpp`: one kind of handle does not become another.
 - `compile_gpu_driver.cpp`: a driver has one owner, who can hand it on.
 - `compile_command_calls.cpp`, `compile_stream_calls.cpp`, `compile_cooperative_calls.cpp`,

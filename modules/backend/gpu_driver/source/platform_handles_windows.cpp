@@ -30,6 +30,8 @@
 
 #include <SushiSYCL/gpu_driver/platform_handles.hpp>
 
+#if defined(_WIN32)
+
 namespace SushiSYCL::GpuBackend
 {
     Runtime::ExternalMemoryKind platform_memory_kind() noexcept
@@ -47,3 +49,5 @@ namespace SushiSYCL::GpuBackend
         return Runtime::ExternalSemaphoreKind::TimelineNtHandle;
     }
 } // namespace SushiSYCL::GpuBackend
+
+#endif

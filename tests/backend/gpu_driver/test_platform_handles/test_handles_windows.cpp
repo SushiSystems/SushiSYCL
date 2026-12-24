@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_platform_handles.cpp                                              */
+/* test_handles_windows.cpp                                               */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,8 +22,8 @@
 /**************************************************************************/
 
 /**
- * @file test_platform_handles.cpp
- * @brief Tests which handles Vulkan gives out here.
+ * @file test_handles_windows.cpp
+ * @brief Tests which handles Vulkan gives out on Windows.
  * @author Mustafa Garip
  * @see tests/backend/gpu_driver/README.md
  */
@@ -32,17 +32,17 @@
 
 #include <gtest/gtest.h>
 
+#if defined(_WIN32)
+
 using namespace SushiSYCL::GpuBackend;
-using SushiSYCL::Runtime::counts;
+using SushiSYCL::Runtime::ExternalMemoryKind;
+using SushiSYCL::Runtime::ExternalSemaphoreKind;
 
-TEST(Small_PlatformHandles, AreOfOnePlatform)
+TEST(Small_PlatformHandles, AreThoseOfWindows)
 {
-    // Files have the number 0 in both enumerations and NT handles the number 1.
-    EXPECT_EQ(static_cast<int>(platform_memory_kind()), static_cast<int>(platform_binary_kind()));
+    EXPECT_EQ(platform_memory_kind(), ExternalMemoryKind::NtHandle);
+    EXPECT_EQ(platform_binary_kind(), ExternalSemaphoreKind::NtHandle);
+    EXPECT_EQ(platform_timeline_kind(), ExternalSemaphoreKind::TimelineNtHandle);
 }
 
-TEST(Small_PlatformHandles, TellASemaphoreThatCountsFromABinaryOne)
-{
-    EXPECT_FALSE(counts(platform_binary_kind()));
-    EXPECT_TRUE(counts(platform_timeline_kind()));
-}
+#endif
