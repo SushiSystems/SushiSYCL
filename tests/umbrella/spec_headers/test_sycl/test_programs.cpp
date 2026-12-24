@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_sycl.cpp                                                          */
+/* test_programs.cpp                                                      */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_sycl.cpp
+ * @file test_programs.cpp
  * @brief Tests programs that include `sycl/sycl.hpp` alone, as a user's do.
  * @author Mustafa Garip
  * @see tests/umbrella/spec_headers/README.md

@@ -11,5 +11,7 @@ sushisycl_add_module_tests(
         ext/oneapi/experimental/compile_enqueue_functions.cpp
         ext/oneapi/experimental/compile_graph.cpp
         ext/oneapi/matrix/compile_matrix.cpp
-    KERNEL_SOURCES test_sycl.cpp
-    GPU_SUITES Medium_Sycl)
+    KERNEL_SOURCES
+        test_sycl/test_math.cpp
+        test_sycl/test_programs.cpp
+    GPU_SUITES Medium_Sycl Medium_SyclMath)
