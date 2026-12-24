@@ -46,20 +46,28 @@ namespace SushiSYCL::LevelZeroBackend
         DeviceMemoryAccessProperties = 0x8, /**< DEVICE_MEMORY_ACCESS_PROPERTIES */
         DeviceCacheProperties = 0x9,        /**< DEVICE_CACHE_PROPERTIES */
         DriverProperties = 0x1,             /**< DRIVER_PROPERTIES */
+        ExternalMemoryProperties = 0xc,     /**< DEVICE_EXTERNAL_MEMORY_PROPERTIES */
         ContextDescription = 0xd,           /**< CONTEXT_DESC */
         QueueDescription = 0xe,             /**< COMMAND_QUEUE_DESC */
         EventPoolDescription = 0x10,        /**< EVENT_POOL_DESC */
         EventDescription = 0x11,            /**< EVENT_DESC */
         DeviceMemoryDescription = 0x15,     /**< DEVICE_MEM_ALLOC_DESC */
         HostMemoryDescription = 0x16,       /**< HOST_MEM_ALLOC_DESC */
+        MemoryFromFile = 0x19,              /**< EXTERNAL_MEMORY_IMPORT_FD */
         ModuleDescription = 0x1b,           /**< MODULE_DESC */
         KernelDescription = 0x1d,           /**< KERNEL_DESC */
         KernelProperties = 0x1e,            /**< KERNEL_PROPERTIES */
         KernelPreferredGroupSize = 0x21,    /**< KERNEL_PREFERRED_GROUP_SIZE_PROPERTIES */
+        MemoryFromNtObject = 0x22,          /**< EXTERNAL_MEMORY_IMPORT_WIN32 */
         PciProperties = 0x10008,            /**< PCI_EXT_PROPERTIES */
         DeviceIpVersion = 0x1000f,          /**< DEVICE_IP_VERSION_EXT */
         KernelLargestGroup = 0x10013,       /**< KERNEL_MAX_GROUP_SIZE_EXT_PROPERTIES */
         DeviceProperties = 0x20006,         /**< DEVICE_PROPERTIES_1_2; the timer is in Hz. */
+        SemaphoreDescription = 0x20022,     /**< EXTERNAL_SEMAPHORE_EXT_DESC */
+        SemaphoreFromNtObject = 0x20023,    /**< EXTERNAL_SEMAPHORE_WIN32_EXT_DESC */
+        SemaphoreFromFile = 0x20024,        /**< EXTERNAL_SEMAPHORE_FD_EXT_DESC */
+        SemaphoreSignal = 0x20025,          /**< EXTERNAL_SEMAPHORE_SIGNAL_PARAMS_EXT */
+        SemaphoreWait = 0x20026,            /**< EXTERNAL_SEMAPHORE_WAIT_PARAMS_EXT */
     };
 
     inline constexpr std::uint32_t K_API_VERSION = 0x10007; /**< ZE_API_VERSION_1_7 */
@@ -80,6 +88,14 @@ namespace SushiSYCL::LevelZeroBackend
     inline constexpr std::uint32_t K_SCOPE_HOST = 4;         /**< EVENT_SCOPE_FLAG_HOST */
     inline constexpr std::uint32_t K_FORMAT_SPIRV = 0;       /**< MODULE_FORMAT_IL_SPIRV */
     inline constexpr std::uint32_t K_REACH_ALL_USM = 7;      /**< KERNEL_INDIRECT_ACCESS_FLAG_* */
+    inline constexpr std::uint32_t K_MEMORY_FD = 1;          /**< ..._MEMORY_TYPE_FLAG_OPAQUE_FD */
+    inline constexpr std::uint32_t K_MEMORY_WIN32 = 4;    /**< ..._MEMORY_TYPE_FLAG_OPAQUE_WIN32 */
+    inline constexpr std::uint32_t K_SEMAPHORE_FD = 1;    /**< ..._SEMAPHORE_EXT_FLAG_OPAQUE_FD */
+    inline constexpr std::uint32_t K_SEMAPHORE_WIN32 = 2; /**< ..._EXT_FLAG_OPAQUE_WIN32 */
+    inline constexpr std::uint32_t K_TIMELINE_FD = 0x80;  /**< ..._VK_TIMELINE_SEMAPHORE_FD */
+    inline constexpr std::uint32_t K_TIMELINE_WIN32 = 0x100; /**< ..._VK_TIMELINE_..._WIN32 */
+    inline constexpr const char* K_SEMAPHORE_EXTENSION =
+        "ZE_extension_external_semaphores"; /**< ZE_EXTERNAL_SEMAPHORES_EXTENSION_NAME */
     inline constexpr std::uint64_t K_NO_TIME_LIMIT = ~std::uint64_t{0}; /**< UINT64_MAX */
 
     /// @brief Holds the version of a driver, as `ze_driver_properties_t` lays it out.
@@ -329,6 +345,80 @@ namespace SushiSYCL::LevelZeroBackend
             std::uint32_t depth = 0;               /**< depth */
     };
 
+    /// @brief Names an extension of a driver, as `ze_driver_extension_properties_t` lays it out.
+    struct ExtensionProperties
+    {
+            std::array<char, 256> name{}; /**< name */
+            std::uint32_t version = 0;    /**< version */
+    };
+
+    /// @brief Says which shared memory a device takes and gives, as
+    /// `ze_device_external_memory_properties_t` lays it out.
+    struct ExternalMemoryProperties
+    {
+            StructureType type = StructureType::ExternalMemoryProperties; /**< stype */
+            void* next = nullptr;                                         /**< pNext */
+            std::uint32_t imports = 0;       /**< memoryAllocationImportTypes */
+            std::uint32_t exports = 0;       /**< memoryAllocationExportTypes */
+            std::uint32_t image_imports = 0; /**< imageImportTypes */
+            std::uint32_t image_exports = 0; /**< imageExportTypes */
+    };
+
+    /// @brief Names memory of Linux to import, as `ze_external_memory_import_fd_t` lays it out; it
+    /// hangs on a `DeviceMemoryDescription`, as the next one does.
+    struct MemoryFromFile
+    {
+            StructureType type = StructureType::MemoryFromFile; /**< stype */
+            const void* next = nullptr;                         /**< pNext */
+            std::uint32_t kind = K_MEMORY_FD;                   /**< flags */
+            int file_descriptor = -1;                           /**< fd */
+    };
+
+    /// @brief Names memory of Windows to import, as `ze_external_memory_import_win32_handle_t`.
+    struct MemoryFromNtObject
+    {
+            StructureType type = StructureType::MemoryFromNtObject; /**< stype */
+            const void* next = nullptr;                             /**< pNext */
+            std::uint32_t kind = K_MEMORY_WIN32;                    /**< flags */
+            void* handle = nullptr;                                 /**< handle */
+            const void* name = nullptr;                             /**< name */
+    };
+
+    /// @brief Describes a semaphore, as `ze_external_semaphore_ext_desc_t` lays it out; one of the
+    /// next two hangs on it.
+    struct SemaphoreDescription
+    {
+            StructureType type = StructureType::SemaphoreDescription; /**< stype */
+            const void* next = nullptr;                               /**< pNext */
+            std::uint32_t kind = 0;                                   /**< flags */
+    };
+
+    /// @brief Names a semaphore of Windows, as `ze_external_semaphore_win32_ext_desc_t`.
+    struct SemaphoreFromNtObject
+    {
+            StructureType type = StructureType::SemaphoreFromNtObject; /**< stype */
+            const void* next = nullptr;                                /**< pNext */
+            void* handle = nullptr;                                    /**< handle */
+            const char* name = nullptr;                                /**< name */
+    };
+
+    /// @brief Names a semaphore of Linux, as `ze_external_semaphore_fd_ext_desc_t`.
+    struct SemaphoreFromFile
+    {
+            StructureType type = StructureType::SemaphoreFromFile; /**< stype */
+            const void* next = nullptr;                            /**< pNext */
+            int file_descriptor = -1;                              /**< fd */
+    };
+
+    /// @brief Holds the value of a wait or a signal, as `ze_external_semaphore_wait_params_ext_t`
+    /// and `ze_external_semaphore_signal_params_ext_t` lay it out.
+    struct SemaphoreValue
+    {
+            StructureType type = StructureType::SemaphoreWait; /**< stype */
+            const void* next = nullptr;                        /**< pNext */
+            std::uint64_t value = 0;                           /**< value */
+    };
+
     /// @brief Counts the groups of a launch, the fastest dimension first, as `ze_group_count_t`.
     using GroupCount = std::array<std::uint32_t, 3>;
 
@@ -336,7 +426,8 @@ namespace SushiSYCL::LevelZeroBackend
      * @brief Holds the address of each function of Level Zero that is called.
      *
      * A driver, a device, a context, a command list, an event, a module and a kernel are opaque
-     * pointers here. Every function returns the number of a `ze_result_t`.
+     * pointers here. Every function returns the number of a `ze_result_t`. The four that use an
+     * external semaphore are null with a loader older than the extension.
      */
     struct LevelZeroApi
     {
@@ -344,6 +435,8 @@ namespace SushiSYCL::LevelZeroBackend
             int (*driver_get)(std::uint32_t* count, void** drivers) = nullptr;
             int (*driver_get_api_version)(void* driver, std::uint32_t* version) = nullptr;
             int (*driver_get_properties)(void* driver, DriverProperties* properties) = nullptr;
+            int (*driver_get_extensions)(void* driver, std::uint32_t* count,
+                                         ExtensionProperties* properties) = nullptr;
             int (*device_get)(void* driver, std::uint32_t* count, void** devices) = nullptr;
             int (*device_get_properties)(void* device, DeviceProperties* properties) = nullptr;
             int (*device_get_pci_properties)(void* device, PciProperties* properties) = nullptr;
@@ -358,6 +451,11 @@ namespace SushiSYCL::LevelZeroBackend
                                                DeviceCacheProperties* properties) = nullptr;
             int (*device_get_queue_groups)(void* device, std::uint32_t* count,
                                            QueueGroupProperties* groups) = nullptr;
+            int (*device_get_external_memory)(void* device,
+                                              ExternalMemoryProperties* properties) = nullptr;
+            int (*device_import_semaphore)(void* device, const SemaphoreDescription* description,
+                                           void** semaphore) = nullptr;
+            int (*device_release_semaphore)(void* semaphore) = nullptr;
             int (*context_create)(void* driver, const ContextDescription* description,
                                   void** context) = nullptr;
             int (*context_destroy)(void* context) = nullptr;
@@ -387,6 +485,12 @@ namespace SushiSYCL::LevelZeroBackend
             int (*list_launch_cooperative)(void* list, void* kernel, const GroupCount* groups,
                                            void* signal, std::uint32_t count,
                                            void** waits) = nullptr;
+            int (*list_signal_semaphore)(void* list, std::uint32_t semaphore_count,
+                                         void** semaphores, SemaphoreValue* values, void* signal,
+                                         std::uint32_t count, void** waits) = nullptr;
+            int (*list_wait_semaphore)(void* list, std::uint32_t semaphore_count, void** semaphores,
+                                       SemaphoreValue* values, void* signal, std::uint32_t count,
+                                       void** waits) = nullptr;
             int (*event_pool_create)(void* context, const EventPoolDescription* description,
                                      std::uint32_t device_count, void** devices,
                                      void** pool) = nullptr;

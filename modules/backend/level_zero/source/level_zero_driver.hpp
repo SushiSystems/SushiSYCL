@@ -42,6 +42,8 @@
 
 #include "device_clock.hpp"
 #include "level_zero_context.hpp"
+#include "level_zero_external_memory.hpp"
+#include "level_zero_external_semaphores.hpp"
 
 namespace SushiSYCL::LevelZeroBackend
 {
@@ -108,14 +110,20 @@ namespace SushiSYCL::LevelZeroBackend
             [[nodiscard]] Result<Runtime::KernelFacts>
             describe(GpuBackend::FunctionHandle function) override;
 
+            [[nodiscard]] Runtime::ExternalMemoryCapability* external_memory() noexcept override;
+            [[nodiscard]] GpuBackend::ExternalSemaphoreCalls*
+            external_semaphores() noexcept override;
+
         private:
             /// @brief Holds what the calls need to know about the device.
             struct Traits
             {
-                    std::uint32_t queue_group = 0;  /**< Is the group of engines that compute. */
-                    bool launches_together = false; /**< Runs all groups of a launch at once. */
-                    DeviceClock clock;              /**< Reads its timer. */
-                    Runtime::GridLimits limits;     /**< Limits a launch. */
+                    std::uint32_t queue_group = 0;   /**< Is the group of engines that compute. */
+                    bool launches_together = false;  /**< Runs all groups of a launch at once. */
+                    DeviceClock clock;               /**< Reads its timer. */
+                    Runtime::GridLimits limits;      /**< Limits a launch. */
+                    bool imports_memory = false;     /**< Takes memory of Vulkan. */
+                    bool imports_semaphores = false; /**< Takes semaphores of Vulkan. */
             };
 
             /// @brief Speaks for @p device in @p context.
@@ -126,5 +134,7 @@ namespace SushiSYCL::LevelZeroBackend
             const LevelZeroApi& api_;
             void* device_;
             Traits traits_;
+            LevelZeroExternalMemory external_memory_;
+            LevelZeroExternalSemaphores external_semaphores_;
     };
 } // namespace SushiSYCL::LevelZeroBackend

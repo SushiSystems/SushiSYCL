@@ -2,7 +2,7 @@
 
 **Status:** Open — phases 1-4 to be verified
 **About:** The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability
-**Modules:** `modules/extension/`, `modules/runtime/device_architecture/`, `modules/runtime/group_progress/`, `modules/runtime/intel_device_info/`, `modules/runtime/matrix_products/`
+**Modules:** `modules/extension/`, `modules/runtime/device_architecture/`, `modules/runtime/external_resources/`, `modules/runtime/group_progress/`, `modules/runtime/intel_device_info/`, `modules/runtime/matrix_products/`, `modules/runtime/peer_access/`
 
 ## Problem
 
@@ -39,9 +39,11 @@ the key type of `runtime/device_info`.
 
 **Ruling: a member function belongs to the module of its class.** Several extensions add members to
 `queue`, `handler` or `device`, and C++ lets nobody add one from outside. Those members, and the
-enumerators of `aspect`, are written in the API modules, and call the capability of the extension's
-runtime module. Everything else of an extension, its types, free functions and device descriptors,
-is a module of its own, so an extension without members edits no other module.
+enumerators of `aspect`, are declared in the API modules. A member that needs a type or a function
+of the extension is defined in the extension's module, whose header the program includes to call it,
+so the API module knows the name of the extension's type and nothing more. Everything else of an
+extension, its types, free functions and device descriptors, is in its own module too, so an
+extension without members edits no other module.
 
 **Ruling: a feature-test macro promises the whole extension at its version, or it is not defined.**
 SushiSYCL implements only the external memory and external semaphore parts of
@@ -58,6 +60,12 @@ the semaphore a Vulkan program exports, so neither the data nor the wait passes 
 The owner named this as the interoperation the stack needs. Page
 [EXTERNAL_RESOURCES](EXTERNAL_RESOURCES.md) holds the calls, the handle rules and what happens to a
 signal after a failure.
+
+**Ruling: the two kinds of shared objects are one module.** Memory and semaphores of Vulkan come by
+the same handles, under the same rules about who owns them, from the same specification, and every
+backend describes both to its driver with the same structures. They sit together in
+`runtime/external_resources` and `extension/imported_resources`; a context still offers them as two
+capabilities, because a device can have the first without the second.
 
 **Ruling: a module name is used once.** The runtime module of an extension and its public module sit
 in different tiers and still need different names, because a module's name is its build target and
@@ -114,16 +122,15 @@ lists no product, and sushiblas takes its path without matrices there.
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `runtime/peer_access` | runtime | The `PeerAccessCapability` interface |
-| `runtime/external_memory` | runtime | The `ExternalMemoryCapability` interface: import a handle, map it, release it |
-| `runtime/external_semaphore` | runtime | The `ExternalSemaphoreCapability` interface: import a handle, wait and signal on a stream, release it |
+| `runtime/external_resources` | runtime | `ExternalMemoryCapability`, `ExternalSemaphoreCapability`, the kinds of handles, the keys of the kinds a device takes, and the two commands of a stream |
 | `runtime/group_progress` | runtime | `CooperativeLaunchCapability`, which runs all groups of a launch at once and says how many that may be, and the keys of what a device promises about progress |
 | `runtime/intel_device_info` | runtime | The keys and the aspects of the Intel device descriptors |
 | `runtime/device_architecture` | runtime | The key of the device's architecture |
 | `runtime/matrix_products` | runtime | The key of the fragments a device multiplies |
 | `extension/property_lists` | extension | `properties`, `property_value`, and the sorting that makes two lists of the same properties one type |
 | `extension/enqueue_functions` | extension | `submit`, `nd_launch`, `parallel_for`, `barrier` and the other functions without an event |
-| `extension/external_memory` | extension | The import, map, unmap and release calls, `supports_importing_handle_type`, the handle types, the aspect |
-| `extension/external_semaphore` | extension | The import and release calls, the wait and signal commands of `queue` and `handler`, the aspect |
+| `extension/peer_memory` | extension | The kinds of peer access and the members of `device` |
+| `extension/imported_resources` | extension | The import, map, unmap and release calls, `supports_importing_handle_type`, the handle types, and the wait and signal members of `queue` and `handler` |
 | `extension/intel_descriptors` | extension | The Intel device descriptors |
 | `extension/architectures` | extension | The `architecture` enumeration, its descriptor and `if_architecture_is` |
 | `extension/forward_progress` | extension | The progress capabilities and properties, `use_root_sync` |
@@ -136,9 +143,9 @@ lists no product, and sushiblas takes its path without matrices there.
 | --- | --- |
 | Enqueue functions | The member functions of `queue` and `handler`, whose event is dropped. An in-order queue makes a marker when somebody asks for the end of a command, so a dropped event costs its share of the queue alone |
 | Enqueue barrier | Members of `queue` and `handler`. On an in-order queue, a command without work behind the given events; on an out-of-order queue, the last barrier that every later command goes behind (API). A list that is given and empty holds nothing, as the specification says |
-| Peer access | `PeerAccessCapability` on the context; `cuda` answers it, `host` does not have it. On the single-GPU development machine, phase 3 tests single-device queries, fake multi-device capability unit tests and `cuda.h` ABI checks; physical two-GPU transfer stays unverified until run on a two-GPU host |
-| External memory | `ExternalMemoryCapability`; `cuda` imports Win32 NT handles (tested on Windows) and POSIX opaque file descriptors (Linux GPU verification awaits a native Linux GPU or a confirmed WSL2 probe; BACKENDS, Open question 5) |
-| External semaphores | `ExternalSemaphoreCapability`; `cuda` waits and signals on the queue's stream (page EXTERNAL_RESOURCES) |
+| Peer access | `PeerAccessCapability` on the context, for two devices of one backend. `cuda` calls `cuDeviceCanAccessPeer`, `cuDeviceGetP2PAttribute` and `cuCtxEnablePeerAccess`, and `hip` their twins. `level_zero` and `host` do not have it: Level Zero opens no device to another, it only answers whether two share memory. The development machine has one GPU of each vendor, so a real path between two GPUs stays unverified until it runs on a machine with two |
+| External memory | `ExternalMemoryCapability` on all three GPU backends (page EXTERNAL_RESOURCES). Verification on Linux awaits a native Linux GPU or a confirmed WSL2 probe (BACKENDS, Open question 5) |
+| External semaphores | `ExternalSemaphoreCapability`, a wait and a signal on the queue's stream (page EXTERNAL_RESOURCES) |
 | Intel device info | Keys of `runtime/intel_device_info`, each beside an aspect. `cuda` and `hip` answer `uuid`, `pci_address` and `free_memory`; `level_zero` answers `uuid`, `pci_address`, `device_id` and the counts of an Intel GPU's units. The free memory is asked from the driver at every call, the rest once |
 | Device architecture | The key of `runtime/device_architecture`, a number made of the vendor and the three parts of its version, so enumerators of a family compare as versions do and nobody keeps a table: `nvidia_gpu_sm_86` on the RTX 3080 Ti, `amd_gpu_gfx1036` on the integrated Radeon, `x86_64` on the host. A target states the same number at compile time, which `if_architecture_is` reads. SPIR-V states none, because the driver compiles it for the GPU it finds, so every condition is false there |
 | Forward progress | The capabilities are keys of `runtime/group_progress`, one per scope relative to the scope around it, and the weakest on the way counts. A property that asks for more than the device promises throws `errc::feature_not_supported`. `use_root_sync` goes to `CooperativeLaunchCapability` instead of the plain launch: `cuLaunchCooperativeKernel` and its HIP twin, `zeCommandListAppendLaunchCooperativeKernel`, and one thread per group on `host`. The queue asks first how many groups run at once and refuses more with `errc::nd_range`; `kernel::ext_oneapi_get_info` answers `max_num_work_groups` with the same number |
@@ -152,7 +159,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | --- | --- | --- |
 | 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | built |
 | 2 | Device architecture, Intel device information, forward progress and root groups | built |
-| 3 | Peer access, external memory and external semaphores on cuda (page EXTERNAL_RESOURCES) | planned |
+| 3 | Peer access, and memory and semaphores shared with Vulkan, on the three GPU backends (page EXTERNAL_RESOURCES) | built |
 | 4 | Property lists and joint_matrix on NVPTX | built |
 
 ## Open questions
@@ -161,10 +168,6 @@ lists no product, and sushiblas takes its path without matrices there.
    documentation does not say. Phase 3's large test signals once, makes no further CUDA call and
    lets Vulkan wait with a timeout; if the wait times out, the plugin follows each signal with a
    `cuStreamQuery` (BACKENDS, On Windows).
-2. How does a consumer ask whether a semaphore handle type can be imported? The header of the
-   nightly of 2026-07-26 has `supports_importing_handle_type` for memory handles alone, while
-   sushiruntime's plan calls it for semaphores. The specification at the time of phase 3 settles
-   whether the call exists; the aspect answers in any case.
-3. Does a Vulkan allocation made as a dedicated one need CUDA's dedicated flag at the import? The
+2. Does a Vulkan allocation made as a dedicated one need CUDA's dedicated flag at the import? The
    extension's descriptor has no field for it. The large test of phase 3 imports one allocation of
    each kind.

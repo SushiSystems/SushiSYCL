@@ -40,7 +40,12 @@
 #include <SushiSYCL/logging/log.hpp>
 
 #include "hip_errors.hpp"
+#include "hip_external_memory.hpp"
+#include "hip_external_semaphores.hpp"
 #include "hip_log_category.hpp"
+#include "hip_open_device.hpp"
+#include "hip_peers.hpp"
+#include "hip_semaphore_kinds.hpp"
 #include "hip_traits.hpp"
 
 namespace SushiSYCL::HipBackend
@@ -55,57 +60,35 @@ namespace SushiSYCL::HipBackend
     Result<std::unique_ptr<GpuBackend::GpuDriver>>
     HipDriver::open(std::shared_ptr<const HipApi> api, int device)
     {
-        if (const int error = api->set_device(device); error != 0)
+        Result<std::shared_ptr<const HipOpenDevice>> opened =
+            HipOpenDevice::open(std::move(api), device);
+        if (!opened)
         {
-            log_hip_error(*api, "hipSetDevice", error);
-            return GpuBackend::driver_status(error);
+            return opened.status();
         }
+        const HipApi& functions = opened.value()->api();
         Traits traits;
-        traits.architecture = read_hip_architecture(*api, device);
+        traits.architecture = read_hip_architecture(functions, device);
         traits.has_memory_pools =
-            read_hip_attribute(*api, HipAttribute::HasMemoryPools, device) != 0;
+            read_hip_attribute(functions, HipAttribute::HasMemoryPools, device) != 0;
         traits.launches_together =
-            read_hip_attribute(*api, HipAttribute::LaunchesTogether, device) != 0;
-        traits.compute_units = read_hip_attribute(*api, HipAttribute::ComputeUnits, device);
+            read_hip_attribute(functions, HipAttribute::LaunchesTogether, device) != 0;
+        traits.compute_units = read_hip_attribute(functions, HipAttribute::ComputeUnits, device);
+        traits.imports_semaphores = !hip_semaphore_kinds().empty();
         return std::unique_ptr<GpuBackend::GpuDriver>(
-            new HipDriver(std::move(api), device, std::move(traits)));
+            new HipDriver(std::move(opened).value(), std::move(traits)));
     }
 
-    HipDriver::HipDriver(std::shared_ptr<const HipApi> api, int device, Traits traits) noexcept
-        : api_(std::move(api)), device_(device), traits_(std::move(traits))
+    HipDriver::HipDriver(std::shared_ptr<const HipOpenDevice> device, Traits traits)
+        : device_(std::move(device)),
+          traits_(std::move(traits)),
+          external_memory_(std::make_unique<HipExternalMemory>(device_)),
+          external_semaphores_(std::make_unique<HipExternalSemaphores>(device_)),
+          peers_(std::make_unique<HipPeers>(device_))
     {
     }
 
-    Status HipDriver::enter() const
-    {
-        int current = -1;
-        if (api_->get_device(&current) == 0 && current == device_)
-        {
-            return Status::Ok;
-        }
-        const int error = api_->set_device(device_);
-        if (error != 0)
-        {
-            log_hip_error(*api_, "hipSetDevice", error);
-        }
-        return GpuBackend::driver_status(error);
-    }
-
-    template <typename Function, typename... Arguments>
-    Status HipDriver::call(const char* name, Function function, Arguments... arguments) const
-    {
-        const Status entered = enter();
-        if (entered != Status::Ok)
-        {
-            return entered;
-        }
-        const int error = function(arguments...);
-        if (error != 0)
-        {
-            log_hip_error(*api_, name, error);
-        }
-        return GpuBackend::driver_status(error);
-    }
+    HipDriver::~HipDriver() = default;
 
     Runtime::GridLimits HipDriver::grid_limits() const noexcept
     {
@@ -118,7 +101,8 @@ namespace SushiSYCL::HipBackend
     {
         void* stream = nullptr;
         const Status status =
-            call("hipStreamCreateWithFlags", api_->stream_create, &stream, K_STREAM_NON_BLOCKING);
+            device_->call("hipStreamCreateWithFlags", device_->api().stream_create, &stream,
+                          K_STREAM_NON_BLOCKING);
         if (status != Status::Ok)
         {
             return status;
@@ -128,12 +112,14 @@ namespace SushiSYCL::HipBackend
 
     void HipDriver::destroy_stream(StreamHandle stream) noexcept
     {
-        static_cast<void>(call("hipStreamDestroy", api_->stream_destroy, object_of<void*>(stream)));
+        static_cast<void>(device_->call("hipStreamDestroy", device_->api().stream_destroy,
+                                        object_of<void*>(stream)));
     }
 
     Status HipDriver::synchronise(StreamHandle stream)
     {
-        return call("hipStreamSynchronize", api_->stream_synchronize, object_of<void*>(stream));
+        return device_->call("hipStreamSynchronize", device_->api().stream_synchronize,
+                             object_of<void*>(stream));
     }
 
     Status HipDriver::launch(StreamHandle stream, const GpuBackend::GridLaunch& launch)
@@ -142,24 +128,26 @@ namespace SushiSYCL::HipBackend
         std::array<void*, 5> extra{
             reinterpret_cast<void*>(K_LAUNCH_BUFFER), const_cast<void*>(launch.argument),
             reinterpret_cast<void*>(K_LAUNCH_SIZE), &size, reinterpret_cast<void*>(K_LAUNCH_END)};
-        return call("hipModuleLaunchKernel", api_->launch_kernel, object_of<void*>(launch.kernel),
-                    launch.counts[2], launch.counts[1], launch.counts[0], launch.sizes[2],
-                    launch.sizes[1], launch.sizes[0], launch.dynamic_local_size,
-                    object_of<void*>(stream), static_cast<void**>(nullptr), extra.data());
+        return device_->call("hipModuleLaunchKernel", device_->api().launch_kernel,
+                             object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
+                             launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
+                             launch.dynamic_local_size, object_of<void*>(stream),
+                             static_cast<void**>(nullptr), extra.data());
     }
 
     Status HipDriver::copy(StreamHandle stream, void* destination, const void* source,
                            std::size_t size)
     {
-        return call("hipMemcpyAsync", api_->memcpy_async, destination, source, size,
-                    K_COPY_BY_ADDRESS, object_of<void*>(stream));
+        return device_->call("hipMemcpyAsync", device_->api().memcpy_async, destination, source,
+                             size, K_COPY_BY_ADDRESS, object_of<void*>(stream));
     }
 
     Status HipDriver::copy_rows(StreamHandle stream, const GpuBackend::RowCopy& rows)
     {
-        return call("hipMemcpy2DAsync", api_->memcpy_2d_async, rows.destination,
-                    rows.destination_stride, rows.source, rows.source_stride, rows.row_size,
-                    rows.row_count, K_COPY_BY_ADDRESS, object_of<void*>(stream));
+        return device_->call("hipMemcpy2DAsync", device_->api().memcpy_2d_async, rows.destination,
+                             rows.destination_stride, rows.source, rows.source_stride,
+                             rows.row_size, rows.row_count, K_COPY_BY_ADDRESS,
+                             object_of<void*>(stream));
     }
 
     Status HipDriver::set(StreamHandle stream, void* destination, Runtime::SetPattern pattern,
@@ -169,27 +157,29 @@ namespace SushiSYCL::HipBackend
         switch (pattern.size)
         {
             case 1:
-                return call("hipMemsetD8Async", api_->memset_d8_async, destination,
-                            static_cast<unsigned char>(pattern.bits), count, queue);
+                return device_->call("hipMemsetD8Async", device_->api().memset_d8_async,
+                                     destination, static_cast<unsigned char>(pattern.bits), count,
+                                     queue);
             case 2:
-                return call("hipMemsetD16Async", api_->memset_d16_async, destination,
-                            static_cast<unsigned short>(pattern.bits), count, queue);
+                return device_->call("hipMemsetD16Async", device_->api().memset_d16_async,
+                                     destination, static_cast<unsigned short>(pattern.bits), count,
+                                     queue);
             default:
-                return call("hipMemsetD32Async", api_->memset_d32_async, destination,
-                            static_cast<int>(pattern.bits), count, queue);
+                return device_->call("hipMemsetD32Async", device_->api().memset_d32_async,
+                                     destination, static_cast<int>(pattern.bits), count, queue);
         }
     }
 
     Status HipDriver::wait_for(StreamHandle stream, EventHandle event)
     {
-        return call("hipStreamWaitEvent", api_->stream_wait_event, object_of<void*>(stream),
-                    object_of<void*>(event), 0U);
+        return device_->call("hipStreamWaitEvent", device_->api().stream_wait_event,
+                             object_of<void*>(stream), object_of<void*>(event), 0U);
     }
 
     Status HipDriver::record(StreamHandle stream, EventHandle event)
     {
-        return call("hipEventRecord", api_->event_record, object_of<void*>(event),
-                    object_of<void*>(stream));
+        return device_->call("hipEventRecord", device_->api().event_record, object_of<void*>(event),
+                             object_of<void*>(stream));
     }
 
     bool HipDriver::has_cooperative_launch() const noexcept
@@ -201,9 +191,10 @@ namespace SushiSYCL::HipBackend
     {
         int count = 0;
         const int items = static_cast<int>(launch.sizes[0] * launch.sizes[1] * launch.sizes[2]);
-        const Status status = call(
-            "hipModuleOccupancyMaxActiveBlocksPerMultiprocessor", api_->occupancy_max_active_blocks,
-            &count, object_of<void*>(launch.kernel), items, std::size_t{launch.dynamic_local_size});
+        const Status status = device_->call("hipModuleOccupancyMaxActiveBlocksPerMultiprocessor",
+                                            device_->api().occupancy_max_active_blocks, &count,
+                                            object_of<void*>(launch.kernel), items,
+                                            std::size_t{launch.dynamic_local_size});
         if (status != Status::Ok)
         {
             return status;
@@ -214,10 +205,11 @@ namespace SushiSYCL::HipBackend
     Status HipDriver::launch_together(StreamHandle stream, const GpuBackend::GridLaunch& launch)
     {
         void* argument = const_cast<void*>(launch.argument);
-        return call("hipModuleLaunchCooperativeKernel", api_->launch_cooperative_kernel,
-                    object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
-                    launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
-                    launch.dynamic_local_size, object_of<void*>(stream), &argument);
+        return device_->call("hipModuleLaunchCooperativeKernel",
+                             device_->api().launch_cooperative_kernel,
+                             object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
+                             launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
+                             launch.dynamic_local_size, object_of<void*>(stream), &argument);
     }
 
     Result<EventHandle> HipDriver::create_event(Runtime::MarkerTiming timing)
@@ -225,7 +217,8 @@ namespace SushiSYCL::HipBackend
         void* event = nullptr;
         const unsigned flags =
             timing == Runtime::MarkerTiming::Timed ? K_EVENT_TIMED : K_EVENT_UNTIMED;
-        const Status status = call("hipEventCreateWithFlags", api_->event_create, &event, flags);
+        const Status status =
+            device_->call("hipEventCreateWithFlags", device_->api().event_create, &event, flags);
         if (status != Status::Ok)
         {
             return status;
@@ -235,35 +228,38 @@ namespace SushiSYCL::HipBackend
 
     void HipDriver::destroy_event(EventHandle event) noexcept
     {
-        static_cast<void>(call("hipEventDestroy", api_->event_destroy, object_of<void*>(event)));
+        static_cast<void>(device_->call("hipEventDestroy", device_->api().event_destroy,
+                                        object_of<void*>(event)));
     }
 
     Result<bool> HipDriver::is_reached(EventHandle event)
     {
-        const Status entered = enter();
+        const Status entered = device_->enter();
         if (entered != Status::Ok)
         {
             return entered;
         }
-        const int error = api_->event_query(object_of<void*>(event));
+        const int error = device_->api().event_query(object_of<void*>(event));
         if (error == 0 || error == GpuBackend::K_NOT_READY)
         {
             return error == 0;
         }
-        log_hip_error(*api_, "hipEventQuery", error);
+        log_hip_error(device_->api(), "hipEventQuery", error);
         return GpuBackend::driver_status(error);
     }
 
     Status HipDriver::wait(EventHandle event)
     {
-        return call("hipEventSynchronize", api_->event_synchronize, object_of<void*>(event));
+        return device_->call("hipEventSynchronize", device_->api().event_synchronize,
+                             object_of<void*>(event));
     }
 
     Result<float> HipDriver::milliseconds_between(EventHandle start, EventHandle end)
     {
         float milliseconds = 0;
-        const Status status = call("hipEventElapsedTime", api_->event_elapsed_time, &milliseconds,
-                                   object_of<void*>(start), object_of<void*>(end));
+        const Status status =
+            device_->call("hipEventElapsedTime", device_->api().event_elapsed_time, &milliseconds,
+                          object_of<void*>(start), object_of<void*>(end));
         if (status != Status::Ok)
         {
             return status;
@@ -278,14 +274,15 @@ namespace SushiSYCL::HipBackend
         switch (kind)
         {
             case Runtime::MemoryKind::Device:
-                status = call("hipMalloc", api_->malloc_device, &pointer, size);
+                status = device_->call("hipMalloc", device_->api().malloc_device, &pointer, size);
                 break;
             case Runtime::MemoryKind::Shared:
-                status =
-                    call("hipMallocManaged", api_->malloc_managed, &pointer, size, K_ATTACH_GLOBAL);
+                status = device_->call("hipMallocManaged", device_->api().malloc_managed, &pointer,
+                                       size, K_ATTACH_GLOBAL);
                 break;
             case Runtime::MemoryKind::Host:
-                status = call("hipHostMalloc", api_->host_malloc, &pointer, size, K_HOST_PORTABLE);
+                status = device_->call("hipHostMalloc", device_->api().host_malloc, &pointer, size,
+                                       K_HOST_PORTABLE);
                 if (status == Status::OutOfDeviceMemory)
                 {
                     status = Status::OutOfHostMemory;
@@ -301,8 +298,9 @@ namespace SushiSYCL::HipBackend
 
     Status HipDriver::release(Runtime::MemoryKind kind, void* block)
     {
-        return kind == Runtime::MemoryKind::Host ? call("hipHostFree", api_->host_free, block)
-                                                 : call("hipFree", api_->free_device, block);
+        return kind == Runtime::MemoryKind::Host
+                   ? device_->call("hipHostFree", device_->api().host_free, block)
+                   : device_->call("hipFree", device_->api().free_device, block);
     }
 
     bool HipDriver::has_ordered_memory() const noexcept
@@ -313,8 +311,8 @@ namespace SushiSYCL::HipBackend
     Result<void*> HipDriver::allocate_ordered(StreamHandle stream, std::size_t size)
     {
         void* pointer = nullptr;
-        const Status status =
-            call("hipMallocAsync", api_->malloc_async, &pointer, size, object_of<void*>(stream));
+        const Status status = device_->call("hipMallocAsync", device_->api().malloc_async, &pointer,
+                                            size, object_of<void*>(stream));
         if (status != Status::Ok)
         {
             return status;
@@ -324,7 +322,8 @@ namespace SushiSYCL::HipBackend
 
     Status HipDriver::release_ordered(StreamHandle stream, void* block)
     {
-        return call("hipFreeAsync", api_->free_async, block, object_of<void*>(stream));
+        return device_->call("hipFreeAsync", device_->api().free_async, block,
+                             object_of<void*>(stream));
     }
 
     std::vector<GpuBackend::CodeBytes> HipDriver::usable_code(const DeviceImage::Image& image) const
@@ -335,8 +334,8 @@ namespace SushiSYCL::HipBackend
     Result<ModuleHandle> HipDriver::load_module(GpuBackend::CodeBytes code)
     {
         void* module = nullptr;
-        const Status status = call("hipModuleLoadData", api_->module_load_data, &module,
-                                   static_cast<const void*>(code.data()));
+        const Status status = device_->call("hipModuleLoadData", device_->api().module_load_data,
+                                            &module, static_cast<const void*>(code.data()));
         if (status != Status::Ok)
         {
             return status;
@@ -346,15 +345,17 @@ namespace SushiSYCL::HipBackend
 
     void HipDriver::unload_module(ModuleHandle module) noexcept
     {
-        static_cast<void>(call("hipModuleUnload", api_->module_unload, object_of<void*>(module)));
+        static_cast<void>(device_->call("hipModuleUnload", device_->api().module_unload,
+                                        object_of<void*>(module)));
     }
 
     Result<FunctionHandle> HipDriver::find_function(ModuleHandle module, std::string_view name)
     {
         void* function = nullptr;
         const std::string terminated(name);
-        const Status status = call("hipModuleGetFunction", api_->module_get_function, &function,
-                                   object_of<void*>(module), terminated.c_str());
+        const Status status =
+            device_->call("hipModuleGetFunction", device_->api().module_get_function, &function,
+                          object_of<void*>(module), terminated.c_str());
         if (status != Status::Ok)
         {
             return status;
@@ -371,14 +372,14 @@ namespace SushiSYCL::HipBackend
     {
         int largest_group = 0;
         int private_bytes = 0;
-        Status status =
-            call("hipFuncGetAttribute", api_->func_get_attribute, &largest_group,
-                 static_cast<int>(HipFunctionAttribute::GroupItems), object_of<void*>(function));
+        Status status = device_->call(
+            "hipFuncGetAttribute", device_->api().func_get_attribute, &largest_group,
+            static_cast<int>(HipFunctionAttribute::GroupItems), object_of<void*>(function));
         if (status == Status::Ok)
         {
-            status = call("hipFuncGetAttribute", api_->func_get_attribute, &private_bytes,
-                          static_cast<int>(HipFunctionAttribute::PrivateBytes),
-                          object_of<void*>(function));
+            status = device_->call(
+                "hipFuncGetAttribute", device_->api().func_get_attribute, &private_bytes,
+                static_cast<int>(HipFunctionAttribute::PrivateBytes), object_of<void*>(function));
         }
         if (status != Status::Ok)
         {
@@ -388,5 +389,20 @@ namespace SushiSYCL::HipBackend
         facts.largest_group = static_cast<std::uint64_t>(largest_group);
         facts.private_bytes = static_cast<std::uint64_t>(private_bytes);
         return facts;
+    }
+
+    Runtime::ExternalMemoryCapability* HipDriver::external_memory() noexcept
+    {
+        return external_memory_.get();
+    }
+
+    GpuBackend::ExternalSemaphoreCalls* HipDriver::external_semaphores() noexcept
+    {
+        return traits_.imports_semaphores ? external_semaphores_.get() : nullptr;
+    }
+
+    GpuBackend::PeerCalls* HipDriver::peers() noexcept
+    {
+        return peers_.get();
     }
 } // namespace SushiSYCL::HipBackend

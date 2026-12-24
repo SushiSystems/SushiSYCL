@@ -42,6 +42,7 @@
 #include <vector>
 
 #include <SushiSYCL/cuda/driver_api.hpp>
+#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
 
 /// @brief Holds what the fake driver was asked and what it answers.
 struct CudaRecord
@@ -58,6 +59,11 @@ struct CudaRecord
         std::vector<std::byte> argument;          /**< Holds the bytes of its kernel object. */
         const void* parameter = nullptr;          /**< Is where a cooperative launch has it. */
         SushiSYCL::CudaBackend::CudaRowCopy rows; /**< Is the last copy of rows. */
+        SushiSYCL::GpuBackend::MemoryHandleDescription memory;       /**< Is the last import. */
+        SushiSYCL::GpuBackend::SemaphoreHandleDescription semaphore; /**< Is the last import. */
+        SushiSYCL::GpuBackend::SemaphoreUse use; /**< Is the last wait or signal. */
+        bool reaches_peers = true;               /**< Says that memory of peers can be opened. */
+        const void* peer = nullptr;              /**< Is the last context opened or closed. */
 };
 
 /// @brief Returns the record of the running test.
@@ -80,6 +86,75 @@ inline int answer_cuda(const char* call)
 inline std::size_t cuda_calls_of(std::string_view call)
 {
     return static_cast<std::size_t>(std::ranges::count(cuda_record().calls, call));
+}
+
+/// @brief Is where imported memory starts for the device.
+inline constexpr SushiSYCL::CudaBackend::CudaAddress K_MAPPED_ADDRESS = 4096;
+
+/// @brief Fills in the functions that share memory and semaphores and open peers.
+inline void add_fake_sharing(SushiSYCL::CudaBackend::CudaApi& api)
+{
+    using namespace SushiSYCL::GpuBackend;
+    static int handle = 0;
+    api.import_external_memory = [](void** memory, const MemoryHandleDescription* description)
+    {
+        cuda_record().memory = *description;
+        *memory = &handle;
+        return answer_cuda("import_external_memory");
+    };
+    api.external_memory_get_mapped_buffer =
+        [](SushiSYCL::CudaBackend::CudaAddress* address, void*, const MemoryPartDescription* part)
+    {
+        *address = K_MAPPED_ADDRESS + part->offset;
+        return answer_cuda("external_memory_get_mapped_buffer");
+    };
+    api.destroy_external_memory = [](void*)
+    {
+        return answer_cuda("destroy_external_memory");
+    };
+    api.import_external_semaphore =
+        [](void** semaphore, const SemaphoreHandleDescription* description)
+    {
+        cuda_record().semaphore = *description;
+        *semaphore = &handle;
+        return answer_cuda("import_external_semaphore");
+    };
+    api.wait_external_semaphores = [](void* const*, const SemaphoreUse* uses, unsigned count, void*)
+    {
+        cuda_record().use = uses[count - 1];
+        return answer_cuda("wait_external_semaphores");
+    };
+    api.signal_external_semaphores =
+        [](void* const*, const SemaphoreUse* uses, unsigned count, void*)
+    {
+        cuda_record().use = uses[count - 1];
+        return answer_cuda("signal_external_semaphores");
+    };
+    api.destroy_external_semaphore = [](void*)
+    {
+        return answer_cuda("destroy_external_semaphore");
+    };
+    api.device_can_access_peer = [](int* answer, int device, int peer)
+    {
+        *answer = cuda_record().reaches_peers && device != peer ? 1 : 0;
+        return answer_cuda("device_can_access_peer");
+    };
+    api.device_get_p2p_attribute = [](int* value, int attribute, int, int)
+    {
+        // Of all its attributes the link has this one alone.
+        *value = attribute == SushiSYCL::CudaBackend::K_PEER_ATOMICS ? 1 : 0;
+        return answer_cuda("device_get_p2p_attribute");
+    };
+    api.enable_peer_access = [](void* peer, unsigned)
+    {
+        cuda_record().peer = peer;
+        return answer_cuda("enable_peer_access");
+    };
+    api.disable_peer_access = [](void* peer)
+    {
+        cuda_record().peer = peer;
+        return answer_cuda("disable_peer_access");
+    };
 }
 
 /// @brief Clears the record and returns the functions that write to it.
@@ -276,5 +351,6 @@ inline std::shared_ptr<const SushiSYCL::CudaBackend::CudaApi> fake_cuda()
         *size = 24;
         return answer_cuda("func_get_param_info");
     };
+    add_fake_sharing(*api);
     return api;
 }

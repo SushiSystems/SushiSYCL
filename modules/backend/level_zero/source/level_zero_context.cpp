@@ -47,11 +47,16 @@ namespace SushiSYCL::LevelZeroBackend
         {
             return status;
         }
-        return std::shared_ptr<LevelZeroContext>(new LevelZeroContext(std::move(api), handle));
+        return std::shared_ptr<LevelZeroContext>(
+            new LevelZeroContext(std::move(api), driver, handle));
     }
 
-    LevelZeroContext::LevelZeroContext(std::shared_ptr<const LevelZeroApi> api, void* handle)
-        : api_(std::move(api)), handle_(handle), events_(std::make_unique<EventPool>(*api_, handle))
+    LevelZeroContext::LevelZeroContext(std::shared_ptr<const LevelZeroApi> api, void* driver,
+                                       void* handle)
+        : api_(std::move(api)),
+          driver_(driver),
+          handle_(handle),
+          events_(std::make_unique<EventPool>(*api_, handle))
     {
     }
 
@@ -64,6 +69,11 @@ namespace SushiSYCL::LevelZeroBackend
     const LevelZeroApi& LevelZeroContext::api() const noexcept
     {
         return *api_;
+    }
+
+    void* LevelZeroContext::driver() const noexcept
+    {
+        return driver_;
     }
 
     void* LevelZeroContext::handle() const noexcept

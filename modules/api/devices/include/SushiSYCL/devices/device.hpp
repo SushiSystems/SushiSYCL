@@ -49,11 +49,16 @@ namespace sycl
 {
     inline namespace sushisycl_v0
     {
-        namespace ext::oneapi::experimental
+        namespace ext::oneapi
         {
-            enum class architecture : std::uint64_t;
-            enum class arch_category : std::uint8_t;
-        } // namespace ext::oneapi::experimental
+            enum class peer_access : std::uint32_t;
+
+            namespace experimental
+            {
+                enum class architecture : std::uint64_t;
+                enum class arch_category : std::uint8_t;
+            } // namespace experimental
+        } // namespace ext::oneapi
 
         /// @brief Names one device; copies name the same one.
         class device
@@ -164,6 +169,24 @@ namespace sycl
                 /// module `extension/architectures` defines it.
                 [[nodiscard]] bool
                 ext_oneapi_architecture_is(ext::oneapi::experimental::arch_category category) const;
+
+                /// @brief Returns whether kernels on the device can use the USM of @p peer. The
+                /// module `extension/peer_memory` defines this function and the next three.
+                [[nodiscard]] bool ext_oneapi_can_access_peer(const device& peer) const;
+
+                /// @brief Returns whether the device can do @p use in the USM of @p peer.
+                [[nodiscard]] bool ext_oneapi_can_access_peer(const device& peer,
+                                                              ext::oneapi::peer_access use) const;
+
+                /// @brief Opens the USM of @p peer to the kernels of the device, and not the other
+                /// way round.
+                /// @throws sycl::exception with `errc::feature_not_supported` when they cannot reach
+                /// it, and with `errc::invalid` when it is open.
+                void ext_oneapi_enable_peer_access(const device& peer) const;
+
+                /// @brief Closes the USM of @p peer to the kernels of the device.
+                /// @throws sycl::exception with `errc::invalid` when it is not open.
+                void ext_oneapi_disable_peer_access(const device& peer) const;
 
                 /// @brief Answers @p Param.
                 /// @throws sycl::exception with `errc::invalid` when the device has no answer.

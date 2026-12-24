@@ -166,6 +166,21 @@ namespace SushiSYCL::Api
                         "a barrier");
             }
 
+            /// @brief Waits for a semaphore of another interface or signals it, as @p use says.
+            /// @throws sycl::exception with `errc::invalid` for an out-of-order queue.
+            void use_semaphore(const SemaphoreUse& use)
+            {
+                if (!runs_in_order(*queue_.get()))
+                {
+                    throw sycl::exception(sycl::make_error_code(sycl::errc::invalid),
+                                          "a queue that uses a semaphore of another interface runs "
+                                          "its commands in order");
+                }
+                require(note(issue_semaphore(*queue_.get(), use, dependencies_, ticket_,
+                                             times_.receive())),
+                        "the use of a semaphore");
+            }
+
             /// @brief Holds @p owner until the command has ended, if there is one.
             template <typename Owner>
             void keep_until_end(Owner owner)

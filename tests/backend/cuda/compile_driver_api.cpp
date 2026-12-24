@@ -38,9 +38,13 @@ static_assert(std::is_standard_layout_v<SushiSYCL::CudaBackend::CudaRowCopy>);
 
 #include <cstddef>
 
+#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
 #include <cuda.h>
 
+#include "backend/same_call.hpp"
+
 using namespace SushiSYCL::CudaBackend;
+using namespace SushiSYCL::GpuBackend;
 
 static_assert(int{CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
               static_cast<int>(CudaFunctionAttribute::GroupItems));
@@ -108,5 +112,122 @@ static_assert(offsetof(CudaRowCopy, destination_device) == offsetof(CUDA_MEMCPY2
 static_assert(offsetof(CudaRowCopy, destination_pitch) == offsetof(CUDA_MEMCPY2D, dstPitch));
 static_assert(offsetof(CudaRowCopy, width) == offsetof(CUDA_MEMCPY2D, WidthInBytes));
 static_assert(offsetof(CudaRowCopy, height) == offsetof(CUDA_MEMCPY2D, Height));
+
+static_assert(int{CU_DEVICE_ATTRIBUTE_TIMELINE_SEMAPHORE_INTEROP_SUPPORTED} ==
+              static_cast<int>(CudaAttribute::CountsForVulkan));
+static_assert(int{CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED} == K_PEER_ATOMICS);
+
+static_assert(sizeof(MemoryHandleDescription) == sizeof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC));
+static_assert(offsetof(MemoryHandleDescription, object) ==
+              offsetof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC, handle));
+static_assert(offsetof(MemoryHandleDescription, size) ==
+              offsetof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC, size));
+static_assert(offsetof(MemoryHandleDescription, flags) ==
+              offsetof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC, flags));
+static_assert(offsetof(NtObject, name) ==
+              offsetof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC, handle.win32.name) -
+                  offsetof(CUDA_EXTERNAL_MEMORY_HANDLE_DESC, handle));
+static_assert(sizeof(MemoryPartDescription) == sizeof(CUDA_EXTERNAL_MEMORY_BUFFER_DESC));
+static_assert(offsetof(MemoryPartDescription, size) ==
+              offsetof(CUDA_EXTERNAL_MEMORY_BUFFER_DESC, size));
+static_assert(sizeof(SemaphoreHandleDescription) == sizeof(CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC));
+static_assert(offsetof(SemaphoreHandleDescription, object) ==
+              offsetof(CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC, handle));
+static_assert(offsetof(SemaphoreHandleDescription, flags) ==
+              offsetof(CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC, flags));
+static_assert(sizeof(SemaphoreUse) == sizeof(CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS));
+static_assert(offsetof(SemaphoreUse, value) ==
+              offsetof(CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS, params.fence.value));
+static_assert(offsetof(SemaphoreUse, flags) ==
+              offsetof(CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS, flags));
+static_assert(sizeof(SemaphoreUse) == sizeof(CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS));
+static_assert(offsetof(SemaphoreUse, value) ==
+              offsetof(CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS, params.fence.value));
+static_assert(offsetof(SemaphoreUse, flags) ==
+              offsetof(CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS, flags));
+
+static_assert(SameCall<decltype(CudaApi::init), decltype(&cuInit)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::driver_get_version), decltype(&cuDriverGetVersion)>::value);
+static_assert(SameCall<decltype(CudaApi::get_error_name), decltype(&cuGetErrorName)>::value);
+static_assert(SameCall<decltype(CudaApi::get_error_string), decltype(&cuGetErrorString)>::value);
+static_assert(SameCall<decltype(CudaApi::device_get_count), decltype(&cuDeviceGetCount)>::value);
+static_assert(SameCall<decltype(CudaApi::device_get), decltype(&cuDeviceGet)>::value);
+static_assert(SameCall<decltype(CudaApi::device_get_name), decltype(&cuDeviceGetName)>::value);
+static_assert(SameCall<decltype(CudaApi::device_total_mem), decltype(&cuDeviceTotalMem)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::device_get_attribute), decltype(&cuDeviceGetAttribute)>::value);
+static_assert(SameCall<decltype(CudaApi::device_get_uuid), decltype(&cuDeviceGetUuid)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::device_get_pci_bus_id), decltype(&cuDeviceGetPCIBusId)>::value);
+static_assert(SameCall<decltype(CudaApi::primary_context_retain),
+                       decltype(&cuDevicePrimaryCtxRetain)>::value);
+static_assert(SameCall<decltype(CudaApi::primary_context_release),
+                       decltype(&cuDevicePrimaryCtxRelease)>::value);
+static_assert(SameCall<decltype(CudaApi::context_get_current), decltype(&cuCtxGetCurrent)>::value);
+static_assert(SameCall<decltype(CudaApi::context_set_current), decltype(&cuCtxSetCurrent)>::value);
+static_assert(SameCall<decltype(CudaApi::stream_create), decltype(&cuStreamCreate)>::value);
+static_assert(SameCall<decltype(CudaApi::stream_destroy), decltype(&cuStreamDestroy)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::stream_synchronize), decltype(&cuStreamSynchronize)>::value);
+static_assert(SameCall<decltype(CudaApi::stream_wait_event), decltype(&cuStreamWaitEvent)>::value);
+static_assert(SameCall<decltype(CudaApi::event_create), decltype(&cuEventCreate)>::value);
+static_assert(SameCall<decltype(CudaApi::event_destroy), decltype(&cuEventDestroy)>::value);
+static_assert(SameCall<decltype(CudaApi::event_record), decltype(&cuEventRecord)>::value);
+static_assert(SameCall<decltype(CudaApi::event_query), decltype(&cuEventQuery)>::value);
+static_assert(SameCall<decltype(CudaApi::event_synchronize), decltype(&cuEventSynchronize)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::event_elapsed_time), decltype(&cuEventElapsedTime)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_get_info), decltype(&cuMemGetInfo)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_alloc), decltype(&cuMemAlloc)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_alloc_managed), decltype(&cuMemAllocManaged)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_free), decltype(&cuMemFree)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_host_alloc), decltype(&cuMemHostAlloc)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_free_host), decltype(&cuMemFreeHost)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_alloc_async), decltype(&cuMemAllocAsync)>::value);
+static_assert(SameCall<decltype(CudaApi::mem_free_async), decltype(&cuMemFreeAsync)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::pointer_get_attribute), decltype(&cuPointerGetAttribute)>::value);
+static_assert(SameCall<decltype(CudaApi::memcpy_async), decltype(&cuMemcpyAsync)>::value);
+static_assert(SameCall<decltype(CudaApi::memcpy_2d_async), decltype(&cuMemcpy2DAsync)>::value);
+static_assert(SameCall<decltype(CudaApi::memset_d8_async), decltype(&cuMemsetD8Async)>::value);
+static_assert(SameCall<decltype(CudaApi::memset_d16_async), decltype(&cuMemsetD16Async)>::value);
+static_assert(SameCall<decltype(CudaApi::memset_d32_async), decltype(&cuMemsetD32Async)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::module_load_data_ex), decltype(&cuModuleLoadDataEx)>::value);
+static_assert(SameCall<decltype(CudaApi::module_unload), decltype(&cuModuleUnload)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::module_get_function), decltype(&cuModuleGetFunction)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::func_get_attribute), decltype(&cuFuncGetAttribute)>::value);
+static_assert(SameCall<decltype(CudaApi::launch_kernel), decltype(&cuLaunchKernel)>::value);
+static_assert(SameCall<decltype(CudaApi::launch_cooperative_kernel),
+                       decltype(&cuLaunchCooperativeKernel)>::value);
+static_assert(SameCall<decltype(CudaApi::occupancy_max_active_blocks),
+                       decltype(&cuOccupancyMaxActiveBlocksPerMultiprocessor)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::func_get_param_info), decltype(&cuFuncGetParamInfo)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::import_external_memory), decltype(&cuImportExternalMemory)>::value);
+static_assert(SameCall<decltype(CudaApi::external_memory_get_mapped_buffer),
+                       decltype(&cuExternalMemoryGetMappedBuffer)>::value);
+static_assert(SameCall<decltype(CudaApi::destroy_external_memory),
+                       decltype(&cuDestroyExternalMemory)>::value);
+static_assert(SameCall<decltype(CudaApi::import_external_semaphore),
+                       decltype(&cuImportExternalSemaphore)>::value);
+static_assert(SameCall<decltype(CudaApi::wait_external_semaphores),
+                       decltype(&cuWaitExternalSemaphoresAsync)>::value);
+static_assert(SameCall<decltype(CudaApi::signal_external_semaphores),
+                       decltype(&cuSignalExternalSemaphoresAsync)>::value);
+static_assert(SameCall<decltype(CudaApi::destroy_external_semaphore),
+                       decltype(&cuDestroyExternalSemaphore)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::device_can_access_peer), decltype(&cuDeviceCanAccessPeer)>::value);
+static_assert(SameCall<decltype(CudaApi::device_get_p2p_attribute),
+                       decltype(&cuDeviceGetP2PAttribute)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::enable_peer_access), decltype(&cuCtxEnablePeerAccess)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::disable_peer_access), decltype(&cuCtxDisablePeerAccess)>::value);
 
 #endif

@@ -10,16 +10,26 @@ No test here needs a GPU: `RecordingDriver` writes the calls down, and a test re
 - `test_gpu_device/test_markers.cpp`: a marker is its event, and a timed one is put on the host's
   clock.
 - `test_gpu_device/test_memory.cpp`: alignment, pointer queries, refusals and ordered memory.
+- `test_gpu_device/test_external_memory.cpp`: mapped memory of another interface is USM of the
+  device until it is unmapped, and `free` refuses it.
+- `test_gpu_device/test_external_semaphores.cpp`: a wait and a signal go to the stream of the
+  command with their value.
+- `test_gpu_device/test_peers.cpp`: the memory of another device is opened and closed once.
 - `test_gpu_device/test_kernels.cpp`: an image is loaded once, the next code is tried when the
   device refuses one, and an unregistered image is unloaded.
 - `test_gpu_traits.cpp`: the answers that follow from a driver's words.
+- `test_external_descriptions.cpp`: how shared objects of Vulkan are described to CUDA and HIP.
+- `test_platform_handles.cpp`: the handles of memory and semaphores belong to one platform.
 - `compile_driver_status.cpp`: what the errors of a driver mean.
 - `compile_driver_handles.cpp`: one kind of handle does not become another.
 - `compile_gpu_driver.cpp`, `compile_stream_calls.cpp`, `compile_cooperative_calls.cpp`,
-  `compile_event_calls.cpp`, `compile_memory_calls.cpp`, `compile_module_calls.cpp`: the interfaces
-  can be deleted through their base.
+  `compile_event_calls.cpp`, `compile_memory_calls.cpp`, `compile_module_calls.cpp`,
+  `compile_external_semaphore_calls.cpp`, `compile_peer_calls.cpp`: the interfaces can be deleted
+  through their base.
 
 | Helper | Holds |
 | --- | --- |
+| `driver_record.hpp` | What the driver was asked, and what it answers |
 | `recording_driver.hpp` | The driver that records, and a context over it |
+| `recording_external_memory.hpp`, `recording_external_semaphores.hpp`, `recording_peers.hpp` | What the driver offers beside its calls, recorded alike |
 | `recorded_image.hpp` | An image whose code is text |

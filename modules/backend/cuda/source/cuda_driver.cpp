@@ -32,7 +32,6 @@
 
 #include <array>
 #include <cstdint>
-#include <new>
 #include <string>
 #include <utility>
 
@@ -41,7 +40,11 @@
 #include <SushiSYCL/logging/log.hpp>
 
 #include "cuda_errors.hpp"
+#include "cuda_external_memory.hpp"
+#include "cuda_external_semaphores.hpp"
 #include "cuda_log_category.hpp"
+#include "cuda_open_device.hpp"
+#include "cuda_peers.hpp"
 
 namespace SushiSYCL::CudaBackend
 {
@@ -87,15 +90,15 @@ namespace SushiSYCL::CudaBackend
     Result<std::unique_ptr<GpuBackend::GpuDriver>>
     CudaDriver::open(std::shared_ptr<const CudaApi> api, int device)
     {
-        void* context = nullptr;
-        if (const int error = api->primary_context_retain(&context, device); error != 0)
+        Result<std::shared_ptr<const CudaOpenDevice>> opened =
+            CudaOpenDevice::open(std::move(api), device);
+        if (!opened)
         {
-            log_cuda_error(*api, "cuDevicePrimaryCtxRetain", error);
-            return GpuBackend::driver_status(error);
+            return opened.status();
         }
         const auto limit = [&](CudaAttribute attribute)
         {
-            return limit_of(*api, attribute, device);
+            return limit_of(opened.value()->api(), attribute, device);
         };
         constexpr std::uint64_t K_NO_LIMIT = ~std::uint64_t{0};
         Traits traits;
@@ -108,60 +111,20 @@ namespace SushiSYCL::CudaBackend
                                 limit(CudaAttribute::GroupCountY),
                                 limit(CudaAttribute::GroupCountX)};
         traits.limits.items = {K_NO_LIMIT, K_NO_LIMIT, K_NO_LIMIT};
-        std::unique_ptr<GpuBackend::GpuDriver> driver(new (std::nothrow)
-                                                          CudaDriver(api, device, context, traits));
-        if (driver == nullptr)
-        {
-            static_cast<void>(api->primary_context_release(device));
-            return Status::OutOfHostMemory;
-        }
-        return driver;
+        return std::unique_ptr<GpuBackend::GpuDriver>(
+            new CudaDriver(std::move(opened).value(), traits));
     }
 
-    CudaDriver::CudaDriver(std::shared_ptr<const CudaApi> api, int device, void* context,
-                           const Traits& traits) noexcept
-        : api_(std::move(api)), device_(device), context_(context), traits_(traits)
+    CudaDriver::CudaDriver(std::shared_ptr<const CudaOpenDevice> device, Traits traits)
+        : device_(std::move(device)),
+          traits_(std::move(traits)),
+          external_memory_(std::make_unique<CudaExternalMemory>(device_)),
+          external_semaphores_(std::make_unique<CudaExternalSemaphores>(device_)),
+          peers_(std::make_unique<CudaPeers>(device_))
     {
     }
 
-    CudaDriver::~CudaDriver()
-    {
-        if (const int error = api_->primary_context_release(device_); error != 0)
-        {
-            log_cuda_error(*api_, "cuDevicePrimaryCtxRelease", error);
-        }
-    }
-
-    Status CudaDriver::enter() const
-    {
-        void* current = nullptr;
-        if (api_->context_get_current(&current) == 0 && current == context_)
-        {
-            return Status::Ok;
-        }
-        const int error = api_->context_set_current(context_);
-        if (error != 0)
-        {
-            log_cuda_error(*api_, "cuCtxSetCurrent", error);
-        }
-        return GpuBackend::driver_status(error);
-    }
-
-    template <typename Function, typename... Arguments>
-    Status CudaDriver::call(const char* name, Function function, Arguments... arguments) const
-    {
-        const Status entered = enter();
-        if (entered != Status::Ok)
-        {
-            return entered;
-        }
-        const int error = function(arguments...);
-        if (error != 0)
-        {
-            log_cuda_error(*api_, name, error);
-        }
-        return GpuBackend::driver_status(error);
-    }
+    CudaDriver::~CudaDriver() = default;
 
     Runtime::GridLimits CudaDriver::grid_limits() const noexcept
     {
@@ -171,8 +134,8 @@ namespace SushiSYCL::CudaBackend
     Result<StreamHandle> CudaDriver::create_stream()
     {
         void* stream = nullptr;
-        const Status status =
-            call("cuStreamCreate", api_->stream_create, &stream, K_STREAM_NON_BLOCKING);
+        const Status status = device_->call("cuStreamCreate", device_->api().stream_create, &stream,
+                                            K_STREAM_NON_BLOCKING);
         if (status != Status::Ok)
         {
             return status;
@@ -182,12 +145,14 @@ namespace SushiSYCL::CudaBackend
 
     void CudaDriver::destroy_stream(StreamHandle stream) noexcept
     {
-        static_cast<void>(call("cuStreamDestroy", api_->stream_destroy, object_of<void*>(stream)));
+        static_cast<void>(device_->call("cuStreamDestroy", device_->api().stream_destroy,
+                                        object_of<void*>(stream)));
     }
 
     Status CudaDriver::synchronise(StreamHandle stream)
     {
-        return call("cuStreamSynchronize", api_->stream_synchronize, object_of<void*>(stream));
+        return device_->call("cuStreamSynchronize", device_->api().stream_synchronize,
+                             object_of<void*>(stream));
     }
 
     Status CudaDriver::launch(StreamHandle stream, const GpuBackend::GridLaunch& launch)
@@ -195,38 +160,40 @@ namespace SushiSYCL::CudaBackend
         std::size_t size = launch.argument_size;
         std::array<void*, 5> extra{pointer_of(K_LAUNCH_BUFFER), const_cast<void*>(launch.argument),
                                    pointer_of(K_LAUNCH_SIZE), &size, pointer_of(K_LAUNCH_END)};
-        return call("cuLaunchKernel", api_->launch_kernel, object_of<void*>(launch.kernel),
-                    launch.counts[2], launch.counts[1], launch.counts[0], launch.sizes[2],
-                    launch.sizes[1], launch.sizes[0], launch.dynamic_local_size,
-                    object_of<void*>(stream), static_cast<void**>(nullptr), extra.data());
+        return device_->call("cuLaunchKernel", device_->api().launch_kernel,
+                             object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
+                             launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
+                             launch.dynamic_local_size, object_of<void*>(stream),
+                             static_cast<void**>(nullptr), extra.data());
     }
 
     Status CudaDriver::copy(StreamHandle stream, void* destination, const void* source,
                             std::size_t size)
     {
-        return call("cuMemcpyAsync", api_->memcpy_async, address_of(destination),
-                    address_of(source), size, object_of<void*>(stream));
+        return device_->call("cuMemcpyAsync", device_->api().memcpy_async, address_of(destination),
+                             address_of(source), size, object_of<void*>(stream));
     }
 
     Status CudaDriver::copy_rows(StreamHandle stream, const GpuBackend::RowCopy& rows)
     {
-        const Status entered = enter();
+        const Status entered = device_->enter();
         if (entered != Status::Ok)
         {
             return entered;
         }
         CudaRowCopy copy;
-        copy.source_type = memory_type_of(*api_, rows.source);
+        copy.source_type = memory_type_of(device_->api(), rows.source);
         copy.source_host = rows.source;
         copy.source_device = address_of(rows.source);
         copy.source_pitch = rows.source_stride;
-        copy.destination_type = memory_type_of(*api_, rows.destination);
+        copy.destination_type = memory_type_of(device_->api(), rows.destination);
         copy.destination_host = rows.destination;
         copy.destination_device = address_of(rows.destination);
         copy.destination_pitch = rows.destination_stride;
         copy.width = rows.row_size;
         copy.height = rows.row_count;
-        return call("cuMemcpy2DAsync", api_->memcpy_2d_async, &copy, object_of<void*>(stream));
+        return device_->call("cuMemcpy2DAsync", device_->api().memcpy_2d_async, &copy,
+                             object_of<void*>(stream));
     }
 
     Status CudaDriver::set(StreamHandle stream, void* destination, Runtime::SetPattern pattern,
@@ -237,27 +204,27 @@ namespace SushiSYCL::CudaBackend
         switch (pattern.size)
         {
             case 1:
-                return call("cuMemsetD8Async", api_->memset_d8_async, address,
-                            static_cast<unsigned char>(pattern.bits), count, queue);
+                return device_->call("cuMemsetD8Async", device_->api().memset_d8_async, address,
+                                     static_cast<unsigned char>(pattern.bits), count, queue);
             case 2:
-                return call("cuMemsetD16Async", api_->memset_d16_async, address,
-                            static_cast<unsigned short>(pattern.bits), count, queue);
+                return device_->call("cuMemsetD16Async", device_->api().memset_d16_async, address,
+                                     static_cast<unsigned short>(pattern.bits), count, queue);
             default:
-                return call("cuMemsetD32Async", api_->memset_d32_async, address, pattern.bits,
-                            count, queue);
+                return device_->call("cuMemsetD32Async", device_->api().memset_d32_async, address,
+                                     pattern.bits, count, queue);
         }
     }
 
     Status CudaDriver::wait_for(StreamHandle stream, EventHandle event)
     {
-        return call("cuStreamWaitEvent", api_->stream_wait_event, object_of<void*>(stream),
-                    object_of<void*>(event), 0U);
+        return device_->call("cuStreamWaitEvent", device_->api().stream_wait_event,
+                             object_of<void*>(stream), object_of<void*>(event), 0U);
     }
 
     Status CudaDriver::record(StreamHandle stream, EventHandle event)
     {
-        return call("cuEventRecord", api_->event_record, object_of<void*>(event),
-                    object_of<void*>(stream));
+        return device_->call("cuEventRecord", device_->api().event_record, object_of<void*>(event),
+                             object_of<void*>(stream));
     }
 
     bool CudaDriver::has_cooperative_launch() const noexcept
@@ -269,9 +236,10 @@ namespace SushiSYCL::CudaBackend
     {
         int count = 0;
         const int items = static_cast<int>(launch.sizes[0] * launch.sizes[1] * launch.sizes[2]);
-        const Status status = call(
-            "cuOccupancyMaxActiveBlocksPerMultiprocessor", api_->occupancy_max_active_blocks,
-            &count, object_of<void*>(launch.kernel), items, std::size_t{launch.dynamic_local_size});
+        const Status status = device_->call("cuOccupancyMaxActiveBlocksPerMultiprocessor",
+                                            device_->api().occupancy_max_active_blocks, &count,
+                                            object_of<void*>(launch.kernel), items,
+                                            std::size_t{launch.dynamic_local_size});
         if (status != Status::Ok)
         {
             return status;
@@ -282,10 +250,10 @@ namespace SushiSYCL::CudaBackend
     Status CudaDriver::launch_together(StreamHandle stream, const GpuBackend::GridLaunch& launch)
     {
         void* argument = const_cast<void*>(launch.argument);
-        return call("cuLaunchCooperativeKernel", api_->launch_cooperative_kernel,
-                    object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
-                    launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
-                    launch.dynamic_local_size, object_of<void*>(stream), &argument);
+        return device_->call("cuLaunchCooperativeKernel", device_->api().launch_cooperative_kernel,
+                             object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
+                             launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
+                             launch.dynamic_local_size, object_of<void*>(stream), &argument);
     }
 
     Result<EventHandle> CudaDriver::create_event(Runtime::MarkerTiming timing)
@@ -293,7 +261,8 @@ namespace SushiSYCL::CudaBackend
         void* event = nullptr;
         const unsigned flags =
             timing == Runtime::MarkerTiming::Timed ? K_EVENT_TIMED : K_EVENT_UNTIMED;
-        const Status status = call("cuEventCreate", api_->event_create, &event, flags);
+        const Status status =
+            device_->call("cuEventCreate", device_->api().event_create, &event, flags);
         if (status != Status::Ok)
         {
             return status;
@@ -303,35 +272,38 @@ namespace SushiSYCL::CudaBackend
 
     void CudaDriver::destroy_event(EventHandle event) noexcept
     {
-        static_cast<void>(call("cuEventDestroy", api_->event_destroy, object_of<void*>(event)));
+        static_cast<void>(
+            device_->call("cuEventDestroy", device_->api().event_destroy, object_of<void*>(event)));
     }
 
     Result<bool> CudaDriver::is_reached(EventHandle event)
     {
-        const Status entered = enter();
+        const Status entered = device_->enter();
         if (entered != Status::Ok)
         {
             return entered;
         }
-        const int error = api_->event_query(object_of<void*>(event));
+        const int error = device_->api().event_query(object_of<void*>(event));
         if (error == 0 || error == GpuBackend::K_NOT_READY)
         {
             return error == 0;
         }
-        log_cuda_error(*api_, "cuEventQuery", error);
+        log_cuda_error(device_->api(), "cuEventQuery", error);
         return GpuBackend::driver_status(error);
     }
 
     Status CudaDriver::wait(EventHandle event)
     {
-        return call("cuEventSynchronize", api_->event_synchronize, object_of<void*>(event));
+        return device_->call("cuEventSynchronize", device_->api().event_synchronize,
+                             object_of<void*>(event));
     }
 
     Result<float> CudaDriver::milliseconds_between(EventHandle start, EventHandle end)
     {
         float milliseconds = 0;
-        const Status status = call("cuEventElapsedTime", api_->event_elapsed_time, &milliseconds,
-                                   object_of<void*>(start), object_of<void*>(end));
+        const Status status =
+            device_->call("cuEventElapsedTime", device_->api().event_elapsed_time, &milliseconds,
+                          object_of<void*>(start), object_of<void*>(end));
         if (status != Status::Ok)
         {
             return status;
@@ -344,8 +316,8 @@ namespace SushiSYCL::CudaBackend
         if (kind == Runtime::MemoryKind::Host)
         {
             void* pointer = nullptr;
-            const Status status =
-                call("cuMemHostAlloc", api_->mem_host_alloc, &pointer, size, K_HOST_PORTABLE);
+            const Status status = device_->call("cuMemHostAlloc", device_->api().mem_host_alloc,
+                                                &pointer, size, K_HOST_PORTABLE);
             if (status != Status::Ok)
             {
                 return status == Status::OutOfDeviceMemory ? Status::OutOfHostMemory : status;
@@ -353,10 +325,11 @@ namespace SushiSYCL::CudaBackend
             return pointer;
         }
         CudaAddress address = 0;
-        const Status status = kind == Runtime::MemoryKind::Shared
-                                  ? call("cuMemAllocManaged", api_->mem_alloc_managed, &address,
-                                         size, K_ATTACH_GLOBAL)
-                                  : call("cuMemAlloc", api_->mem_alloc, &address, size);
+        const Status status =
+            kind == Runtime::MemoryKind::Shared
+                ? device_->call("cuMemAllocManaged", device_->api().mem_alloc_managed, &address,
+                                size, K_ATTACH_GLOBAL)
+                : device_->call("cuMemAlloc", device_->api().mem_alloc, &address, size);
         if (status != Status::Ok)
         {
             return status;
@@ -367,8 +340,8 @@ namespace SushiSYCL::CudaBackend
     Status CudaDriver::release(Runtime::MemoryKind kind, void* block)
     {
         return kind == Runtime::MemoryKind::Host
-                   ? call("cuMemFreeHost", api_->mem_free_host, block)
-                   : call("cuMemFree", api_->mem_free, address_of(block));
+                   ? device_->call("cuMemFreeHost", device_->api().mem_free_host, block)
+                   : device_->call("cuMemFree", device_->api().mem_free, address_of(block));
     }
 
     bool CudaDriver::has_ordered_memory() const noexcept
@@ -379,8 +352,8 @@ namespace SushiSYCL::CudaBackend
     Result<void*> CudaDriver::allocate_ordered(StreamHandle stream, std::size_t size)
     {
         CudaAddress address = 0;
-        const Status status = call("cuMemAllocAsync", api_->mem_alloc_async, &address, size,
-                                   object_of<void*>(stream));
+        const Status status = device_->call("cuMemAllocAsync", device_->api().mem_alloc_async,
+                                            &address, size, object_of<void*>(stream));
         if (status != Status::Ok)
         {
             return status;
@@ -390,8 +363,8 @@ namespace SushiSYCL::CudaBackend
 
     Status CudaDriver::release_ordered(StreamHandle stream, void* block)
     {
-        return call("cuMemFreeAsync", api_->mem_free_async, address_of(block),
-                    object_of<void*>(stream));
+        return device_->call("cuMemFreeAsync", device_->api().mem_free_async, address_of(block),
+                             object_of<void*>(stream));
     }
 
     std::vector<GpuBackend::CodeBytes>
@@ -402,7 +375,7 @@ namespace SushiSYCL::CudaBackend
 
     Result<ModuleHandle> CudaDriver::load_module(GpuBackend::CodeBytes code)
     {
-        const Status entered = enter();
+        const Status entered = device_->enter();
         if (entered != Status::Ok)
         {
             return entered;
@@ -411,16 +384,16 @@ namespace SushiSYCL::CudaBackend
         std::array<int, 2> options{K_JIT_ERROR_LOG, K_JIT_ERROR_LOG_SIZE};
         std::array<void*, 2> values{log.data(), pointer_of(log.size())};
         void* module = nullptr;
-        const int error =
-            api_->module_load_data_ex(&module, code.data(), static_cast<unsigned>(options.size()),
-                                      options.data(), values.data());
+        const int error = device_->api().module_load_data_ex(&module, code.data(),
+                                                             static_cast<unsigned>(options.size()),
+                                                             options.data(), values.data());
         if (error != 0)
         {
             SY_LOG_WARN(K_CUDA_LOG_CATEGORY,
                         "the driver refuses {} bytes of device code: {}{}{}; the next code of the "
                         "image is tried, if it has one",
-                        code.size(), cuda_error_name(*api_, error), log[0] == '\0' ? "" : ", ",
-                        log.data());
+                        code.size(), cuda_error_name(device_->api(), error),
+                        log[0] == '\0' ? "" : ", ", log.data());
             return GpuBackend::driver_status(error);
         }
         return handle_of<ModuleHandle>(module);
@@ -428,15 +401,17 @@ namespace SushiSYCL::CudaBackend
 
     void CudaDriver::unload_module(ModuleHandle module) noexcept
     {
-        static_cast<void>(call("cuModuleUnload", api_->module_unload, object_of<void*>(module)));
+        static_cast<void>(device_->call("cuModuleUnload", device_->api().module_unload,
+                                        object_of<void*>(module)));
     }
 
     Result<FunctionHandle> CudaDriver::find_function(ModuleHandle module, std::string_view name)
     {
         void* function = nullptr;
         const std::string terminated(name);
-        const Status status = call("cuModuleGetFunction", api_->module_get_function, &function,
-                                   object_of<void*>(module), terminated.c_str());
+        const Status status =
+            device_->call("cuModuleGetFunction", device_->api().module_get_function, &function,
+                          object_of<void*>(module), terminated.c_str());
         if (status != Status::Ok)
         {
             return status;
@@ -448,9 +423,9 @@ namespace SushiSYCL::CudaBackend
     {
         std::size_t offset = 0;
         std::size_t size = 0;
-        if (api_->func_get_param_info == nullptr ||
-            call("cuFuncGetParamInfo", api_->func_get_param_info, object_of<void*>(function),
-                 std::size_t{0}, &offset, &size) != Status::Ok)
+        if (device_->api().func_get_param_info == nullptr ||
+            device_->call("cuFuncGetParamInfo", device_->api().func_get_param_info,
+                          object_of<void*>(function), std::size_t{0}, &offset, &size) != Status::Ok)
         {
             return std::nullopt;
         }
@@ -461,14 +436,14 @@ namespace SushiSYCL::CudaBackend
     {
         int largest_group = 0;
         int private_bytes = 0;
-        Status status =
-            call("cuFuncGetAttribute", api_->func_get_attribute, &largest_group,
-                 static_cast<int>(CudaFunctionAttribute::GroupItems), object_of<void*>(function));
+        Status status = device_->call(
+            "cuFuncGetAttribute", device_->api().func_get_attribute, &largest_group,
+            static_cast<int>(CudaFunctionAttribute::GroupItems), object_of<void*>(function));
         if (status == Status::Ok)
         {
-            status = call("cuFuncGetAttribute", api_->func_get_attribute, &private_bytes,
-                          static_cast<int>(CudaFunctionAttribute::PrivateBytes),
-                          object_of<void*>(function));
+            status = device_->call(
+                "cuFuncGetAttribute", device_->api().func_get_attribute, &private_bytes,
+                static_cast<int>(CudaFunctionAttribute::PrivateBytes), object_of<void*>(function));
         }
         if (status != Status::Ok)
         {
@@ -478,5 +453,20 @@ namespace SushiSYCL::CudaBackend
         facts.largest_group = static_cast<std::uint64_t>(largest_group);
         facts.private_bytes = static_cast<std::uint64_t>(private_bytes);
         return facts;
+    }
+
+    Runtime::ExternalMemoryCapability* CudaDriver::external_memory() noexcept
+    {
+        return external_memory_.get();
+    }
+
+    GpuBackend::ExternalSemaphoreCalls* CudaDriver::external_semaphores() noexcept
+    {
+        return external_semaphores_.get();
+    }
+
+    GpuBackend::PeerCalls* CudaDriver::peers() noexcept
+    {
+        return peers_.get();
     }
 } // namespace SushiSYCL::CudaBackend

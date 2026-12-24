@@ -36,9 +36,11 @@
 #include <string_view>
 #include <utility>
 
+#include <SushiSYCL/gpu_driver/platform_handles.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_architecture.hpp>
 
 #include "hip_errors.hpp"
+#include "hip_semaphore_kinds.hpp"
 
 namespace SushiSYCL::HipBackend
 {
@@ -140,6 +142,8 @@ namespace SushiSYCL::HipBackend
         traits.has_concurrent_shared_memory = ask(HipAttribute::HasConcurrentAccess) != 0;
         traits.has_host_atomics = ask(HipAttribute::HasHostAtomics) != 0;
         traits.reaches_system_memory = ask(HipAttribute::ReachesSystemMemory) != 0;
+        traits.memory_kinds = {GpuBackend::platform_memory_kind()};
+        traits.semaphore_kinds = hip_semaphore_kinds();
         return traits;
     }
 } // namespace SushiSYCL::HipBackend

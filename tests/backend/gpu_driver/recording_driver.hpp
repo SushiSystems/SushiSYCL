@@ -32,7 +32,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -43,24 +42,10 @@
 #include <SushiSYCL/gpu_driver/gpu_device.hpp>
 #include <SushiSYCL/gpu_driver/gpu_driver.hpp>
 
-/// @brief Holds what a test reads after the driver is gone, and what the driver answers.
-struct DriverRecord
-{
-        std::vector<std::string> calls; /**< Lists the calls in order. */
-        std::map<std::string, SushiSYCL::Status>
-            failures;                             /**< Names the calls that fail, and how. */
-        SushiSYCL::GpuBackend::GridLaunch launch; /**< Is the last launch. */
-        SushiSYCL::GpuBackend::RowCopy rows;      /**< Is the last copy of rows. */
-        std::vector<std::byte> memory = std::vector<std::byte>(4096); /**< Serves allocations. */
-        std::size_t next_block = 64;              /**< Is where the next one starts. */
-        float milliseconds = 0;                   /**< Is the time between any two events. */
-        bool has_memory_pools = true;             /**< Says there is ordered memory. */
-        bool launches_together = true;            /**< Says groups can run at once. */
-        std::uint64_t resident_groups = 8;        /**< Is how many of them do. */
-        bool is_event_reached = true;             /**< Answers for every event. */
-        std::optional<std::size_t> argument_size; /**< Is what every kernel takes. */
-        std::string refused_code = "refused";     /**< Is code no device of the test runs. */
-};
+#include "driver_record.hpp"
+#include "recording_external_memory.hpp"
+#include "recording_external_semaphores.hpp"
+#include "recording_peers.hpp"
 
 /// @brief Answers from a `DriverRecord`.
 class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
@@ -91,51 +76,52 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
 
         Result<StreamHandle> create_stream() override
         {
-            return create<StreamHandle>("create_stream");
+            return record_.create<StreamHandle>("create_stream");
         }
 
         void destroy_stream(StreamHandle) noexcept override
         {
-            static_cast<void>(note("destroy_stream"));
+            static_cast<void>(record_.note("destroy_stream"));
         }
 
         Status synchronise(StreamHandle) override
         {
-            return note("synchronise");
+            return record_.note("synchronise");
         }
 
         Status launch(StreamHandle, const SushiSYCL::GpuBackend::GridLaunch& launch) override
         {
             record_.launch = launch;
-            return note("launch");
+            return record_.note("launch");
         }
 
         Status copy(StreamHandle, void*, const void*, std::size_t size) override
         {
-            return note("copy", " " + std::to_string(size));
+            return record_.note("copy", " " + std::to_string(size));
         }
 
         Status copy_rows(StreamHandle, const SushiSYCL::GpuBackend::RowCopy& rows) override
         {
             record_.rows = rows;
-            return note("copy_rows",
-                        " " + std::to_string(rows.row_count) + "x" + std::to_string(rows.row_size));
+            return record_.note("copy_rows", " " + std::to_string(rows.row_count) + "x" +
+                                                 std::to_string(rows.row_size));
         }
 
         Status set(StreamHandle, void*, SushiSYCL::Runtime::SetPattern pattern,
                    std::size_t count) override
         {
-            return note("set", " " + std::to_string(count) + "x" + std::to_string(pattern.size));
+            return record_.note("set",
+                                " " + std::to_string(count) + "x" + std::to_string(pattern.size));
         }
 
         Status wait_for(StreamHandle, EventHandle) override
         {
-            return note("wait_for");
+            return record_.note("wait_for");
         }
 
         Status record(StreamHandle, EventHandle) override
         {
-            return note("record");
+            return record_.note("record");
         }
 
         bool has_cooperative_launch() const noexcept override
@@ -154,17 +140,17 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
                                const SushiSYCL::GpuBackend::GridLaunch& launch) override
         {
             record_.launch = launch;
-            return note("launch_together");
+            return record_.note("launch_together");
         }
 
         Result<EventHandle> create_event(SushiSYCL::Runtime::MarkerTiming) override
         {
-            return create<EventHandle>("create_event");
+            return record_.create<EventHandle>("create_event");
         }
 
         void destroy_event(EventHandle) noexcept override
         {
-            static_cast<void>(note("destroy_event"));
+            static_cast<void>(record_.note("destroy_event"));
         }
 
         Result<bool> is_reached(EventHandle) override
@@ -174,7 +160,7 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
 
         Status wait(EventHandle) override
         {
-            return note("wait");
+            return record_.note("wait");
         }
 
         Result<float> milliseconds_between(EventHandle, EventHandle) override
@@ -189,7 +175,7 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
 
         Status release(SushiSYCL::Runtime::MemoryKind, void* block) override
         {
-            return note("release", offset_of(block));
+            return record_.note("release", offset_of(block));
         }
 
         bool has_ordered_memory() const noexcept override
@@ -204,7 +190,7 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
 
         Status release_ordered(StreamHandle, void* block) override
         {
-            return note("release_ordered", offset_of(block));
+            return record_.note("release_ordered", offset_of(block));
         }
 
         std::vector<SushiSYCL::GpuBackend::CodeBytes>
@@ -224,22 +210,22 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
         Result<ModuleHandle> load_module(SushiSYCL::GpuBackend::CodeBytes code) override
         {
             const std::string text(reinterpret_cast<const char*>(code.data()), code.size());
-            const Status status = note("load_module", " " + text);
+            const Status status = record_.note("load_module", " " + text);
             if (status != Status::Ok || text == record_.refused_code)
             {
                 return status == Status::Ok ? Status::Unsupported : status;
             }
-            return static_cast<ModuleHandle>(++last_handle_);
+            return static_cast<ModuleHandle>(++record_.last_handle);
         }
 
         void unload_module(ModuleHandle) noexcept override
         {
-            static_cast<void>(note("unload_module"));
+            static_cast<void>(record_.note("unload_module"));
         }
 
         Result<FunctionHandle> find_function(ModuleHandle, std::string_view name) override
         {
-            return create<FunctionHandle>("find_function", " " + std::string(name));
+            return record_.create<FunctionHandle>("find_function", " " + std::string(name));
         }
 
         std::optional<std::size_t> argument_size(FunctionHandle) override
@@ -249,7 +235,7 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
 
         Result<SushiSYCL::Runtime::KernelFacts> describe(FunctionHandle) override
         {
-            const Status status = note("describe");
+            const Status status = record_.note("describe");
             if (status != Status::Ok)
             {
                 return status;
@@ -257,31 +243,26 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
             return SushiSYCL::Runtime::KernelFacts{128, 0, 0, 0};
         }
 
+        SushiSYCL::Runtime::ExternalMemoryCapability* external_memory() noexcept override
+        {
+            return record_.shares_with_others ? &external_memory_ : nullptr;
+        }
+
+        SushiSYCL::GpuBackend::ExternalSemaphoreCalls* external_semaphores() noexcept override
+        {
+            return record_.shares_with_others ? &external_semaphores_ : nullptr;
+        }
+
+        SushiSYCL::GpuBackend::PeerCalls* peers() noexcept override
+        {
+            return record_.shares_with_others ? &peers_ : nullptr;
+        }
+
     private:
-        /// @brief Writes @p call down and returns how it ends.
-        Status note(const std::string& call, const std::string& details = {})
-        {
-            record_.calls.push_back(call + details);
-            const auto failure = record_.failures.find(call);
-            return failure == record_.failures.end() ? Status::Ok : failure->second;
-        }
-
-        /// @brief Writes @p call down and returns a new handle or its failure.
-        template <typename Handle>
-        Result<Handle> create(const std::string& call, const std::string& details = {})
-        {
-            const Status status = note(call, details);
-            if (status != Status::Ok)
-            {
-                return status;
-            }
-            return static_cast<Handle>(++last_handle_);
-        }
-
         /// @brief Returns a block 64 bytes behind the last one, or the failure of @p call.
         Result<void*> allocate_as(const std::string& call, std::size_t size)
         {
-            const Status status = note(call, " " + std::to_string(size));
+            const Status status = record_.note(call, " " + std::to_string(size));
             if (status != Status::Ok)
             {
                 return status;
@@ -301,7 +282,9 @@ class RecordingDriver final : public SushiSYCL::GpuBackend::GpuDriver
         }
 
         DriverRecord& record_;
-        std::uintptr_t last_handle_ = 0;
+        RecordingExternalMemory external_memory_{record_};
+        RecordingExternalSemaphores external_semaphores_{record_};
+        RecordingPeers peers_{record_};
 };
 
 /// @brief Returns an open context over a driver that writes to @p record.

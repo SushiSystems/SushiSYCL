@@ -34,6 +34,7 @@
 #include <cstdint>
 #include <utility>
 
+#include <SushiSYCL/gpu_driver/platform_handles.hpp>
 #include <SushiSYCL/target_contract/architecture_number.hpp>
 
 #include "cuda_errors.hpp"
@@ -140,6 +141,12 @@ namespace SushiSYCL::CudaBackend
         traits.has_concurrent_shared_memory = ask(CudaAttribute::HasConcurrentAccess) != 0;
         traits.has_host_atomics = ask(CudaAttribute::HasHostAtomics) != 0;
         traits.reaches_system_memory = ask(CudaAttribute::ReachesSystemMemory) != 0;
+        traits.memory_kinds = {GpuBackend::platform_memory_kind()};
+        traits.semaphore_kinds = {GpuBackend::platform_binary_kind()};
+        if (ask(CudaAttribute::CountsForVulkan) != 0)
+        {
+            traits.semaphore_kinds.push_back(GpuBackend::platform_timeline_kind());
+        }
         return traits;
     }
 } // namespace SushiSYCL::CudaBackend

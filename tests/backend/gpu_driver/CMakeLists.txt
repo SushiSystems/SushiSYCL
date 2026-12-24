@@ -14,14 +14,21 @@ sushisycl_add_module_tests(
         compile_driver_handles.cpp
         compile_driver_status.cpp
         compile_event_calls.cpp
+        compile_external_semaphore_calls.cpp
         compile_gpu_driver.cpp
         compile_memory_calls.cpp
         compile_module_calls.cpp
+        compile_peer_calls.cpp
         compile_stream_calls.cpp
+        test_external_descriptions.cpp
         test_gpu_device/test_answers.cpp
         test_gpu_device/test_cooperation.cpp
+        test_gpu_device/test_external_memory.cpp
+        test_gpu_device/test_external_semaphores.cpp
         test_gpu_device/test_kernels.cpp
         test_gpu_device/test_markers.cpp
         test_gpu_device/test_memory.cpp
+        test_gpu_device/test_peers.cpp
         test_gpu_device/test_streams.cpp
-        test_gpu_traits.cpp)
+        test_gpu_traits.cpp
+        test_platform_handles.cpp)

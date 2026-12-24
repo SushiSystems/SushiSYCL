@@ -36,6 +36,7 @@
 #include <SushiSYCL/allocation_table/allocation_table.hpp>
 #include <SushiSYCL/backend_interface/memory.hpp>
 #include <SushiSYCL/status/result.hpp>
+#include <SushiSYCL/status/status.hpp>
 
 namespace SushiSYCL::GpuBackend
 {
@@ -66,10 +67,19 @@ namespace SushiSYCL::GpuBackend
             /// @brief Takes any one allocation out, or returns nothing when none is left.
             [[nodiscard]] std::optional<Entry> take_any();
 
-            /// @brief Returns the allocation @p pointer points into, or nothing outside every one.
+            /// @brief Remembers @p size bytes of another interface at @p address, which `take` does not
+            /// find.
+            Status keep_mapped(void* address, std::size_t size);
+
+            /// @brief Forgets the memory of another interface at @p address, or logs that there is
+            /// none and returns false.
+            [[nodiscard]] bool take_mapped(const void* address);
+
+            /// @brief Returns the memory of either kind @p pointer points into, or nothing outside.
             [[nodiscard]] std::optional<Runtime::PointerInfo> find(const void* pointer) const;
 
         private:
             Runtime::AllocationTable<void*> table_;
+            Runtime::AllocationTable<void*> mapped_;
     };
 } // namespace SushiSYCL::GpuBackend

@@ -36,6 +36,14 @@ ends after its dependencies.
 every later command of the queue: without an argument behind all commands before, with a list of
 events behind those. An empty list holds nothing. `SYCL_EXT_ONEAPI_ENQUEUE_BARRIER` is 1.
 
+## Semaphores of another interface
+
+`ext_oneapi_wait_external_semaphore` and `ext_oneapi_signal_external_semaphore` of `queue` and
+`handler` take turns with Vulkan. They are declared here and defined in
+`modules/extension/imported_resources/`, whose header a program includes to call them. Both end in
+`QueueCommands::use_semaphore`, which refuses an out-of-order queue with `errc::invalid`, and in the
+exported `issue_semaphore`, which reaches the capability of the device's context.
+
 ## Times
 
 In a queue with `enable_profiling` the exported functions also return the times of the command

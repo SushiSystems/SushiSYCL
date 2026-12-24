@@ -101,6 +101,7 @@
 #include <SushiSYCL/memory_spaces/group_local_memory.hpp>
 #include <SushiSYCL/memory_spaces/local_accessor.hpp>
 #include <SushiSYCL/memory_spaces/multi_ptr.hpp>
+#include <SushiSYCL/peer_memory/peer_members.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/property_lists/properties.hpp>
 #include <SushiSYCL/queues/handler.hpp>

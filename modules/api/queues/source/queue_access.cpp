@@ -42,6 +42,8 @@
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/external_resources/external_semaphore.hpp>
+#include <SushiSYCL/external_resources/semaphore_commands.hpp>
 #include <SushiSYCL/group_progress/cooperative_launch_commands.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/logging/log.hpp>
@@ -302,6 +304,38 @@ namespace SushiSYCL::Api
                                return issue_command(queue, EmptyCommand{}, dependencies, ticket,
                                                     times);
                            });
+    }
+
+    bool runs_in_order(const SharedQueue& queue) noexcept
+    {
+        return queue.is_in_order();
+    }
+
+    Status issue_semaphore(SharedQueue& queue, const SemaphoreUse& use,
+                           const Dependencies& dependencies, EventTicket& ticket,
+                           CommandTimes*& times) noexcept
+    {
+        return at_boundary(
+            "the use of a semaphore",
+            [&]
+            {
+                auto* const semaphores =
+                    queue.device().context->capability<Runtime::ExternalSemaphoreCapability>();
+                if (semaphores == nullptr)
+                {
+                    return Status::Unsupported;
+                }
+                const Runtime::ImportedSemaphore semaphore{use.semaphore};
+                return use.action == SemaphoreAction::Wait
+                           ? issue_command(
+                                 queue,
+                                 Runtime::SemaphoreWaitCommand{*semaphores, semaphore, use.value},
+                                 dependencies, ticket, times)
+                           : issue_command(
+                                 queue,
+                                 Runtime::SemaphoreSignalCommand{*semaphores, semaphore, use.value},
+                                 dependencies, ticket, times);
+            });
     }
 
     Status issue_barrier(SharedQueue& queue, BarrierKind kind, const Dependencies& dependencies,

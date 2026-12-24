@@ -36,6 +36,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/external_resources/external_resource_queries.hpp>
 #include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_aspects.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
@@ -109,6 +110,27 @@ namespace SushiSYCL::GpuBackend
             }
         }
 
+        /// @brief Returns the numbers of @p kinds.
+        template <typename Kind>
+        std::vector<std::uint64_t> numbers_of(const std::vector<Kind>& kinds)
+        {
+            std::vector<std::uint64_t> numbers;
+            for (const Kind kind : kinds)
+            {
+                numbers.push_back(static_cast<std::uint64_t>(kind));
+            }
+            return numbers;
+        }
+
+        /// @brief Adds what the device takes from other interfaces to @p facts.
+        void add_imports(Runtime::DeviceFacts& facts, const GpuTraits& traits)
+        {
+            facts.set(Runtime::K_EXTERNAL_MEMORY_KINDS, numbers_of(traits.memory_kinds))
+                .set(Runtime::K_ASPECT_EXTERNAL_MEMORY, !traits.memory_kinds.empty())
+                .set(Runtime::K_EXTERNAL_SEMAPHORE_KINDS, numbers_of(traits.semaphore_kinds))
+                .set(Runtime::K_ASPECT_EXTERNAL_SEMAPHORE, !traits.semaphore_kinds.empty());
+        }
+
         /// @brief Adds the counts of an Intel GPU's parts to @p facts.
         void add_units(Runtime::DeviceFacts& facts, const IntelUnits& units)
         {
@@ -176,6 +198,7 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_SUB_GROUP_PROGRESS,
                  static_cast<std::uint64_t>(traits.sub_group_progress));
         add_identity(facts, traits);
+        add_imports(facts, traits);
         if (traits.units)
         {
             add_units(facts, *traits.units);

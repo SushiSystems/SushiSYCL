@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <type_traits>
@@ -276,6 +277,61 @@ namespace sycl
                     }
                     return block(List(earlier), SushiSYCL::Api::BarrierKind::BehindDependencies);
                 }
+
+                /// @brief Waits for @p semaphore as the function of the handler does. The module
+                /// `extension/imported_resources` defines these twelve functions.
+                event ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore);
+
+                /// @brief Waits for @p semaphore as the function of the handler does behind @p earlier.
+                event ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, event earlier);
+
+                /// @brief Waits for @p semaphore as the function of the handler does behind @p earlier.
+                event ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore,
+                    const std::vector<event>& earlier);
+
+                /// @brief Waits for @p value of @p semaphore as the function of the handler does.
+                event ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value);
+
+                /// @brief Waits for @p value of @p semaphore as the function of the handler does behind @p earlier.
+                event ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value,
+                    event earlier);
+
+                /// @brief Waits for @p value of @p semaphore as the function of the handler does behind @p earlier.
+                event ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value,
+                    const std::vector<event>& earlier);
+
+                /// @brief Signals @p semaphore as the function of the handler does.
+                event ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore);
+
+                /// @brief Signals @p semaphore as the function of the handler does behind @p earlier.
+                event ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, event earlier);
+
+                /// @brief Signals @p semaphore as the function of the handler does behind @p earlier.
+                event ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore,
+                    const std::vector<event>& earlier);
+
+                /// @brief Sets @p semaphore to @p value as the function of the handler does.
+                event ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value);
+
+                /// @brief Sets @p semaphore to @p value as the function of the handler does behind @p earlier.
+                event ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value,
+                    event earlier);
+
+                /// @brief Sets @p semaphore to @p value as the function of the handler does behind @p earlier.
+                event ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value,
+                    const std::vector<event>& earlier);
 
                 /// @brief Blocks the calling thread until every command of the queue has ended.
                 void wait()

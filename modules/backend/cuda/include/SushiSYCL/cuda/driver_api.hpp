@@ -34,6 +34,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
+
 namespace SushiSYCL::CudaBackend
 {
     /// @brief Is an address of the driver.
@@ -66,6 +68,7 @@ namespace SushiSYCL::CudaBackend
         ReachesSystemMemory = 88, /**< CU_DEVICE_ATTRIBUTE_PAGEABLE_MEMORY_ACCESS */
         HasConcurrentAccess = 89, /**< CU_DEVICE_ATTRIBUTE_CONCURRENT_MANAGED_ACCESS */
         LaunchesTogether = 95,    /**< CU_DEVICE_ATTRIBUTE_COOPERATIVE_LAUNCH */
+        CountsForVulkan = 114,    /**< ..._ATTRIBUTE_TIMELINE_SEMAPHORE_INTEROP_SUPPORTED */
         HasMemoryPools = 115,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED */
     };
 
@@ -88,6 +91,9 @@ namespace SushiSYCL::CudaBackend
     inline constexpr unsigned K_MEMORY_DEVICE = 2;       /**< CU_MEMORYTYPE_DEVICE */
     inline constexpr int K_JIT_ERROR_LOG = 5;            /**< CU_JIT_ERROR_LOG_BUFFER */
     inline constexpr int K_JIT_ERROR_LOG_SIZE = 6;       /**< CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES */
+    /// @brief Is `CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED`.
+    inline constexpr int K_PEER_ATOMICS = 3;
+
     inline constexpr std::uintptr_t K_LAUNCH_END = 0;    /**< CU_LAUNCH_PARAM_END */
     inline constexpr std::uintptr_t K_LAUNCH_BUFFER = 1; /**< CU_LAUNCH_PARAM_BUFFER_POINTER */
     inline constexpr std::uintptr_t K_LAUNCH_SIZE = 2;   /**< CU_LAUNCH_PARAM_BUFFER_SIZE */
@@ -178,6 +184,27 @@ namespace SushiSYCL::CudaBackend
                                              unsigned count_z, unsigned size_x, unsigned size_y,
                                              unsigned size_z, unsigned shared_bytes, void* stream,
                                              void** parameters) = nullptr;
+            int (*import_external_memory)(
+                void** memory, const GpuBackend::MemoryHandleDescription* description) = nullptr;
+            int (*external_memory_get_mapped_buffer)(
+                CudaAddress* address, void* memory,
+                const GpuBackend::MemoryPartDescription* description) = nullptr;
+            int (*destroy_external_memory)(void* memory) = nullptr;
+            int (*import_external_semaphore)(
+                void** semaphore,
+                const GpuBackend::SemaphoreHandleDescription* description) = nullptr;
+            int (*wait_external_semaphores)(void* const* semaphores,
+                                            const GpuBackend::SemaphoreUse* uses, unsigned count,
+                                            void* stream) = nullptr;
+            int (*signal_external_semaphores)(void* const* semaphores,
+                                              const GpuBackend::SemaphoreUse* uses, unsigned count,
+                                              void* stream) = nullptr;
+            int (*destroy_external_semaphore)(void* semaphore) = nullptr;
+            int (*device_can_access_peer)(int* answer, int device, int peer) = nullptr;
+            int (*device_get_p2p_attribute)(int* value, int attribute, int device,
+                                            int peer) = nullptr;
+            int (*enable_peer_access)(void* context, unsigned flags) = nullptr;
+            int (*disable_peer_access)(void* context) = nullptr;
             int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
                                                std::size_t shared_bytes) = nullptr;
             int (*func_get_param_info)(void* function, std::size_t index, std::size_t* offset,

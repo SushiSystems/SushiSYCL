@@ -158,6 +158,8 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("queues", "kernel_bundles"),
     ("backend_interface", "kernel_slots"),
     ("recording_backend", "kernel_slots"),
+    ("external_resources", "backend_interface"),
+    ("peer_access", "backend_interface"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"

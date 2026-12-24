@@ -34,6 +34,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
+
 namespace SushiSYCL::HipBackend
 {
     /// @brief Names a property of a device.
@@ -71,7 +73,10 @@ namespace SushiSYCL::HipBackend
     inline constexpr int K_COPY_BY_ADDRESS = 4;          /**< hipMemcpyDefault */
     inline constexpr std::uintptr_t K_LAUNCH_BUFFER = 1; /**< HIP_LAUNCH_PARAM_BUFFER_POINTER */
     inline constexpr std::uintptr_t K_LAUNCH_SIZE = 2;   /**< HIP_LAUNCH_PARAM_BUFFER_SIZE */
-    inline constexpr std::uintptr_t K_LAUNCH_END = 3;    /**< HIP_LAUNCH_PARAM_END */
+    /// @brief Is `hipDevP2PAttrNativeAtomicSupported`.
+    inline constexpr int K_PEER_ATOMICS = 2;
+
+    inline constexpr std::uintptr_t K_LAUNCH_END = 3; /**< HIP_LAUNCH_PARAM_END */
 
     /// @brief Holds `hipDeviceProp_tR0600`, of which the name of the architecture is read.
     struct alignas(8) HipDeviceProperties
@@ -143,6 +148,27 @@ namespace SushiSYCL::HipBackend
                                              unsigned count_z, unsigned size_x, unsigned size_y,
                                              unsigned size_z, unsigned shared_bytes, void* stream,
                                              void** parameters) = nullptr;
+            int (*import_external_memory)(
+                void** memory, const GpuBackend::MemoryHandleDescription* description) = nullptr;
+            int (*external_memory_get_mapped_buffer)(
+                void** address, void* memory,
+                const GpuBackend::MemoryPartDescription* description) = nullptr;
+            int (*destroy_external_memory)(void* memory) = nullptr;
+            int (*import_external_semaphore)(
+                void** semaphore,
+                const GpuBackend::SemaphoreHandleDescription* description) = nullptr;
+            int (*wait_external_semaphores)(void* const* semaphores,
+                                            const GpuBackend::SemaphoreUse* uses, unsigned count,
+                                            void* stream) = nullptr;
+            int (*signal_external_semaphores)(void* const* semaphores,
+                                              const GpuBackend::SemaphoreUse* uses, unsigned count,
+                                              void* stream) = nullptr;
+            int (*destroy_external_semaphore)(void* semaphore) = nullptr;
+            int (*device_can_access_peer)(int* answer, int device, int peer) = nullptr;
+            int (*device_get_p2p_attribute)(int* value, int attribute, int device,
+                                            int peer) = nullptr;
+            int (*enable_peer_access)(int peer, unsigned flags) = nullptr;
+            int (*disable_peer_access)(int peer) = nullptr;
             int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
                                                std::size_t shared_bytes) = nullptr;
     };

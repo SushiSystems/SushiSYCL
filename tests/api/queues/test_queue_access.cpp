@@ -34,12 +34,18 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include <SushiLog/log/log_capture.hpp>
 
 #include <SushiSYCL/events/shared_queue_access.hpp>
+#include <SushiSYCL/external_resources/external_semaphore.hpp>
 #include <SushiSYCL/kernel_slots/kernel_slot.hpp>
 #include <SushiSYCL/target_host/host_kernel.hpp>
+
+#include "api/shared_queue/recorded_shared_queue.hpp"
+#include "runtime/external_resources/written_semaphores.hpp"
 
 using SushiSYCL::LaunchRequest;
 using SushiSYCL::Status;
@@ -169,4 +175,29 @@ TEST_F(Medium_QueueAccess, NamesACommandWithoutWork)
     ASSERT_EQ(issue_nothing(*queue_, {}, ticket_, times_), Status::Ok);
     EXPECT_EQ(ticket_.submission, 1U);
     EXPECT_EQ(wait_for_event(*queue_, ticket_), Status::Ok);
+}
+
+TEST(Small_QueueAccess, GivesASemaphoreToTheDeviceInItsPlace)
+{
+    WrittenSemaphores semaphores;
+    RecordedSharedQueue queue(QueueOrder::InOrder);
+    queue.context().offer<SushiSYCL::Runtime::ExternalSemaphoreCapability>(semaphores);
+    EventTicket ticket;
+    CommandTimes* times = nullptr;
+    EXPECT_TRUE(runs_in_order(*queue));
+    ASSERT_EQ(issue_semaphore(*queue, {SemaphoreAction::Wait, 7, 3}, {}, ticket, times),
+              Status::Ok);
+    ASSERT_EQ(issue_semaphore(*queue, {SemaphoreAction::Signal, 7, 4}, {}, ticket, times),
+              Status::Ok);
+    EXPECT_EQ(ticket.submission, 2U);
+    EXPECT_EQ(semaphores.uses, (std::vector<std::string>{"wait 7 3", "signal 7 4"}));
+}
+
+TEST(Small_QueueAccess, RefusesASemaphoreOnADeviceWithoutThem)
+{
+    const RecordedSharedQueue queue(QueueOrder::InOrder);
+    EventTicket ticket;
+    CommandTimes* times = nullptr;
+    EXPECT_EQ(issue_semaphore(*queue, {SemaphoreAction::Wait, 7, 0}, {}, ticket, times),
+              Status::Unsupported);
 }

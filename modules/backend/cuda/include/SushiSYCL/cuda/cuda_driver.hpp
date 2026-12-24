@@ -42,6 +42,11 @@
 
 namespace SushiSYCL::CudaBackend
 {
+    class CudaExternalMemory;
+    class CudaExternalSemaphores;
+    class CudaOpenDevice;
+    class CudaPeers;
+
     /**
      * @brief Speaks to the driver in the primary context of a device, which CUDA code of the same
      *        process shares.
@@ -111,6 +116,11 @@ namespace SushiSYCL::CudaBackend
             [[nodiscard]] Result<Runtime::KernelFacts>
             describe(GpuBackend::FunctionHandle function) override;
 
+            [[nodiscard]] Runtime::ExternalMemoryCapability* external_memory() noexcept override;
+            [[nodiscard]] GpuBackend::ExternalSemaphoreCalls*
+            external_semaphores() noexcept override;
+            [[nodiscard]] GpuBackend::PeerCalls* peers() noexcept override;
+
         private:
             /// @brief Holds what the calls need to know about the device.
             struct Traits
@@ -122,20 +132,13 @@ namespace SushiSYCL::CudaBackend
                     Runtime::GridLimits limits;      /**< Limits a launch. */
             };
 
-            /// @brief Takes over one reference on the primary context @p context of @p device.
-            CudaDriver(std::shared_ptr<const CudaApi> api, int device, void* context,
-                       const Traits& traits) noexcept;
+            /// @brief Speaks for @p device.
+            CudaDriver(std::shared_ptr<const CudaOpenDevice> device, Traits traits);
 
-            /// @brief Makes the context current on this thread.
-            Status enter() const;
-
-            /// @brief Enters the context, calls @p function and logs a failure under @p name.
-            template <typename Function, typename... Arguments>
-            Status call(const char* name, Function function, Arguments... arguments) const;
-
-            std::shared_ptr<const CudaApi> api_;
-            int device_;
-            void* context_;
+            std::shared_ptr<const CudaOpenDevice> device_;
             Traits traits_;
+            std::unique_ptr<CudaExternalMemory> external_memory_;
+            std::unique_ptr<CudaExternalSemaphores> external_semaphores_;
+            std::unique_ptr<CudaPeers> peers_;
     };
 } // namespace SushiSYCL::CudaBackend

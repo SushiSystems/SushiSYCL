@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-24 — imported_resources: Added memory and semaphores of Vulkan in a queue, by the calls of the oneAPI extension for bindless images (`modules/extension/imported_resources/`).
+- 2026-12-24 — peer_memory: Added the members of `device` that open its memory to the kernels of another device (`modules/extension/peer_memory/`).
+- 2026-12-24 — devices: Added the aspects `ext_oneapi_external_memory_import` and `ext_oneapi_external_semaphore_import` (`modules/api/devices/`).
+- 2026-12-24 — gpu_driver: Added imported memory, imported semaphores and peer access for the GPUs whose driver has them (`modules/backend/gpu_driver/`).
 - 2026-12-24 — kernel_bundles: Added `get_kernel_id`, executable `kernel_bundle` objects and `kernel` with its questions to a device (`modules/api/kernel_bundles/`).
 - 2026-12-24 — forward_progress: Added `max_num_work_groups`, the most groups of a launch with `use_root_sync` (`modules/extension/forward_progress/`).
 - 2026-12-24 — gpu_driver: Added what a GPU tells about one kernel: its largest work-group, sub-group and private memory (`modules/backend/gpu_driver/`).

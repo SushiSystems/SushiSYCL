@@ -151,6 +151,17 @@ namespace SushiSYCL::CudaBackend
                 .find(api.occupancy_max_active_blocks,
                       "cuOccupancyMaxActiveBlocksPerMultiprocessor")
                 .find_optional(api.func_get_param_info, "cuFuncGetParamInfo", K_PARAM_INFO_VERSION);
+            finder.find(api.import_external_memory, "cuImportExternalMemory")
+                .find(api.external_memory_get_mapped_buffer, "cuExternalMemoryGetMappedBuffer")
+                .find(api.destroy_external_memory, "cuDestroyExternalMemory")
+                .find(api.import_external_semaphore, "cuImportExternalSemaphore")
+                .find(api.wait_external_semaphores, "cuWaitExternalSemaphoresAsync")
+                .find(api.signal_external_semaphores, "cuSignalExternalSemaphoresAsync")
+                .find(api.destroy_external_semaphore, "cuDestroyExternalSemaphore")
+                .find(api.device_can_access_peer, "cuDeviceCanAccessPeer")
+                .find(api.device_get_p2p_attribute, "cuDeviceGetP2PAttribute")
+                .find(api.enable_peer_access, "cuCtxEnablePeerAccess")
+                .find(api.disable_peer_access, "cuCtxDisablePeerAccess");
             return finder.missing();
         }
     } // namespace

@@ -40,9 +40,13 @@ static_assert(std::is_standard_layout_v<SushiSYCL::HipBackend::HipDeviceProperti
 
 #include <cstddef>
 
+#include <SushiSYCL/gpu_driver/external_descriptions.hpp>
 #include <hip/hip_runtime_api.h>
 
+#include "backend/same_call.hpp"
+
 using namespace SushiSYCL::HipBackend;
+using namespace SushiSYCL::GpuBackend;
 
 static_assert(int{HIP_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
               static_cast<int>(HipFunctionAttribute::GroupItems));
@@ -85,5 +89,117 @@ static_assert(sizeof(HipDeviceProperties) == sizeof(hipDeviceProp_tR0600));
 static_assert(alignof(HipDeviceProperties) == alignof(hipDeviceProp_tR0600));
 static_assert(offsetof(HipDeviceProperties, architecture) ==
               offsetof(hipDeviceProp_tR0600, gcnArchName));
+
+static_assert(int{hipDevP2PAttrNativeAtomicSupported} == K_PEER_ATOMICS);
+
+static_assert(sizeof(MemoryHandleDescription) == sizeof(hipExternalMemoryHandleDesc));
+static_assert(offsetof(MemoryHandleDescription, object) ==
+              offsetof(hipExternalMemoryHandleDesc, handle));
+static_assert(offsetof(MemoryHandleDescription, size) ==
+              offsetof(hipExternalMemoryHandleDesc, size));
+static_assert(offsetof(MemoryHandleDescription, flags) ==
+              offsetof(hipExternalMemoryHandleDesc, flags));
+static_assert(offsetof(NtObject, name) == offsetof(hipExternalMemoryHandleDesc, handle.win32.name) -
+                                              offsetof(hipExternalMemoryHandleDesc, handle));
+static_assert(sizeof(MemoryPartDescription) == sizeof(hipExternalMemoryBufferDesc));
+static_assert(offsetof(MemoryPartDescription, size) == offsetof(hipExternalMemoryBufferDesc, size));
+static_assert(sizeof(SemaphoreHandleDescription) == sizeof(hipExternalSemaphoreHandleDesc));
+static_assert(offsetof(SemaphoreHandleDescription, object) ==
+              offsetof(hipExternalSemaphoreHandleDesc, handle));
+static_assert(offsetof(SemaphoreHandleDescription, flags) ==
+              offsetof(hipExternalSemaphoreHandleDesc, flags));
+static_assert(sizeof(SemaphoreUse) == sizeof(hipExternalSemaphoreWaitParams));
+static_assert(offsetof(SemaphoreUse, value) ==
+              offsetof(hipExternalSemaphoreWaitParams, params.fence.value));
+static_assert(offsetof(SemaphoreUse, flags) == offsetof(hipExternalSemaphoreWaitParams, flags));
+static_assert(sizeof(SemaphoreUse) == sizeof(hipExternalSemaphoreSignalParams));
+static_assert(offsetof(SemaphoreUse, value) ==
+              offsetof(hipExternalSemaphoreSignalParams, params.fence.value));
+static_assert(offsetof(SemaphoreUse, flags) == offsetof(hipExternalSemaphoreSignalParams, flags));
+
+static_assert(SameCall<decltype(HipApi::init), decltype(&hipInit)>::value);
+static_assert(
+    SameCall<decltype(HipApi::runtime_get_version), decltype(&hipRuntimeGetVersion)>::value);
+static_assert(SameCall<decltype(HipApi::get_error_name), decltype(&hipDrvGetErrorName)>::value);
+static_assert(SameCall<decltype(HipApi::get_error_string), decltype(&hipDrvGetErrorString)>::value);
+static_assert(SameCall<decltype(HipApi::get_device_count), decltype(&hipGetDeviceCount)>::value);
+static_assert(SameCall<decltype(HipApi::device_get_name), decltype(&hipDeviceGetName)>::value);
+static_assert(SameCall<decltype(HipApi::device_total_mem), decltype(&hipDeviceTotalMem)>::value);
+static_assert(
+    SameCall<decltype(HipApi::device_get_attribute), decltype(&hipDeviceGetAttribute)>::value);
+static_assert(SameCall<decltype(HipApi::device_get_uuid), decltype(&hipDeviceGetUuid)>::value);
+static_assert(
+    SameCall<decltype(HipApi::device_get_pci_bus_id), decltype(&hipDeviceGetPCIBusId)>::value);
+static_assert(SameCall<decltype(HipApi::get_device_properties),
+                       decltype(&hipGetDevicePropertiesR0600)>::value);
+static_assert(SameCall<decltype(HipApi::get_device), decltype(&hipGetDevice)>::value);
+static_assert(SameCall<decltype(HipApi::set_device), decltype(&hipSetDevice)>::value);
+static_assert(
+    SameCall<decltype(HipApi::stream_create), decltype(&hipStreamCreateWithFlags)>::value);
+static_assert(SameCall<decltype(HipApi::stream_destroy), decltype(&hipStreamDestroy)>::value);
+static_assert(
+    SameCall<decltype(HipApi::stream_synchronize), decltype(&hipStreamSynchronize)>::value);
+static_assert(SameCall<decltype(HipApi::stream_wait_event), decltype(&hipStreamWaitEvent)>::value);
+static_assert(SameCall<decltype(HipApi::event_create), decltype(&hipEventCreateWithFlags)>::value);
+static_assert(SameCall<decltype(HipApi::event_destroy), decltype(&hipEventDestroy)>::value);
+static_assert(SameCall<decltype(HipApi::event_record), decltype(&hipEventRecord)>::value);
+static_assert(SameCall<decltype(HipApi::event_query), decltype(&hipEventQuery)>::value);
+static_assert(SameCall<decltype(HipApi::event_synchronize), decltype(&hipEventSynchronize)>::value);
+static_assert(
+    SameCall<decltype(HipApi::event_elapsed_time), decltype(&hipEventElapsedTime)>::value);
+static_assert(SameCall<decltype(HipApi::mem_get_info), decltype(&hipMemGetInfo)>::value);
+static_assert(
+    SameCall<decltype(HipApi::malloc_device),
+             decltype(static_cast<hipError_t (*)(void**, std::size_t)>(&hipMalloc))>::value);
+static_assert(SameCall<decltype(HipApi::malloc_managed),
+                       decltype(static_cast<hipError_t (*)(void**, std::size_t, unsigned)>(
+                           &hipMallocManaged))>::value);
+static_assert(SameCall<decltype(HipApi::free_device), decltype(&hipFree)>::value);
+static_assert(SameCall<decltype(HipApi::host_malloc),
+                       decltype(static_cast<hipError_t (*)(void**, std::size_t, unsigned)>(
+                           &hipHostMalloc))>::value);
+static_assert(SameCall<decltype(HipApi::host_free), decltype(&hipHostFree)>::value);
+static_assert(SameCall<decltype(HipApi::malloc_async),
+                       decltype(static_cast<hipError_t (*)(void**, std::size_t, hipStream_t)>(
+                           &hipMallocAsync))>::value);
+static_assert(SameCall<decltype(HipApi::free_async), decltype(&hipFreeAsync)>::value);
+static_assert(SameCall<decltype(HipApi::memcpy_async), decltype(&hipMemcpyAsync)>::value);
+static_assert(SameCall<decltype(HipApi::memcpy_2d_async), decltype(&hipMemcpy2DAsync)>::value);
+static_assert(SameCall<decltype(HipApi::memset_d8_async), decltype(&hipMemsetD8Async)>::value);
+static_assert(SameCall<decltype(HipApi::memset_d16_async), decltype(&hipMemsetD16Async)>::value);
+static_assert(SameCall<decltype(HipApi::memset_d32_async), decltype(&hipMemsetD32Async)>::value);
+static_assert(SameCall<decltype(HipApi::module_load_data), decltype(&hipModuleLoadData)>::value);
+static_assert(SameCall<decltype(HipApi::module_unload), decltype(&hipModuleUnload)>::value);
+static_assert(
+    SameCall<decltype(HipApi::module_get_function), decltype(&hipModuleGetFunction)>::value);
+static_assert(
+    SameCall<decltype(HipApi::func_get_attribute), decltype(&hipFuncGetAttribute)>::value);
+static_assert(SameCall<decltype(HipApi::launch_kernel), decltype(&hipModuleLaunchKernel)>::value);
+static_assert(SameCall<decltype(HipApi::launch_cooperative_kernel),
+                       decltype(&hipModuleLaunchCooperativeKernel)>::value);
+static_assert(SameCall<decltype(HipApi::occupancy_max_active_blocks),
+                       decltype(&hipModuleOccupancyMaxActiveBlocksPerMultiprocessor)>::value);
+static_assert(
+    SameCall<decltype(HipApi::import_external_memory), decltype(&hipImportExternalMemory)>::value);
+static_assert(SameCall<decltype(HipApi::external_memory_get_mapped_buffer),
+                       decltype(&hipExternalMemoryGetMappedBuffer)>::value);
+static_assert(SameCall<decltype(HipApi::destroy_external_memory),
+                       decltype(&hipDestroyExternalMemory)>::value);
+static_assert(SameCall<decltype(HipApi::import_external_semaphore),
+                       decltype(&hipImportExternalSemaphore)>::value);
+static_assert(SameCall<decltype(HipApi::wait_external_semaphores),
+                       decltype(&hipWaitExternalSemaphoresAsync)>::value);
+static_assert(SameCall<decltype(HipApi::signal_external_semaphores),
+                       decltype(&hipSignalExternalSemaphoresAsync)>::value);
+static_assert(SameCall<decltype(HipApi::destroy_external_semaphore),
+                       decltype(&hipDestroyExternalSemaphore)>::value);
+static_assert(
+    SameCall<decltype(HipApi::device_can_access_peer), decltype(&hipDeviceCanAccessPeer)>::value);
+static_assert(SameCall<decltype(HipApi::device_get_p2p_attribute),
+                       decltype(&hipDeviceGetP2PAttribute)>::value);
+static_assert(
+    SameCall<decltype(HipApi::enable_peer_access), decltype(&hipDeviceEnablePeerAccess)>::value);
+static_assert(
+    SameCall<decltype(HipApi::disable_peer_access), decltype(&hipDeviceDisablePeerAccess)>::value);
 
 #endif

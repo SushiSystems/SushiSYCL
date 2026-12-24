@@ -82,6 +82,12 @@ class RecordedSharedQueue final
             return queue_;
         }
 
+        /// @brief Returns the context of the queue.
+        SushiSYCL::RecordingBackend::RecordingContext& context() noexcept
+        {
+            return context_;
+        }
+
         /// @brief Returns the answers and the calls of the context.
         SushiSYCL::RecordingBackend::Recording& recording() noexcept
         {

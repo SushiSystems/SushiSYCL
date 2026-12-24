@@ -43,6 +43,11 @@
 
 namespace SushiSYCL::HipBackend
 {
+    class HipExternalMemory;
+    class HipExternalSemaphores;
+    class HipOpenDevice;
+    class HipPeers;
+
     /**
      * @brief Speaks to HIP for one device.
      *
@@ -59,7 +64,7 @@ namespace SushiSYCL::HipBackend
             HipDriver& operator=(const HipDriver&) = delete;
             HipDriver(HipDriver&&) = delete;
             HipDriver& operator=(HipDriver&&) = delete;
-            ~HipDriver() override = default;
+            ~HipDriver() override;
 
             [[nodiscard]] Runtime::GridLimits grid_limits() const noexcept override;
             [[nodiscard]] Result<GpuBackend::StreamHandle> create_stream() override;
@@ -111,6 +116,11 @@ namespace SushiSYCL::HipBackend
             [[nodiscard]] Result<Runtime::KernelFacts>
             describe(GpuBackend::FunctionHandle function) override;
 
+            [[nodiscard]] Runtime::ExternalMemoryCapability* external_memory() noexcept override;
+            [[nodiscard]] GpuBackend::ExternalSemaphoreCalls*
+            external_semaphores() noexcept override;
+            [[nodiscard]] GpuBackend::PeerCalls* peers() noexcept override;
+
         private:
             /// @brief Holds what the calls need to know about the device.
             struct Traits
@@ -119,20 +129,16 @@ namespace SushiSYCL::HipBackend
                     bool has_memory_pools = false;   /**< Allocates on a stream. */
                     bool launches_together = false;  /**< Runs all groups of a launch at once. */
                     std::uint64_t compute_units = 0; /**< Counts the compute units. */
+                    bool imports_semaphores = false; /**< Takes semaphores of Vulkan. */
             };
 
-            /// @brief Speaks for the device @p device.
-            HipDriver(std::shared_ptr<const HipApi> api, int device, Traits traits) noexcept;
+            /// @brief Speaks for @p device.
+            HipDriver(std::shared_ptr<const HipOpenDevice> device, Traits traits);
 
-            /// @brief Makes the device current on this thread.
-            Status enter() const;
-
-            /// @brief Enters the device, calls @p function and logs a failure under @p name.
-            template <typename Function, typename... Arguments>
-            Status call(const char* name, Function function, Arguments... arguments) const;
-
-            std::shared_ptr<const HipApi> api_;
-            int device_;
+            std::shared_ptr<const HipOpenDevice> device_;
             Traits traits_;
+            std::unique_ptr<HipExternalMemory> external_memory_;
+            std::unique_ptr<HipExternalSemaphores> external_semaphores_;
+            std::unique_ptr<HipPeers> peers_;
     };
 } // namespace SushiSYCL::HipBackend

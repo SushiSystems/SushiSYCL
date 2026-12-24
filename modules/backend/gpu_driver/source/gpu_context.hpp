@@ -31,6 +31,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include <SushiSYCL/backend_interface/context.hpp>
@@ -39,9 +40,12 @@
 #include "event_clock.hpp"
 #include "gpu_allocations.hpp"
 #include "gpu_cooperation.hpp"
+#include "gpu_external_memory.hpp"
+#include "gpu_external_semaphores.hpp"
 #include "gpu_kernel_loader.hpp"
 #include "gpu_memory.hpp"
 #include "gpu_ordered_memory.hpp"
+#include "gpu_peers.hpp"
 
 namespace SushiSYCL::GpuBackend
 {
@@ -58,6 +62,9 @@ namespace SushiSYCL::GpuBackend
             [[nodiscard]] Runtime::Memory& memory() noexcept override;
             [[nodiscard]] Runtime::KernelLoader& kernels() noexcept override;
 
+            /// @brief Returns what opens the memory of other devices to this one, or null.
+            [[nodiscard]] PeerCalls* peer_calls() noexcept;
+
         private:
             [[nodiscard]] void* find_capability(std::string_view name) noexcept override;
 
@@ -66,6 +73,9 @@ namespace SushiSYCL::GpuBackend
             GpuMemory memory_;
             GpuOrderedMemory ordered_memory_;
             GpuCooperation cooperation_;
+            std::optional<GpuExternalMemory> external_memory_;
+            std::optional<GpuExternalSemaphores> external_semaphores_;
+            std::optional<GpuPeers> peers_;
             GpuKernelLoader kernels_;
             EventClock clock_;
     };

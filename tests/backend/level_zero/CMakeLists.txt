@@ -15,6 +15,7 @@ sushisycl_add_module_tests(
         compile_driver_api.cpp
         compile_level_zero_status.cpp
         test_level_zero_backend/test_devices.cpp
+        test_level_zero_backend/test_imports.cpp
         test_level_zero_backend/test_markers.cpp
         test_level_zero_backend/test_plugin.cpp
         test_level_zero_backend/test_streams.cpp

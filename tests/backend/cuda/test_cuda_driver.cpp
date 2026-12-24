@@ -40,12 +40,15 @@
 
 #include <SushiLog/log/log_capture.hpp>
 
+#include <SushiSYCL/gpu_driver/platform_handles.hpp>
+
 #include "fake_cuda.hpp"
 
 using namespace SushiSYCL::CudaBackend;
 using namespace SushiSYCL::GpuBackend;
 using SushiSYCL::Status;
 using SushiSYCL::Runtime::MemoryKind;
+using SushiSYCL::Runtime::PeerReach;
 
 namespace
 {
@@ -219,4 +222,49 @@ TEST(Small_CudaCooperation, CountsTheGroupsOfAllProcessors)
     GridLaunch launch;
     launch.sizes = {1, 2, 64};
     EXPECT_EQ(driver->resident_groups(launch).value(), 20U);
+}
+
+TEST_F(Small_CudaDriver, MapsAPartOfImportedMemoryAndFreesTheMapping)
+{
+    auto* const imports = driver_->external_memory();
+    ASSERT_NE(imports, nullptr);
+    const auto memory = imports->import_memory({platform_memory_kind(), {}, 1024});
+    ASSERT_TRUE(memory);
+    EXPECT_EQ(cuda_record().memory.size, 1024U);
+    void* const address = imports->map(memory.value(), {16, 32}).value();
+    EXPECT_EQ(address, reinterpret_cast<void*>(K_MAPPED_ADDRESS + 16));
+    EXPECT_EQ(imports->unmap(address), Status::Ok);
+    EXPECT_EQ(imports->release(memory.value()), Status::Ok);
+    EXPECT_EQ(cuda_calls_of("mem_free"), 1U);
+    EXPECT_EQ(cuda_calls_of("destroy_external_memory"), 1U);
+}
+
+TEST_F(Small_CudaDriver, WaitsForAValueAndSignalsTheNext)
+{
+    auto* const semaphores = driver_->external_semaphores();
+    ASSERT_NE(semaphores, nullptr);
+    const auto semaphore = semaphores->import_semaphore({platform_timeline_kind(), {}});
+    ASSERT_TRUE(semaphore);
+    cuda_record().calls.clear();
+    EXPECT_EQ(semaphores->wait(stream_, semaphore.value(), 7), Status::Ok);
+    EXPECT_EQ(cuda_record().use.value, 7U);
+    EXPECT_EQ(semaphores->signal(stream_, semaphore.value(), 8), Status::Ok);
+    EXPECT_EQ(cuda_record().use.value, 8U);
+    EXPECT_EQ(semaphores->release(semaphore.value()), Status::Ok);
+    EXPECT_EQ(cuda_record().calls,
+              (std::vector<std::string>{"wait_external_semaphores", "signal_external_semaphores",
+                                        "destroy_external_semaphore"}));
+}
+
+TEST_F(Small_CudaDriver, OpensTheMemoryOfAnotherDevice)
+{
+    cuda_record().device_count = 2;
+    const std::unique_ptr<GpuDriver> other = CudaDriver::open(api_, 1).value();
+    PeerCalls& peers = *driver_->peers();
+    EXPECT_TRUE(peers.can_reach(*other->peers(), PeerReach::Memory).value());
+    EXPECT_TRUE(peers.can_reach(*other->peers(), PeerReach::Atomics).value());
+    EXPECT_EQ(peers.enable(*other->peers()), Status::Ok);
+    EXPECT_NE(cuda_record().peer, nullptr);
+    EXPECT_EQ(peers.disable(*other->peers()), Status::Ok);
+    EXPECT_EQ(cuda_calls_of("disable_peer_access"), 1U);
 }

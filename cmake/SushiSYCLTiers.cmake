@@ -52,6 +52,8 @@ set(SUSHISYCL_MODULE_TIERS
     device_architecture runtime
     intel_device_info   runtime
     group_progress      runtime
+    external_resources  runtime
+    peer_access         runtime
     work_group_runner   backend
     allocation_table    backend
     launch_groups       backend
@@ -106,6 +108,8 @@ set(SUSHISYCL_MODULE_TIERS
     architectures       extension
     intel_descriptors   extension
     forward_progress    extension
+    peer_memory         extension
+    imported_resources  extension
     spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
@@ -250,7 +254,9 @@ set(SUSHISYCL_SAME_TIER_EDGES
     kernel_bundles      library_boundary
     queues              kernel_bundles
     backend_interface   kernel_slots
-    recording_backend   kernel_slots)
+    recording_backend   kernel_slots
+    external_resources  backend_interface
+    peer_access         backend_interface)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

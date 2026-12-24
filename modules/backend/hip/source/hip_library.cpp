@@ -127,6 +127,17 @@ namespace SushiSYCL::HipBackend
                 .find(api.launch_cooperative_kernel, "hipModuleLaunchCooperativeKernel")
                 .find(api.occupancy_max_active_blocks,
                       "hipModuleOccupancyMaxActiveBlocksPerMultiprocessor");
+            finder.find(api.import_external_memory, "hipImportExternalMemory")
+                .find(api.external_memory_get_mapped_buffer, "hipExternalMemoryGetMappedBuffer")
+                .find(api.destroy_external_memory, "hipDestroyExternalMemory")
+                .find(api.import_external_semaphore, "hipImportExternalSemaphore")
+                .find(api.wait_external_semaphores, "hipWaitExternalSemaphoresAsync")
+                .find(api.signal_external_semaphores, "hipSignalExternalSemaphoresAsync")
+                .find(api.destroy_external_semaphore, "hipDestroyExternalSemaphore")
+                .find(api.device_can_access_peer, "hipDeviceCanAccessPeer")
+                .find(api.device_get_p2p_attribute, "hipDeviceGetP2PAttribute")
+                .find(api.enable_peer_access, "hipDeviceEnablePeerAccess")
+                .find(api.disable_peer_access, "hipDeviceDisablePeerAccess");
             return finder.missing();
         }
     } // namespace

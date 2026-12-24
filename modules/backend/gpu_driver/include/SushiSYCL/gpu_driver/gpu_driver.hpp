@@ -31,9 +31,12 @@
 #pragma once
 
 #include <SushiSYCL/gpu_driver/cooperative_calls.hpp>
+#include <SushiSYCL/external_resources/external_memory.hpp>
 #include <SushiSYCL/gpu_driver/event_calls.hpp>
+#include <SushiSYCL/gpu_driver/external_semaphore_calls.hpp>
 #include <SushiSYCL/gpu_driver/memory_calls.hpp>
 #include <SushiSYCL/gpu_driver/module_calls.hpp>
+#include <SushiSYCL/gpu_driver/peer_calls.hpp>
 #include <SushiSYCL/gpu_driver/stream_calls.hpp>
 
 namespace SushiSYCL::GpuBackend
@@ -41,7 +44,8 @@ namespace SushiSYCL::GpuBackend
     /**
      * @brief Speaks to the driver for one open device; a vendor's plugin implements it.
      *
-     * Its destructor closes the device.
+     * Its destructor closes the device. What only some devices do has an object of its own, which
+     * lives as long as the driver.
      */
     class GpuDriver : public StreamCalls,
                       public CooperativeCalls,
@@ -51,5 +55,23 @@ namespace SushiSYCL::GpuBackend
     {
         public:
             ~GpuDriver() override = default;
+
+            /// @brief Returns what imports memory, or null when the device does not.
+            [[nodiscard]] virtual Runtime::ExternalMemoryCapability* external_memory() noexcept
+            {
+                return nullptr;
+            }
+
+            /// @brief Returns what imports semaphores, or null when the device does not.
+            [[nodiscard]] virtual ExternalSemaphoreCalls* external_semaphores() noexcept
+            {
+                return nullptr;
+            }
+
+            /// @brief Returns what opens the memory of other devices, or null when nothing does.
+            [[nodiscard]] virtual PeerCalls* peers() noexcept
+            {
+                return nullptr;
+            }
     };
 } // namespace SushiSYCL::GpuBackend

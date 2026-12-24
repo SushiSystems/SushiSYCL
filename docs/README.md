@@ -60,7 +60,9 @@ lists what is missing.
   [`matrix_products`](../modules/runtime/matrix_products/README.md),
   [`device_architecture`](../modules/runtime/device_architecture/README.md),
   [`intel_device_info`](../modules/runtime/intel_device_info/README.md),
-  [`group_progress`](../modules/runtime/group_progress/README.md)
+  [`group_progress`](../modules/runtime/group_progress/README.md),
+  [`external_resources`](../modules/runtime/external_resources/README.md),
+  [`peer_access`](../modules/runtime/peer_access/README.md)
 - backend: [`work_group_runner`](../modules/backend/work_group_runner/README.md),
   [`allocation_table`](../modules/backend/allocation_table/README.md),
   [`launch_groups`](../modules/backend/launch_groups/README.md),
@@ -114,6 +116,8 @@ lists what is missing.
   [`enqueue_functions`](../modules/extension/enqueue_functions/README.md),
   [`architectures`](../modules/extension/architectures/README.md),
   [`intel_descriptors`](../modules/extension/intel_descriptors/README.md),
-  [`forward_progress`](../modules/extension/forward_progress/README.md)
+  [`forward_progress`](../modules/extension/forward_progress/README.md),
+  [`peer_memory`](../modules/extension/peer_memory/README.md),
+  [`imported_resources`](../modules/extension/imported_resources/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

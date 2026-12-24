@@ -39,6 +39,7 @@
 #include <SushiSYCL/level_zero/usable_spirv.hpp>
 
 #include "command_stream.hpp"
+#include "importable_kinds.hpp"
 #include "level_zero_errors.hpp"
 #include "level_zero_module.hpp"
 
@@ -141,13 +142,20 @@ namespace SushiSYCL::LevelZeroBackend
         traits.limits.counts = {compute.group_counts[2], compute.group_counts[1],
                                 compute.group_counts[0]};
         traits.limits.items = {K_NO_LIMIT, K_NO_LIMIT, K_NO_LIMIT};
+        traits.imports_memory = !importable_memory(api, device).empty();
+        traits.imports_semaphores = !importable_semaphores(api, context->driver()).empty();
         return std::unique_ptr<GpuBackend::GpuDriver>(
             new LevelZeroDriver(std::move(context), device, traits));
     }
 
     LevelZeroDriver::LevelZeroDriver(std::shared_ptr<LevelZeroContext> context, void* device,
                                      const Traits& traits) noexcept
-        : context_(std::move(context)), api_(context_->api()), device_(device), traits_(traits)
+        : context_(std::move(context)),
+          api_(context_->api()),
+          device_(device),
+          traits_(traits),
+          external_memory_(context_, device),
+          external_semaphores_(context_, device)
     {
     }
 
@@ -427,5 +435,15 @@ namespace SushiSYCL::LevelZeroBackend
     Result<Runtime::KernelFacts> LevelZeroDriver::describe(FunctionHandle function)
     {
         return object_of<LevelZeroKernel*>(function)->describe();
+    }
+
+    Runtime::ExternalMemoryCapability* LevelZeroDriver::external_memory() noexcept
+    {
+        return traits_.imports_memory ? &external_memory_ : nullptr;
+    }
+
+    GpuBackend::ExternalSemaphoreCalls* LevelZeroDriver::external_semaphores() noexcept
+    {
+        return traits_.imports_semaphores ? &external_semaphores_ : nullptr;
     }
 } // namespace SushiSYCL::LevelZeroBackend

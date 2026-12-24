@@ -77,6 +77,11 @@ struct LevelZeroRecord
         SushiSYCL::LevelZeroBackend::CopyRegion region; /**< Is the last region copied. */
         std::array<std::uint32_t, 2> pitches{};         /**< Holds its two pitches. */
         std::size_t fill_bytes = 0;                     /**< Counts the bytes of the last fill. */
+        std::uint32_t memory_imports = 5;               /**< Says which memory it imports. */
+        bool has_semaphores = true;                     /**< Says it has their extension. */
+        const void* imported = nullptr;                 /**< Is the last file or NT handle. */
+        SushiSYCL::LevelZeroBackend::SemaphoreDescription semaphore; /**< Is the last import. */
+        SushiSYCL::LevelZeroBackend::SemaphoreValue semaphore_value; /**< Is the last use. */
 
         /// @brief Reaches every event a list was told to signal.
         void finish()
@@ -148,6 +153,20 @@ inline void add_fake_device(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     api.driver_get_properties = [](void*, DriverProperties* properties)
     {
         properties->version = 0x0106832a;
+        return 0;
+    };
+    api.driver_get_extensions = [](void*, std::uint32_t* count, ExtensionProperties* extensions)
+    {
+        *count = level_zero_record().has_semaphores ? 1 : 0;
+        if (extensions != nullptr && *count == 1)
+        {
+            std::ranges::copy(std::string_view(K_SEMAPHORE_EXTENSION), extensions->name.begin());
+        }
+        return 0;
+    };
+    api.device_get_external_memory = [](void*, ExternalMemoryProperties* properties)
+    {
+        properties->imports = level_zero_record().memory_imports;
         return 0;
     };
     api.device_get = [](void*, std::uint32_t* count, void** devices)
@@ -268,9 +287,10 @@ inline void add_fake_objects(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
         ++static_cast<FakeEvent*>(event)->resets;
         return answer_level_zero("event_reset");
     };
-    api.mem_alloc_device =
-        [](void*, const DeviceMemoryDescription*, std::size_t, std::size_t, void*, void** pointer)
+    api.mem_alloc_device = [](void*, const DeviceMemoryDescription* description, std::size_t,
+                              std::size_t, void*, void** pointer)
     {
+        level_zero_record().imported = description->next;
         *pointer = &handle;
         return answer_level_zero("mem_alloc_device");
     };
@@ -359,6 +379,36 @@ inline void add_fake_lists(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     {
         level_zero_record().group_count = *groups;
         return answer_level_zero("list_launch_cooperative");
+    };
+}
+
+/// @brief Fills in the functions of semaphores of another interface.
+inline void add_fake_semaphores(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
+{
+    using namespace SushiSYCL::LevelZeroBackend;
+    static int handle = 0;
+    api.device_import_semaphore =
+        [](void*, const SemaphoreDescription* description, void** semaphore)
+    {
+        level_zero_record().semaphore = *description;
+        *semaphore = &handle;
+        return answer_level_zero("device_import_semaphore");
+    };
+    api.device_release_semaphore = [](void*)
+    {
+        return answer_level_zero("device_release_semaphore");
+    };
+    api.list_wait_semaphore =
+        [](void*, std::uint32_t, void**, SemaphoreValue* value, void*, std::uint32_t, void**)
+    {
+        level_zero_record().semaphore_value = *value;
+        return answer_level_zero("list_wait_semaphore");
+    };
+    api.list_signal_semaphore =
+        [](void*, std::uint32_t, void**, SemaphoreValue* value, void*, std::uint32_t, void**)
+    {
+        level_zero_record().semaphore_value = *value;
+        return answer_level_zero("list_signal_semaphore");
     };
 }
 
@@ -453,6 +503,7 @@ inline std::shared_ptr<const SushiSYCL::LevelZeroBackend::LevelZeroApi> fake_lev
     add_fake_objects(*api);
     add_fake_lists(*api);
     add_fake_modules(*api);
+    add_fake_semaphores(*api);
     return api;
 }
 

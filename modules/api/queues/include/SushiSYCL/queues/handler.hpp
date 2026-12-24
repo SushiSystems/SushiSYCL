@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -73,6 +74,11 @@ namespace sycl
 {
     inline namespace sushisycl_v0
     {
+        namespace ext::oneapi::experimental
+        {
+            struct external_semaphore;
+        } // namespace ext::oneapi::experimental
+
         /**
          * @brief Takes the one command of a command group and what it depends on.
          *
@@ -228,6 +234,26 @@ namespace sycl
                         });
                 }
 
+                /// @brief Holds the commands that follow in the queue until @p semaphore is signalled,
+                /// and resets it. The module `extension/imported_resources` defines this function and
+                /// the next three.
+                void ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore);
+
+                /// @brief Holds the commands that follow in the queue until @p semaphore, which
+                /// counts, has reached @p value.
+                void ext_oneapi_wait_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value);
+
+                /// @brief Signals @p semaphore when the commands before have ended.
+                void ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore);
+
+                /// @brief Sets @p semaphore, which counts, to @p value when the commands before have
+                /// ended.
+                void ext_oneapi_signal_external_semaphore(
+                    ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value);
+
                 /// @brief Copies @p size bytes from @p source to @p destination.
                 void memcpy(void* destination, const void* source, std::size_t size)
                 {
@@ -337,6 +363,16 @@ namespace sycl
                 handler(SushiSYCL::Api::SharedQueue& queue, const device& target) noexcept
                     : accesses_(queue, target)
                 {
+                }
+
+                /// @brief Keeps a command that does @p use.
+                void keep_semaphore(const SushiSYCL::Api::SemaphoreUse& use)
+                {
+                    command_.keep(
+                        [use](SushiSYCL::Api::QueueCommands& queue)
+                        {
+                            queue.use_semaphore(use);
+                        });
                 }
 
                 /// @brief Keeps a command that has no work.

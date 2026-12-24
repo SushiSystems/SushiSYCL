@@ -38,6 +38,7 @@
 #include <SushiSYCL/gpu_driver/gpu_device.hpp>
 #include <SushiSYCL/logging/log.hpp>
 
+#include "importable_kinds.hpp"
 #include "level_zero_context.hpp"
 #include "level_zero_driver.hpp"
 #include "level_zero_errors.hpp"
@@ -111,6 +112,8 @@ namespace SushiSYCL::LevelZeroBackend
             {
                 return;
             }
+            const std::vector<Runtime::ExternalSemaphoreKind> semaphore_kinds =
+                importable_semaphores(api, driver);
             for (void* const device : devices_of(api, driver))
             {
                 DeviceProperties properties;
@@ -120,9 +123,11 @@ namespace SushiSYCL::LevelZeroBackend
                 {
                     continue;
                 }
+                GpuBackend::GpuTraits traits =
+                    read_level_zero_traits(api, device, properties, platform.version);
+                traits.semaphore_kinds = semaphore_kinds;
                 platform.devices.push_back(std::make_unique<GpuBackend::GpuDevice>(
-                    GpuBackend::gpu_facts(
-                        read_level_zero_traits(api, device, properties, platform.version)),
+                    GpuBackend::gpu_facts(traits),
                     [context = context.value(), device]
                     {
                         return LevelZeroDriver::open(context, device);

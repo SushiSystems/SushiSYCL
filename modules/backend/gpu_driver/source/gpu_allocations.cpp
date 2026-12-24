@@ -94,8 +94,36 @@ namespace SushiSYCL::GpuBackend
         return table_.take_any();
     }
 
+    Status GpuAllocations::keep_mapped(void* address, std::size_t size)
+    {
+        try
+        {
+            mapped_.add(address, {address, size, Runtime::MemoryKind::Device});
+            return Status::Ok;
+        }
+        catch (const std::bad_alloc&)
+        {
+            SY_LOG_ERROR(K_GPU_DRIVER_LOG_CATEGORY,
+                         "no host memory to remember {} mapped bytes; the mapping fails", size);
+            return Status::OutOfHostMemory;
+        }
+    }
+
+    bool GpuAllocations::take_mapped(const void* address)
+    {
+        const bool is_mapped = mapped_.take(address).has_value();
+        if (!is_mapped)
+        {
+            SY_LOG_ERROR(K_GPU_DRIVER_LOG_CATEGORY,
+                         "no memory of another interface is mapped at {}; nothing is unmapped",
+                         address);
+        }
+        return is_mapped;
+    }
+
     std::optional<Runtime::PointerInfo> GpuAllocations::find(const void* pointer) const
     {
-        return table_.find(pointer);
+        const std::optional<Runtime::PointerInfo> own = table_.find(pointer);
+        return own ? own : mapped_.find(pointer);
     }
 } // namespace SushiSYCL::GpuBackend

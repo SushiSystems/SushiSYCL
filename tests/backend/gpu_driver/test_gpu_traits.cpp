@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/external_resources/external_resource_queries.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
 #include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_aspects.hpp>
@@ -112,4 +113,19 @@ TEST(Small_GpuTraits, PromisesNoProgressTheDriverDoesNotPromise)
     traits.sub_group_progress = ProgressGuarantee::Concurrent;
     EXPECT_EQ(answer(gpu_facts(traits), K_WORK_GROUP_PROGRESS), 1U);
     EXPECT_EQ(answer(gpu_facts(traits), K_SUB_GROUP_PROGRESS), 2U);
+}
+
+TEST(Small_GpuTraits, ListsWhatTheDeviceImports)
+{
+    GpuTraits traits;
+    EXPECT_FALSE(answer(gpu_facts(traits), K_ASPECT_EXTERNAL_MEMORY));
+    EXPECT_FALSE(answer(gpu_facts(traits), K_ASPECT_EXTERNAL_SEMAPHORE));
+    traits.memory_kinds = {ExternalMemoryKind::NtHandle};
+    traits.semaphore_kinds = {ExternalSemaphoreKind::NtHandle,
+                              ExternalSemaphoreKind::TimelineNtHandle};
+    const DeviceFacts facts = gpu_facts(traits);
+    EXPECT_TRUE(answer(facts, K_ASPECT_EXTERNAL_MEMORY));
+    EXPECT_TRUE(answer(facts, K_ASPECT_EXTERNAL_SEMAPHORE));
+    EXPECT_EQ(answer(facts, K_EXTERNAL_MEMORY_KINDS), std::vector<std::uint64_t>{1});
+    EXPECT_EQ(answer(facts, K_EXTERNAL_SEMAPHORE_KINDS), (std::vector<std::uint64_t>{1, 4}));
 }

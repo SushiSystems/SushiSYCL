@@ -68,6 +68,14 @@ namespace SushiSYCL::LevelZeroBackend
                     return *this;
                 }
 
+                /// @brief Sets @p function to the exported function @p name, or to null without one.
+                template <typename Function>
+                SymbolFinder& find_optional(Function& function, const char* name)
+                {
+                    function = reinterpret_cast<Function>(library_.symbol(name));
+                    return *this;
+                }
+
                 /// @brief Returns the first function that is missing, or null.
                 [[nodiscard]] const char* missing() const noexcept
                 {
@@ -87,6 +95,7 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.driver_get, "zeDriverGet")
                 .find(api.driver_get_api_version, "zeDriverGetApiVersion")
                 .find(api.driver_get_properties, "zeDriverGetProperties")
+                .find(api.driver_get_extensions, "zeDriverGetExtensionProperties")
                 .find(api.device_get, "zeDeviceGet")
                 .find(api.device_get_properties, "zeDeviceGetProperties")
                 .find(api.device_get_pci_properties, "zeDevicePciGetPropertiesExt")
@@ -96,6 +105,7 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.device_get_memory_access, "zeDeviceGetMemoryAccessProperties")
                 .find(api.device_get_cache_properties, "zeDeviceGetCacheProperties")
                 .find(api.device_get_queue_groups, "zeDeviceGetCommandQueueGroupProperties")
+                .find(api.device_get_external_memory, "zeDeviceGetExternalMemoryProperties")
                 .find(api.context_create, "zeContextCreate")
                 .find(api.context_destroy, "zeContextDestroy")
                 .find(api.list_create_immediate, "zeCommandListCreateImmediate")
@@ -132,6 +142,12 @@ namespace SushiSYCL::LevelZeroBackend
                 .find(api.kernel_set_group_size, "zeKernelSetGroupSize")
                 .find(api.kernel_set_argument, "zeKernelSetArgumentValue")
                 .find(api.kernel_set_indirect_access, "zeKernelSetIndirectAccess");
+            finder.find_optional(api.device_import_semaphore, "zeDeviceImportExternalSemaphoreExt")
+                .find_optional(api.device_release_semaphore, "zeDeviceReleaseExternalSemaphoreExt")
+                .find_optional(api.list_signal_semaphore,
+                               "zeCommandListAppendSignalExternalSemaphoreExt")
+                .find_optional(api.list_wait_semaphore,
+                               "zeCommandListAppendWaitExternalSemaphoreExt");
             return finder.missing();
         }
     } // namespace

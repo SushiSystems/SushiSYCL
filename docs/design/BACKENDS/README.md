@@ -56,6 +56,16 @@ command lists, one-shot events and kernels that carry their arguments, and keeps
 class. The small tests run each part over a driver that records its calls, without a GPU. Decided on
 2026-12-24 under the owner's delegation.
 
+What only some drivers can do is an object of its own that `GpuDriver` hands out, or null: imported
+memory, imported semaphores and access to a peer. A context offers the capability when the object is
+there. What a driver tells about one compiled kernel, its largest work-group, its sub-group and its
+private memory, comes from `describe` of the module calls.
+
+**Ruling: the compiler compares each declared driver call with the vendor's header.** The plugins
+declare the calls themselves, so a wrong parameter would only show at run time. Where the header is
+installed, a test compares the arity, the size and the pointer parameters of every function, and the
+layout of every structure. Without the header that test compiles to nothing.
+
 **A plain range becomes groups in one place.** A GPU launches groups, so `backend/launch_groups`
 turns the range of a `parallel_for` into `ceil(items / 256)` groups of one dimension, and the entry
 point of the kernel leaves out the items past the end (COMPILATION). All three GPU plugins use it.

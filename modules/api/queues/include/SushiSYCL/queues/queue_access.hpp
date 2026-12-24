@@ -116,6 +116,32 @@ namespace SushiSYCL::Api
                                                      EventTicket& ticket,
                                                      CommandTimes*& times) noexcept;
 
+    /// @brief Says what a command does with a semaphore of another interface of the GPU.
+    enum class SemaphoreAction : std::uint32_t
+    {
+        Wait,   /**< It holds the commands that follow. */
+        Signal, /**< It tells that those before have ended. */
+    };
+
+    /// @brief Holds the use of an imported semaphore.
+    struct SemaphoreUse
+    {
+            SemaphoreAction action = SemaphoreAction::Wait; /**< Says what is done with it. */
+            std::uintptr_t semaphore = 0;                   /**< Names it for the device. */
+            std::uint64_t value = 0; /**< Is waited for or set, if the semaphore counts. */
+    };
+
+    /// @brief Returns whether the commands of @p queue run one after the other.
+    [[nodiscard]] SUSHISYCL_API bool runs_in_order(const SharedQueue& queue) noexcept;
+
+    /// @brief Gives the command @p use describes, behind @p dependencies; it is given after a
+    /// failure of the queue too.
+    /// @pre The queue runs its commands in order, and the semaphore was imported for its device.
+    [[nodiscard]] SUSHISYCL_API Status issue_semaphore(SharedQueue& queue, const SemaphoreUse& use,
+                                                       const Dependencies& dependencies,
+                                                       EventTicket& ticket,
+                                                       CommandTimes*& times) noexcept;
+
     /// @brief Runs the work of @p request on a thread of the host, behind @p dependencies.
     /// @param request Belongs to the library from the call on, whatever it returns.
     [[nodiscard]] SUSHISYCL_API Status issue_host_task(SharedQueue& queue,

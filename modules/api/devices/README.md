@@ -34,7 +34,9 @@ throws `errc::invalid`.
 
 The aspects named `ext_intel_*` say which questions of `modules/extension/intel_descriptors/` a
 device answers. `device::ext_oneapi_architecture_is` is declared here and defined in
-`modules/extension/architectures/`, whose header a program includes to call it.
+`modules/extension/architectures/`, whose header a program includes to call it. The members for the
+memory of another device, such as `device::ext_oneapi_enable_peer_access`, are defined in
+`modules/extension/peer_memory/` in the same way.
 
 Not declared yet are the questions about vector widths, floating-point features, images, built-in
 kernels, the clock's frequency and the partition of a device.

@@ -19,6 +19,7 @@ sushisycl_add_module(
         feature_macros
         forward_progress
         group_algorithms
+        imported_resources
         index_space
         intel_descriptors
         kernel_bundles
@@ -26,6 +27,7 @@ sushisycl_add_module(
         math
         matrix
         memory_spaces
+        peer_memory
         properties
         property_lists
         queues

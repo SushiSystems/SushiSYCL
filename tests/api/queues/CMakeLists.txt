@@ -5,7 +5,11 @@
 
 sushisycl_add_module_tests(
     MODULE queues
-    LINK sushisycl_module_logging
+    LINK
+        sushisycl_module_external_resources
+        sushisycl_module_logging
+        sushisycl_module_recording_backend
+        sushisycl_module_shared_queue
     SOURCES
         compile_byte_rows.cpp
         compile_host_task_request.cpp

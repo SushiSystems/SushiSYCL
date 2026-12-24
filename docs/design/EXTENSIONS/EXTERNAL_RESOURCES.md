@@ -28,6 +28,24 @@ so sushiruntime's code compiles unchanged.
 
 Mapping memory as an image stays out, with the rest of the extension's images.
 
+Three points of the interface are settled here:
+
+- `map_external_linear_memory` takes the memory, the offset and then the size. The text of the
+  specification has the last two the other way round; the header of intel/llvm and sushiruntime's
+  call have the offset first, and both are `uint64_t`, so a compiler would not notice the
+  difference.
+- `supports_importing_handle_type` takes memory handles alone, as in the specification of
+  2026-07-26. A program asks for semaphores by the aspect, and an import of a kind the device does
+  not list throws `errc::feature_not_supported`.
+- A semaphore that counts takes a value and a binary one takes none. The other combination throws
+  `errc::invalid`, because a forgotten value would otherwise wait for 0 and pass at once.
+
+`<sycl/ext/oneapi/bindless_images.hpp>` brings these names. `<sycl/sycl.hpp>` leaves them out, since
+no kernel needs them and every source would parse them.
+
+A consumer that reads `SYCL_EXT_ONEAPI_BINDLESS_IMAGES` before it includes that header sees no
+support here and has to test the two macros of the table as well.
+
 ## Mapping on `cuda`
 
 | Operation | Driver call |
@@ -43,9 +61,39 @@ Mapping memory as an image stays out, with the rest of the extension's images.
 | Binary semaphore | `win32_nt_handle` | `opaque_fd` |
 
 A timeline wait passes once the semaphore reaches the value or more. A binary wait resets the
-semaphore, so each signal serves one wait. `runtime/external_semaphore` declares
+semaphore, so each signal serves one wait. `runtime/external_resources` declares
 `ExternalSemaphoreCapability`, and `Stream` stays as it is. `host` lacks the capability and reports
-the aspect absent, which leaves a consumer on its host wait.
+the aspect absent, which leaves a consumer on its host wait. A driver says with
+`CU_DEVICE_ATTRIBUTE_TIMELINE_SEMAPHORE_INTEROP_SUPPORTED` whether timelines work; without it the
+device lists the binary kinds alone.
+
+## Mapping on `hip`
+
+The calls and their structures mirror those of `cuda`, so `backend/gpu_driver` fills in one
+description for both. Memory works on Windows and Linux. Semaphores are where AMD's driver differs
+from its header:
+
+| Platform | What the driver does | What `hip` lists |
+| --- | --- | --- |
+| Linux | The released runtime stops the process at an import; the development branch imports and does not finish the queue's wait and signal | Nothing, and the aspect is absent |
+| Windows | Binary NT handles and Direct3D 12 fences are passed on as NT handles; the kind for a timeline is not | Binary NT handles |
+
+A consumer that orders its work with timelines therefore keeps its host wait on an AMD GPU. The
+table was read from the sources of AMD's runtime on 2026-12-24 and is run on no machine yet.
+
+## Mapping on `level_zero`
+
+| Operation | Driver call |
+| --- | --- |
+| Import memory | `zeMemAllocDevice` with the handle chained to the description: the import is an allocation |
+| Map a part | The address of the allocation and the offset, checked against its size |
+| Release memory | `zeMemFree`; ending a mapping does nothing |
+| Semaphores | `zeDeviceImportExternalSemaphoreExt`, and `zeCommandListAppendWaitExternalSemaphoreExt` and its twin for a signal on the queue's command list |
+
+`zeDeviceGetExternalMemoryProperties` says whether the device takes the platform's handles to
+memory. Semaphores are listed when the driver names the extension `ZE_extension_external_semaphores`
+and the loader has its functions, which came with version 1.12 of the interface; the plugin looks
+each one up, so an older loader costs the semaphores alone.
 
 ## Rulings
 
@@ -62,7 +110,8 @@ with `vkSignalSemaphore`.
 
 **The handle keeps the owner the platform gives it.** On Windows the program closes its NT handle
 after the import. On Linux the driver owns the file descriptor once the import succeeds, and the
-program owns it when the import fails. SushiSYCL duplicates and closes neither.
+program owns it when the import fails. SushiSYCL duplicates and closes neither. Intel's driver on
+Linux breaks the second half for semaphores: it closes the descriptor even when the import fails.
 
 **A recorded graph holds no semaphore operation.** The value changes at every launch, so
 sushiruntime submits the wait before the graph and the signal after it on the same queue. Recording

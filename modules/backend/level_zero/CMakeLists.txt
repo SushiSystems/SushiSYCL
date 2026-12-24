@@ -8,10 +8,13 @@ sushisycl_add_module(
     SOURCES
         command_stream.cpp
         event_pool.cpp
+        importable_kinds.cpp
         level_zero_backend.cpp
         level_zero_context.cpp
         level_zero_driver.cpp
         level_zero_errors.cpp
+        level_zero_external_memory.cpp
+        level_zero_external_semaphores.cpp
         level_zero_kernel.cpp
         level_zero_library.cpp
         level_zero_library_name_linux.cpp
@@ -20,6 +23,6 @@ sushisycl_add_module(
         level_zero_traits.cpp
         usable_spirv.cpp
     DEPENDS backend_interface device_image gpu_driver status
-    PRIVATE_DEPENDS dynamic_library kernel_slots logging target_contract version)
+    PRIVATE_DEPENDS dynamic_library external_resources kernel_slots logging target_contract version)
 
 sushisycl_add_plugin(MODULE level_zero ENTRY plugin_entry.cpp)

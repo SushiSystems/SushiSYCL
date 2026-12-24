@@ -56,6 +56,9 @@ namespace SushiSYCL::LevelZeroBackend
             /// @brief Returns the functions of Level Zero.
             [[nodiscard]] const LevelZeroApi& api() const noexcept;
 
+            /// @brief Returns the driver the context belongs to.
+            [[nodiscard]] void* driver() const noexcept;
+
             /// @brief Returns the driver's handle of the context.
             [[nodiscard]] void* handle() const noexcept;
 
@@ -63,10 +66,11 @@ namespace SushiSYCL::LevelZeroBackend
             [[nodiscard]] EventPool& events() noexcept;
 
         private:
-            /// @brief Takes over @p handle.
-            LevelZeroContext(std::shared_ptr<const LevelZeroApi> api, void* handle);
+            /// @brief Takes over @p handle, a context of @p driver.
+            LevelZeroContext(std::shared_ptr<const LevelZeroApi> api, void* driver, void* handle);
 
             std::shared_ptr<const LevelZeroApi> api_;
+            void* driver_;
             void* handle_;
             std::unique_ptr<EventPool> events_;
     };

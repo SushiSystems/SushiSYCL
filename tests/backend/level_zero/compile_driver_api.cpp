@@ -37,9 +37,12 @@ static_assert(std::is_standard_layout_v<SushiSYCL::LevelZeroBackend::DevicePrope
 #if __has_include(<level_zero/ze_api.h>)
 
 #include <cstddef>
+#include <string_view>
 
 #include <SushiSYCL/level_zero/level_zero_status.hpp>
 #include <level_zero/ze_api.h>
+
+#include "backend/same_call.hpp"
 
 using namespace SushiSYCL::LevelZeroBackend;
 
@@ -232,5 +235,170 @@ static_assert(offsetof(CopyRegion, height) == offsetof(ze_copy_region_t, height)
 static_assert(offsetof(CopyRegion, depth) == offsetof(ze_copy_region_t, depth));
 
 static_assert(sizeof(GroupCount) == sizeof(ze_group_count_t));
+
+static_assert(static_cast<int>(StructureType::ExternalMemoryProperties) ==
+              int{ZE_STRUCTURE_TYPE_DEVICE_EXTERNAL_MEMORY_PROPERTIES});
+static_assert(static_cast<int>(StructureType::MemoryFromFile) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMPORT_FD});
+static_assert(static_cast<int>(StructureType::MemoryFromNtObject) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMPORT_WIN32});
+static_assert(unsigned{ZE_EXTERNAL_MEMORY_TYPE_FLAG_OPAQUE_FD} == K_MEMORY_FD);
+static_assert(unsigned{ZE_EXTERNAL_MEMORY_TYPE_FLAG_OPAQUE_WIN32} == K_MEMORY_WIN32);
+
+static_assert(sizeof(ExtensionProperties) == sizeof(ze_driver_extension_properties_t));
+static_assert(offsetof(ExtensionProperties, version) ==
+              offsetof(ze_driver_extension_properties_t, version));
+
+static_assert(sizeof(ExternalMemoryProperties) == sizeof(ze_device_external_memory_properties_t));
+static_assert(offsetof(ExternalMemoryProperties, imports) ==
+              offsetof(ze_device_external_memory_properties_t, memoryAllocationImportTypes));
+
+static_assert(sizeof(MemoryFromFile) == sizeof(ze_external_memory_import_fd_t));
+static_assert(offsetof(MemoryFromFile, kind) == offsetof(ze_external_memory_import_fd_t, flags));
+static_assert(offsetof(MemoryFromFile, file_descriptor) ==
+              offsetof(ze_external_memory_import_fd_t, fd));
+static_assert(sizeof(MemoryFromNtObject) == sizeof(ze_external_memory_import_win32_handle_t));
+static_assert(offsetof(MemoryFromNtObject, kind) ==
+              offsetof(ze_external_memory_import_win32_handle_t, flags));
+static_assert(offsetof(MemoryFromNtObject, handle) ==
+              offsetof(ze_external_memory_import_win32_handle_t, handle));
+static_assert(offsetof(MemoryFromNtObject, name) ==
+              offsetof(ze_external_memory_import_win32_handle_t, name));
+
+static_assert(SameCall<decltype(LevelZeroApi::init), decltype(&zeInit)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::driver_get), decltype(&zeDriverGet)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::driver_get_api_version),
+                       decltype(&zeDriverGetApiVersion)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::driver_get_properties),
+                       decltype(&zeDriverGetProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::driver_get_extensions),
+                       decltype(&zeDriverGetExtensionProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get), decltype(&zeDeviceGet)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_properties),
+                       decltype(&zeDeviceGetProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_pci_properties),
+                       decltype(&zeDevicePciGetPropertiesExt)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_compute_properties),
+                       decltype(&zeDeviceGetComputeProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_module_properties),
+                       decltype(&zeDeviceGetModuleProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_memory_properties),
+                       decltype(&zeDeviceGetMemoryProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_memory_access),
+                       decltype(&zeDeviceGetMemoryAccessProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_cache_properties),
+                       decltype(&zeDeviceGetCacheProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_queue_groups),
+                       decltype(&zeDeviceGetCommandQueueGroupProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_get_external_memory),
+                       decltype(&zeDeviceGetExternalMemoryProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::context_create), decltype(&zeContextCreate)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::context_destroy), decltype(&zeContextDestroy)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_create_immediate),
+                       decltype(&zeCommandListCreateImmediate)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::list_destroy), decltype(&zeCommandListDestroy)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_synchronize),
+                       decltype(&zeCommandListHostSynchronize)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_wait_on_events),
+                       decltype(&zeCommandListAppendWaitOnEvents)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_signal_event),
+                       decltype(&zeCommandListAppendSignalEvent)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_write_timestamp),
+                       decltype(&zeCommandListAppendWriteGlobalTimestamp)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::list_copy), decltype(&zeCommandListAppendMemoryCopy)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_copy_region),
+                       decltype(&zeCommandListAppendMemoryCopyRegion)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::list_fill), decltype(&zeCommandListAppendMemoryFill)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_launch),
+                       decltype(&zeCommandListAppendLaunchKernel)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_launch_cooperative),
+                       decltype(&zeCommandListAppendLaunchCooperativeKernel)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::event_pool_create), decltype(&zeEventPoolCreate)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::event_pool_destroy), decltype(&zeEventPoolDestroy)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::event_create), decltype(&zeEventCreate)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::event_destroy), decltype(&zeEventDestroy)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::event_synchronize), decltype(&zeEventHostSynchronize)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::event_query), decltype(&zeEventQueryStatus)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::event_reset), decltype(&zeEventHostReset)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::mem_alloc_device), decltype(&zeMemAllocDevice)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::mem_alloc_shared), decltype(&zeMemAllocShared)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::mem_alloc_host), decltype(&zeMemAllocHost)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::mem_free), decltype(&zeMemFree)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::module_create), decltype(&zeModuleCreate)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::module_destroy), decltype(&zeModuleDestroy)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::log_get_string), decltype(&zeModuleBuildLogGetString)>::value);
+static_assert(
+    SameCall<decltype(LevelZeroApi::log_destroy), decltype(&zeModuleBuildLogDestroy)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_create), decltype(&zeKernelCreate)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_destroy), decltype(&zeKernelDestroy)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_get_properties),
+                       decltype(&zeKernelGetProperties)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_suggest_cooperative_groups),
+                       decltype(&zeKernelSuggestMaxCooperativeGroupCount)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_set_group_size),
+                       decltype(&zeKernelSetGroupSize)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_set_argument),
+                       decltype(&zeKernelSetArgumentValue)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::kernel_set_indirect_access),
+                       decltype(&zeKernelSetIndirectAccess)>::value);
+
+// A header older than the extension has no semaphores to compare.
+#if defined(ZE_EXTERNAL_SEMAPHORES_EXTENSION_NAME)
+
+static_assert(std::string_view(ZE_EXTERNAL_SEMAPHORES_EXTENSION_NAME) == K_SEMAPHORE_EXTENSION);
+static_assert(static_cast<int>(StructureType::SemaphoreDescription) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_SEMAPHORE_EXT_DESC});
+static_assert(static_cast<int>(StructureType::SemaphoreFromNtObject) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_SEMAPHORE_WIN32_EXT_DESC});
+static_assert(static_cast<int>(StructureType::SemaphoreFromFile) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_SEMAPHORE_FD_EXT_DESC});
+static_assert(static_cast<int>(StructureType::SemaphoreSignal) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS_EXT});
+static_assert(static_cast<int>(StructureType::SemaphoreWait) ==
+              int{ZE_STRUCTURE_TYPE_EXTERNAL_SEMAPHORE_WAIT_PARAMS_EXT});
+static_assert(unsigned{ZE_EXTERNAL_SEMAPHORE_EXT_FLAG_OPAQUE_FD} == K_SEMAPHORE_FD);
+static_assert(unsigned{ZE_EXTERNAL_SEMAPHORE_EXT_FLAG_OPAQUE_WIN32} == K_SEMAPHORE_WIN32);
+static_assert(unsigned{ZE_EXTERNAL_SEMAPHORE_EXT_FLAG_VK_TIMELINE_SEMAPHORE_FD} == K_TIMELINE_FD);
+static_assert(unsigned{ZE_EXTERNAL_SEMAPHORE_EXT_FLAG_VK_TIMELINE_SEMAPHORE_WIN32} ==
+              K_TIMELINE_WIN32);
+
+static_assert(sizeof(SemaphoreDescription) == sizeof(ze_external_semaphore_ext_desc_t));
+static_assert(offsetof(SemaphoreDescription, kind) ==
+              offsetof(ze_external_semaphore_ext_desc_t, flags));
+static_assert(sizeof(SemaphoreFromNtObject) == sizeof(ze_external_semaphore_win32_ext_desc_t));
+static_assert(offsetof(SemaphoreFromNtObject, handle) ==
+              offsetof(ze_external_semaphore_win32_ext_desc_t, handle));
+static_assert(offsetof(SemaphoreFromNtObject, name) ==
+              offsetof(ze_external_semaphore_win32_ext_desc_t, name));
+static_assert(sizeof(SemaphoreFromFile) == sizeof(ze_external_semaphore_fd_ext_desc_t));
+static_assert(offsetof(SemaphoreFromFile, file_descriptor) ==
+              offsetof(ze_external_semaphore_fd_ext_desc_t, fd));
+static_assert(sizeof(SemaphoreValue) == sizeof(ze_external_semaphore_wait_params_ext_t));
+static_assert(offsetof(SemaphoreValue, value) ==
+              offsetof(ze_external_semaphore_wait_params_ext_t, value));
+static_assert(sizeof(SemaphoreValue) == sizeof(ze_external_semaphore_signal_params_ext_t));
+static_assert(offsetof(SemaphoreValue, value) ==
+              offsetof(ze_external_semaphore_signal_params_ext_t, value));
+
+static_assert(SameCall<decltype(LevelZeroApi::device_import_semaphore),
+                       decltype(&zeDeviceImportExternalSemaphoreExt)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::device_release_semaphore),
+                       decltype(&zeDeviceReleaseExternalSemaphoreExt)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_signal_semaphore),
+                       decltype(&zeCommandListAppendSignalExternalSemaphoreExt)>::value);
+static_assert(SameCall<decltype(LevelZeroApi::list_wait_semaphore),
+                       decltype(&zeCommandListAppendWaitExternalSemaphoreExt)>::value);
+
+#endif
 
 #endif

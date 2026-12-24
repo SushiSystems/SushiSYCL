@@ -37,6 +37,8 @@
 #include <vector>
 
 #include <SushiSYCL/device_info/device_facts.hpp>
+#include <SushiSYCL/external_resources/external_memory_kind.hpp>
+#include <SushiSYCL/external_resources/external_semaphore_kind.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
 
 namespace SushiSYCL::GpuBackend
@@ -87,6 +89,9 @@ namespace SushiSYCL::GpuBackend
                 Runtime::ProgressGuarantee::WeaklyParallel; /**< Is of any launch's groups. */
             Runtime::ProgressGuarantee sub_group_progress =
                 Runtime::ProgressGuarantee::WeaklyParallel; /**< Is of a group's sub-groups. */
+            std::vector<Runtime::ExternalMemoryKind> memory_kinds; /**< Lists what it imports. */
+            std::vector<Runtime::ExternalSemaphoreKind>
+                semaphore_kinds; /**< Lists what it imports. */
     };
 
     /// @brief Returns the answers of a device with @p traits.

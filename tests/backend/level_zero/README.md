@@ -5,12 +5,16 @@
 - `test_level_zero_backend/test_streams.cpp`: the order of a launch's dimensions, launches whose
   groups wait for each other, the argument for local memory, the pitches of rows, and what is told
   when the driver refuses code or memory.
+- `test_level_zero_backend/test_imports.cpp`: memory of Vulkan is allocated once and mapped in
+  parts, a semaphore is waited for and signalled with its value, and a driver without the extension
+  offers none.
 - `test_level_zero_backend/test_markers.cpp`: events are used again, and never while a stream may
   still wait for one; times across the end of the timer.
 - `test_usable_spirv.cpp`: the SPIR-V of an image is found and other code is left out.
 - `test_level_zero_library.cpp`: the loader is found on the machine, or the reason is told.
 - `compile_level_zero_status.cpp`: what results mean.
-- `compile_driver_api.cpp`: the declarations match `ze_api.h`, where the header is installed.
+- `compile_driver_api.cpp`: the declarations and the signatures match `ze_api.h`, where the header
+  is installed.
 - `test_level_zero_backend/test_plugin.cpp`: on the machine's own GPU, the built plugin loads,
   copies there and back, and puts a marker on the host's clock. Without a GPU the cases are skipped.
 

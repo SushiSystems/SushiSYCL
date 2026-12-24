@@ -144,6 +144,9 @@ namespace SushiSYCL::Api
             /// @brief Returns what the program hung on the queue.
             [[nodiscard]] const QueueCallbacks& callbacks() const noexcept;
 
+            /// @brief Returns whether the commands run one after the other.
+            [[nodiscard]] bool is_in_order() const noexcept;
+
             /// @brief Returns whether the marks of the queue keep the time.
             [[nodiscard]] bool is_timed() const noexcept;
 
@@ -268,9 +271,6 @@ namespace SushiSYCL::Api
 
             SharedQueue(const QueueDevice& device, QueueSettings settings,
                         const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept;
-
-            /// @brief Returns whether the commands run one after the other.
-            [[nodiscard]] bool is_in_order() const noexcept;
 
             /// @brief Issues what @p give gives in the place @p place.
             template <typename Give>

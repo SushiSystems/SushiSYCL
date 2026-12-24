@@ -63,12 +63,14 @@ namespace sycl
             ext_intel_gpu_eu_count,            /**< It counts its execution units. */
             ext_intel_gpu_slices,              /**< It counts its slices. */
             ext_intel_gpu_subslices_per_slice, /**< It counts a slice's subslices. */
-            ext_intel_gpu_eu_count_per_subslice, /**< It counts a subslice's units. */
-            ext_intel_gpu_hw_threads_per_eu,     /**< It counts a unit's threads. */
-            ext_intel_max_mem_bandwidth,         /**< It tells the bandwidth of its memory. */
-            ext_intel_device_info_uuid,          /**< It tells its UUID. */
-            ext_intel_free_memory,               /**< It tells how much memory is free. */
-            ext_intel_device_id,                 /**< It tells the number of its model. */
+            ext_intel_gpu_eu_count_per_subslice,  /**< It counts a subslice's units. */
+            ext_intel_gpu_hw_threads_per_eu,      /**< It counts a unit's threads. */
+            ext_intel_max_mem_bandwidth,          /**< It tells the bandwidth of its memory. */
+            ext_intel_device_info_uuid,           /**< It tells its UUID. */
+            ext_intel_free_memory,                /**< It tells how much memory is free. */
+            ext_intel_device_id,                  /**< It tells the number of its model. */
+            ext_oneapi_external_memory_import,    /**< It takes memory of Vulkan. */
+            ext_oneapi_external_semaphore_import, /**< It takes semaphores of Vulkan. */
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -107,12 +109,16 @@ namespace SushiSYCL::Api
         "aspect::ext_intel_device_info_uuid",
         "aspect::ext_intel_free_memory",
         "aspect::ext_intel_device_id",
+        "aspect::ext_oneapi_external_memory_import",
+        "aspect::ext_oneapi_external_semaphore_import",
     };
 
     /// @brief Counts the aspects.
     inline constexpr std::size_t K_ASPECT_COUNT =
         sizeof(K_ASPECT_QUERIES) / sizeof(K_ASPECT_QUERIES[0]);
 
-    static_assert(K_ASPECT_COUNT == static_cast<std::size_t>(sycl::aspect::ext_intel_device_id) + 1,
+    static_assert(K_ASPECT_COUNT ==
+                      static_cast<std::size_t>(sycl::aspect::ext_oneapi_external_semaphore_import) +
+                          1,
                   "Every aspect has its question.");
 } // namespace SushiSYCL::Api
