@@ -30,13 +30,16 @@
 
 #include <SushiSYCL/nvptx_target/nvptx_compiler.hpp>
 
+#include <optional>
 #include <utility>
 
 #include <SushiSYCL/driver/device_tool.hpp>
+#include <SushiSYCL/driver/file_store.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
 
 #include "nvptx_architecture.hpp"
 #include "ptx_entries.hpp"
+#include "ptx_group_sizes.hpp"
 
 namespace SushiSYCL::Compiler
 {
@@ -103,6 +106,14 @@ namespace SushiSYCL::Compiler
         if (code.kernel_names.empty())
         {
             return code;
+        }
+        if (std::optional<std::string> sized = with_group_sizes(ptx.bytes))
+        {
+            ptx.bytes = std::move(*sized);
+            if (!files.write(build.code_path, ptx.bytes))
+            {
+                return {{}, {}, 0, "'" + build.code_path + "' cannot be written"};
+            }
         }
 
         const std::string cubin_path = build.code_path + ".cubin";

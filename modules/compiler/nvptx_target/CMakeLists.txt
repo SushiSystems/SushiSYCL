@@ -10,4 +10,5 @@ sushisycl_add_module(
         nvptx_compiler.cpp
         nvptx_target.cpp
         ptx_entries.cpp
+        ptx_group_sizes.cpp
     DEPENDS driver)

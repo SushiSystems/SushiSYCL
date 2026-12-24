@@ -3,14 +3,18 @@
 An internal module: `applications/sushisycl_cxx` puts it in the target table of `sushisycl++` and no
 consumer includes its headers.
 
-- `SushiSYCL/nvptx_target/nvptx_target.hpp`: `NvptxTarget`, the targets `nvidia_gpu_sm_<NN>`: 70, 72,
-  75, 80, 86, 87, 89, 90, 100 and 120. Older GPUs have no memory orders in PTX.
+- `SushiSYCL/nvptx_target/nvptx_target.hpp`: `NvptxTarget`, the targets `nvidia_gpu_sm_<NN>`: 70,
+  72, 75, 80, 86, 87, 89, 90, 100 and 120. Older GPUs have no memory orders in PTX.
 - `SushiSYCL/nvptx_target/nvptx_compiler.hpp`: `NvptxCompiler`, their device pass.
 
 The front end writes PTX of version 8.0, or of the first version that knows the architecture, and
 links NVIDIA's libdevice into it. `ptxas` turns the PTX into a cubin. The image takes the cubin as
 `CUBN` and the PTX as `PTX `, for a GPU the cubin does not fit. Kernel names are read from the
 `.entry` lines, and a source without one starts no `ptxas`.
+
+A kernel that fixes the size of its groups leaves it as a comment in its body
+(`modules/device/target_nvptx/`), and the device pass writes the directive `.reqntid` before that
+body, because the front end does not.
 
 Both tools come from the folder `nvidia_tools` names: `ptxas` in its `bin/` and `libdevice.10.bc` in
 `nvvm/libdevice/`, as in a CUDA toolkit.

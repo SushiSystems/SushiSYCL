@@ -125,6 +125,21 @@ TEST_F(Small_NvptxCompiler, ReturnsTheCubinBeforeThePtxAndTheNamesOfTheEntries)
     EXPECT_EQ(code.blocks[1].bytes, K_PTX);
 }
 
+TEST_F(Small_NvptxCompiler, WritesTheGroupSizeAnEntryNamesBeforeItsBody)
+{
+    const std::string sized = "// sushisycl.required_group_size 32 4 1\n";
+    const DeviceCode code = finish(".visible .entry _ZTS4Fill(\n)\n{\n\t" + sized + "\t" + sized +
+                                   "\tret;\n}\n.func helper()\n{\n\t" + sized +
+                                   "}\n.weak .entry _ZTS4Copy()\n{\n\tret;\n}\n");
+
+    const std::string expected = ".visible .entry _ZTS4Fill(\n)\n.reqntid 32, 4, 1\n{\n\t" + sized +
+                                 "\t" + sized + "\tret;\n}\n.func helper()\n{\n\t" + sized +
+                                 "}\n.weak .entry _ZTS4Copy()\n{\n\tret;\n}\n";
+    ASSERT_EQ(code.blocks.size(), 2U);
+    EXPECT_EQ(code.blocks[1].bytes, expected);
+    EXPECT_EQ(files_.text("x.ptx"), expected);
+}
+
 TEST_F(Small_NvptxCompiler, AsksPtxasForLinesOnlyWhenTheCodeHasThem)
 {
     (void)finish(K_PTX);
