@@ -16,7 +16,10 @@ sushisycl_add_module_tests(
     MODULE dynamic_library
     SOURCES
         test_dynamic_library.cpp
-        test_library_location.cpp)
+        test_function_finder.cpp
+        test_library_location.cpp
+        test_loaded_functions.cpp
+        test_named_function.cpp)
 
 add_dependencies(sy_dynamic_library_tests sy_loaded_library sy_pinned_library)
 target_compile_definitions(sy_dynamic_library_tests PRIVATE

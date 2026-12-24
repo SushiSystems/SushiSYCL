@@ -10,6 +10,13 @@ the system calls.
   library has on this system, `library_holding()` finds the binary around an address, and
   `pin_library_holding()` keeps that binary loaded until the process ends.
 
+- `SushiSYCL/dynamic_library/named_function.hpp`: `NamedFunction<int(void*)>` calls a function of a
+  library and knows its name, so whoever reports a failure does not write the name again.
+- `SushiSYCL/dynamic_library/function_finder.hpp`: `FunctionFinder` fills such functions in by name
+  and remembers the first one the library lacks.
+- `SushiSYCL/dynamic_library/loaded_functions.hpp`: `load_functions()` fills a structure of them from
+  a library, which stays loaded as long as anyone holds the structure, or says which one is missing.
+
 `open()` takes two kinds of name, and neither is looked for in the current folder:
 
 | Name | Windows | Linux |

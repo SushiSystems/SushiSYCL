@@ -4,6 +4,11 @@
   is null, a missing file has a reason, and a bare name is not looked for beside the program.
 - `test_library_location.cpp`: the library around an address is found, an address on the stack has
   none, and a pinned library outlives its last reference.
+- `test_function_finder.cpp`: a function is found with its name, and the first missing one is named
+  unless it is optional.
+- `test_named_function.cpp`: a function keeps its name when another one takes its place.
+- `test_loaded_functions.cpp`: a table of functions keeps its library loaded, and a library without
+  one of them gives no table but its name.
 
 | Helper | Holds |
 | --- | --- |
