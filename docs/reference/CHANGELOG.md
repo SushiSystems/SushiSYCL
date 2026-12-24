@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — package: Added `add_sycl_to_target()` and `SushiSYCL::Compiler`, the installed `sushisycl++` (`cmake/`).
 - 2026-12-24 — image_registration: Added the object that gives the image of a source to the runtime and takes it back (`modules/api/image_registration/`).
 - 2026-12-24 — kernel_registry: Fixed kernels of one symbol in two sources of a binary, which could run each other's code; images are now kept by source (`modules/runtime/kernel_registry/`).
 - 2026-12-24 — kernel_entry: Added the entry point of a kernel on a GPU (`modules/direct/kernel_entry/`).

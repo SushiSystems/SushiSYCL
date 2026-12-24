@@ -70,3 +70,13 @@ foreach(mode IN ITEMS 17 26)
     add_consumer(sushisycl_sycl_consumer_cxx${mode} ${mode}
         sycl_consumer.cpp "Medium_Package.UsesTheSyclInterfaceFromCxx${mode}")
 endforeach()
+
+# With a front end the installed sushisycl++ compiles a kernel too.
+if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
+    set(SUSHISYCL_TARGETS host)
+    foreach(mode IN ITEMS 17 26)
+        add_consumer(sushisycl_kernel_consumer_cxx${mode} ${mode}
+            kernel_consumer.cpp "Medium_Package.RunsAKernelFromCxx${mode}")
+        add_sycl_to_target(TARGET sushisycl_kernel_consumer_cxx${mode})
+    endforeach()
+endif()

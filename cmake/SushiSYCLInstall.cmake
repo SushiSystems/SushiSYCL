@@ -3,8 +3,8 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# Installs and exports the library target, its headers and the package files, and installs the
-# plugins and SushiLog's runtime file beside the library.
+# Installs and exports the library target, the compiler launcher, the headers and the package files,
+# and installs the plugins and SushiLog's runtime file beside the library.
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -31,6 +31,22 @@ function(sushisycl_install_runtime_files)
     endif()
 endfunction()
 
+# Installs sushisycl++ as SushiSYCL::Compiler with its settings beside it, and add_sycl_to_target().
+function(sushisycl_install_compiler)
+    if(NOT TARGET sushisycl_cxx)
+        return()
+    endif()
+    install(TARGETS sushisycl_cxx
+        EXPORT SushiSYCLTargets
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(FILES "${SUSHISYCL_DRIVER_FOLDER}/sushisycl.toml"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(FILES
+        "${SY_CMAKE_DIR}/SushiSYCLAddToTarget.cmake"
+        "${SY_CMAKE_DIR}/SushiSYCLCompile.cmake"
+        DESTINATION "${SY_INSTALL_CMAKEDIR}")
+endfunction()
+
 # Installs sushisycl, every public include root, the export set and
 # the package configuration. Call it after sushisycl_compose_library().
 function(sushisycl_install_package)
@@ -45,6 +61,7 @@ function(sushisycl_install_package)
         INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 
     sushisycl_install_runtime_files()
+    sushisycl_install_compiler()
 
     foreach(include_root IN LISTS include_roots)
         install(DIRECTORY "${include_root}/"

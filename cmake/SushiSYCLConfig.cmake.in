@@ -5,12 +5,19 @@
 
 @PACKAGE_INIT@
 
-# What find_package(SushiSYCL) gives a consumer: SushiSYCL::SushiSYCL. It carries
-# this tree's include roots and Threads, and neither its warnings nor its sanitizer.
+# What find_package(SushiSYCL) gives a consumer: SushiSYCL::SushiSYCL, which carries this tree's
+# include roots and Threads and neither its warnings nor its sanitizer, and, when the package was built
+# with its applications, SushiSYCL::Compiler and add_sycl_to_target().
 
 include(CMakeFindDependencyMacro)
 find_dependency(Threads)
 
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLTargets.cmake")
+
+if(TARGET SushiSYCL::Compiler)
+    set(SUSHISYCL_FRONT_END "@SY_FRONT_END@" CACHE FILEPATH
+        "clang++ 23 or later that compiles SYCL sources; empty takes the compiler of the project")
+    include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLAddToTarget.cmake")
+endif()
 
 check_required_components(SushiSYCL)

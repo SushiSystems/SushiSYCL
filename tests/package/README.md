@@ -10,6 +10,9 @@ library for its version and fails unless it equals the one the tree builds.
 device, allocates USM, fills it and copies it, through the installed library and its installed host
 plugin. It too is built as C++17 and as C++26.
 
+`kernel_consumer.cpp` launches a kernel on the CPU. `add_sycl_to_target()` compiles it through the
+installed `sushisycl++` in both modes. It is left out when the tree was built without `SY_FRONT_END`.
+
 `sy test --package` installs the build tree under `build/default-<type>/package-prefix/`, builds this project
-in `build/default-<type>/package/` against it and runs the four programs as tests. On Windows the
+in `build/default-<type>/package/` against it and runs the programs as tests. On Windows the
 installed `bin` folder is on their `PATH`, where a program there looks for its libraries.
