@@ -197,7 +197,7 @@ the extension, so a program that uses no graph includes none of it. The native g
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The graph model, recording, and replay on every device | built |
-| 2 | Native graphs on NVIDIA, AMD and Intel GPUs, updated in place where the driver can | building |
+| 2 | Native graphs on NVIDIA, AMD and Intel GPUs, updated in place where the driver can | built |
 
 ## Open questions
 
