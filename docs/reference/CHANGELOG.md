@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-24 — spec_headers: Moved the headers under `sycl/` above the extensions, whose names `<sycl/sycl.hpp>` has to bring (`modules/umbrella/spec_headers/`).
 - 2026-12-24 — level_zero: Added the backend for Intel GPUs over Level Zero 1.7 or later (`modules/backend/level_zero/`).
 - 2026-12-24 — hip: Added the backend for AMD's RDNA GPUs over HIP 6 and 7 (`modules/backend/hip/`).
 - 2026-12-24 — cuda: Added the backend for NVIDIA GPUs over the CUDA driver of version 12.0 or later (`modules/backend/cuda/`).
@@ -18,7 +19,7 @@
 - 2026-12-24 — design: Removed the phases neither the standard nor a consumer uses: the public direct interface and compiler-based barrier lowering on the host (`docs/design/`).
 - 2026-12-24 — queues: Added `property::queue::enable_profiling` and `event::get_profiling_info` with the times a command was given, began and ended (`modules/api/queues/`, `modules/api/events/`).
 - 2026-12-24 — backend_interface: Added `Marker::reached_at`, the time of a marker on the host's clock (`modules/runtime/backend_interface/`).
-- 2026-12-24 — spec_headers: Added `<sycl/ext/oneapi/group_local_memory.hpp>` (`modules/api/spec_headers/`).
+- 2026-12-24 — spec_headers: Added `<sycl/ext/oneapi/group_local_memory.hpp>` (`modules/umbrella/spec_headers/`).
 - 2026-12-24 — devices: Added the questions about the vendor id, the version, caches, the place of local memory and the orders and scopes of atomics (`modules/api/devices/`).
 - 2026-12-24 — cpu_info: Added the instruction set and the largest cache of the CPU (`modules/foundation/cpu_info/`).
 - 2026-12-24 — design: Wrote down what stays with SushiRuntime: scheduling, partitioning and the residency of graph data (`docs/design/RUNTIME/README.md`).

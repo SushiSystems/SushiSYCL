@@ -1,4 +1,4 @@
-# tests/api/spec_headers
+# tests/umbrella/spec_headers
 
 - `test_sycl.cpp`: programs that include `<sycl/sycl.hpp>` alone and run on the default device: a
   vector sum in device memory, a transpose block by block in local memory, a matrix product in

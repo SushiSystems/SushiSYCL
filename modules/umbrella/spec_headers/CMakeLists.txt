@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 sushisycl_add_module(
-    NAME spec_headers TIER api HEADER_ONLY
+    NAME spec_headers TIER umbrella HEADER_ONLY
     DEPENDS access_modes accessors atomics buffers device_copyable devices events exceptions
         feature_macros group_algorithms index_space math memory_spaces properties queues reduction
         usm_allocation vector_types)

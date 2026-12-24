@@ -15,7 +15,8 @@ set(SUSHISYCL_TIER_ORDER
     compiler
     direct
     api
-    extension)
+    extension
+    umbrella)
 
 # Module, then its tier. A dependency is listed before its consumer.
 set(SUSHISYCL_MODULE_TIERS
@@ -93,7 +94,7 @@ set(SUSHISYCL_MODULE_TIERS
     reduction           api
     queues              api
     usm_allocation      api
-    spec_headers        api)
+    spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
@@ -221,25 +222,7 @@ set(SUSHISYCL_SAME_TIER_EDGES
     usm_allocation      exceptions
     usm_allocation      library_boundary
     usm_allocation      properties
-    usm_allocation      queues
-    spec_headers        access_modes
-    spec_headers        accessors
-    spec_headers        atomics
-    spec_headers        buffers
-    spec_headers        device_copyable
-    spec_headers        devices
-    spec_headers        events
-    spec_headers        exceptions
-    spec_headers        feature_macros
-    spec_headers        group_algorithms
-    spec_headers        index_space
-    spec_headers        math
-    spec_headers        memory_spaces
-    spec_headers        properties
-    spec_headers        queues
-    spec_headers        reduction
-    spec_headers        usm_allocation
-    spec_headers        vector_types)
+    usm_allocation      queues)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

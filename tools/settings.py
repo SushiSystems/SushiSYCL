@@ -13,6 +13,7 @@ from __future__ import annotations
 
 K_TIER_ORDER: tuple[str, ...] = (
     "foundation", "device", "runtime", "backend", "compiler", "direct", "api", "extension",
+    "umbrella",
 )
 K_DOMAIN_TIERS: tuple[str, ...] = ()
 K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
@@ -141,24 +142,6 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("usm_allocation", "library_boundary"),
     ("usm_allocation", "properties"),
     ("usm_allocation", "queues"),
-    ("spec_headers", "access_modes"),
-    ("spec_headers", "accessors"),
-    ("spec_headers", "atomics"),
-    ("spec_headers", "buffers"),
-    ("spec_headers", "device_copyable"),
-    ("spec_headers", "devices"),
-    ("spec_headers", "events"),
-    ("spec_headers", "exceptions"),
-    ("spec_headers", "feature_macros"),
-    ("spec_headers", "group_algorithms"),
-    ("spec_headers", "index_space"),
-    ("spec_headers", "math"),
-    ("spec_headers", "memory_spaces"),
-    ("spec_headers", "properties"),
-    ("spec_headers", "queues"),
-    ("spec_headers", "reduction"),
-    ("spec_headers", "usm_allocation"),
-    ("spec_headers", "vector_types"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"

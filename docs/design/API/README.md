@@ -48,8 +48,8 @@ out-of-order queues, `size_t` ids and exceptions. Phase 5 measures both the core
 the SYCL surface against bare `cuLaunchKernel`. The layers under the tier use nested namespaces,
 such as `SushiSYCL::Runtime` for the plugin interfaces of RUNTIME.
 
-**The `sycl/` tree only forwards.** `api/spec_headers` holds `<sycl/sycl.hpp>`, the split headers
-of revision 13 and the extension headers at the paths their specifications give, such as
+**The `sycl/` tree only forwards.** `umbrella/spec_headers` holds `<sycl/sycl.hpp>`, the split
+headers of revision 13 and the extension headers at the paths their specifications give, such as
 `<sycl/ext/oneapi/experimental/graph.hpp>`. Each one includes the house headers that declare its
 names and declares nothing itself. The declarations live in modules named for what they hold, under
 the house include paths, inside `namespace sycl { inline namespace sushisycl_v0 { ... } }`.
@@ -249,23 +249,23 @@ returned.
 
 `parallel_for(range_or_nd_range, reduction(ptr, op), ..., kernel)` is one launch for every type and
 operator. The work-items of a group combine through the group's `reduce`, and the groups meet in the
-tree of `direct/combining_tree`: up to 32 groups count themselves at a node, and the last of them goes
-on with the node's values, so none waits. The last group of all writes the variables. This replaces a
-choice between one atomic per group and a second kernel over scratch slots. The tree compiles and
-launches one kernel, needs no atomic operation on the variable, which a GPU lacks for host memory,
-and combines in the order of the groups, so a floating-point sum repeats bit for bit.
+tree of `direct/combining_tree`: up to 32 groups count themselves at a node, and the last of them
+goes on with the node's values, so none waits. The last group of all writes the variables. This
+replaces a choice between one atomic per group and a second kernel over scratch slots. The tree
+compiles and launches one kernel, needs no atomic operation on the variable, which a GPU lacks for
+host memory, and combines in the order of the groups, so a floating-point sum repeats bit for bit.
 
-Over a `range`, the device's facts `range_group_size` and `range_group_count` cut the range; the host
-takes groups of one work-item that loops over its part. The tree's memory belongs to the queue's lane
-(`QueueScratch`) or, in a recorded graph, to the `ExecutableGraph` (GRAPH). An empty range still
-launches one group, which writes the identity when `initialize_to_identity` asks for it. Array
-reductions wait for `sycl::span`.
+Over a `range`, the device's facts `range_group_size` and `range_group_count` cut the range; the
+host takes groups of one work-item that loops over its part. The tree's memory belongs to the
+queue's lane (`QueueScratch`) or, in a recorded graph, to the `ExecutableGraph` (GRAPH). An empty
+range still launches one group, which writes the identity when `initialize_to_identity` asks for it.
+Array reductions wait for `sycl::span`.
 
 ### Modules
 
 | Module | Tier | Owns |
 | --- | --- | --- |
-| `api/spec_headers` | api | The `sycl/` tree: forwarding headers only |
+| `umbrella/spec_headers` | umbrella | The `sycl/` tree: forwarding headers only |
 | `api/feature_macros` | api | The language and implementation macros |
 | `foundation/diagnostics` | foundation | `SUSHISYCL_DELETE`, the reason a deleted function gives from C++26 on |
 | `api/library_boundary` | api | Internal: what keeps an exception from leaving an exported function |

@@ -57,13 +57,14 @@ Built so far:
   command groups, events, `parallel_for` over a `range` and an `nd_range`, `single_task`, copies,
   fills, the USM functions and `usm_allocator`, exceptions and asynchronous handlers. It compiles
   from C++17 to C++26;
-  [`tests/api/spec_headers/test_sycl.cpp`](tests/api/spec_headers/test_sycl.cpp) holds whole programs.
+  [`tests/umbrella/spec_headers/test_sycl.cpp`](tests/umbrella/spec_headers/test_sycl.cpp) holds
+  whole programs.
 - A kernel with work-groups has barriers, sub-groups of 32, broadcasts, shifts, reductions and scans
   over a group or an array, asynchronous copies, `local_accessor` and `group_local_memory`.
-- `atomic_ref` works on integers, floating-point numbers and pointers, and a `parallel_for` takes any
-  number of `sycl::reduction` objects.
-- `vec` with its swizzles, `marray`, `half` and the math functions of SYCL work in kernels and on the
-  host, on numbers and on vectors.
+- `atomic_ref` works on integers, floating-point numbers and pointers, and a `parallel_for` takes
+  any number of `sycl::reduction` objects.
+- `vec` with its swizzles, `marray`, `half` and the math functions of SYCL work in kernels and on
+  the host, on numbers and on vectors.
 - `host_task` runs C++ between the commands of a queue.
 - `sycl::buffer` and accessors order commands by the data they use and move that data between
   memories.
