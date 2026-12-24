@@ -2,8 +2,8 @@
 /* test_version.cpp                                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
-/*                              SushiSYCL                             */
-/*              https://github.com/SushiSystems/SushiSYCL             */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
 /*                         https://sushisystems.io                        */
 /**************************************************************************/
 /* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
