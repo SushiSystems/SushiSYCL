@@ -33,53 +33,21 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "spirv_instructions.hpp"
+
 namespace SushiSYCL::Compiler
 {
-    namespace
+    std::vector<std::string> spirv_kernels(const SpirvInstructions& instructions)
     {
-        constexpr std::uint32_t K_MAGIC = 0x07230203;
         constexpr std::uint32_t K_ENTRY_POINT = 15;
-        constexpr std::size_t K_WORD = 4;
-        constexpr std::size_t K_HEADER_WORDS = 5;
-        constexpr std::size_t K_ENTRY_NAME_WORD = 3;
-
-        /// @brief Returns the word numbered @p index of @p module.
-        std::uint32_t word_at(std::string_view module, std::size_t index)
-        {
-            std::uint32_t word = 0;
-            for (std::size_t byte = K_WORD; byte > 0; --byte)
-            {
-                const char part = module[index * K_WORD + byte - 1];
-                word = word << 8U | static_cast<unsigned char>(part);
-            }
-            return word;
-        }
-    } // namespace
-
-    std::optional<std::vector<std::string>> spirv_kernels(std::string_view module)
-    {
-        const std::size_t words = module.size() / K_WORD;
-        if (module.size() % K_WORD != 0 || words < K_HEADER_WORDS || word_at(module, 0) != K_MAGIC)
-        {
-            return std::nullopt;
-        }
+        constexpr std::size_t K_NAME_WORD = 3;
         std::vector<std::string> names;
-        std::size_t position = K_HEADER_WORDS;
-        while (position < words)
+        for (const SpirvInstruction& instruction : instructions.list())
         {
-            const std::uint32_t first = word_at(module, position);
-            const std::size_t length = first >> 16U;
-            if (length == 0 || length > words - position)
+            if (instruction.opcode == K_ENTRY_POINT)
             {
-                return std::nullopt;
+                names.emplace_back(instructions.text(instruction, K_NAME_WORD));
             }
-            if ((first & 0xFFFFU) == K_ENTRY_POINT && length > K_ENTRY_NAME_WORD)
-            {
-                const std::string_view text = module.substr((position + K_ENTRY_NAME_WORD) * K_WORD,
-                                                            (length - K_ENTRY_NAME_WORD) * K_WORD);
-                names.emplace_back(text.substr(0, text.find('\0')));
-            }
-            position += length;
         }
         return names;
     }

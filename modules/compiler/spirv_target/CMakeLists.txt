@@ -7,6 +7,8 @@ sushisycl_add_module(
     NAME spirv_target TIER compiler INTERNAL
     SOURCES
         spirv_compiler.cpp
+        spirv_group_sizes.cpp
+        spirv_instructions.cpp
         spirv_kernels.cpp
         spirv_target.cpp
     DEPENDS driver)

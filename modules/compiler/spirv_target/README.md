@@ -6,9 +6,14 @@ consumer includes its headers.
 - `SushiSYCL/spirv_target/spirv_target.hpp`: `SpirvTarget`, the target `spir64`.
 - `SushiSYCL/spirv_target/spirv_compiler.hpp`: `SpirvCompiler`, its device pass.
 
-The front end writes LLVM code, and the `llvm-spirv` beside it translates that to SPIR-V 1.4, which the
-image takes as `SPRV`. The GPU's driver compiles it when the program loads it. Kernel names are read
-from the module's entry points.
+The front end writes LLVM code, and the `llvm-spirv` beside it translates that to SPIR-V 1.4, which
+the image takes as `SPRV`. The GPU's driver compiles it when the program loads it. Kernel names are
+read from the module's entry points.
+
+A kernel that fixes the size of its groups or sub-groups calls an empty function named for it
+(`modules/device/target_spirv/`). The device pass drops these calls from the module and gives each
+kernel that reaches one the execution mode `LocalSize` or `SubgroupSize`, because the front end
+writes neither.
 
 The module depends on `driver` for the interfaces `DeviceTarget` and `DeviceCompiler`.
 

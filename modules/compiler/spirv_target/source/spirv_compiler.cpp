@@ -38,6 +38,8 @@
 #include <SushiSYCL/driver/device_tool.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
 
+#include "spirv_group_sizes.hpp"
+#include "spirv_instructions.hpp"
 #include "spirv_kernels.hpp"
 
 namespace SushiSYCL::Compiler
@@ -96,14 +98,16 @@ namespace SushiSYCL::Compiler
         {
             return stopped_by(module);
         }
-        std::optional<std::vector<std::string>> kernels = spirv_kernels(module.bytes);
-        if (!kernels)
+        const std::optional<SpirvInstructions> instructions = SpirvInstructions::read(module.bytes);
+        if (!instructions)
         {
             return {{}, {}, 0, "'" + module_path + "' is no SPIR-V module"};
         }
         DeviceCode code;
-        code.kernel_names = std::move(*kernels);
-        code.blocks.push_back({{'S', 'P', 'R', 'V'}, std::move(module.bytes)});
+        code.kernel_names = spirv_kernels(*instructions);
+        std::optional<std::string> sized = with_group_sizes(module.bytes, *instructions);
+        code.blocks.push_back(
+            {{'S', 'P', 'R', 'V'}, sized ? std::move(*sized) : std::move(module.bytes)});
         return code;
     }
 } // namespace SushiSYCL::Compiler

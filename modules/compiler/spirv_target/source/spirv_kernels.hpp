@@ -30,16 +30,13 @@
 
 #pragma once
 
-#include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace SushiSYCL::Compiler
 {
-    /**
-     * @brief Returns the names of the entry points of @p module, in order.
-     * @return Nothing when @p module is no little-endian SPIR-V.
-     */
-    [[nodiscard]] std::optional<std::vector<std::string>> spirv_kernels(std::string_view module);
+    class SpirvInstructions;
+
+    /// @brief Returns the names of the entry points among @p instructions, in order.
+    [[nodiscard]] std::vector<std::string> spirv_kernels(const SpirvInstructions& instructions);
 } // namespace SushiSYCL::Compiler

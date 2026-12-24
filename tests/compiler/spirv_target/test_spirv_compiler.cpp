@@ -69,6 +69,60 @@ namespace
         return words_as_bytes({0x07230203, 0x00010400, 0, 9, 0, 2U << 16U | 17, 6, 5U << 16U | 15,
                                6, 3, 0x6C6C6966, 0, 6U << 16U | 15, 6, 4, 0x79706F63, 0, 7});
     }
+
+    /// @brief Appends the instruction @p opcode with @p operands and the text behind them.
+    void append(std::vector<std::uint32_t>& words, std::uint32_t opcode,
+                const std::vector<std::uint32_t>& operands, const std::string& text = {})
+    {
+        // A text ends with a zero byte and fills whole words.
+        const std::size_t text_words = text.empty() ? 0 : text.size() / 4 + 1;
+        words.push_back(static_cast<std::uint32_t>(1 + operands.size() + text_words) << 16U |
+                        opcode);
+        words.insert(words.end(), operands.begin(), operands.end());
+        for (std::size_t word = 0; word < text_words; ++word)
+        {
+            std::uint32_t bits = 0;
+            for (std::size_t byte = 0; byte < 4 && word * 4 + byte < text.size(); ++byte)
+            {
+                bits |=
+                    static_cast<std::uint32_t>(static_cast<unsigned char>(text[word * 4 + byte]))
+                    << byte * 8;
+            }
+            words.push_back(bits);
+        }
+    }
+
+    /// @brief Returns a module whose kernel 3 calls the function 4, which names two sizes; the
+    /// kernel 5 names none. With @p has_modes it is what the sizes turn into.
+    std::string sized_kernels(bool has_modes)
+    {
+        const std::string prefix = "_ZN9SushiSYCL11TargetSpirv";
+        std::vector<std::uint32_t> words{0x07230203, 0x00010400, 0, 20, 0};
+        if (has_modes)
+        {
+            append(words, 17, {58});
+        }
+        append(words, 17, {6});
+        append(words, 15, {6, 3}, "fill");
+        append(words, 15, {6, 5}, "copy");
+        if (has_modes)
+        {
+            append(words, 16, {3, 17, 32, 4, 1});
+            append(words, 16, {3, 35, 16});
+        }
+        append(words, 5, {8}, prefix + "19required_group_sizeILj32ELj4ELj1EEEvv");
+        append(words, 5, {9}, prefix + "23required_sub_group_sizeILj16EEEvv");
+        append(words, 54, {1, 4, 0, 2});
+        if (!has_modes)
+        {
+            append(words, 57, {1, 10, 8});
+            append(words, 57, {1, 11, 9});
+        }
+        append(words, 54, {1, 3, 0, 2});
+        append(words, 57, {1, 12, 4});
+        append(words, 54, {1, 5, 0, 2});
+        return words_as_bytes(words);
+    }
 } // namespace
 
 /// @brief Finishes a pass that wrote `x.bc`.
@@ -101,6 +155,16 @@ TEST_F(Small_SpirvCompiler, ReturnsTheModuleAndTheNamesOfItsEntryPoints)
     ASSERT_EQ(code.blocks.size(), 1U);
     EXPECT_EQ(code.blocks[0].kind, (PayloadKind{'S', 'P', 'R', 'V'}));
     EXPECT_EQ(code.blocks[0].bytes, module_);
+}
+
+TEST_F(Small_SpirvCompiler, GivesAKernelTheSizesItNamesAndDropsTheCalls)
+{
+    module_ = sized_kernels(false);
+    const DeviceCode code = finish();
+
+    EXPECT_EQ(code.kernel_names, (std::vector<std::string>{"fill", "copy"}));
+    ASSERT_EQ(code.blocks.size(), 1U);
+    EXPECT_EQ(code.blocks[0].bytes, sized_kernels(true));
 }
 
 TEST_F(Small_SpirvCompiler, TakesTheTranslatorBesideTheFrontEnd)

@@ -102,12 +102,20 @@ gives it as the kernel property `work_group_size<N...>`. `local_range` then retu
 reads no register, group algorithms unroll for that size, and `ptxas` receives `.reqntid`, which
 lets it assume the block size. The clang 23 nightly ignores `reqd_work_group_size` on a function
 marked `sycl_kernel_entry_point`, with a warning, so the attribute cannot carry the size.
-`direct/kernel_entry` emits one inline PTX comment in the entry's body, `//
+The NVPTX target emits one inline PTX comment in the entry's body, `//
 sushisycl.required_group_size 32 4 1`, and the driver, which reads the `.entry` lines for the kernel
 names already, writes `.reqntid 32, 4, 1` after that entry's parameters. A probe showed the comment
 surviving `-O3` in C++17 and C++26 and `ptxas` accepting the result. A launch whose group size
-differs throws `errc::nd_range`. The entry and the driver get this with the kernel property itself
-(EXTENSIONS).
+differs throws `errc::nd_range`. A kernel type states its sizes in the direct tier, by a
+specialisation of `KernelNeeds`, and the kernel properties (EXTENSIONS) are one source of it.
+
+**Ruling: SPIR-V gets a kernel's sizes from calls the driver removes.** The front end writes no
+kernel metadata, from which `llvm-spirv` would take the execution modes `LocalSize` and
+`SubgroupSize`, and the inline assembly of SPIR-V needs an extension INTEL_TOOLS leaves off. The
+entry calls an empty function whose template arguments are the size, and no optimiser removes the
+call: the function is marked `optnone`, so nothing is concluded from its body. The driver follows
+the calls from each entry point, writes the modes and leaves the calls out. No code was generated
+with it yet.
 
 **Ruling: the target's properties are constants.** The architecture, the sub-group size where the
 hardware fixes it, and the parameter limit are `static constexpr` members of `CurrentTarget`, so
