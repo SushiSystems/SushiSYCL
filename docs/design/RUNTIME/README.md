@@ -1,6 +1,6 @@
 # Runtime
 
-**Status:** Open — phases 2 to be verified
+**Status:** Shipped — 2026-12-24
 **About:** The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, device selection and failure tracking
 **Modules:** `modules/foundation/dynamic_library/`, `modules/foundation/worker_pool/`, `modules/foundation/logging/`, `modules/foundation/status/`, `modules/runtime/`
 
@@ -343,7 +343,7 @@ is.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The plugin interfaces, plugin loading, device discovery and selection | verified |
-| 2 | The kernel registry: images per binary and kernel slots | built |
+| 2 | The kernel registry: images per binary and kernel slots | verified |
 | 3 | The in-order queue, marks, failure tracking, USM and memory commands | verified |
 | 4 | Host tasks: held queues, points the host reaches, threads and failures passed on through held marks | verified |
 

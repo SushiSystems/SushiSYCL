@@ -1,6 +1,6 @@
 # API
 
-**Status:** Open — phases 1, 2, 5, 7 to be verified
+**Status:** Shipped — 2026-12-24
 **About:** The public interface: the SYCL 2020 surface consumers include and the direct tier it launches through, its headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** `modules/direct/`, `modules/api/`, `modules/umbrella/`
 
@@ -351,13 +351,13 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | built |
-| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | built |
+| 1 | Core launch and work-group layer (`commands`, `launch_shapes`, `launch_options`, `kernel_entry`, `launch`, `work_groups`, `memory_commands`), single-implementation C++17–C++26 | verified |
+| 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | verified |
 | 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | verified |
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
-| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | built |
+| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | verified |
 | 6 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | verified |
-| 7 | `sycl::span`, and reductions over an array of variables | built |
+| 7 | `sycl::span`, and reductions over an array of variables | verified |
 
 ## Open questions
 

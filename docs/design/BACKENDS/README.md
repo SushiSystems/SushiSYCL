@@ -1,6 +1,6 @@
 # Backends
 
-**Status:** Open — phases 1-4 to be verified
+**Status:** Open — phases 1, 3, 4 to be verified
 **About:** The plugins that execute work: cuda over the CUDA Driver API, hip over HIP for AMD GPUs, level_zero over Level Zero for Intel GPUs, and host over a worker pool with fibers for work-group barriers
 **Modules:** `modules/foundation/cpu_info/`, `modules/backend/`
 
@@ -240,7 +240,7 @@ or on the SYCL interface.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | building |
-| 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | built |
+| 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | verified |
 | 3 | The hip plugin, run on the owner's integrated Radeon | built |
 | 4 | The level_zero plugin, run on an Intel GPU | built |
 

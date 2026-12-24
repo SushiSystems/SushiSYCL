@@ -65,6 +65,23 @@ The spike had no SYCL header, so the standard headers stand in for it. The time 
 precompiled headers is not in the last row. No wall clock time is given: the machine was never free
 long enough to take one that other work did not touch.
 
+### Beside DPC++, with the finished driver
+
+Elapsed time on the owner's machine (Ryzen 7600X, Windows), C++17, one target `nvidia_gpu_sm_86`,
+medians of five runs with their extremes. DPC++ is intel-llvm's clang 21, SushiSYCL reads kernels
+with the clang 23 nightly.
+
+| What is compiled | DPC++ | SushiSYCL | SushiSYCL, header precompiled |
+| --- | --- | --- | --- |
+| SushiRuntime's `runtime_probe_kernels.cpp` to an object, `-O3` | 7.50 s (6.27–8.96) | 6.17 s (5.51–6.81) | 1.55 s (1.54–1.58) |
+| A program of three kernels to an object, `-O2` | 4.63 s | 4.65 s | 1.46 s |
+| The same with its link | 5.12 s (5.08–5.31) | 4.68 s (4.66–4.71) | 1.49 s (1.49–1.50) |
+
+DPC++ leaves the GPU's code to the link, and `sushisycl++` finishes it in the object. Without a
+precompiled header the two take about the same: 4.22 s of the 4.65 s are the two passes over
+`<sycl/sycl.hpp>`. So the gain is the precompiled header, whose two files take 4.1 to 4.6 s once
+and 37 MB. DPC++'s driver wrote none for a GPU target: its bundler refused the file type `pch`.
+
 ### SushiSYCL's own header
 
 The host pass over `<sycl/sycl.hpp>` as phase 2 of API left it, with devices, queues, events and

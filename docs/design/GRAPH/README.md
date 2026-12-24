@@ -1,6 +1,6 @@
 # Graph
 
-**Status:** Open — phases 1, 2 to be verified
+**Status:** Open — phases 2 to be verified
 **About:** sycl_ext_oneapi_graph: recording and building command graphs and executing them as native backend graphs
 **Modules:** `modules/runtime/graph/`, `modules/api/graph_recording/`, `modules/api/shared_graphs/`, `modules/extension/oneapi_graph/`
 
@@ -196,7 +196,7 @@ the extension, so a program that uses no graph includes none of it. The native g
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The graph model, recording, and replay on every device | built |
+| 1 | The graph model, recording, and replay on every device | verified |
 | 2 | Native graphs on NVIDIA, AMD and Intel GPUs, updated in place where the driver can | built |
 
 ## Open questions

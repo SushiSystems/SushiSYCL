@@ -6,10 +6,11 @@ SushiSYCL is a SYCL 2020 implementation for Windows and Linux, written in C++26 
 libraries that run on a GPU through SYCL: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
 
 It is under construction. A program that includes `<sycl/sycl.hpp>` and uses queues, kernels over a
-range or in work-groups, buffers and USM runs on the CPU. The parts for NVIDIA, AMD and Intel GPUs
-are written and have not run yet. Version 0.1.0 will be the release on which those four libraries
-build and pass their tests, on the CPU and on an NVIDIA GPU. It is designed for programs in C++17 to
-C++26, with buffers beside USM and with memory and semaphores shared with Vulkan.
+range or in work-groups, buffers and USM runs on the CPU and on an NVIDIA GPU. Its kernels compile
+for AMD and Intel GPUs too and have not run on one yet. Version 0.1.0 will be the release on which
+those four libraries build and pass their tests, on the CPU and on an NVIDIA GPU. It is designed for
+programs in C++17 to C++26, with buffers beside USM and with memory and semaphores shared with
+Vulkan.
 [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) lists the runs that accept it.
 
 | Path | Holds |
@@ -51,32 +52,31 @@ prerequisites and the PowerShell form of both ways, and
 Version 0.0.0; nothing is released. CI builds and tests every push on Windows, on Linux for
 x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
 
-Built and tested on the CPU:
+Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
 
-- `sushisycl++` compiles C++ sources with kernels for the host CPU.
+- `sushisycl++` compiles C++ sources with kernels for the host CPU and for GPUs.
 - `<sycl/sycl.hpp>` has platforms, devices, selectors, contexts, in-order and out-of-order queues,
   command groups, events, `parallel_for` over a `range` and an `nd_range`, `single_task`, copies,
   fills, the USM functions and `usm_allocator`, exceptions and asynchronous handlers. It compiles
-  from C++17 to C++26;
-  [`tests/umbrella/spec_headers/test_sycl.cpp`](tests/umbrella/spec_headers/test_sycl.cpp) holds
+  from C++17 to C++26; [`tests/umbrella/spec_headers/`](tests/umbrella/spec_headers/README.md) holds
   whole programs.
-- A kernel with work-groups has barriers, sub-groups of 32, broadcasts, shifts, reductions and scans
-  over a group or an array, asynchronous copies, `local_accessor` and `group_local_memory`.
-- `atomic_ref` works on integers, floating-point numbers and pointers, and a `parallel_for` takes
-  any number of `sycl::reduction` objects.
-- `vec` with its swizzles, `marray`, `half` and the math functions of SYCL work in kernels and on
-  the host, on numbers and on vectors.
+- A kernel with work-groups has barriers, sub-groups of 32, reductions and scans over a group or an
+  array, asynchronous copies and `local_accessor`.
+- `atomic_ref` works on integers and floating-point numbers, and a `parallel_for` takes any number
+  of `sycl::reduction` objects, also over a `sycl::span`.
+- `vec` with its swizzles, `half` and the math functions of SYCL work in kernels and on the host.
 - `host_task` runs C++ between the commands of a queue.
 - `sycl::buffer` and accessors order commands by the data they use and move that data between
   memories.
+- Graphs record commands and replay them; on the GPU they are graphs of the driver.
+- The enqueue functions launch without an event, and a kernel can carry its own properties.
 
-Written, and so far only parsed by the compiler, never built or run:
+Tested on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray`, atomic
+pointers, executable kernel bundles and forward progress guarantees.
 
-- The device targets, device libraries and plugins for CUDA, HIP and Level Zero.
-- Graphs that record commands and replay them, memory and semaphores shared with Vulkan, peer
-  access, cooperative matrices, kernel properties and forward progress guarantees.
-- Executable kernel bundles, `sycl::span` and reductions over one.
-- The benchmark that times a launch beside `cuLaunchKernel`.
+The kernels of the tests compile for AMD GPUs and to SPIR-V for Intel GPUs. The HIP and Level Zero
+plugins, which launch them, have not met a GPU yet. Memory and semaphores shared with Vulkan, peer
+access and cooperative matrices are built and have not run on any GPU.
 
 Left out: images and samplers, `sycl::stream`, specialization constants, native handles, and kernel
 bundles in any other state.
