@@ -128,8 +128,8 @@ and any other one runs a small kernel.
 | Dependency on another queue | One marker and one stream wait per queue |
 | Placeholder accessor in a kernel | A search of the kernel object, which the target limits to `K_MAX_KERNEL_PARAM_BYTES` |
 
-None of it is measured yet; the difference between a kernel over a USM pointer and one over an
-accessor is part of the launch benchmark (README, phase 5).
+None of it is measured yet; the launch benchmark (DIRECT) launches the same command group over a USM
+pointer and over an accessor.
 
 ## Tests
 

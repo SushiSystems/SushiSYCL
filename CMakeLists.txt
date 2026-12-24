@@ -60,6 +60,11 @@ include("${SY_CMAKE_DIR}/SushiSYCLTests.cmake")
 add_subdirectory(modules)
 sushisycl_compose_library()
 
+# The clang++ that compiles the tests and benchmarks with kernels; empty when none can.
+if(SY_BUILD_APPLICATIONS OR SY_BUILD_TESTS)
+    sushisycl_find_front_end(SUSHISYCL_KERNEL_FRONT_END)
+endif()
+
 if(SY_BUILD_APPLICATIONS)
     add_subdirectory(applications)
 endif()

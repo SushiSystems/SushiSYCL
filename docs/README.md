@@ -125,3 +125,4 @@ lists what is missing.
   [`oneapi_graph`](../modules/extension/oneapi_graph/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)
+- The [benchmarks](../applications/benchmarks/README.md) that `sy bench <name>` runs

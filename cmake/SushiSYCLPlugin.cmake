@@ -32,3 +32,14 @@ function(sushisycl_add_plugin)
     sushisycl_copy_runtime_files(${plugin})
     set_property(GLOBAL APPEND PROPERTY SUSHISYCL_PLUGINS ${plugin})
 endfunction()
+
+# Puts <program>, which loads the runtime library, beside that library and the plugins, so that every
+# one of them starts with one copy of each and the runtime finds its backends there.
+function(sushisycl_run_beside_the_runtime program)
+    get_property(plugins GLOBAL PROPERTY SUSHISYCL_PLUGINS)
+    set_target_properties(${program} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${SUSHISYCL_PLUGIN_FOLDER}")
+    if(plugins)
+        add_dependencies(${program} ${plugins})
+    endif()
+endfunction()

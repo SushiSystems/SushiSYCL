@@ -17,6 +17,7 @@ beside USM and with memory and semaphores shared with Vulkan.
 | [`docs/design/`](docs/design/README.md) | What each part is meant to be, why, and which phases of it are built |
 | `modules/` | The library, one folder per module; [`docs/README.md`](docs/README.md) lists them |
 | [`applications/sushisycl_cxx/`](applications/sushisycl_cxx/README.md) | `sushisycl++`, the compiler launcher for sources with kernels |
+| [`applications/benchmarks/`](applications/benchmarks/README.md) | Programs that measure several modules at once, run by `sy bench <name>` |
 | [`tests/`](tests/README.md) | The tests, in the same folders as `modules/`, and a consumer of the installed package |
 | [`cli/`](cli/README.md) | `sy`, the command that builds, tests and checks |
 

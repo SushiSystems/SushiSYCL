@@ -104,9 +104,24 @@ without a PTX fallback, such as AMD's, gets native code for the fill as for any 
 | Kernel handle | One atomic load of the inline 16-device slot; first launch resolves under the registry's lock (RUNTIME) | The same |
 | Event | None | A value, and one atomic increment of the queue's count |
 
-Both end in the same `cuLaunchKernel`. The spike of FIRST_RELEASE measured a model of these steps;
-API phase 5 launches empty kernels through a bare `cuLaunchKernel` loop, the core launch path and
-the SYCL surface on one stream.
+Both end in the same `cuLaunchKernel`. The spike of FIRST_RELEASE measured a model of these steps,
+and the launch benchmark measures the steps themselves.
+
+## The launch benchmark
+
+`sy bench launch`
+([`applications/benchmarks/launch/`](../../../applications/benchmarks/launch/README.md)) launches
+one group of an empty kernel in six ways on the default device: a bare loop over `cuLaunchKernel`,
+`launch` on a runtime queue, and four ways of a SYCL program, one of them with an accessor. The ways
+take turns, 100 samples of 200 launches each, and it prints the median and the quartiles of the time
+until the launches return and until their kernels have ended.
+
+The bare loop has a stream, a module and a kernel of its own, written in PTX, whose argument is as
+large as the one the other ways pass. So it shares nothing with the runtime but the context of the
+device, and the difference between the first two lines is the share of the runtime. FIRST_RELEASE,
+criterion 6, bounds it at 5%, on the time until the launches return. The benchmark is an
+application, since it measures modules of five tiers, and it leaves the bare loop out, and says so,
+on a device that is not CUDA's.
 
 ## Set aside
 

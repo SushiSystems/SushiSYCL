@@ -17,8 +17,8 @@ set(SUSHISYCL_FRONT_END_MINIMUM 23)
 function(sushisycl_find_front_end out)
     set(front_end "")
     get_property(is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-    if(is_multi_config OR NOT TARGET sushisycl_cxx)
-        message(STATUS "Kernel tests: off, they need the applications and a one-type generator")
+    if(is_multi_config OR NOT SY_BUILD_APPLICATIONS)
+        message(STATUS "Kernels of this tree: off, they need the applications and a one-type generator")
     elseif(SY_FRONT_END)
         execute_process(
             COMMAND "${SY_FRONT_END}" -dumpversion
@@ -32,15 +32,15 @@ function(sushisycl_find_front_end out)
                 "${SUSHISYCL_FRONT_END_MINIMUM} or later (it answers '${version}').")
         endif()
         set(front_end "${SY_FRONT_END}")
-        message(STATUS "Kernel tests: compiled by ${front_end} (clang ${version})")
+        message(STATUS "Kernels of this tree: compiled by ${front_end} (clang ${version})")
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
            AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU"
            AND NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS SUSHISYCL_FRONT_END_MINIMUM)
         set(front_end "${CMAKE_CXX_COMPILER}")
-        message(STATUS "Kernel tests: compiled by the compiler of the tree")
+        message(STATUS "Kernels of this tree: compiled by the compiler of the tree")
     else()
         message(STATUS
-            "Kernel tests: off, they need clang ${SUSHISYCL_FRONT_END_MINIMUM}; name one with "
+            "Kernels of this tree: off, they need clang ${SUSHISYCL_FRONT_END_MINIMUM}; name one with "
             "-DSY_FRONT_END=<clang++>")
     endif()
     set(${out} "${front_end}" PARENT_SCOPE)
@@ -67,19 +67,23 @@ function(sushisycl_compile_kernels target)
     add_dependencies(${target} sushisycl_cxx)
 endfunction()
 
-# sushisycl_add_kernel_objects(<name> <out> [ON_GPUS] SOURCES <file>... [LINK <target>...])
-#   Compiles sources that hold kernels once as C++17 and once as C++26, as the object libraries
-#   <name>_cxx17 and <name>_cxx26, and sets <out> to both. Each knows its mode as
+# sushisycl_add_kernel_objects(<name> <out> [ON_GPUS] SOURCES <file>... [LINK <target>...]
+#                              [MODES <17|26>...])
+#   Compiles sources that hold kernels once as C++17 and once as C++26, or in the MODES alone, as the
+#   object libraries <name>_cxx17 and <name>_cxx26, and sets <out> to them. Each knows its mode as
 #   SY_LANGUAGE_NAME, InCxx17 or InCxx26. ON_GPUS adds the targets of SY_GPU_TARGETS, whose images
 #   the program registers with the runtime library. Needs SUSHISYCL_KERNEL_FRONT_END.
 function(sushisycl_add_kernel_objects name out)
-    cmake_parse_arguments(ARG "ON_GPUS" "" "SOURCES;LINK" ${ARGN})
+    cmake_parse_arguments(ARG "ON_GPUS" "" "SOURCES;LINK;MODES" ${ARGN})
+    if(NOT ARG_MODES)
+        set(ARG_MODES 17 26)
+    endif()
     set(targets host)
     if(ARG_ON_GPUS)
         list(APPEND targets ${SY_GPU_TARGETS})
     endif()
     set(libraries "")
-    foreach(mode IN ITEMS 17 26)
+    foreach(mode IN LISTS ARG_MODES)
         set(library "${name}_cxx${mode}")
         add_library(${library} OBJECT ${ARG_SOURCES})
         set_target_properties(${library} PROPERTIES CXX_STANDARD ${mode})

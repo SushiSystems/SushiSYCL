@@ -297,17 +297,6 @@ function(sushisycl_add_application_tests application)
         LINK sushisycl_application_${application} ${ARGN})
 endfunction()
 
-# Puts <program>, which loads the runtime library, beside that library and the plugins, so that every
-# one of them starts with one copy of each and the runtime finds its backends there.
-function(sushisycl_run_beside_the_runtime program)
-    get_property(plugins GLOBAL PROPERTY SUSHISYCL_PLUGINS)
-    set_target_properties(${program} PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${SUSHISYCL_PLUGIN_FOLDER}")
-    if(plugins)
-        add_dependencies(${program} ${plugins})
-    endif()
-endfunction()
-
 # sushisycl_add_module_tests(MODULE <module> [SOURCES <file>...] [KERNEL_SOURCES <file>...]
 #                            [RUNTIME] [BENCHMARKS <file>...])
 #   Builds the test program of a module, called from tests/<tier>/<module>/, against the module, and

@@ -54,9 +54,9 @@ whose order is fixed by their dependencies.
    under the same `max(IQR, 2%)` rule; Debug clean-build times are recorded for information only,
    since SushiSYCL compiles device code at `-O3` with `ptxas -O3` in Debug while intel-llvm compiles
    Debug device code at `-O0` (COMPILATION, page CODE_GENERATION). SushiSYCL's own launch benchmark
-   (API phase 5) runs five measured runs in that session, and the core launch path passes when its
-   median exceeds the bare `cuLaunchKernel` loop's median by at most 5% of that median; SYCL
-   `parallel_for` and `ext::oneapi::experimental::parallel_for` are reported beside it.
+   (API, page DIRECT) runs five times in that session, and the core launch path passes when its
+   median exceeds the bare `cuLaunchKernel` loop's median by at most 5% of that median; the SYCL
+   ways to launch are reported beside it.
 7. **intel-llvm keeps working.** No consumer drops its intel-llvm build to adopt SushiSYCL; both
    toolchains build and pass the small and medium tests in each consumer's CI.
 
@@ -143,8 +143,8 @@ that measures the reasons for the work before the work starts:
 
 The spike comes first because the project rests on two claims: that a launch costs no more than
 intel-llvm's, and that a source compiles faster. The owner reads its numbers before slice A starts.
-Its program was a throwaway; API phase 5 writes the launch benchmark on the real runtime, with a
-bare `cuLaunchKernel` loop beside it.
+Its program was a throwaway; the launch benchmark (API, page DIRECT) measures the real runtime, with
+a bare `cuLaunchKernel` loop beside it.
 
 ### The spike
 
