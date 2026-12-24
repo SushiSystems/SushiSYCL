@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-24 — target_spirv: Added the primitives of Intel's GPUs in SPIR-V (`modules/device/target_spirv/`).
+- 2026-12-24 — target_amdgcn: Added the primitives of AMD's RDNA GPUs (`modules/device/target_amdgcn/`).
+- 2026-12-24 — target_nvptx: Added the primitives of NVIDIA's GPUs (`modules/device/target_nvptx/`).
 - 2026-12-24 — sushisycl_cxx: Added `sushisycl.toml`, which names the front end and the vendors' tools (`applications/sushisycl_cxx/`).
 - 2026-12-24 — driver: Added device passes, device images and precompiled headers per target (`modules/compiler/driver/`).
 - 2026-12-24 — driver: Added the targets `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64` (`modules/compiler/`).

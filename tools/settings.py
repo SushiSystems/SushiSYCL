@@ -17,6 +17,17 @@ K_TIER_ORDER: tuple[str, ...] = (
 K_DOMAIN_TIERS: tuple[str, ...] = ()
 K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("target_host", "target_contract"),
+    ("gpu_builtins", "target_contract"),
+    ("shuffle_groups", "target_contract"),
+    ("target_nvptx", "gpu_builtins"),
+    ("target_nvptx", "shuffle_groups"),
+    ("target_nvptx", "target_contract"),
+    ("target_amdgcn", "gpu_builtins"),
+    ("target_amdgcn", "shuffle_groups"),
+    ("target_amdgcn", "target_contract"),
+    ("target_spirv", "gpu_builtins"),
+    ("target_spirv", "shuffle_groups"),
+    ("target_spirv", "target_contract"),
     ("current_target", "target_contract"),
     ("current_target", "target_host"),
     ("device_math", "current_target"),

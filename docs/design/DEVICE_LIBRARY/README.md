@@ -88,16 +88,22 @@ argument, and the front end rejects it there. `group_local_memory<T>(g, args...)
 synchronises the work-group; `group_local_memory_for_overwrite` skips construction. Both are built
 on this primitive, through `local_memory` of `direct/work_groups`.
 
-**AMD and Intel, after v0.1.0.** `device/target_amdgcn` reads ids through clang's
-`__builtin_amdgcn_workitem_id_*` and `__builtin_amdgcn_workgroup_id_*`, waits with
-`__builtin_amdgcn_s_barrier`, shuffles with `__builtin_amdgcn_ds_bpermute`, takes atomics from the
-`__scoped_atomic_*` builtins as NVPTX does, calls the device libraries' `__ocml_*` functions for
-math, and runs wave32 on RDNA (COMPILATION, page AMD_TOOLS). `device/target_spirv` calls the
-`__spirv_*` built-in functions that the translator turns into SPIR-V instructions, and its math
-becomes OpenCL.std instructions through `__spirv_ocl_*`, so it links no library; sub-group width is
-chosen by Intel's compiler unless the kernel requests `sub_group_size<N>` (COMPILATION, page
-INTEL_TOOLS). Both keep static local memory in address space 3 and list no matrix combination in
-their first phase.
+**AMD and Intel.** `device/target_amdgcn` reads ids through clang's `__builtin_amdgcn_workitem_id_*`
+and `__builtin_amdgcn_workgroup_id_*`, waits with `__builtin_amdgcn_s_barrier`, shuffles with
+`__builtin_amdgcn_ds_bpermute`, takes atomics from the `__scoped_atomic_*` builtins as NVPTX does,
+calls the device libraries' `__ocml_*` functions for math, and runs wave32 on RDNA (COMPILATION,
+page AMD_TOOLS). `device/target_spirv` calls the `__spirv_*` built-in functions that the translator
+turns into SPIR-V instructions, and its math becomes OpenCL.std instructions through
+`__spirv_ocl_*`, so it links no library; sub-group width is chosen by Intel's compiler unless the
+kernel requests `sub_group_size<N>` (COMPILATION, page INTEL_TOOLS). Neither lists a matrix
+combination.
+
+**Local memory of a GPU comes from the front end on every target.** `__sycl_allocateLocalMemory`
+gives static memory and `__sycl_dynamicLocalMemoryPlaceholder` the memory whose size the launch
+names. `device/gpu_builtins` declares both, together with the numbers clang gives orders and scopes,
+so the three GPU targets share one spelling. On NVIDIA and AMD the dynamic memory is a symbol whose
+size the launch sets; in SPIR-V it is a second argument of the kernel, which the `level_zero` plugin
+sets.
 
 **`half`** holds 16 bits and computes in `float`, whose 24 bits of precision are enough that
 rounding a sum, product, quotient or square root back gives the result a 16-bit operation gives. The
@@ -148,12 +154,12 @@ is `x86_64`, so the host device never reaches it; FIRST_RELEASE checks that with
 
 | Group | Primitives |
 | --- | --- |
-| Constants | `K_DEFAULT_SUB_GROUP_SIZE` (0 when driver-chosen, 32 on NVPTX/RDNA/host) |
-| Sub-group | `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()` |
+| Constants | `K_MAX_KERNEL_PARAM_BYTES`, the largest kernel object a launch passes: 4,352 on NVIDIA, 4,096 on AMD, 2,048 in SPIR-V |
+| Sub-group | `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()`, `sub_group_max_size()` |
 | Synchronisation | `barrier(group, scope)`, `fence(order, scope)` |
 | Group algorithms | `select(group, x, source)`, `reduce(group, x, op)`, `inclusive_scan(group, x, op)`, `exclusive_scan(group, x, first, op)` |
 | Atomics | `atomic_load`, `atomic_store`, `atomic_exchange`, `atomic_compare_exchange`, `atomic_add`, `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or`, `atomic_xor`, each with an `AtomicAccess`: order, scope and memory |
-| Range groups | `K_RANGE_GROUP_SIZE`, the work-items of a group that serves a plain range: 1 on the host, whose compiler then vectorises the loop over a part |
+| Range groups | `K_RANGE_GROUP_SIZE`, the work-items of a group that serves a plain range: 1 on the host, whose compiler then vectorises the loop over a part, and 256 on a GPU |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
 | Math | the scalar functions for `float` and `double`, and the conversions `widen_half` and `narrow_to_half` |
 | Matrix | load, store, fill and multiply-add of the fragments of each supported combination |
@@ -175,19 +181,18 @@ only add fiber switches.
 `device/current_target` includes the header `__SUSHISYCL_TARGET_HEADER__` names, or the host's, and
 holds the target to the trait with a `static_assert`. The SYCL types never name a target; they name
 `CurrentTarget`. Choosing the target is this module's whole job, as composing the runtime is
-`runtime/runtime_root`'s, so it alone depends on a concrete target. The host stays the default inside
-it: a compiler that runs without the driver defines no macro and still parses kernel bodies. A new
-target is a module and a driver row, and leaves this one as it is.
+`runtime/runtime_root`'s, so it alone depends on a concrete target. The host stays the default
+inside it: a compiler that runs without the driver defines no macro and still parses kernel bodies.
+A new target is a module and a driver row, and leaves this one as it is.
 
 ### Kernel-side types over the contract
 
 `device/device_math` writes each SYCL math function once, as a function object over one number, from
-the contract's scalar primitives. `api/math` gives those objects their SYCL names and applies them to
-the elements of a `vec`, a view of one or a `marray`, so a new target supplies scalars only and a new
-function is one object. `direct/work_groups` puts the
-barrier, the group algorithms and local memory behind the types `WorkGroup` and `SubGroup`, and
-derives shifts, permutes and predicates from them; `api/group_algorithms` gives those the names of
-SYCL.
+the contract's scalar primitives. `api/math` gives those objects their SYCL names and applies them
+to the elements of a `vec`, a view of one or a `marray`, so a new target supplies scalars only and a
+new function is one object. `direct/work_groups` puts the barrier, the group algorithms and local
+memory behind the types `WorkGroup` and `SubGroup`, and derives shifts, permutes and predicates from
+them; `api/group_algorithms` gives those the names of SYCL.
 
 ### The host range loop
 
@@ -236,10 +241,12 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | `foundation/fiber` | foundation | User-mode execution contexts, one adapter per platform |
 | `device/target_contract` | device | The contract `TargetIntrinsics` as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `MemorySpace`, `AtomicAccess`, `WorkItemPlace` |
 | `device/current_target` | device | `CurrentTarget`, the computed include of the target the driver names |
+| `device/gpu_builtins` | device | What clang gives every GPU target alike: scoped atomics, both kinds of local memory, 16-bit numbers |
+| `device/shuffle_groups` | device | Reductions and scans over the shuffles of a sub-group and the local memory of a work-group |
 | `device/target_nvptx` | device | The NVPTX primitives |
 | `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |
-| `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries, after v0.1.0 |
-| `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std, after v0.1.0 |
+| `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries |
+| `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std |
 | `device/device_math` | device | The SYCL math functions over one number, and the 16-bit number, over the contract's primitives |
 
 `backend/work_group_runner`, which implements the context's functions, belongs to BACKENDS. The SYCL
@@ -250,11 +257,11 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | planned |
+| 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | built |
 | 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | verified |
 | 3 | Matrix fragments on NVPTX for half by half into float | planned |
-| 4 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | planned |
-| 5 | The SPIR-V primitives: ids, barriers, shuffles, atomics and math over OpenCL.std | planned |
+| 4 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | built |
+| 5 | The SPIR-V primitives: ids, barriers, shuffles, atomics and math over OpenCL.std | built |
 
 ## Open questions
 

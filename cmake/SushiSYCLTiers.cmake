@@ -29,6 +29,11 @@ set(SUSHISYCL_MODULE_TIERS
     fiber               foundation
     target_contract     device
     target_host         device
+    gpu_builtins        device
+    shuffle_groups      device
+    target_nvptx        device
+    target_amdgcn       device
+    target_spirv        device
     current_target      device
     device_math         device
     device_info         runtime
@@ -86,6 +91,17 @@ set(SUSHISYCL_MODULE_TIERS
 # Consumer, then dependency: the edges allowed between two modules of one tier.
 set(SUSHISYCL_SAME_TIER_EDGES
     target_host         target_contract
+    gpu_builtins        target_contract
+    shuffle_groups      target_contract
+    target_nvptx        gpu_builtins
+    target_nvptx        shuffle_groups
+    target_nvptx        target_contract
+    target_amdgcn       gpu_builtins
+    target_amdgcn       shuffle_groups
+    target_amdgcn       target_contract
+    target_spirv        gpu_builtins
+    target_spirv        shuffle_groups
+    target_spirv        target_contract
     current_target      target_contract
     current_target      target_host
     device_math         current_target

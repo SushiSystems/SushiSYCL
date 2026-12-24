@@ -1,0 +1,8 @@
+# tests/device/target_nvptx
+
+The device pass of `nvidia_gpu_sm_86` checks each file while the tests are built, in C++17 and in
+C++26. It writes no code.
+
+- `compile_nvptx_target.cpp`: the target keeps the contract, and everything it offers compiles.
+- `compile_nvptx_math.cpp`: every math function, for `float` and `double`.
+- `compile_current_target.cpp`: the header names the target of the pass.
