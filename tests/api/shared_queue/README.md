@@ -24,6 +24,7 @@ a command fail after it was given; no command of the host backend does.
 - `test_command_times.cpp`: what the marks, the work of the host, a failed mark and a command that
   never ran say about the times.
 - `test_retired_objects.cpp`: a queue nobody holds ends after its commands, and blocks nobody.
+- `test_requested_launch.cpp`: a backend is told everything a program says about a launch.
 - `compile_drainable.cpp`: what retires is destroyed through its interface.
 - `compile_empty_command.cpp`: the empty command is a command.
 - `compile_mark_list.cpp`: the list of marks is the one dependencies point to.

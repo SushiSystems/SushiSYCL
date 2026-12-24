@@ -9,6 +9,7 @@ sushisycl_add_module(
         command_times.cpp
         host_task_marks.cpp
         queue_lane.cpp
+        requested_launch.cpp
         retired_objects.cpp
         shared_queue.cpp
     DEPENDS backend_interface commands event_tickets host_tasks status submission usm

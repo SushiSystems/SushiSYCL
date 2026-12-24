@@ -23,7 +23,7 @@
 
 /**
  * @file group_launch.cpp
- * @brief Turns a program's launch into a command of the runtime.
+ * @brief Finds out whether a device runs all groups of a launch at once.
  * @author Mustafa Garip
  * @see modules/api/queues/README.md
  */
@@ -53,22 +53,6 @@ namespace SushiSYCL::Api
             return count;
         }
     } // namespace
-
-    Runtime::KernelLaunch kernel_launch_of(const LaunchRequest& request,
-                                           Runtime::KernelHandle kernel) noexcept
-    {
-        const auto& global = request.global_size.counts;
-        const auto& local = request.local_size.counts;
-        Runtime::KernelLaunch launch;
-        launch.kernel = kernel;
-        launch.argument = request.argument;
-        launch.argument_size = request.argument_size;
-        launch.argument_alignment = request.argument_alignment;
-        launch.global_range = {global[0], global[1], global[2]};
-        launch.local_range = {local[0], local[1], local[2]};
-        launch.dynamic_local_size = request.dynamic_local_size;
-        return launch;
-    }
 
     Result<Runtime::CooperativeLaunchCapability*>
     find_cooperation(Runtime::Context& context, const Runtime::KernelLaunch& launch)

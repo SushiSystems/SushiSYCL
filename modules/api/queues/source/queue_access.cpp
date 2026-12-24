@@ -54,6 +54,7 @@
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
 #include <SushiSYCL/shared_queue/empty_command.hpp>
 #include <SushiSYCL/shared_graphs/shared_executable.hpp>
+#include <SushiSYCL/shared_queue/requested_launch.hpp>
 #include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>

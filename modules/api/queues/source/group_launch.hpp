@@ -23,7 +23,7 @@
 
 /**
  * @file group_launch.hpp
- * @brief Declares how the library turns a program's launch into a command of the runtime.
+ * @brief Declares how the library finds out whether a device runs all groups at once.
  * @author Mustafa Garip
  * @see modules/api/queues/README.md
  */
@@ -31,7 +31,6 @@
 #pragma once
 
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
-#include <SushiSYCL/commands/launch_request.hpp>
 #include <SushiSYCL/group_progress/cooperative_launch.hpp>
 #include <SushiSYCL/status/result.hpp>
 
@@ -42,10 +41,6 @@ namespace SushiSYCL::Runtime
 
 namespace SushiSYCL::Api
 {
-    /// @brief Returns @p request as a backend takes it, for the kernel @p kernel.
-    [[nodiscard]] Runtime::KernelLaunch kernel_launch_of(const LaunchRequest& request,
-                                                         Runtime::KernelHandle kernel) noexcept;
-
     /**
      * @brief Returns what runs all groups of @p launch at once on the device of @p context.
      *

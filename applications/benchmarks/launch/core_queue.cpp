@@ -33,9 +33,9 @@
 #include <atomic>
 #include <utility>
 
-#include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/queues/queue.hpp>
+#include <SushiSYCL/shared_queue/requested_launch.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/submission/in_order_queue.hpp>
@@ -63,21 +63,13 @@ namespace LaunchBenchmark
                 Status launch(const SushiSYCL::LaunchRequest& request) override
                 {
                     const std::atomic_ref<KernelHandle> known(request.kernel->handles[position_]);
-                    SushiSYCL::Runtime::KernelLaunch launch;
-                    launch.kernel = known.load(std::memory_order_acquire);
-                    if (launch.kernel == nullptr)
+                    const KernelHandle kernel = known.load(std::memory_order_acquire);
+                    if (kernel == nullptr)
                     {
                         return Status::Unsupported;
                     }
-                    launch.argument = request.argument;
-                    launch.argument_size = request.argument_size;
-                    launch.argument_alignment = request.argument_alignment;
-                    for (std::size_t dimension = 0; dimension < 3; ++dimension)
-                    {
-                        launch.global_range[dimension] = request.global_size.counts[dimension];
-                        launch.local_range[dimension] = request.local_size.counts[dimension];
-                    }
-                    return queue_->issue(SushiSYCL::Runtime::LaunchCommand{launch});
+                    return queue_->issue(SushiSYCL::Runtime::LaunchCommand{
+                        SushiSYCL::Api::kernel_launch_of(request, kernel)});
                 }
 
                 Status set(void* destination, SushiSYCL::SetElement element,

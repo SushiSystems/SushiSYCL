@@ -10,6 +10,7 @@ program.
 | `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
 | `drainable.hpp` | `Drainable`, an object the device may still use when nobody holds it |
 | `retired_objects.hpp` | `RetiredObjects`, where queues and graphs nobody holds finish |
+| `requested_launch.hpp` | `kernel_launch_of()`, which turns a program's launch into one a backend takes |
 | `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
 | `command_times.hpp` | `CommandTimes`, when one command was given, began and ended |
 | `mark_list.hpp` | `MarkList`, marks a command waits for beside the events it names |
