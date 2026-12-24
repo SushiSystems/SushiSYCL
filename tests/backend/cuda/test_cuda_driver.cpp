@@ -1,0 +1,186 @@
+/**************************************************************************/
+/* test_cuda_driver.cpp                                                   */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_cuda_driver.cpp
+ * @brief Tests what the CUDA backend tells the driver, over a driver that runs nothing.
+ * @author Mustafa Garip
+ * @see tests/backend/cuda/README.md
+ */
+
+#include <SushiSYCL/cuda/cuda_driver.hpp>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <SushiLog/log/log_capture.hpp>
+
+#include "fake_cuda.hpp"
+
+using namespace SushiSYCL::CudaBackend;
+using namespace SushiSYCL::GpuBackend;
+using SushiSYCL::Status;
+using SushiSYCL::Runtime::MemoryKind;
+
+namespace
+{
+    /// @brief Opens a device of the fake driver for each test.
+    class Small_CudaDriver : public testing::Test
+    {
+        protected:
+            std::shared_ptr<const CudaApi> api_ = fake_cuda();
+            std::unique_ptr<GpuDriver> driver_ = CudaDriver::open(api_, 0).value();
+            StreamHandle stream_{};
+    };
+} // namespace
+
+TEST_F(Small_CudaDriver, NamesTheDimensionThatVariesFastestFirst)
+{
+    const int argument = 5;
+    GridLaunch launch;
+    launch.counts = {1, 2, 3};
+    launch.sizes = {4, 5, 6};
+    launch.argument = &argument;
+    launch.argument_size = sizeof argument;
+    launch.dynamic_local_size = 7;
+    ASSERT_EQ(driver_->launch(stream_, launch), Status::Ok);
+    EXPECT_EQ(cuda_record().launch, (std::array<unsigned, 7>{3, 2, 1, 6, 5, 4, 7}));
+}
+
+TEST_F(Small_CudaDriver, HandsTheBytesOfTheKernelObjectOver)
+{
+    const std::array<std::byte, 3> argument{std::byte{1}, std::byte{2}, std::byte{3}};
+    GridLaunch launch;
+    launch.argument = argument.data();
+    launch.argument_size = argument.size();
+    ASSERT_EQ(driver_->launch(stream_, launch), Status::Ok);
+    EXPECT_EQ(cuda_record().argument, std::vector<std::byte>(argument.begin(), argument.end()));
+}
+
+TEST_F(Small_CudaDriver, EntersItsContextOnlyWhenAnotherIsCurrent)
+{
+    ASSERT_TRUE(driver_->create_stream());
+    ASSERT_TRUE(driver_->create_stream());
+    EXPECT_EQ(cuda_calls_of("context_set_current"), 1U);
+    int other = 0;
+    cuda_record().current = &other;
+    ASSERT_TRUE(driver_->create_stream());
+    EXPECT_EQ(cuda_calls_of("context_set_current"), 2U);
+}
+
+TEST_F(Small_CudaDriver, TellsAnUnreachedEventFromABrokenOne)
+{
+    EXPECT_TRUE(driver_->is_reached(EventHandle{}).value());
+    cuda_record().failures["event_query"] = 600;
+    EXPECT_FALSE(driver_->is_reached(EventHandle{}).value());
+    cuda_record().failures["event_query"] = 700;
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(driver_->is_reached(EventHandle{}).status(), Status::KernelFault);
+}
+
+TEST_F(Small_CudaDriver, CopiesRowsOfMemoryTheDriverDoesNotKnowFromTheHost)
+{
+    std::array<std::byte, 8> from{};
+    std::array<std::byte, 8> to{};
+    const auto destination = static_cast<CudaAddress>(reinterpret_cast<std::uintptr_t>(to.data()));
+    cuda_record().memory_types[destination] = K_MEMORY_DEVICE;
+    ASSERT_EQ(driver_->copy_rows(stream_, {to.data(), 4, from.data(), 2, 1, 2}), Status::Ok);
+    const CudaRowCopy& rows = cuda_record().rows;
+    EXPECT_EQ(rows.source_type, K_MEMORY_HOST);
+    EXPECT_EQ(rows.source_host, from.data());
+    EXPECT_EQ(rows.destination_type, K_MEMORY_DEVICE);
+    EXPECT_EQ(rows.destination_device, destination);
+    EXPECT_EQ(rows.destination_pitch, 4U);
+    EXPECT_EQ(rows.source_pitch, 2U);
+}
+
+TEST_F(Small_CudaDriver, SetsInUnitsOfThePattern)
+{
+    std::array<std::byte, 8> memory{};
+    cuda_record().calls.clear();
+    EXPECT_EQ(driver_->set(stream_, memory.data(), {1, 1}, 8), Status::Ok);
+    EXPECT_EQ(driver_->set(stream_, memory.data(), {1, 2}, 4), Status::Ok);
+    EXPECT_EQ(driver_->set(stream_, memory.data(), {1, 4}, 2), Status::Ok);
+    EXPECT_EQ(cuda_calls_of("memset_d8_async"), 1U);
+    EXPECT_EQ(cuda_calls_of("memset_d16_async"), 1U);
+    EXPECT_EQ(cuda_calls_of("memset_d32_async"), 1U);
+}
+
+TEST_F(Small_CudaDriver, FreesEachKindWithTheCallThatAllocatesIt)
+{
+    for (const MemoryKind kind : {MemoryKind::Device, MemoryKind::Shared, MemoryKind::Host})
+    {
+        EXPECT_EQ(driver_->release(kind, driver_->allocate(kind, 64).value()), Status::Ok);
+    }
+    EXPECT_EQ(cuda_calls_of("mem_alloc"), 1U);
+    EXPECT_EQ(cuda_calls_of("mem_alloc_managed"), 1U);
+    EXPECT_EQ(cuda_calls_of("mem_free"), 2U);
+    EXPECT_EQ(cuda_calls_of("mem_host_alloc"), 1U);
+    EXPECT_EQ(cuda_calls_of("mem_free_host"), 1U);
+}
+
+TEST_F(Small_CudaDriver, SaysWhichMemoryRanOut)
+{
+    cuda_record().failures = {{"mem_alloc", 2}, {"mem_host_alloc", 2}};
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(driver_->allocate(MemoryKind::Device, 64).status(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(driver_->allocate(MemoryKind::Host, 64).status(), Status::OutOfHostMemory);
+}
+
+TEST_F(Small_CudaDriver, LogsWhyTheDriverRefusesCode)
+{
+    cuda_record().failures["module_load_data_ex"] = 218;
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(driver_->load_module({}).status(), Status::Unsupported);
+    ASSERT_EQ(capture.records().size(), 1U);
+    EXPECT_NE(capture.records()[0].message.find("a word ptxas does not know"), std::string::npos);
+}
+
+TEST_F(Small_CudaDriver, KnowsTheSizeOfAKernelObjectWhereTheDriverTellsIt)
+{
+    EXPECT_EQ(driver_->argument_size(FunctionHandle{}), 24U);
+    auto older = std::make_shared<CudaApi>(*api_);
+    older->func_get_param_info = nullptr;
+    const std::unique_ptr<GpuDriver> driver = CudaDriver::open(older, 0).value();
+    EXPECT_EQ(driver->argument_size(FunctionHandle{}), std::nullopt);
+}
+
+TEST_F(Small_CudaDriver, GivesItsContextBackOnce)
+{
+    driver_.reset();
+    EXPECT_EQ(cuda_calls_of("primary_context_retain"), 1U);
+    EXPECT_EQ(cuda_calls_of("primary_context_release"), 1U);
+}
+
+TEST_F(Small_CudaDriver, OpensNoDeviceWhoseContextFails)
+{
+    cuda_record().failures["primary_context_retain"] = 2;
+    const SushiLog::LogCapture capture;
+    EXPECT_EQ(CudaDriver::open(api_, 0).status(), Status::OutOfDeviceMemory);
+    EXPECT_EQ(cuda_calls_of("primary_context_release"), 0U);
+}

@@ -1,0 +1,31 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+sushisycl_add_module_tests(
+    MODULE cuda
+    LINK
+        sushisycl_module_device_info
+        sushisycl_module_logging
+        sushisycl_module_runtime_root
+    SOURCES
+        compile_driver_api.cpp
+        test_cuda_backend/test_devices.cpp
+        test_cuda_backend/test_plugin.cpp
+        test_cuda_driver.cpp
+        test_cuda_library.cpp
+        test_usable_cuda_code.cpp)
+
+# The test of the plugin loads the built library, as the runtime does.
+add_dependencies(sy_cuda_tests sushisycl_backend_cuda)
+target_compile_definitions(sy_cuda_tests PRIVATE
+    SY_PLUGIN_FOLDER="$<TARGET_FILE_DIR:sushisycl_backend_cuda>")
+
+# A machine with NVIDIA's toolkit compares the declarations with its header.
+find_path(SY_CUDA_INCLUDE_DIR cuda.h HINTS ENV CUDA_PATH PATH_SUFFIXES include)
+mark_as_advanced(SY_CUDA_INCLUDE_DIR)
+if(SY_CUDA_INCLUDE_DIR)
+    set_property(SOURCE compile_driver_api.cpp APPEND PROPERTY
+        INCLUDE_DIRECTORIES "${SY_CUDA_INCLUDE_DIR}")
+endif()

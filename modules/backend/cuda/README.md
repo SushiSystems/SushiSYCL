@@ -1,0 +1,30 @@
+# cuda
+
+The backend that runs kernels on NVIDIA GPUs, built as the plugin `sushisycl_backend_cuda`. The code
+is an internal module, so its tests reach it without the plugin; `source/plugin_entry.cpp` alone
+belongs to the plugin.
+
+| Header | Holds |
+| --- | --- |
+| `cuda_backend.hpp` | `CudaBackend`, which lists the GPUs of the machine as one platform |
+| `cuda_driver.hpp` | `CudaDriver`, the `GpuDriver` of one GPU in its primary context |
+| `usable_cuda_code.hpp` | The code of an image that fits a GPU, the best first |
+| `cuda_library.hpp` | `load_cuda_api()`, which finds the driver's functions |
+| `driver_api.hpp` | The types, numbers and functions of the driver that are called |
+
+The plugin builds with no file from NVIDIA. It loads `nvcuda.dll` or `libcuda.so.1` at run time and
+finds every function through `cuGetProcAddress_v2`, so it needs a driver of CUDA 12.0 or later. On a
+machine without one it lists no device and writes one `INFO` line.
+
+A GPU gets the newest cubin of its major version that is not newer than itself. Without one, the
+driver compiles the PTX of the image, newest first.
+
+A device works in its primary context, which the CUDA runtime uses too, so raw CUDA code of the same
+process can read this backend's memory. A call makes the context current only when another one is.
+
+How streams, markers, memory and launches behave is in `modules/backend/gpu_driver/README.md`.
+
+The module depends on `backend_interface`, `device_image` and `gpu_driver`, and its sources on
+`dynamic_library`, `logging` and `version`.
+
+The tests are in `tests/backend/cuda/`.
