@@ -6,10 +6,10 @@ SushiSYCL is a SYCL 2020 implementation for Windows and Linux, written in C++26 
 libraries that run on a GPU through SYCL: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
 
 It is under construction. A program that includes `<sycl/sycl.hpp>` and uses queues, kernels over a
-range or in work-groups, buffers and USM runs on the CPU; everything else a SYCL program may use is
-still missing. Version 0.1.0 will be the release on which those four libraries build and pass their
-tests, on the CPU and on an NVIDIA GPU. It is designed for programs in C++17 to C++26, with buffers
-beside USM and with memory and semaphores shared with Vulkan.
+range or in work-groups, buffers and USM runs on the CPU. The parts for NVIDIA, AMD and Intel GPUs
+are written and have not run yet. Version 0.1.0 will be the release on which those four libraries
+build and pass their tests, on the CPU and on an NVIDIA GPU. It is designed for programs in C++17 to
+C++26, with buffers beside USM and with memory and semaphores shared with Vulkan.
 [`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) lists the runs that accept it.
 
 | Path | Holds |
@@ -51,7 +51,7 @@ prerequisites and the PowerShell form of both ways, and
 Version 0.0.0; nothing is released. CI builds and tests every push on Windows, on Linux for
 x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
 
-Built so far:
+Built and tested on the CPU:
 
 - `sushisycl++` compiles C++ sources with kernels for the host CPU.
 - `<sycl/sycl.hpp>` has platforms, devices, selectors, contexts, in-order and out-of-order queues,
@@ -69,11 +69,17 @@ Built so far:
 - `host_task` runs C++ between the commands of a queue.
 - `sycl::buffer` and accessors order commands by the data they use and move that data between
   memories.
-- The runtime loads its backends as plugins; the one for the CPU exists.
 
-Not built: kernel bundles, every GPU target and backend, graphs, and the extensions with Vulkan
-sharing among them. The install does not carry `sushisycl++` yet, so only
-the build tree compiles kernels.
+Written, and so far only parsed by the compiler, never built or run:
+
+- The device targets, device libraries and plugins for CUDA, HIP and Level Zero.
+- Graphs that record commands and replay them, memory and semaphores shared with Vulkan, peer
+  access, cooperative matrices, kernel properties and forward progress guarantees.
+- Executable kernel bundles, `sycl::span` and reductions over one.
+- The benchmark that times a launch beside `cuLaunchKernel`.
+
+Left out: images and samplers, `sycl::stream`, specialization constants, native handles, and kernel
+bundles in any other state.
 
 `sy design list` prints the open phases of each part. The open defects and tasks are in
 [`docs/backlog/README.md`](docs/backlog/README.md).

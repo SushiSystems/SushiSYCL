@@ -65,7 +65,7 @@ The command and output of every run go in the `REPORT.md` of the release's work 
 that blocks the release, and its fix is a `perf` change with numbers.
 
 **What v0.1.0 contains.** COMPILATION phases 1 to 5 and 8, DEVICE_LIBRARY phases 1 to 3, API phases
-1 to 6, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS phases
+1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS phases
 1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
 library on both, the `direct` launch and work-group layer, the SYCL interface over it (including
 buffers and accessors, `get_kernel_id`, `get_kernel_bundle<bundle_state::executable>` and
@@ -77,7 +77,7 @@ v0.1.0: COMPILATION phases 6 and 7, DEVICE_LIBRARY phases 4 and 5, BACKENDS phas
 **What v0.1.0 leaves out.** Images and samplers, non-executable kernel bundles (`input`/`object`,
 `compile`, `link`, `build`, `use_kernel_bundle`), specialization constants, native handles
 (`get_native`, `make_*`, `interop_handle`), `sycl::stream`, `ext::oneapi::bfloat16`,
-`group_barrier(root_group)`, array reductions over `sycl::span`, `host_task` and accessors inside
+`group_barrier(root_group)`, `host_task` and accessors inside
 graphs, backends other than `cuda` and `host`, SPIR-V, an upstream clang front end, macOS, and any
 claim of SYCL conformance.
 
@@ -92,13 +92,14 @@ scan across the four consumer repositories confirms the scope assumptions (`SYCL
 `sycl::stream`, `bfloat16` and `joint_matrix` shapes). Each consumer edit is work in that consumer's
 own backlog, cited here by its ID once filed.
 
-**What the consumers still miss, read on 2026-12-24.** The host pass of clang 23 parsed a sample of
-their SYCL sources with SushiSYCL's headers and the flags of their own builds; nothing was linked or
-run. Of 40 sources of sushiruntime 36 passed, and the others asked for the profiling of a queue,
-which has since been added. Of 39 sources of sushiblas 2 pass, because one header,
-`device_policy.hpp`, includes the matrix extension. With a stand-in for that header, no error is
-left except its query of the matrix combinations. So phase 3 waits for EXTENSIONS phases 1, 2 and 4,
-and both phases wait for phase 1 here to build at all.
+**What the consumers still miss, read on 2026-12-24.** clang 23 parsed a sample of their SYCL
+sources with SushiSYCL's headers and the flags of their own builds; nothing was compiled to code,
+linked or run. Every source passed. The host pass took 30 sources of sushiruntime, its 5 with
+graphs, and 60 of sushiblas. The device passes for NVIDIA, AMD and Intel took 12 of sushiblas each,
+and those for NVIDIA and AMD 2 of sushiruntime. sushiai and sushiengine were not read.
+sushiruntime's probe for Vulkan sharing asks for `SYCL_EXT_ONEAPI_BINDLESS_IMAGES` alone, which
+SushiSYCL leaves undefined, so it has to ask for SushiSYCL's two macros too. Phases 2 and 3 wait for
+phase 1 here to build at all.
 
 **The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
 `windows-latest` and `ubuntu-latest`. Each job compiles for `nvidia_gpu_sm_86` and `host`, fetches
