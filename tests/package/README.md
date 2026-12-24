@@ -11,7 +11,12 @@ device, allocates USM, fills it and copies it, through the installed library and
 plugin. It too is built as C++17 and as C++26.
 
 `kernel_consumer.cpp` launches a kernel on the CPU. `add_sycl_to_target()` compiles it through the
-installed `sushisycl++` in both modes. It is left out when the tree was built without `SY_FRONT_END`.
+installed `sushisycl++` in both modes. A second program mixes it with `host_part.cpp`, which takes a
+standard header its target precompiles.
+
+`precompiled_consumer.cpp` launches a kernel and includes no SYCL header. One program precompiles
+`<sycl/sycl.hpp>` with CMake's `target_precompile_headers()`, and another borrows that header. The
+programs with a kernel are left out when the tree was built without `SY_FRONT_END`.
 
 `sy test --package` installs the build tree under `build/default-<type>/package-prefix/`, builds this project
 in `build/default-<type>/package/` against it and runs the programs as tests. On Windows the

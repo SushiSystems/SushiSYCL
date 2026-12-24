@@ -10,6 +10,8 @@
 #                           [SOURCES <file>...])
 #   Puts sushisycl++ before the compiler of <target> and asks for SYCL on SOURCES, or on every source
 #   without them. A launcher the target had, such as ccache, keeps the lines without SYCL.
+#   Without SOURCES the header <target> precompiles is written for every pass. SOURCES read no
+#   precompiled header, because that of <target> is written without SYCL.
 function(sushisycl_launch_compiler target)
     cmake_parse_arguments(ARG "" "DRIVER;FRONT_END" "TARGETS;SOURCES" ${ARGN})
     if(NOT ARG_DRIVER OR NOT ARG_TARGETS OR ARG_UNPARSED_ARGUMENTS)
@@ -33,6 +35,8 @@ function(sushisycl_launch_compiler target)
     if(ARG_SOURCES)
         set_property(SOURCE ${ARG_SOURCES} TARGET_DIRECTORY ${target}
             APPEND PROPERTY COMPILE_OPTIONS ${options})
+        set_property(SOURCE ${ARG_SOURCES} TARGET_DIRECTORY ${target}
+            PROPERTY SKIP_PRECOMPILE_HEADERS ON)
     else()
         target_compile_options(${target} PRIVATE ${options})
     endif()

@@ -78,5 +78,28 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
         add_consumer(sushisycl_kernel_consumer_cxx${mode} ${mode}
             kernel_consumer.cpp "Medium_Package.RunsAKernelFromCxx${mode}")
         add_sycl_to_target(TARGET sushisycl_kernel_consumer_cxx${mode})
+
+        # The source includes no SYCL header, so it compiles only when it gets the precompiled one.
+        set(owner sushisycl_precompiled_consumer_cxx${mode})
+        add_consumer(${owner} ${mode}
+            precompiled_consumer.cpp "Medium_Package.PrecompilesTheSyclHeaderInCxx${mode}")
+        add_sycl_to_target(TARGET ${owner})
+        target_compile_definitions(${owner} PRIVATE CONSUMER_HAS_READ_SYCL)
+        target_precompile_headers(${owner} PRIVATE <sycl/sycl.hpp>)
+
+        set(borrower sushisycl_borrowing_consumer_cxx${mode})
+        add_consumer(${borrower} ${mode}
+            precompiled_consumer.cpp "Medium_Package.SharesAPrecompiledHeaderInCxx${mode}")
+        add_sycl_to_target(TARGET ${borrower})
+        target_compile_definitions(${borrower} PRIVATE CONSUMER_HAS_READ_SYCL)
+        target_precompile_headers(${borrower} REUSE_FROM ${owner})
+
+        # Its host source takes the header the target precompiles, and its kernels do without.
+        set(mixed sushisycl_mixed_consumer_cxx${mode})
+        add_consumer(${mixed} ${mode}
+            kernel_consumer.cpp "Medium_Package.MixesKernelsWithAHostHeaderInCxx${mode}")
+        target_sources(${mixed} PRIVATE host_part.cpp)
+        target_precompile_headers(${mixed} PRIVATE <vector>)
+        add_sycl_to_target(TARGET ${mixed} SOURCES kernel_consumer.cpp)
     endforeach()
 endif()

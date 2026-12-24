@@ -298,6 +298,12 @@ sources so compiler caching is never wiped out, adds `-fsycl` and
 needs nothing else, since no device link exists. SushiSYCL's own tests that hold kernels build the
 same way, against the driver built in the same tree (`cmake/SushiSYCLKernels.cmake`).
 
+CMake's own `target_precompile_headers(<t> PRIVATE <sycl/sycl.hpp>)` precompiles the header for every
+pass of a target whose sources all hold kernels, and `REUSE_FROM` lends it to targets with the same
+options. Sources named with `SOURCES` read no precompiled header, because that of their target is
+written without `-fsycl` and maybe by another clang. A consumer that mixes both kinds of source in a
+target moves the kernels to an object library to gain it.
+
 ### Modules and seams
 
 | Module | Tier | Owns |
