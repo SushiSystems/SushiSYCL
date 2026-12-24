@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-24 — benchmarks: Added `launch`, which times the direct functions and SYCL's ways to launch beside `cuLaunchKernel` (`applications/benchmarks/launch/`).
+- 2026-12-24 — cli: Added `sy bench <name> -- <options>`, which runs one program of `applications/benchmarks/` (`cli/`).
 - 2026-12-24 — driver: Changed device passes on Windows to leave out the x86 vector intrinsics a source did not ask for (`applications/sushisycl_cxx/device_headers/`).
 - 2026-12-24 — cli: Added the settings `nvidia_tools` and `amd_tools`, which name the tools of a GPU vendor for every tree (`cli/`).
 - 2026-12-24 — oneapi_graph: Added `command_graph`, which records commands, launches them as one and takes other ones later (`modules/extension/oneapi_graph/`).

@@ -37,7 +37,8 @@ of a tree under another type than its own is refused. Each configure installs th
 of sushicore, and the compile runs at the hardware thread count; `--report` prints the edges
 per kind, the slowest ones and the lowest free memory, and writes `build_report.json` into the
 tree. Benchmarks measure the type that ships: `sy build --benchmarks --type release`, then
-`sy bench`.
+`sy bench` for those of single modules, or `sy bench launch -- --samples 50` for one of
+[`applications/benchmarks/`](../../applications/benchmarks/README.md) with its options.
 
 ## sy test
 

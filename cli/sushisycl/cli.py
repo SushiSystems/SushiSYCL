@@ -146,19 +146,24 @@ def test(
 @app.command(
     "bench",
     rich_help_panel=K_PANEL,
+    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
     epilog="sy build --benchmarks --type release\n"
-           "sy bench --type release  # Every benchmark program, in name order",
+           "sy bench  # Every benchmark of a module, in name order\n"
+           "sy bench launch -- --samples 50  # One of applications/benchmarks, with its options",
 )
 def bench(
     ctx: typer.Context,
+    scenario: Optional[str] = typer.Argument(
+        None, help="A folder of applications/benchmarks. Without one, every benchmark of a "
+                   "module runs."),
     type: Optional[BuildType] = _type_option(K_BENCH_TYPE_HELP),
 ) -> None:
-    """Run every built benchmark program.
+    """Run the built benchmark programs. Args after `--` are forwarded to a scenario.
 
     A benchmark measures and does not pass or fail, so it is not a test. Build the programs
     with sy build --benchmarks --type release first; bench runs the release ones.
     """
-    raise typer.Exit(project_service.bench(type, workspace=ctx.obj))
+    raise typer.Exit(project_service.bench(type, scenario, list(ctx.args), workspace=ctx.obj))
 
 
 register_clean_command(

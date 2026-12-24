@@ -78,7 +78,9 @@ gate of sushicore (`build_admission`) with the compiler cache. The compile runs 
 thread count. `sy build --report` prints and writes the report of the build. `sy test` leaves the
 quarantined tests out. `sy test --package` installs the tree, builds `tests/package/` against the
 install and runs its test. `sy build --benchmarks` turns on `SY_BUILD_BENCHMARKS`, and `sy bench`
-runs every `sy_bench_*` program in `build/default-release/benchmarks/Release/` in name order. `sy
+runs every `sy_bench_*` program in `build/default-release/benchmarks/Release/` in name order; `sy
+bench <name> -- <options>` runs the one of `applications/benchmarks/<name>/`, which stands at the
+top of the tree beside the runtime library. `sy
 check` runs the nine shared checkers and, with `--rule`, only those whose `--list-rules` names the
 rule. Each of `build`, `test`, `bench`, `run` and `check` takes a `Workspace`: the root, the
 configuration, the console, the command runner and, when given, the environment the commands run

@@ -244,6 +244,36 @@ def test_bench_without_a_benchmark_program_fails_and_says_so(project):
     assert "sy build --benchmarks --type release" in message and project.commands == []
 
 
+def test_bench_runs_the_program_of_a_scenario_with_its_options(project):
+    tree = project.configure_tree("Release")
+    for name in ("sy_bench_launch.exe", "sy_bench_launch.pdb", "sy_queues_tests.exe"):
+        (tree / name).write_text("", encoding="utf-8")
+
+    assert project_service.bench(scenario="launch", options=["--samples", "50"],
+                                 workspace=project.workspace) == 0
+
+    (command,) = project.commands
+    assert Path(command[0]).name == "sy_bench_launch.exe"
+    assert command[1:] == ["--samples", "50"]
+
+
+def test_bench_names_the_scenario_it_cannot_find(project):
+    project.configure_tree("Release")
+
+    assert project_service.bench(scenario="lunch", workspace=project.workspace) == 1
+
+    (message,) = project.console.texts("error")
+    assert "no benchmark lunch" in message and project.commands == []
+
+
+def test_bench_refuses_options_without_a_scenario(project):
+    project.configure_tree("Release")
+
+    assert project_service.bench(options=["--samples", "50"], workspace=project.workspace) == 2
+
+    assert project.commands == []
+
+
 def test_bench_looks_in_the_release_tree_unless_told_another(project):
     folder = project.configure_tree("Debug") / "benchmarks" / "Debug"
     folder.mkdir(parents=True)
