@@ -15,7 +15,8 @@ sushisycl_add_module_tests(
         compile_driver_api.cpp
         test_hip_backend/test_devices.cpp
         test_hip_backend/test_plugin.cpp
-        test_hip_driver.cpp
+        test_hip_driver/test_calls.cpp
+        test_hip_driver/test_graphs.cpp
         test_hip_library.cpp
         test_usable_hip_code.cpp)
 

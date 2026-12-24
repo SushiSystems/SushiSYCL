@@ -86,6 +86,48 @@ namespace SushiSYCL::HipBackend
             char after[56];         /**< Holds the fields after it. */
     };
 
+    /// @brief Holds the launch of a node, as `hipKernelNodeParams` lays it out.
+    struct HipKernelNode
+    {
+            std::array<std::uint32_t, 3> sizes{};  /**< blockDim */
+            void** extra = nullptr;                /**< extra */
+            void* function = nullptr;              /**< func */
+            std::array<std::uint32_t, 3> counts{}; /**< gridDim */
+            void** parameters = nullptr;           /**< kernelParams */
+            unsigned shared_bytes = 0;             /**< sharedMemBytes */
+    };
+
+    /// @brief Holds one side of the copy of a node, as `hipMemcpy3DParms` lays it out.
+    struct HipCopySide
+    {
+            void* array = nullptr;                 /**< srcArray or dstArray */
+            std::array<std::size_t, 3> position{}; /**< srcPos or dstPos */
+            void* pointer = nullptr;               /**< srcPtr.ptr or dstPtr.ptr */
+            std::size_t pitch = 0;                 /**< srcPtr.pitch or dstPtr.pitch */
+            std::size_t width = 0;                 /**< srcPtr.xsize or dstPtr.xsize */
+            std::size_t height = 0;                /**< srcPtr.ysize or dstPtr.ysize */
+    };
+
+    /// @brief Holds the copy of rows of a node, as `hipMemcpy3DParms` lays it out.
+    struct HipCopyNode
+    {
+            HipCopySide source;                  /**< Is what is read. */
+            HipCopySide destination;             /**< Is what is written. */
+            std::array<std::size_t, 3> extent{}; /**< extent */
+            int kind = K_COPY_BY_ADDRESS;        /**< kind */
+    };
+
+    /// @brief Holds the set of a node, as `hipMemsetParams` lays it out.
+    struct HipSetNode
+    {
+            void* destination = nullptr; /**< dst */
+            unsigned element_size = 1;   /**< elementSize */
+            std::size_t height = 1;      /**< height */
+            std::size_t pitch = 0;       /**< pitch */
+            unsigned value = 0;          /**< value */
+            std::size_t width = 0;       /**< width */
+    };
+
     /**
      * @brief Holds the address of each function of HIP that is called.
      *
@@ -169,6 +211,34 @@ namespace SushiSYCL::HipBackend
                                             int peer) = nullptr;
             int (*enable_peer_access)(int peer, unsigned flags) = nullptr;
             int (*disable_peer_access)(int peer) = nullptr;
+            int (*graph_create)(void** graph, unsigned flags) = nullptr;
+            int (*graph_destroy)(void* graph) = nullptr;
+            int (*graph_add_empty_node)(void** node, void* graph, void* const* earlier,
+                                        std::size_t earlier_count) = nullptr;
+            int (*graph_add_kernel_node)(void** node, void* graph, void* const* earlier,
+                                         std::size_t earlier_count,
+                                         const HipKernelNode* launch) = nullptr;
+            int (*graph_add_memcpy_node_1d)(void** node, void* graph, void* const* earlier,
+                                            std::size_t earlier_count, void* destination,
+                                            const void* source, std::size_t size,
+                                            int kind) = nullptr;
+            int (*graph_add_memcpy_node)(void** node, void* graph, void* const* earlier,
+                                         std::size_t earlier_count,
+                                         const HipCopyNode* copy) = nullptr;
+            int (*graph_add_memset_node)(void** node, void* graph, void* const* earlier,
+                                         std::size_t earlier_count,
+                                         const HipSetNode* set) = nullptr;
+            int (*graph_instantiate)(void** launch, void* graph, void** error_node, char* log,
+                                     std::size_t log_size) = nullptr;
+            int (*graph_exec_kernel_node_set_params)(void* launch, void* node,
+                                                     const HipKernelNode* kernel) = nullptr;
+            int (*graph_exec_memcpy_node_set_params_1d)(void* launch, void* node, void* destination,
+                                                        const void* source, std::size_t size,
+                                                        int kind) = nullptr;
+            int (*graph_exec_memset_node_set_params)(void* launch, void* node,
+                                                     const HipSetNode* set) = nullptr;
+            int (*graph_launch)(void* launch, void* stream) = nullptr;
+            int (*graph_exec_destroy)(void* launch) = nullptr;
             int (*occupancy_max_active_blocks)(int* count, void* function, int block_size,
                                                std::size_t shared_bytes) = nullptr;
     };

@@ -30,7 +30,6 @@
 
 #include <SushiSYCL/hip/hip_driver.hpp>
 
-#include <array>
 #include <cstdint>
 #include <new>
 #include <utility>
@@ -42,6 +41,8 @@
 #include "hip_errors.hpp"
 #include "hip_external_memory.hpp"
 #include "hip_external_semaphores.hpp"
+#include "hip_graphs.hpp"
+#include "hip_launch_argument.hpp"
 #include "hip_log_category.hpp"
 #include "hip_open_device.hpp"
 #include "hip_peers.hpp"
@@ -84,7 +85,8 @@ namespace SushiSYCL::HipBackend
           traits_(std::move(traits)),
           external_memory_(std::make_unique<HipExternalMemory>(device_)),
           external_semaphores_(std::make_unique<HipExternalSemaphores>(device_)),
-          peers_(std::make_unique<HipPeers>(device_))
+          peers_(std::make_unique<HipPeers>(device_)),
+          graphs_(std::make_unique<HipGraphs>(device_))
     {
     }
 
@@ -124,15 +126,12 @@ namespace SushiSYCL::HipBackend
 
     Status HipDriver::launch(StreamHandle stream, const GpuBackend::GridLaunch& launch)
     {
-        std::size_t size = launch.argument_size;
-        std::array<void*, 5> extra{
-            reinterpret_cast<void*>(K_LAUNCH_BUFFER), const_cast<void*>(launch.argument),
-            reinterpret_cast<void*>(K_LAUNCH_SIZE), &size, reinterpret_cast<void*>(K_LAUNCH_END)};
+        HipLaunchArgument argument(launch);
         return device_->call("hipModuleLaunchKernel", device_->api().launch_kernel,
                              object_of<void*>(launch.kernel), launch.counts[2], launch.counts[1],
                              launch.counts[0], launch.sizes[2], launch.sizes[1], launch.sizes[0],
                              launch.dynamic_local_size, object_of<void*>(stream),
-                             static_cast<void**>(nullptr), extra.data());
+                             static_cast<void**>(nullptr), argument.extra());
     }
 
     Status HipDriver::copy(StreamHandle stream, void* destination, const void* source,
@@ -404,5 +403,10 @@ namespace SushiSYCL::HipBackend
     GpuBackend::PeerCalls* HipDriver::peers() noexcept
     {
         return peers_.get();
+    }
+
+    GpuBackend::GraphCalls* HipDriver::graphs() noexcept
+    {
+        return graphs_.get();
     }
 } // namespace SushiSYCL::HipBackend

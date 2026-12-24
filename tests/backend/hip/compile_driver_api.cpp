@@ -202,4 +202,48 @@ static_assert(
 static_assert(
     SameCall<decltype(HipApi::disable_peer_access), decltype(&hipDeviceDisablePeerAccess)>::value);
 
+static_assert(sizeof(HipKernelNode) == sizeof(hipKernelNodeParams));
+static_assert(offsetof(HipKernelNode, extra) == offsetof(hipKernelNodeParams, extra));
+static_assert(offsetof(HipKernelNode, function) == offsetof(hipKernelNodeParams, func));
+static_assert(offsetof(HipKernelNode, counts) == offsetof(hipKernelNodeParams, gridDim));
+static_assert(offsetof(HipKernelNode, parameters) == offsetof(hipKernelNodeParams, kernelParams));
+static_assert(offsetof(HipKernelNode, shared_bytes) ==
+              offsetof(hipKernelNodeParams, sharedMemBytes));
+static_assert(sizeof(HipCopyNode) == sizeof(hipMemcpy3DParms));
+static_assert(offsetof(HipCopyNode, source.position) == offsetof(hipMemcpy3DParms, srcPos));
+static_assert(offsetof(HipCopyNode, source.pointer) == offsetof(hipMemcpy3DParms, srcPtr));
+static_assert(offsetof(HipCopyNode, destination) == offsetof(hipMemcpy3DParms, dstArray));
+static_assert(offsetof(HipCopyNode, destination.pointer) == offsetof(hipMemcpy3DParms, dstPtr));
+static_assert(offsetof(HipCopyNode, extent) == offsetof(hipMemcpy3DParms, extent));
+static_assert(offsetof(HipCopyNode, kind) == offsetof(hipMemcpy3DParms, kind));
+static_assert(sizeof(HipSetNode) == sizeof(hipMemsetParams));
+static_assert(offsetof(HipSetNode, element_size) == offsetof(hipMemsetParams, elementSize));
+static_assert(offsetof(HipSetNode, height) == offsetof(hipMemsetParams, height));
+static_assert(offsetof(HipSetNode, pitch) == offsetof(hipMemsetParams, pitch));
+static_assert(offsetof(HipSetNode, value) == offsetof(hipMemsetParams, value));
+static_assert(offsetof(HipSetNode, width) == offsetof(hipMemsetParams, width));
+
+static_assert(SameCall<decltype(HipApi::graph_create), decltype(&hipGraphCreate)>::value);
+static_assert(SameCall<decltype(HipApi::graph_destroy), decltype(&hipGraphDestroy)>::value);
+static_assert(
+    SameCall<decltype(HipApi::graph_add_empty_node), decltype(&hipGraphAddEmptyNode)>::value);
+static_assert(
+    SameCall<decltype(HipApi::graph_add_kernel_node), decltype(&hipGraphAddKernelNode)>::value);
+static_assert(
+    SameCall<decltype(HipApi::graph_add_memcpy_node), decltype(&hipGraphAddMemcpyNode)>::value);
+static_assert(
+    SameCall<decltype(HipApi::graph_add_memset_node), decltype(&hipGraphAddMemsetNode)>::value);
+static_assert(SameCall<decltype(HipApi::graph_instantiate), decltype(&hipGraphInstantiate)>::value);
+static_assert(SameCall<decltype(HipApi::graph_exec_kernel_node_set_params),
+                       decltype(&hipGraphExecKernelNodeSetParams)>::value);
+static_assert(SameCall<decltype(HipApi::graph_exec_memset_node_set_params),
+                       decltype(&hipGraphExecMemsetNodeSetParams)>::value);
+static_assert(SameCall<decltype(HipApi::graph_launch), decltype(&hipGraphLaunch)>::value);
+static_assert(
+    SameCall<decltype(HipApi::graph_exec_destroy), decltype(&hipGraphExecDestroy)>::value);
+static_assert(SameCall<decltype(HipApi::graph_add_memcpy_node_1d),
+                       decltype(&hipGraphAddMemcpyNode1D)>::value);
+static_assert(SameCall<decltype(HipApi::graph_exec_memcpy_node_set_params_1d),
+                       decltype(&hipGraphExecMemcpyNodeSetParams1D)>::value);
+
 #endif

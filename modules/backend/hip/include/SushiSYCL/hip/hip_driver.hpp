@@ -45,6 +45,7 @@ namespace SushiSYCL::HipBackend
 {
     class HipExternalMemory;
     class HipExternalSemaphores;
+    class HipGraphs;
     class HipOpenDevice;
     class HipPeers;
 
@@ -120,6 +121,7 @@ namespace SushiSYCL::HipBackend
             [[nodiscard]] GpuBackend::ExternalSemaphoreCalls*
             external_semaphores() noexcept override;
             [[nodiscard]] GpuBackend::PeerCalls* peers() noexcept override;
+            [[nodiscard]] GpuBackend::GraphCalls* graphs() noexcept override;
 
         private:
             /// @brief Holds what the calls need to know about the device.
@@ -140,5 +142,6 @@ namespace SushiSYCL::HipBackend
             std::unique_ptr<HipExternalMemory> external_memory_;
             std::unique_ptr<HipExternalSemaphores> external_semaphores_;
             std::unique_ptr<HipPeers> peers_;
+            std::unique_ptr<HipGraphs> graphs_;
     };
 } // namespace SushiSYCL::HipBackend

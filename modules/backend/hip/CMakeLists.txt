@@ -11,6 +11,7 @@ sushisycl_add_module(
         hip_errors.cpp
         hip_external_memory.cpp
         hip_external_semaphores.cpp
+        hip_graphs.cpp
         hip_library.cpp
         hip_library_names_linux.cpp
         hip_library_names_windows.cpp

@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_hip_driver.cpp                                                    */
+/* test_calls.cpp                                                         */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_hip_driver.cpp
+ * @file test_calls.cpp
  * @brief Tests what the HIP backend tells HIP, over a runtime that runs nothing.
  * @author Mustafa Garip
  * @see tests/backend/hip/README.md

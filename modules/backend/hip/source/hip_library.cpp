@@ -138,6 +138,19 @@ namespace SushiSYCL::HipBackend
                 .find(api.device_get_p2p_attribute, "hipDeviceGetP2PAttribute")
                 .find(api.enable_peer_access, "hipDeviceEnablePeerAccess")
                 .find(api.disable_peer_access, "hipDeviceDisablePeerAccess");
+            finder.find(api.graph_create, "hipGraphCreate")
+                .find(api.graph_destroy, "hipGraphDestroy")
+                .find(api.graph_add_empty_node, "hipGraphAddEmptyNode")
+                .find(api.graph_add_kernel_node, "hipGraphAddKernelNode")
+                .find(api.graph_add_memcpy_node_1d, "hipGraphAddMemcpyNode1D")
+                .find(api.graph_add_memcpy_node, "hipGraphAddMemcpyNode")
+                .find(api.graph_add_memset_node, "hipGraphAddMemsetNode")
+                .find(api.graph_instantiate, "hipGraphInstantiate")
+                .find(api.graph_exec_kernel_node_set_params, "hipGraphExecKernelNodeSetParams")
+                .find(api.graph_exec_memcpy_node_set_params_1d, "hipGraphExecMemcpyNodeSetParams1D")
+                .find(api.graph_exec_memset_node_set_params, "hipGraphExecMemsetNodeSetParams")
+                .find(api.graph_launch, "hipGraphLaunch")
+                .find(api.graph_exec_destroy, "hipGraphExecDestroy");
             return finder.missing();
         }
     } // namespace
