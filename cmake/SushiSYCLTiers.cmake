@@ -50,6 +50,7 @@ set(SUSHISYCL_MODULE_TIERS
     work_group_runner   backend
     allocation_table    backend
     launch_groups       backend
+    gpu_driver          backend
     host                backend
     driver              compiler
     host_target         compiler
@@ -128,6 +129,8 @@ set(SUSHISYCL_SAME_TIER_EDGES
     runtime_root        usm
     host                allocation_table
     host                work_group_runner
+    gpu_driver          allocation_table
+    gpu_driver          launch_groups
     host_target         driver
     nvptx_target        driver
     amdgcn_target       driver

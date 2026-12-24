@@ -91,13 +91,14 @@ runtime than that.
 
 **What stays with SushiRuntime.** SushiSYCL runs commands in the order it is given: a queue's order,
 a mark, or the order in which commands name a buffer. It neither splits a command, nor moves it to
-another device, nor waits for a better time to run it. SushiRuntime, one layer up, decides what runs,
-where and when. It keeps the task graph, the work-stealing scheduler, the partitioner, the rebalancer
-and the residency of its data across devices. Two things could be taken for the same work twice:
+another device, nor waits for a better time to run it. SushiRuntime, one layer up, decides what
+runs, where and when. It keeps the task graph, the work-stealing scheduler, the partitioner, the
+rebalancer and the residency of its data across devices. Two things could be taken for the same work
+twice:
 
 - *Buffers.* SushiRuntime allocates USM and tracks where its data lives itself, and none of its
-  sources names a `sycl::buffer` today. A buffer's region map is for programs that call SYCL directly.
-  Graph data put in buffers would be tracked twice, so it stays in USM.
+  sources names a `sycl::buffer` today. A buffer's region map is for programs that call SYCL
+  directly. Graph data put in buffers would be tracked twice, so it stays in USM.
 - *Recorded graphs.* `runtime/graph` replays the nodes a program recorded, in the order it recorded
   them (GRAPH). Which steps are worth recording is SushiRuntime's decision.
 
@@ -127,8 +128,8 @@ Four rules follow:
   release list, which the runtime empties at its next call made outside a loader lock. It waits for
   nothing, so a program drains every queue that ran the binary's kernels before it unloads the
   binary, as it would before unloading any code still in use.
-- The root is never destroyed. When it is built, `foundation/dynamic_library` pins the runtime's
-  own library until the process ends: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on
+- The root is never destroyed. When it is built, `foundation/dynamic_library` pins the runtime's own
+  library until the process ends: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on
   Windows, `dlopen` with `RTLD_NOLOAD | RTLD_NODELETE` on Linux. At exit the operating system
   reclaims the driver's resources. Microsoft's guidance frees resources only when a DLL is unloaded
   dynamically, since at process termination every other thread is already gone, and DPC++ skips its
@@ -149,11 +150,10 @@ first device query loads the plugins there, so a DLL builds its queues after it 
 - **DPC++ and Unified Runtime.** The SYCL runtime of intel/llvm submits through Unified Runtime's C
   adapters. Intel added `sycl_ext_oneapi_enqueue_functions`
   ([spec](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_oneapi_enqueue_functions.asciidoc))
-  so a program can submit without receiving an event, because the event costs time on every
-  command. SushiSYCL implements that extension (EXTENSIONS) and also records no marker for an event
-  nobody uses.
-  Unified Runtime itself was set aside as the backend layer: its adapters bring their own event and
-  handle model, and SushiSYCL needs control of exactly that.
+  so a program can submit without receiving an event, because the event costs time on every command.
+  SushiSYCL implements that extension (EXTENSIONS) and also records no marker for an event nobody
+  uses. Unified Runtime itself was set aside as the backend layer: its adapters bring their own
+  event and handle model, and SushiSYCL needs control of exactly that.
 - **liboffload** ([LLVM offload](https://github.com/llvm/llvm-project/tree/main/offload)) exposes
   the `ol*` interface over cuda, amdgpu, level_zero and host plugins. On Windows it builds only the
   level_zero and host plugins, so it cannot reach the owner's GPU; Open question 1.
@@ -195,11 +195,11 @@ its keys in a runtime module of its own, and a device answers a key it does not 
 `unsupported`. Adding a query edits no existing module.
 
 The plugin entry point is `sushisycl_backend_entry(std::uint32_t abi_version, Backend** backend)`,
-with C linkage. It returns the ABI version the plugin was built for and hands over a backend only when
-that is the version it was given, so neither side touches an object of the other's version. The
-runtime and its plugins come from the same build, and a plugin built for another ABI version is
-left out with one line naming the plugin's path and both versions. A backend's object is gone before
-its library is unloaded.
+with C linkage. It returns the ABI version the plugin was built for and hands over a backend only
+when that is the version it was given, so neither side touches an object of the other's version. The
+runtime and its plugins come from the same build, and a plugin built for another ABI version is left
+out with one line naming the plugin's path and both versions. A backend's object is gone before its
+library is unloaded.
 
 ### The launch path
 
@@ -246,12 +246,12 @@ allocation that finds no memory waits for the whole list and tries once more. An
 held `InOrderQueue` joins the held kernels instead of passing them, so memory is never freed ahead
 of kernels that still read it. An allocation that finds no memory waits only for frees whose mark is
 issued, since the others may wait for the very thread that asks. A SYCL context may span multiple
-devices of one backend; `free(ptr, context)` and `get_pointer_type(ptr, context)` query the backend
-(`cuPointerGetAttributes` on CUDA) to find the owning device context without keeping a process-wide
-allocation table. Copies and 1-, 2- or 4-byte sets map directly to the stream. Fills with any larger
-pattern size compile as a typed header template kernel in `direct/memory_commands`, keeping
-`runtime` free of any dependency on `compiler` or `direct` and generating native code for every
-target the consumer builds (including AMD targets that carry no PTX fallback).
+devices of one backend; `free(ptr, context)` and `get_pointer_type(ptr, context)` ask the `Memory`
+of each of its device contexts, which knows the allocations it made, so no table spans the process.
+Copies and 1-, 2- or 4-byte sets map directly to the stream. Fills with any larger pattern size
+compile as a typed header template kernel in `direct/memory_commands`, keeping `runtime` free of any
+dependency on `compiler` or `direct` and generating native code for every target the consumer builds
+(including AMD targets that carry no PTX fallback).
 
 ### Device images
 
@@ -264,20 +264,20 @@ it, and the images that hold the kernel. The backend decides which form it runs,
 knows no kind of backend. `host` takes the code in the program and reads no image. A GPU backend
 derives its loader from `ModuleCache`, which goes through the images and asks for one kernel of one
 image: the cubin whose architecture matches, else the PTX, which the driver compiles for a newer
-GPU. Resolution serves both the launch path's
-`KernelSlot` and `api/kernel_bundles`'s executable bundle lookup and `max_num_work_groups` occupancy
-query (API, EXTENSIONS). A slot has room for 16 devices; a kernel on a device behind them is looked
-up at each launch, which costs a lock and a search and leaves no array to free. Unregistering drops the
-image's records and hands its modules to the release list (Solution). Registration and resolution
-take the registry's lock, never across a backend call, and the launch path takes neither, since it
-reads the inline slot.
+GPU. Resolution serves both the launch path's `KernelSlot` and `api/kernel_bundles`'s executable
+bundle lookup and `max_num_work_groups` occupancy query (API, EXTENSIONS). A slot has room for 16
+devices; a kernel on a device behind them is looked up at each launch, which costs a lock and a
+search and leaves no array to free. Unregistering drops the image's records and hands its modules to
+the release list (Solution). Registration and resolution take the registry's lock, never across a
+backend call, and the launch path takes neither, since it reads the inline slot.
 
 ### Devices and selection
 
 At start the root loads the plugins and lists their devices. `SY_DEVICE_FILTER` (for example
-`cuda:0,host`) limits what the program sees; CI sets it to `host`. An entry it cannot read is left out
-with a line in the log, so a filter of such entries alone hides every device: a misspelt filter never
-hands the program a device it did not name. `default_selector_v` prefers a GPU to the host device.
+`cuda:0,host`) limits what the program sees; CI sets it to `host`. An entry it cannot read is left
+out with a line in the log, so a filter of such entries alone hides every device: a misspelt filter
+never hands the program a device it did not name. `default_selector_v` prefers a GPU to the host
+device.
 
 ### Failures
 

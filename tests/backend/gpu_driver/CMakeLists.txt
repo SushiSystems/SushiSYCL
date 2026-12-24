@@ -1,0 +1,23 @@
+# CMakeLists.txt
+# SushiSYCL - https://github.com/SushiSystems/SushiSYCL
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+sushisycl_add_module_tests(
+    MODULE gpu_driver
+    LINK
+        sushisycl_module_logging
+        sushisycl_module_usm
+    SOURCES
+        compile_driver_handles.cpp
+        compile_driver_status.cpp
+        compile_event_calls.cpp
+        compile_gpu_driver.cpp
+        compile_memory_calls.cpp
+        compile_module_calls.cpp
+        compile_stream_calls.cpp
+        test_gpu_device/test_kernels.cpp
+        test_gpu_device/test_markers.cpp
+        test_gpu_device/test_memory.cpp
+        test_gpu_device/test_streams.cpp
+        test_gpu_traits.cpp)

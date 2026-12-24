@@ -1,7 +1,7 @@
 # Backends
 
 **Status:** Open — phases 1-4 to be verified
-**About:** The plugins that execute work: cuda over the CUDA Driver API, host over a worker pool with fibers for work-group barriers, and after v0.1.0 hip for AMD GPUs and level_zero for Intel GPUs
+**About:** The plugins that execute work: cuda over the CUDA Driver API, hip over HIP for AMD GPUs, level_zero over Level Zero for Intel GPUs, and host over a worker pool with fibers for work-group barriers
 **Modules:** `modules/foundation/cpu_info/`, `modules/backend/`
 
 ## Problem
@@ -21,13 +21,12 @@ sushiengine renders with Vulkan from memory a kernel has written.
 
 ## Solution
 
-**`cuda`** is a plugin over the CUDA Driver API. It declares the driver types and functions it
-calls in a private header of its own, loads `nvcuda.dll` or `libcuda.so.1` at run time and resolves
+**`cuda`** is a plugin over the CUDA Driver API. It declares the driver types and functions it calls
+in a header of its internal module, loads `nvcuda.dll` or `libcuda.so.1` at run time and resolves
 every entry point through `cuGetProcAddress`. It builds with no file from NVIDIA and links no CUDA
-library, and on a machine without the driver it reports no device.
-It works in each device's primary context, the one the CUDA runtime uses, so memory and streams
-are shared with CUDA code in the same process. A queue's stream is created non-blocking, so it
-never waits on the legacy default stream.
+library, and on a machine without the driver it reports no device. It works in each device's primary
+context, the one the CUDA runtime uses, so memory and streams are shared with CUDA code in the same
+process. A queue's stream is created non-blocking, so it never waits on the legacy default stream.
 
 **`host`** is a plugin over the CPU. Its device is `info::device_type::cpu`. Each of its streams is
 a FIFO of commands that the backend's worker pool runs in order. A range kernel is cut into
@@ -36,23 +35,37 @@ measures that count on the consumers' kernels. An `nd_range` kernel
 is cut into work-groups, taken the same way, each run on one worker (DEVICE_LIBRARY).
 All three kinds of USM are ordinary aligned host memory.
 
-Both plugins implement every interface of `runtime/backend_interface`, the graph capability
-(GRAPH) and `CooperativeLaunchCapability` (EXTENSIONS). `cuda` also implements external memory
-import, external semaphores and peer access (EXTENSIONS).
+Every plugin implements the interfaces of `runtime/backend_interface`. The capabilities of the
+other topics are written with them: graphs with GRAPH, and cooperative launches, external memory
+import, external semaphores and peer access with EXTENSIONS. The information that only an extension
+asks for, such as the UUID, the PCI address, the architecture and the free memory, comes with that
+extension's keys.
 
-**After v0.1.0, `hip` and `level_zero`.** `hip` runs AMD GPUs over HIP's module interface, which
-mirrors the CUDA Driver API, and `level_zero` runs Intel GPUs over Level Zero. Each declares the
-vendor calls it makes in a private header and loads the vendor library at run time, as `cuda` does,
-so neither builds against an SDK. COMPILATION's pages AMD_TOOLS and INTEL_TOOLS say which files
-each needs on the user's machine.
+**`hip` and `level_zero`.** `hip` runs AMD GPUs over HIP's module interface, which mirrors the CUDA
+Driver API, and `level_zero` runs Intel GPUs over Level Zero. Each declares the vendor calls it
+makes in a header of its internal module and loads the vendor library at run time, as `cuda` does,
+so neither builds against an SDK. COMPILATION's pages AMD_TOOLS and INTEL_TOOLS say which files each
+needs on the user's machine.
+
+**Ruling: `cuda` and `hip` share their streams, markers, memory and loader.** The two interfaces
+differ in names, types and a few constants, and a second copy of the logic would drift.
+`backend/gpu_driver` holds that logic once, over the abstract class `GpuDriver`, whose functions are
+the driver calls the logic makes. `cuda` and `hip` each implement it over their own table of entry
+points. The small tests run the logic over a driver that records its calls, without a GPU.
+`level_zero` stays apart: command lists, pools of events and kernel arguments have another shape.
+Decided on 2026-12-24 under the owner's delegation.
+
+**A plain range becomes groups in one place.** A GPU launches groups, so `backend/launch_groups`
+turns the range of a `parallel_for` into `ceil(items / 256)` groups of one dimension, and the entry
+point of the kernel leaves out the items past the end (COMPILATION). All three GPU plugins use it.
 
 ## Literature review
 
 - **CUDA Driver API** ([NVIDIA](https://docs.nvidia.com/cuda/cuda-driver-api/)). `cuGetProcAddress`
   returns the entry point of a requested version, which lets one plugin binary run on drivers newer
   than its headers. `cuFuncGetParamInfo` (CUDA 12.4) gives a kernel's parameter size, which the
-  plugin checks against the kernel object once per kernel. `cuLaunchCooperativeKernel` gives the
-  forward-progress guarantee a root-group barrier needs.
+  plugin compares with the size of the kernel object at each launch. `cuLaunchCooperativeKernel`
+  gives the forward-progress guarantee a root-group barrier needs.
 - **Unified memory on Windows.** The CUDA programming guide says a Windows process gets the basic
   unified memory model, with no concurrent access from host and device, on every GPU
   ([guide](https://docs.nvidia.com/cuda/cuda-c-programming-guide/)). The `cuda` device therefore
@@ -92,12 +105,12 @@ each needs on the user's machine.
 | Marker | A pooled `CUevent`, created with `CU_EVENT_DISABLE_TIMING` unless the queue is timed |
 | Ordered memory | `OrderedMemoryCapability`: `cuMemAllocAsync` and `cuMemFreeAsync` on the queue's stream, offered when the device supports memory pools |
 | Launch | `cuLaunchKernel`, the kernel object as its one parameter; `CooperativeLaunchCapability` reports `max_active_work_groups` via `cuOccupancyMaxActiveBlocksPerMultiprocessor * sm_count`, refuses oversized cooperative grids with `Status::Unsupported`, and calls `cuLaunchCooperativeKernel` with the kernel object as its one parameter (EXTENSIONS) |
-| Copy, set | `cuMemcpyAsync`; `cuMemcpy2DAsync` and `cuMemcpy3DAsync` for a strided copy; `cuMemsetD8Async`, `cuMemsetD16Async`, `cuMemsetD32Async` |
+| Copy, set | `cuMemcpyAsync`; `cuMemcpy2DAsync` per slice of a strided copy, whose slice is one row where its rows lie side by side; rows further apart than 2 GiB are copied one by one; `cuMemsetD8Async`, `cuMemsetD16Async`, `cuMemsetD32Async` |
 | Memory and semaphores shared with Vulkan | `cuImportExternalMemory`, `cuImportExternalSemaphore`, and a wait and a signal on the stream (EXTENSIONS, page EXTERNAL_RESOURCES) |
-| USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; `cuPointerGetAttributes` answers what a pointer is and which device context owns it across multi-GPU SYCL contexts |
+| USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; the context's own `AllocationTable` answers what a pointer is, which costs no call of the driver and is the same for `hip` |
 | Prefetch, advice | `cuMemPrefetchAsync`, `cuMemAdvise` |
 | Modules | `cuModuleLoadDataEx` on a cubin of the device's major version whose minor version is not above the device's, else on the PTX, which the driver compiles and caches; `cuModuleGetFunction`; `cuModuleUnload` when an image is unregistered |
-| Profiling | A timed marker before and after the command; `Marker::elapsed_since` calls `cuEventElapsedTime`; `Marker::reached_at`, behind SYCL `command_start`, refreshes a `(ref_event, ref_host_ns)` anchor whenever host elapsed time exceeds 1 s (keeping 32-bit `float` millisecond ULP at most 0.12 µs) and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
+| Profiling | A timed marker before and after the command; `Marker::elapsed_since` calls `cuEventElapsedTime`; `Marker::reached_at`, behind SYCL `command_start`, adds the time since a reference event whose host time is known; a marker recorded more than 1 s after the last reference takes a new one, because the driver's 32-bit `float` of milliseconds is exact to 0.12 µs up to 2 s, and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
 
 Device information:
 
@@ -111,15 +124,14 @@ Device information:
 | Sub-group sizes | `{32}` |
 | Aspects | `gpu`, `fp16`, `fp64`, `atomic64`, the three USM allocation aspects, `ext_oneapi_graph`, `ext_oneapi_external_memory_import`; concurrent shared access only where the device attribute says so |
 
-The declarations sit in `backend/cuda`'s private `driver_api.hpp`. It holds only the types,
-enumerators and functions the plugin calls, as driver API 12.0 states them, in the manner of LLVM's
-`dynamic_cuda`. The plugin looks up `cuGetProcAddress_v2` by name and needs a driver of CUDA 12.0 or
-later; on an older one it reports no device and logs one line naming the driver's version. A
+The declarations are in `driver_api.hpp` of the internal module `backend/cuda`. It holds only the
+types, enumerators and functions the plugin calls, as driver API 12.0 states them, in the manner of
+LLVM's `dynamic_cuda`. The plugin looks up `cuGetProcAddress_v2` by name and needs a driver of CUDA
+12.0 or later; on an older one it reports no device and logs one line naming the driver's version. A
 function added after 12.0 is called only where the driver has it: `cuFuncGetParamInfo` arrived in
-12.4, and on an older driver the plugin skips the parameter-size check it serves. A medium test
-compiles the declarations beside NVIDIA's `cuda.h` from the NVIDIA tools (COMPILATION, page
-NVIDIA_TOOLS) and asserts that every size, field offset and enumerator value matches. CI runs it in
-the job that fetches those tools.
+12.4, and on an older driver the plugin skips the parameter-size check it serves. Where `cuda.h` is
+installed, a test compiles the declarations beside it and asserts that every size, field offset and
+enumerator value matches.
 
 #### On Windows
 
@@ -138,7 +150,7 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 - **Shared allocations.** They have no concurrent access from host and device (Literature review),
   so the device reports `usm_shared_allocations` without the atomic and system aspects.
 
-### hip and level_zero, after v0.1.0
+### hip and level_zero
 
 | Concern | `hip` | `level_zero` |
 | --- | --- | --- |
@@ -146,7 +158,7 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 | Stream | `hipStreamCreateWithFlags` with `hipStreamNonBlocking`, one per runtime queue | An in-order immediate command list per runtime queue |
 | Marker | A pooled `hipEvent_t`, created with `hipEventDisableTiming` unless the queue is timed | An event from a pool, with timestamps where the queue is timed |
 | Ordered memory | `hipMallocAsync` and `hipFreeAsync`, offered where the device supports memory pools | None; deferred frees (RUNTIME) |
-| Launch | `hipModuleLaunchKernel`, the kernel object as its one parameter | `zeCommandListAppendLaunchKernel`, the kernel object as its one argument |
+| Launch | `hipModuleLaunchKernel`, the kernel object as its one parameter; HIP does not tell the size a kernel takes, so nothing is compared | `zeCommandListAppendLaunchKernel`, the kernel object as its one argument |
 | USM | `hipMalloc`, `hipMallocManaged`, `hipHostMalloc` | `zeMemAllocDevice`, `zeMemAllocShared`, `zeMemAllocHost` |
 | Modules | `hipModuleLoadData` on the code object of the device's architecture | `zeModuleCreate` on the SPIR-V module |
 | Sub-group sizes | `{32}` on RDNA (CDNA wave64 deferred until hardware is available) | Device-reported (`{16, 32}` on Xe/Xe2), chosen by driver unless the kernel requests one |
@@ -183,11 +195,14 @@ from the program and reads no device image (RUNTIME, Device images).
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/cpu_info` | foundation | The CPU's name, hardware threads and physical memory, one adapter per platform |
+| `backend/allocation_table` | backend | The USM allocations of one context, found by any address inside them |
+| `backend/launch_groups` | backend | The groups a launch runs in on a GPU |
+| `backend/gpu_driver` | backend | `GpuDriver`, and the context, stream, marker, memory and loader over it that `cuda` and `hip` share |
 | `backend/cuda` | backend | The CUDA plugin, built as `sushisycl_backend_cuda` |
 | `backend/work_group_runner` | backend | One work-group on one thread: the turns of its work-items, barriers, exchanges and local memory |
 | `backend/host` | backend | The host plugin, built as `sushisycl_backend_host` |
-| `backend/hip` | backend | The HIP plugin for AMD GPUs, built as `sushisycl_backend_hip`, after v0.1.0 |
-| `backend/level_zero` | backend | The Level Zero plugin for Intel GPUs, built as `sushisycl_backend_level_zero`, after v0.1.0 |
+| `backend/hip` | backend | The HIP plugin for AMD GPUs, built as `sushisycl_backend_hip` |
+| `backend/level_zero` | backend | The Level Zero plugin for Intel GPUs, built as `sushisycl_backend_level_zero` |
 
 Each plugin is a shared library of its own, so the composition in `cmake/` gains a plugin target
 beside the runtime library. A plugin depends on `runtime/backend_interface`, on the runtime modules
@@ -201,7 +216,7 @@ or on the SYCL interface.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | building |
-| 2 | The cuda plugin: primary context, streams, markers, launches, cooperative launches and occupancy queries, USM, modules and device information | planned |
+| 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | planned |
 | 3 | The hip plugin, run on the owner's integrated Radeon | planned |
 | 4 | The level_zero plugin, run on an Intel GPU | planned |
 
