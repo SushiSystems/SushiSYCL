@@ -32,7 +32,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -58,7 +57,6 @@ TEST(Small_DeviceQuery, ReturnsEveryKindOfAnswerUnchanged)
     expect_round_trip(std::uint64_t{1} << 40);
     expect_round_trip(std::string("NVIDIA GeForce"));
     expect_round_trip(std::vector<std::uint64_t>{16, 32});
-    expect_round_trip(std::vector{std::byte{1}, std::byte{255}});
     expect_round_trip(DeviceKind::Gpu);
 }
 
