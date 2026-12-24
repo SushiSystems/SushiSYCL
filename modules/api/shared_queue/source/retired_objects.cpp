@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* retired_queues.cpp                                                     */
+/* retired_objects.cpp                                                    */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,12 +22,12 @@
 /**************************************************************************/
 
 /**
- * @file retired_queues.cpp
- * @brief Keeps queues nobody holds until their commands have ended.
+ * @file retired_objects.cpp
+ * @brief Keeps objects nobody holds until the device has done with them.
  * @author Mustafa Garip
  */
 
-#include <SushiSYCL/shared_queue/retired_queues.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 
 #include <algorithm>
 #include <new>
@@ -39,43 +39,43 @@
 
 namespace SushiSYCL::Api
 {
-    void RetiredQueues::retire(std::unique_ptr<SharedQueue> queue) noexcept
+    void RetiredObjects::retire(std::unique_ptr<Drainable> object) noexcept
     {
         collect();
-        if (queue->has_drained())
+        if (object->has_drained())
         {
             return;
         }
         try
         {
             const std::scoped_lock lock(mutex_);
-            queues_.push_back(std::move(queue));
+            objects_.push_back(std::move(object));
         }
         catch (const std::bad_alloc&)
         {
             SY_LOG_WARN(K_SHARED_QUEUE_LOG_CATEGORY,
-                        "no host memory to keep a queue nobody holds; the calling thread waits for "
-                        "its commands");
+                        "no host memory to keep an object nobody holds; the calling thread waits "
+                        "until the device has done with it");
         }
     }
 
-    void RetiredQueues::collect() noexcept
+    void RetiredObjects::collect() noexcept
     {
-        std::unique_ptr<SharedQueue> ended;
+        std::unique_ptr<Drainable> ended;
         do
         {
-            // The end of a queue runs code of the program, which may let go of another queue.
+            // The end of an object may run code of the program, which may let go of another one.
             ended.reset();
             const std::scoped_lock lock(mutex_);
-            const auto found = std::ranges::find_if(queues_,
-                                                    [](const std::unique_ptr<SharedQueue>& queue)
+            const auto found = std::ranges::find_if(objects_,
+                                                    [](const std::unique_ptr<Drainable>& object)
                                                     {
-                                                        return queue->has_drained();
+                                                        return object->has_drained();
                                                     });
-            if (found != queues_.end())
+            if (found != objects_.end())
             {
                 ended = std::move(*found);
-                queues_.erase(found);
+                objects_.erase(found);
             }
         } while (ended != nullptr);
     }

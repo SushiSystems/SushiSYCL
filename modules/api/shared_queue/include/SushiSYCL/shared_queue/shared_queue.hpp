@@ -33,6 +33,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <type_traits>
@@ -45,6 +46,7 @@
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/event_tickets/queue_callbacks.hpp>
 #include <SushiSYCL/host_tasks/host_tasks.hpp>
+#include <SushiSYCL/shared_queue/drainable.hpp>
 #include <SushiSYCL/shared_queue/host_task_marks.hpp>
 #include <SushiSYCL/shared_queue/mark_list.hpp>
 #include <SushiSYCL/shared_queue/queue_lane.hpp>
@@ -62,7 +64,8 @@ namespace SushiSYCL::Runtime
 
 namespace SushiSYCL::Api
 {
-    class RetiredQueues;
+    class QueueRecorder;
+    class RetiredObjects;
 
     /// @brief Says which device a queue gives its commands to.
     struct QueueDevice
@@ -97,6 +100,8 @@ namespace SushiSYCL::Api
             QueueOrder order; /**< Is the order it runs them in. */
             Runtime::MarkerTiming timing =
                 Runtime::MarkerTiming::Untimed; /**< Says whether its marks keep the time. */
+            bool only_records = false; /**< Says whether it has a recorder as long as it lives, so
+                                          that it needs no lane. */
     };
 
     /**
@@ -105,7 +110,7 @@ namespace SushiSYCL::Api
      * Any thread may call it. The one who creates it holds the first share; the last one to give
      * its share back hands the queue to the retired ones, which let its commands finish.
      */
-    class SharedQueue final
+    class SharedQueue final : public Drainable
     {
         public:
             /// @brief Counts the lanes an out-of-order queue begins with.
@@ -121,7 +126,7 @@ namespace SushiSYCL::Api
             [[nodiscard]] static Result<SharedQueue*> create(const QueueDevice& device,
                                                              QueueSettings settings,
                                                              const QueueCallbacks& callbacks,
-                                                             RetiredQueues& retired);
+                                                             RetiredObjects& retired);
 
             SharedQueue(const SharedQueue&) = delete;
             SharedQueue& operator=(const SharedQueue&) = delete;
@@ -130,7 +135,7 @@ namespace SushiSYCL::Api
 
             /// @brief Waits for the commands, logs the failures nobody asked for and destroys what
             /// the program hung on the queue.
-            ~SharedQueue();
+            ~SharedQueue() override;
 
             /// @brief Takes a share.
             void retain() noexcept;
@@ -149,6 +154,26 @@ namespace SushiSYCL::Api
 
             /// @brief Returns whether the marks of the queue keep the time.
             [[nodiscard]] bool is_timed() const noexcept;
+
+            /**
+             * @brief Gives the commands that follow to @p recorder in place of the device.
+             *
+             * The functions below still reach the device; whoever issues a command asks for the
+             * recorder first.
+             * @return `Status::GraphMisuse` when the queue has another recorder.
+             */
+            [[nodiscard]] Status start_recording(std::shared_ptr<QueueRecorder> recorder);
+
+            /// @brief Gives the commands that follow to the device again.
+            /// @return `Status::GraphMisuse` when the queue has another recorder than @p recorder.
+            Status stop_recording(const QueueRecorder& recorder);
+
+            /// @brief Returns what gets the commands in place of the device, or null.
+            [[nodiscard]] std::shared_ptr<QueueRecorder> recorder();
+
+            /// @brief Returns what got the commands in place of the device last, or null when it is
+            /// gone.
+            [[nodiscard]] std::shared_ptr<QueueRecorder> last_recorder();
 
             /**
              * @brief Gives @p command to the device, behind @p dependencies.
@@ -237,7 +262,8 @@ namespace SushiSYCL::Api
             [[nodiscard]] Status wait(const EventTicket& ticket);
 
             /// @brief Blocks the calling thread until every command given so far has ended.
-            /// @return `Status::SelfWait` at once for a command behind the host task that calls.
+            /// @return `Status::SelfWait` at once for a command behind the host task that calls, and
+            /// `Status::GraphMisuse` while the queue has a recorder.
             [[nodiscard]] Status wait_for_all();
 
             /// @brief Returns whether the command @p ticket names has ended.
@@ -245,7 +271,7 @@ namespace SushiSYCL::Api
 
             /// @brief Returns whether every command given so far has ended; those of a device that
             /// answers no longer have.
-            [[nodiscard]] bool has_drained();
+            [[nodiscard]] bool has_drained() override;
 
             /// @brief Moves up to @p capacity failures known by now to @p failures.
             /// @return How many there were room for.
@@ -270,7 +296,7 @@ namespace SushiSYCL::Api
             };
 
             SharedQueue(const QueueDevice& device, QueueSettings settings,
-                        const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept;
+                        const QueueCallbacks& callbacks, RetiredObjects& retired) noexcept;
 
             /// @brief Issues what @p give gives in the place @p place.
             template <typename Give>
@@ -359,9 +385,12 @@ namespace SushiSYCL::Api
             QueueDevice device_;
             QueueSettings settings_;
             QueueCallbacks callbacks_;
-            RetiredQueues& retired_;
+            RetiredObjects& retired_;
             std::atomic<std::uint32_t> shares_{1};
             std::mutex mutex_;
+            std::atomic<bool> is_recording_{false};
+            std::shared_ptr<QueueRecorder> recorder_;
+            std::weak_ptr<QueueRecorder> last_recorder_;
             std::vector<QueueLane> lanes_;
             // It frees through the lanes, so it ends before them.
             std::vector<Runtime::QueueScratch> scratches_;

@@ -181,6 +181,15 @@ namespace SushiSYCL::Api
                         "the use of a semaphore");
             }
 
+            /// @brief Launches @p graph, which lives until this returns.
+            /// @throws sycl::exception with `errc::invalid` for a graph of another device.
+            void launch_graph(SharedExecutable& graph)
+            {
+                require(note(issue_graph(*queue_.get(), graph, dependencies_, ticket_,
+                                         times_.receive())),
+                        "the launch of a graph");
+            }
+
             /// @brief Holds @p owner until the command has ended, if there is one.
             template <typename Owner>
             void keep_until_end(Owner owner)

@@ -150,6 +150,15 @@ namespace SushiSYCL::Api
                                                        EventTicket& ticket,
                                                        CommandTimes*& times) noexcept;
 
+    class SharedExecutable;
+
+    /// @brief Launches @p graph as one command, behind @p dependencies and its launch before.
+    /// @return `Status::GraphMisuse` for a queue of another device and for one that records.
+    [[nodiscard]] SUSHISYCL_API Status issue_graph(SharedQueue& queue, SharedExecutable& graph,
+                                                   const Dependencies& dependencies,
+                                                   EventTicket& ticket,
+                                                   CommandTimes*& times) noexcept;
+
     /// @brief Logs that a host task threw an exception with @p text nobody asked for.
     SUSHISYCL_API void log_lost_exception(const char* text) noexcept;
 

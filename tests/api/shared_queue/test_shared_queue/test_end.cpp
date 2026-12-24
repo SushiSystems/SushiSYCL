@@ -67,7 +67,7 @@ TEST(Small_SharedQueueEnd, LeavesTheCallbacksToACallerWhoGetsNoQueue)
     SushiSYCL::RecordingBackend::RecordingContext context;
     context.recording().stream_creation = Status::OutOfDeviceMemory;
     SushiSYCL::Runtime::UsmHeap heap(context);
-    RetiredQueues retired;
+    RetiredObjects retired;
     int ends = 0;
     const QueueCallbacks callbacks{&ends,
                                    [](void* data)

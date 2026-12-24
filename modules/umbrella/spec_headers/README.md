@@ -9,6 +9,7 @@ The headers under `sycl/ext/` are the paths of the oneAPI extensions:
 | `<sycl/ext/oneapi/group_local_memory.hpp>` | Local memory allocated inside a kernel |
 | `<sycl/ext/oneapi/matrix/matrix.hpp>` | Matrices of a sub-group |
 | `<sycl/ext/oneapi/experimental/enqueue_functions.hpp>` | Commands without an event |
+| `<sycl/ext/oneapi/experimental/graph.hpp>` | Commands recorded into a graph and launched at once |
 | `<sycl/ext/oneapi/bindless_images.hpp>` | Memory and semaphores shared with Vulkan, without the images |
 
 `<sycl/sycl.hpp>` includes the properties a kernel states about itself and leaves out what only

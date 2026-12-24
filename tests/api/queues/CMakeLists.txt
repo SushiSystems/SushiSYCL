@@ -12,6 +12,7 @@ sushisycl_add_module_tests(
         sushisycl_module_shared_queue
     SOURCES
         compile_byte_rows.cpp
+        compile_graph_state.cpp
         compile_host_task_request.cpp
         compile_queue_properties.cpp
         compile_queue_request.cpp

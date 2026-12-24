@@ -41,4 +41,5 @@ static_assert(are_distinct(
     SushiSYCL::Runtime::K_ASPECT_USM_ATOMIC_HOST.name(),
     SushiSYCL::Runtime::K_ASPECT_USM_SHARED.name(),
     SushiSYCL::Runtime::K_ASPECT_USM_ATOMIC_SHARED.name(),
-    SushiSYCL::Runtime::K_ASPECT_USM_SYSTEM.name()));
+    SushiSYCL::Runtime::K_ASPECT_USM_SYSTEM.name(), SushiSYCL::Runtime::K_ASPECT_GRAPH.name(),
+    SushiSYCL::Runtime::K_ASPECT_LIMITED_GRAPH.name()));

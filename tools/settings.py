@@ -163,6 +163,13 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("graph", "backend_interface"),
     ("graph", "submission"),
     ("graph", "usm"),
+    ("graph_recording", "event_tickets"),
+    ("shared_graphs", "event_tickets"),
+    ("shared_graphs", "events"),
+    ("shared_graphs", "graph_recording"),
+    ("shared_graphs", "shared_queue"),
+    ("queues", "graph_recording"),
+    ("queues", "shared_graphs"),
 })
 K_MODULE_FUNCTION = "sushisycl_add_module"
 K_PUBLIC_DEPENDS = "DEPENDS"

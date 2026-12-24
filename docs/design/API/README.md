@@ -64,8 +64,9 @@ and everything else is hidden.
 **SushiSYCL names itself and no one else.** It defines `SYCL_LANGUAGE_VERSION` as 202012,
 `SYCL_IMPLEMENTATION_SUSHISYCL`, and `SUSHISYCL_VERSION_MAJOR`, `_MINOR` and `_PATCH`. It defines no
 other implementation's macro, since code behind those uses that implementation's internals. A
-feature-test macro of an extension, such as `SYCL_EXT_ONEAPI_GRAPH`, is defined once the extension
-covers what the consumers use, and not before. Consumer code that branches on an implementation
+feature-test macro of an extension, such as `SYCL_EXT_ONEAPI_GRAPH`, is defined once the whole
+extension is there. Until then a macro of SushiSYCL's own, such as `SUSHISYCL_EXT_GRAPH`, stands
+for the part that is there. Consumer code that branches on an implementation
 gains a SushiSYCL branch in FIRST_RELEASE; code that tests an extension macro needs nothing.
 
 **Ruling: every public header compiles in C++17, C++20, C++23 and C++26.** C++17 is the lowest mode
@@ -275,9 +276,9 @@ host memory, and combines in the order of the groups, so a floating-point sum re
 
 Over a `range`, the device's facts `range_group_size` and `range_group_count` cut the range; the
 host takes groups of one work-item that loops over its part. The tree's memory belongs to the
-queue's lane (`QueueScratch`) or, in a recorded graph, to the `ExecutableGraph` (GRAPH). An empty
-range still launches one group, which writes the identity when `initialize_to_identity` asks for it.
-Array reductions wait for `sycl::span`.
+queue's lane (`QueueScratch`) or, in a recorded graph, to the graph's `GraphScratch` (GRAPH). An
+empty range still launches one group, which writes the identity when `initialize_to_identity` asks
+for it. Array reductions wait for `sycl::span`.
 
 ### Modules
 

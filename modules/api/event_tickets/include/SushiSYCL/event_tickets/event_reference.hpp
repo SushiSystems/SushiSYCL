@@ -44,6 +44,9 @@ namespace SushiSYCL::Api
             /// @brief Stands for the lane of a host task that runs beside the lanes.
             static constexpr std::uint32_t K_BESIDE_THE_LANES = ~std::uint32_t{0};
 
+            /// @brief Stands for the lane of a command that a graph has in place of the device.
+            static constexpr std::uint32_t K_IN_A_GRAPH = K_BESIDE_THE_LANES - 1;
+
             std::uint64_t submission = 0; /**< Numbers the commands of the queue. */
             std::uint64_t sequence = 0;   /**< Numbers the commands of the queue's lane, if any. */
             std::uint32_t lane = 0;       /**< Names the lane that has the command, if any. */

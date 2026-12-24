@@ -9,4 +9,5 @@ sushisycl_add_module_tests(
         compile_command_period.cpp
         compile_event_reference.cpp
         compile_queue_callbacks.cpp
+        compile_recorded_ticket.cpp
         test_share.cpp)

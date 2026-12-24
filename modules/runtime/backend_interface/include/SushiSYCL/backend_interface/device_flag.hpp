@@ -42,8 +42,9 @@ namespace SushiSYCL::Runtime
     /**
      * @brief Returns whether @p device has what @p query asks for.
      *
-     * The three aspects that name a kind follow from the device's kind. A backend answers every other
-     * question.
+     * The three aspects that name a kind follow from the device's kind. Graphs run on every device,
+     * as the runtime gives the nodes one by one where the backend has no graphs of its own. A backend
+     * answers every other question.
      */
     [[nodiscard]] inline Result<bool> ask_flag(const Device& device, DeviceQuery<bool> query)
     {
@@ -63,6 +64,10 @@ namespace SushiSYCL::Runtime
         if (query.name() == K_ASPECT_ACCELERATOR.name())
         {
             return is_kind(DeviceKind::Accelerator);
+        }
+        if (query.name() == K_ASPECT_GRAPH.name() || query.name() == K_ASPECT_LIMITED_GRAPH.name())
+        {
+            return true;
         }
         return ask(device, query);
     }

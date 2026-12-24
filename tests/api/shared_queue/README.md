@@ -15,13 +15,16 @@ a command fail after it was given; no command of the host backend does.
 - `test_shared_queue/test_end.cpp`: shares, the log line of a failure nobody took, and who owns the
   callbacks.
 - `test_shared_queue/test_scratch.cpp`: kernels of one lane share memory, kernels of two do not.
+- `test_shared_queue/test_recording.cpp`: who gets the commands of a queue that records, and which
+  calls are refused meanwhile.
 - `test_queue_lane.cpp`: when a command is marked, a lane that cannot make a marker, the marks
   before a point of the host, and whether a lane is open.
 - `test_host_task_marks.cpp`: a host task beside the lanes is found by its number until it has
   ended.
 - `test_command_times.cpp`: what the marks, the work of the host, a failed mark and a command that
   never ran say about the times.
-- `test_retired_queues.cpp`: a queue nobody holds ends after its commands, and blocks nobody.
+- `test_retired_objects.cpp`: a queue nobody holds ends after its commands, and blocks nobody.
+- `compile_drainable.cpp`: what retires is destroyed through its interface.
 - `compile_empty_command.cpp`: the empty command is a command.
 - `compile_mark_list.cpp`: the list of marks is the one dependencies point to.
 

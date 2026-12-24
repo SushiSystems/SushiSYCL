@@ -8,7 +8,8 @@ program.
 | `shared_queue.hpp` | `SharedQueue`, which counts its shares and spreads commands over its lanes |
 | `queue_lane.hpp` | `QueueLane`, an in-order queue with the marks made for its events |
 | `host_task_marks.hpp` | `HostTaskMarks`, the ends of the host tasks beside the lanes |
-| `retired_queues.hpp` | `RetiredQueues`, where a queue nobody holds finishes its commands |
+| `drainable.hpp` | `Drainable`, an object the device may still use when nobody holds it |
+| `retired_objects.hpp` | `RetiredObjects`, where queues and graphs nobody holds finish |
 | `empty_command.hpp` | `EmptyCommand`, which does nothing and names a point in the order |
 | `command_times.hpp` | `CommandTimes`, when one command was given, began and ended |
 | `mark_list.hpp` | `MarkList`, marks a command waits for beside the events it names |
@@ -54,6 +55,17 @@ Each lane has a `QueueScratch`, memory its kernels use one after the other. `iss
 to the caller together with the lane's queue, under the lock of the queue, so no other thread can
 put a kernel or a larger memory between the two.
 
+## Recording
+
+A queue may have a `QueueRecorder` (`modules/api/graph_recording/`), which gets its commands in
+place of the device. Whoever gives the queue a command asks `recorder()` for it first; without one
+that is an atomic read. A queue has one recorder at a time, and `last_recorder()` finds the one
+before, so that an in-order queue can go on in the same graph.
+
+A recorded command has not been given to the device. A wait for one, a command behind one and
+`wait_for_all` while the queue records return `Status::GraphMisuse`. A queue made with
+`QueueSettings::only_records` has no lane and opens no stream.
+
 ## Events
 
 A command's name is its lane and its number there. No marker is recorded for it until somebody waits
@@ -82,7 +94,7 @@ when the queue ends is logged as one `ERROR` line.
 
 ## End
 
-The last share of a queue hands it to `RetiredQueues`. A queue whose commands have ended is
+The last share of a queue hands it to `RetiredObjects`. A queue whose commands have ended is
 destroyed at once; another one is destroyed when a later queue is made or ends. Letting go of a
 queue blocks nobody. The list of the process is never destroyed, so the end of the program waits for
 no queue: a program that needs its last commands waits for them itself.

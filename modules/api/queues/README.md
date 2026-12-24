@@ -6,6 +6,7 @@
 | --- | --- |
 | `queue.hpp` | `sycl::queue`, with its shortcuts for kernels, copies and fills |
 | `handler.hpp` | `sycl::handler`, which takes the one command of a command group |
+| `graph_state.hpp` | The names of the graphs a queue launches |
 | `queue_properties.hpp` | `property::queue::in_order` and `property::queue::enable_profiling` |
 | `queue_commands.hpp` | `QueueCommands`, which gives one command and returns its event |
 | `command_slot.hpp` | `CommandSlot`, where a command group keeps its command until it returns |
@@ -43,6 +44,17 @@ events behind those. An empty list holds nothing. `SYCL_EXT_ONEAPI_ENQUEUE_BARRI
 `modules/extension/imported_resources/`, whose header a program includes to call them. Both end in
 `QueueCommands::use_semaphore`, which refuses an out-of-order queue with `errc::invalid`, and in the
 exported `issue_semaphore`, which reaches the capability of the device's context.
+
+## Graphs
+
+While a graph records the queue (`modules/extension/oneapi_graph/`), the exported functions give a
+command to its `QueueRecorder` in place of the device, and the event names a node of the graph. A
+host task, a command with accessors, a semaphore, a launch whose groups wait for each other and a
+launch of a graph are refused with `errc::invalid`. A queue made with `QueueRequest::only_records`
+belongs to a graph and never reaches the device.
+
+`ext_oneapi_graph` of `queue` and `handler` launches a graph. It is declared here and defined in the
+extension. It ends in `QueueCommands::launch_graph` and the exported `issue_graph`.
 
 ## Times
 
@@ -113,10 +125,11 @@ One or more objects of `sycl::reduction` may stand between the extent and the ke
 which the kernels of the lane use one after the other.
 
 `prefetch` and `mem_advise` are hints, and no backend acts on them: they end behind what they depend
-on. Kernel bundles are not declared yet.
+on.
 
-The module depends on `access_modes`, `accessors`, `buffer_requests`, `buffers`, `commands`,
-`devices`, `event_tickets`, `events`, `exceptions`, `index_space`, `item_shapes`, `launch`,
-`launch_options`, `memory_commands`, `memory_spaces`, `properties`, `reduction`, `status` and
-`version`, and its sources on `backend_interface`, `device_info`, `library_boundary`, `logging`,
-`runtime_root`, `shared_queue`, `submission` and `usm`.
+The module depends on `access_modes`, `accessors`, `buffers`, `commands`,
+`devices`, `event_tickets`, `events`, `exceptions`, `index_space`, `item_shapes`, `kernel_bundles`,
+`launch`, `launch_options`, `memory_commands`, `memory_spaces`, `properties`, `reduction`, `status`
+and `version`, and its sources on `backend_interface`, `device_info`, `external_resources`, `graph`,
+`graph_recording`, `group_progress`, `host_tasks`, `library_boundary`, `logging`, `runtime_root`,
+`shared_graphs`, `shared_queue`, `submission` and `usm`.

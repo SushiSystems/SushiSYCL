@@ -35,7 +35,9 @@ namespace SushiSYCL::Api
     /// @brief Says what a new queue does with its commands.
     struct QueueRequest
     {
-            bool is_in_order = false; /**< Says whether they run one after the other. */
-            bool is_timed = false;    /**< Says whether it notes when they ran. */
+            bool is_in_order = false;  /**< Says whether they run one after the other. */
+            bool is_timed = false;     /**< Says whether it notes when they ran. */
+            bool only_records = false; /**< Says whether every command goes to a graph, so that it
+                                          opens nothing on the device. */
     };
 } // namespace SushiSYCL::Api

@@ -73,6 +73,13 @@ TEST(Small_DeviceFlag, TellsTheKindFromTheDevicesKind)
     EXPECT_FALSE(ask_flag(device, K_ASPECT_ACCELERATOR).value());
 }
 
+TEST(Small_DeviceFlag, SaysThatGraphsRunOnADeviceThatDoesNotKnowThem)
+{
+    const SmallGpu device;
+    EXPECT_TRUE(ask_flag(device, K_ASPECT_GRAPH).value());
+    EXPECT_TRUE(ask_flag(device, K_ASPECT_LIMITED_GRAPH).value());
+}
+
 TEST(Small_DeviceFlag, LeavesOtherQuestionsToTheDevice)
 {
     const SmallGpu device;

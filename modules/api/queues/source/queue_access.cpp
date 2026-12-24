@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -44,13 +45,16 @@
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/external_resources/external_semaphore.hpp>
 #include <SushiSYCL/external_resources/semaphore_commands.hpp>
+#include <SushiSYCL/graph/graph_launch_command.hpp>
+#include <SushiSYCL/graph_recording/queue_recorder.hpp>
 #include <SushiSYCL/group_progress/cooperative_launch_commands.hpp>
 #include <SushiSYCL/library_boundary/at_boundary.hpp>
 #include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/runtime_root/process_runtime.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
 #include <SushiSYCL/shared_queue/empty_command.hpp>
-#include <SushiSYCL/shared_queue/retired_queues.hpp>
+#include <SushiSYCL/shared_graphs/shared_executable.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status_name.hpp>
@@ -60,6 +64,7 @@
 #include <SushiSYCL/usm/usm_heap.hpp>
 
 #include "group_launch.hpp"
+#include "lent_launch.hpp"
 #include "met_needs.hpp"
 #include "program_task.hpp"
 #include "queues_log_category.hpp"
@@ -72,9 +77,9 @@ namespace SushiSYCL::Api
     {
         /// @brief Returns the place where the queues of the process finish; it is never destroyed,
         /// as the runtime behind them is not.
-        RetiredQueues& retired_queues()
+        RetiredObjects& retired_queues()
         {
-            static RetiredQueues* const queues = new RetiredQueues;
+            static RetiredObjects* const queues = new RetiredObjects;
             return *queues;
         }
 
@@ -119,29 +124,13 @@ namespace SushiSYCL::Api
             return is_unified && is_unified.value() && takes_any && takes_any.value();
         }
 
-        /// @brief Gives the kernel object of @p request the memory it asks for.
-        Status lend_scratch(const LaunchRequest& request, Runtime::QueueScratch& scratch)
-        {
-            if (request.scratch.place == nullptr)
-            {
-                return Status::Ok;
-            }
-            const Result<Runtime::ScratchBlock> block =
-                scratch.reserve(request.scratch.size.counters, request.scratch.size.bytes);
-            if (block)
-            {
-                request.scratch.place(request.argument,
-                                      {block.value().counters, block.value().bytes});
-            }
-            return block.status();
-        }
-
         /// @brief Returns how a queue made for @p request treats its commands.
         QueueSettings settings_of(const QueueRequest& request) noexcept
         {
             return {request.is_in_order ? QueueOrder::InOrder : QueueOrder::OutOfOrder,
                     request.is_timed ? Runtime::MarkerTiming::Timed
-                                     : Runtime::MarkerTiming::Untimed};
+                                     : Runtime::MarkerTiming::Untimed,
+                    request.only_records};
         }
     } // namespace
 
@@ -161,7 +150,7 @@ namespace SushiSYCL::Api
                                {
                                    return heap.status();
                                }
-                               RetiredQueues& retired = retired_queues();
+                               RetiredObjects& retired = retired_queues();
                                retired.collect();
                                const Result<SharedQueue*> created = SharedQueue::create(
                                    {context.value(), heap.value(), device->backend().number(),
@@ -211,26 +200,32 @@ namespace SushiSYCL::Api
                 {
                     return Status::InvalidGroupSize;
                 }
-                const auto issue = [&](const auto& command)
+                if (!request.runs_together)
                 {
                     return issue_through(
                         queue,
-                        [&](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
+                        [&](auto& lane, auto& scratch) -> Status
                         {
-                            const Status lent = lend_scratch(request, scratch);
-                            return lent == Status::Ok ? lane.issue(command) : lent;
+                            return issue_lent(request, lane, scratch,
+                                              Runtime::LaunchCommand{launch});
                         },
                         dependencies, ticket, times);
-                };
-                if (!request.runs_together)
-                {
-                    return issue(Runtime::LaunchCommand{launch});
                 }
                 const Result<Runtime::CooperativeLaunchCapability*> cooperation =
                     find_cooperation(*device.context, launch);
-                return cooperation
-                           ? issue(Runtime::CooperativeLaunchCommand{*cooperation.value(), launch})
-                           : cooperation.status();
+                if (!cooperation)
+                {
+                    return cooperation.status();
+                }
+                return issue_through(
+                    queue,
+                    [&](Runtime::InOrderQueue& lane, Runtime::QueueScratch& scratch)
+                    {
+                        return issue_lent(
+                            request, lane, scratch,
+                            Runtime::CooperativeLaunchCommand{*cooperation.value(), launch});
+                    },
+                    dependencies, ticket, times);
             });
     }
 
@@ -252,19 +247,19 @@ namespace SushiSYCL::Api
                           const Dependencies& dependencies, EventTicket& ticket,
                           CommandTimes*& times) noexcept
     {
-        return at_boundary(
-            "a copy of rows",
-            [&]
-            {
-                const RowCopy copy(destination, destination_rows, source, source_rows);
-                return issue_through(
-                    queue,
-                    [&copy](Runtime::InOrderQueue& lane, Runtime::QueueScratch& /*scratch*/)
-                    {
-                        return copy.issue(lane);
-                    },
-                    dependencies, ticket, times);
-            });
+        return at_boundary("a copy of rows",
+                           [&]
+                           {
+                               const RowCopy copy(destination, destination_rows, source,
+                                                  source_rows);
+                               return issue_through(
+                                   queue,
+                                   [&copy](auto& lane, auto& /*scratch*/) -> Status
+                                   {
+                                       return copy.issue(lane);
+                                   },
+                                   dependencies, ticket, times);
+                           });
     }
 
     Status issue_set(SharedQueue& queue, void* destination, SetElement element, std::size_t count,
@@ -327,15 +322,32 @@ namespace SushiSYCL::Api
                 }
                 const Runtime::ImportedSemaphore semaphore{use.semaphore};
                 return use.action == SemaphoreAction::Wait
-                           ? issue_command(
+                           ? issue_on_device(
                                  queue,
                                  Runtime::SemaphoreWaitCommand{*semaphores, semaphore, use.value},
                                  dependencies, ticket, times)
-                           : issue_command(
+                           : issue_on_device(
                                  queue,
                                  Runtime::SemaphoreSignalCommand{*semaphores, semaphore, use.value},
                                  dependencies, ticket, times);
             });
+    }
+
+    Status issue_graph(SharedQueue& queue, SharedExecutable& graph,
+                       const Dependencies& dependencies, EventTicket& ticket,
+                       CommandTimes*& times) noexcept
+    {
+        return at_boundary("a launch of a graph",
+                           [&]
+                           {
+                               return graph.launch_on(
+                                   queue, dependencies, ticket,
+                                   [&](const Runtime::GraphLaunchCommand& command,
+                                       const Dependencies& behind, EventTicket& given)
+                                   {
+                                       return issue_on_device(queue, command, behind, given, times);
+                                   });
+                           });
     }
 
     Status issue_barrier(SharedQueue& queue, BarrierKind kind, const Dependencies& dependencies,
@@ -348,6 +360,11 @@ namespace SushiSYCL::Api
             "a barrier",
             [&]
             {
+                if (const std::shared_ptr<QueueRecorder> recorder = queue.recorder())
+                {
+                    times = nullptr;
+                    return recorder->block(reach == BarrierReach::Everything, dependencies, ticket);
+                }
                 return issue_timed(
                     queue,
                     [&](const auto& give)

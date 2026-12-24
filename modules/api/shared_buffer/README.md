@@ -32,9 +32,9 @@ earlier user, and whether it has ended. Its tests drive it with numbers.
 ## Transfers
 
 A transfer to a device runs in the lane of the command that needs the data. A transfer from a device
-goes to a lane beside the commands of the queue that wrote the data, behind the writer alone. Between
-two devices the data goes by way of the host. Memory of the program that nobody may write is a memory
-of its own, from which the host's copy is made at the first need.
+goes to a lane beside the commands of the queue that wrote the data, behind the writer alone.
+Between two devices the data goes by way of the host. Memory of the program that nobody may write is
+a memory of its own, from which the host's copy is made at the first need.
 
 ## Threads
 
@@ -44,14 +44,19 @@ replaces are let go of after the buffers are unlocked.
 
 ## Memory
 
-The copy on a device stays until the buffer ends. A buffer whose last share is gone is destroyed once
-its commands have ended: at once, or when a later buffer comes or goes. When an allocation for a
-buffer finds no memory, `RetiredBuffers::collect_all` waits for the commands of those buffers and the
-allocation is tried once more. It leaves out a buffer whose commands wait for the host, which may be
-the calling thread. The list of the process is never destroyed, so the end of a program waits for no
-buffer.
+The copy on a device stays until the buffer ends. A buffer whose last share is gone is destroyed
+once its commands have ended: at once, or when a later buffer comes or goes. When an allocation for
+a buffer finds no memory, `RetiredBuffers::collect_all` waits for the commands of those buffers and
+the allocation is tried once more. It leaves out a buffer whose commands wait for the host, which
+may be the calling thread. The list of the process is never destroyed, so the end of a program waits
+for no buffer.
 
 The rules behind this are in `docs/design/API/BUFFERS.md`.
+
+## Recording
+
+A command with accessors is refused with `Status::GraphMisuse` while its queue records into a graph:
+its order and its transfers are worked out for one submission, and a graph is launched many times.
 
 The module depends on `buffer_requests`, `event_tickets`, `shared_queue`, `status`, `submission` and
 `usm`, and its sources on `backend_interface` and `logging`. The tests are in

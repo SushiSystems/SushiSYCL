@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_retired_queues.cpp                                                */
+/* open_graph.cpp                                                         */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,37 +22,41 @@
 /**************************************************************************/
 
 /**
- * @file test_retired_queues.cpp
- * @brief Tests that a queue nobody holds ends after its commands.
+ * @file open_graph.cpp
+ * @brief Implements OpenGraph.
  * @author Mustafa Garip
- * @see tests/api/shared_queue/README.md
+ * @see modules/api/graph_recording/README.md
  */
 
-#include <SushiSYCL/shared_queue/retired_queues.hpp>
+#include <SushiSYCL/graph_recording/open_graph.hpp>
 
-#include <gtest/gtest.h>
+#include <atomic>
 
-#include "recorded_shared_queue.hpp"
-
-using SushiSYCL::Api::QueueOrder;
-
-TEST(Small_RetiredQueues, KeepAQueueUntilItsCommandsHaveEnded)
+namespace SushiSYCL::Api
 {
-    RecordedSharedQueue queue(QueueOrder::InOrder);
-    static_cast<void>(queue.copy_behind());
-    queue.let_go();
-    EXPECT_EQ(queue.ends(), 0);
-    EXPECT_EQ(queue.recording().waits, 0);
-    queue.retired().collect();
-    EXPECT_EQ(queue.ends(), 0);
-    queue.recording().is_reached = true;
-    queue.retired().collect();
-    EXPECT_EQ(queue.ends(), 1);
-}
+    namespace
+    {
+        /// @brief Returns a number for a graph; numbers come round after 2 billion graphs.
+        std::uint32_t next_number() noexcept
+        {
+            constexpr std::uint32_t K_NUMBER_BITS = 0x7fffffff;
+            static std::atomic<std::uint32_t> given{0};
+            return given.fetch_add(1, std::memory_order_relaxed) & K_NUMBER_BITS;
+        }
+    } // namespace
 
-TEST(Small_RetiredQueues, EndAQueueWithoutCommandsAtOnce)
-{
-    RecordedSharedQueue queue(QueueOrder::OutOfOrder);
-    queue.let_go();
-    EXPECT_EQ(queue.ends(), 1);
-}
+    OpenGraph::OpenGraph() noexcept : number_(next_number())
+    {
+    }
+
+    std::uint32_t OpenGraph::number() const noexcept
+    {
+        return number_;
+    }
+
+    Runtime::Graph OpenGraph::copy() const
+    {
+        const std::scoped_lock lock(mutex_);
+        return graph_;
+    }
+} // namespace SushiSYCL::Api

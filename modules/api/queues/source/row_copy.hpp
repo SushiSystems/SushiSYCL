@@ -31,10 +31,13 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
+#include <optional>
 
+#include <SushiSYCL/backend_interface/strided_copy.hpp>
 #include <SushiSYCL/queues/byte_rows.hpp>
 #include <SushiSYCL/status/status.hpp>
-#include <SushiSYCL/submission/in_order_queue.hpp>
+#include <SushiSYCL/submission/stream_commands.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -48,13 +51,31 @@ namespace SushiSYCL::Api
             RowCopy(void* destination, const ByteRows& destination_rows, const void* source,
                     const ByteRows& source_rows) noexcept;
 
-            /// @brief Issues the copies in @p queue, one after the other.
+            /// @brief Issues the copies in @p lane, one after the other.
             /// @return The first failure.
-            [[nodiscard]] Status issue(Runtime::InOrderQueue& queue) const;
+            template <typename Lane>
+            [[nodiscard]] Status issue(Lane& lane) const
+            {
+                if (const std::optional<Runtime::StridedCopy> copy = as_one_copy())
+                {
+                    return lane.issue(Runtime::StridedCopyCommand{*copy});
+                }
+                return give_pieces(
+                    [&lane](const Runtime::CopyCommand& piece) -> Status
+                    {
+                        return lane.issue(piece);
+                    });
+            }
 
         private:
-            /// @brief Issues a copy for each stretch of bytes that has no gap on either side.
-            [[nodiscard]] Status issue_pieces(Runtime::InOrderQueue& queue) const;
+            /// @brief Returns the one command that does it, or nothing if the rows differ or have no
+            /// gap.
+            [[nodiscard]] std::optional<Runtime::StridedCopy> as_one_copy() const noexcept;
+
+            /// @brief Calls @p give with a copy for each stretch of bytes that has no gap on either
+            /// side.
+            [[nodiscard]] Status
+            give_pieces(const std::function<Status(const Runtime::CopyCommand&)>& give) const;
 
             void* destination_;
             const void* source_;

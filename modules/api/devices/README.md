@@ -32,8 +32,9 @@ struct name : TextQuestion<name>
 `device::get_info` takes any such type and stays as it is. A question the backend has no answer to
 throws `errc::invalid`.
 
-`aspect::cpu`, `aspect::gpu` and `aspect::accelerator` follow from the kind of the device, and the runtime
-answers these three (`modules/runtime/backend_interface/`, `ask_flag`), a backend the others.
+`aspect::cpu`, `aspect::gpu` and `aspect::accelerator` follow from the kind of the device, and
+`aspect::ext_oneapi_graph` and `aspect::ext_oneapi_limited_graph` hold on every device. The runtime
+answers these five (`modules/runtime/backend_interface/`, `ask_flag`), a backend the others.
 
 The aspects named `ext_intel_*` say which questions of `modules/extension/intel_descriptors/` a
 device answers. `device::ext_oneapi_architecture_is` is declared here and defined in

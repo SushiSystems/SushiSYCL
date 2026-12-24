@@ -32,9 +32,6 @@
 
 #include <algorithm>
 
-#include <SushiSYCL/backend_interface/strided_copy.hpp>
-#include <SushiSYCL/submission/stream_commands.hpp>
-
 namespace SushiSYCL::Api
 {
     namespace
@@ -136,13 +133,13 @@ namespace SushiSYCL::Api
         }
     }
 
-    Status RowCopy::issue(Runtime::InOrderQueue& queue) const
+    std::optional<Runtime::StridedCopy> RowCopy::as_one_copy() const noexcept
     {
         const bool has_same_rows = source_rows_.row_size == destination_rows_.row_size &&
                                    source_rows_.row_count == destination_rows_.row_count;
         if (!has_same_rows || is_single(source_rows_))
         {
-            return issue_pieces(queue);
+            return std::nullopt;
         }
         Runtime::StridedCopy copy;
         copy.destination = destination_;
@@ -154,17 +151,18 @@ namespace SushiSYCL::Api
         copy.destination_slice_stride = destination_rows_.slice_stride;
         copy.source_row_stride = source_rows_.row_stride;
         copy.source_slice_stride = source_rows_.slice_stride;
-        return queue.issue(Runtime::StridedCopyCommand{copy});
+        return copy;
     }
 
-    Status RowCopy::issue_pieces(Runtime::InOrderQueue& queue) const
+    Status
+    RowCopy::give_pieces(const std::function<Status(const Runtime::CopyCommand&)>& give) const
     {
         RowCursor to(destination_rows_);
         RowCursor from(source_rows_);
         for (std::size_t rest = size_of(source_rows_); rest != 0;)
         {
             const std::size_t size = std::min({rest, to.stretch(), from.stretch()});
-            const Status issued = queue.issue(
+            const Status issued = give(
                 Runtime::CopyCommand{static_cast<std::byte*>(destination_) + to.offset(),
                                      static_cast<const std::byte*>(source_) + from.offset(), size});
             if (issued != Status::Ok)

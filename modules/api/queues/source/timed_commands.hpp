@@ -30,11 +30,16 @@
 
 #pragma once
 
+#include <memory>
+#include <type_traits>
 #include <utility>
 
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/events/times_share.hpp>
+#include <SushiSYCL/graph/graph_stream.hpp>
+#include <SushiSYCL/graph_recording/queue_recorder.hpp>
 #include <SushiSYCL/host_tasks/host_tasks.hpp>
+#include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/shared_queue/command_times.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/status/result.hpp>
@@ -45,6 +50,7 @@
 #include <SushiSYCL/usm/queue_scratch.hpp>
 
 #include "program_task.hpp"
+#include "queues_log_category.hpp"
 #include "timed_task.hpp"
 
 namespace SushiSYCL::Api
@@ -73,12 +79,54 @@ namespace SushiSYCL::Api
         return given;
     }
 
-    /// @brief Lets @p give issue a command, and in a timed queue between two marks whose times
-    /// @p times gets.
+    /// @brief Logs that a command has no place in a graph.
+    /// @return `Status::GraphMisuse`.
+    inline Status refuse_in_a_graph()
+    {
+        SY_LOG_ERROR(K_QUEUES_LOG_CATEGORY,
+                     "a graph holds kernels, copies, fills and barriers alone; the command is "
+                     "refused while its queue records");
+        return Status::GraphMisuse;
+    }
+
+    /// @brief Lets @p give add its command to the graph of @p recorder, and refuses one that only
+    /// takes a lane of a device.
+    template <typename Give>
+    Status record_through(QueueRecorder& recorder, const Give& give,
+                          const Dependencies& dependencies, EventTicket& ticket)
+    {
+        if constexpr (std::is_invocable_r_v<Status, const Give&, Runtime::GraphStream&,
+                                            Runtime::GraphStream&>)
+        {
+            return recorder.record(
+                [&give](Runtime::GraphStream& stream)
+                {
+                    return give(stream, stream);
+                },
+                dependencies, ticket);
+        }
+        else
+        {
+            return refuse_in_a_graph();
+        }
+    }
+
+    /**
+     * @brief Lets @p give issue a command, and in a timed queue between two marks whose times
+     *        @p times gets.
+     *
+     * While the queue records, @p give gets the stream of the graph as its lane and as its memory
+     * if it takes one.
+     */
     template <typename Give>
     Status issue_through(SharedQueue& queue, const Give& give, const Dependencies& dependencies,
                          EventTicket& ticket, CommandTimes*& times)
     {
+        if (const std::shared_ptr<QueueRecorder> recorder = queue.recorder())
+        {
+            times = nullptr;
+            return record_through(*recorder, give, dependencies, ticket);
+        }
         return issue_timed(
             queue,
             [&](const auto& timed)
@@ -88,11 +136,27 @@ namespace SushiSYCL::Api
             give, times);
     }
 
-    /// @brief Gives @p command to a lane, as `issue_through` does.
+    /// @brief Gives @p command to a lane or to a graph, as `issue_through` does.
+    /// @pre The command asks its stream alone for what it does.
     template <Runtime::HoldableCommand Issued>
     Status issue_command(SharedQueue& queue, const Issued& command,
                          const Dependencies& dependencies, EventTicket& ticket,
                          CommandTimes*& times)
+    {
+        return issue_through(
+            queue,
+            [&command](auto& lane, auto& /*scratch*/) -> Status
+            {
+                return lane.issue(command);
+            },
+            dependencies, ticket, times);
+    }
+
+    /// @brief Gives @p command, which needs a stream of its backend, to a lane.
+    template <Runtime::HoldableCommand Issued>
+    Status issue_on_device(SharedQueue& queue, const Issued& command,
+                           const Dependencies& dependencies, EventTicket& ticket,
+                           CommandTimes*& times)
     {
         return issue_through(
             queue,
@@ -109,6 +173,10 @@ namespace SushiSYCL::Api
                                   CommandTimes*& times)
     {
         times = nullptr;
+        if (queue.recorder() != nullptr)
+        {
+            return refuse_in_a_graph();
+        }
         if (!queue.is_timed())
         {
             return queue.run_on_host(tasks, std::move(task), dependencies, ticket);

@@ -33,12 +33,25 @@
 #include <algorithm>
 #include <functional>
 
+#include <SushiSYCL/logging/log.hpp>
+#include <SushiSYCL/shared_queue/shared_queue.hpp>
+
+#include "shared_buffer_log_category.hpp"
+
 namespace SushiSYCL::Api
 {
     Result<std::unique_ptr<CommandAccesses>>
     CommandAccesses::begin(SharedQueue& queue, std::span<const BufferAccess> accesses,
                            const Dependencies& others)
     {
+        if (!accesses.empty() && queue.recorder() != nullptr)
+        {
+            SY_LOG_ERROR(K_SHARED_BUFFER_LOG_CATEGORY,
+                         "a graph cannot keep up with a buffer, whose memory moves; a command with "
+                         "{} accessors is refused while its queue records",
+                         accesses.size());
+            return Status::GraphMisuse;
+        }
         std::unique_ptr<CommandAccesses> made(new CommandAccesses(queue, accesses));
         if (const Status prepared = made->prepare(others); prepared != Status::Ok)
         {

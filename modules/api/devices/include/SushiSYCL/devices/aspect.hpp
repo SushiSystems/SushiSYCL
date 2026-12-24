@@ -71,6 +71,8 @@ namespace sycl
             ext_intel_device_id,                  /**< It tells the number of its model. */
             ext_oneapi_external_memory_import,    /**< It takes memory of Vulkan. */
             ext_oneapi_external_semaphore_import, /**< It takes semaphores of Vulkan. */
+            ext_oneapi_graph,                     /**< Its graphs take other commands later. */
+            ext_oneapi_limited_graph,             /**< It launches graphs. */
         };
     } // namespace sushisycl_v0
 } // namespace sycl
@@ -111,6 +113,8 @@ namespace SushiSYCL::Api
         "aspect::ext_intel_device_id",
         "aspect::ext_oneapi_external_memory_import",
         "aspect::ext_oneapi_external_semaphore_import",
+        "aspect::ext_oneapi_graph",
+        "aspect::ext_oneapi_limited_graph",
     };
 
     /// @brief Counts the aspects.
@@ -118,7 +122,6 @@ namespace SushiSYCL::Api
         sizeof(K_ASPECT_QUERIES) / sizeof(K_ASPECT_QUERIES[0]);
 
     static_assert(K_ASPECT_COUNT ==
-                      static_cast<std::size_t>(sycl::aspect::ext_oneapi_external_semaphore_import) +
-                          1,
+                      static_cast<std::size_t>(sycl::aspect::ext_oneapi_limited_graph) + 1,
                   "Every aspect has its question.");
 } // namespace SushiSYCL::Api

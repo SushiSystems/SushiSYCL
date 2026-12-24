@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* retired_queues.hpp                                                     */
+/* test_open_graph.cpp                                                    */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,44 +22,39 @@
 /**************************************************************************/
 
 /**
- * @file retired_queues.hpp
- * @brief Declares the place where queues nobody holds finish their commands.
+ * @file test_open_graph.cpp
+ * @brief Tests that a graph under construction has a number and can be copied.
  * @author Mustafa Garip
- * @see modules/api/shared_queue/README.md
+ * @see tests/api/graph_recording/README.md
  */
 
-#pragma once
+#include <SushiSYCL/graph_recording/open_graph.hpp>
 
-#include <memory>
-#include <mutex>
-#include <vector>
+#include <gtest/gtest.h>
 
-#include <SushiSYCL/shared_queue/shared_queue.hpp>
+#include <SushiSYCL/graph/graph_node.hpp>
 
-namespace SushiSYCL::Api
+using SushiSYCL::Api::OpenGraph;
+using namespace SushiSYCL::Runtime;
+
+TEST(Small_OpenGraph, HasANumberOfItsOwn)
 {
-    /// @brief Destroys a queue once its commands have ended, so that letting go of a queue blocks
-    /// nobody; any thread may call it.
-    class RetiredQueues final
+    const OpenGraph first;
+    const OpenGraph second;
+    EXPECT_NE(first.number(), second.number());
+    EXPECT_EQ(first.number() >> 31, 0U);
+}
+
+TEST(Small_OpenGraph, IsCopiedAsItIsAtThatMoment)
+{
+    OpenGraph open;
+    const auto add_node = [](Graph& graph)
     {
-        public:
-            RetiredQueues() = default;
-            RetiredQueues(const RetiredQueues&) = delete;
-            RetiredQueues& operator=(const RetiredQueues&) = delete;
-            RetiredQueues(RetiredQueues&&) = delete;
-            RetiredQueues& operator=(RetiredQueues&&) = delete;
-
-            /// @brief Waits for the queues that are left.
-            ~RetiredQueues() = default;
-
-            /// @brief Takes @p queue, and destroys it at once when its commands have ended.
-            void retire(std::unique_ptr<SharedQueue> queue) noexcept;
-
-            /// @brief Destroys the queues whose commands have ended since.
-            void collect() noexcept;
-
-        private:
-            std::mutex mutex_;
-            std::vector<std::unique_ptr<SharedQueue>> queues_;
+        return graph.add(EmptyNode{}, {});
     };
-} // namespace SushiSYCL::Api
+    EXPECT_EQ(open.change(add_node), 0U);
+    const Graph copy = open.copy();
+    EXPECT_EQ(open.change(add_node), 1U);
+    EXPECT_EQ(copy.nodes().size(), 1U);
+    EXPECT_EQ(open.copy().nodes().size(), 2U);
+}

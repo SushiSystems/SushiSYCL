@@ -2,7 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-24 — oneapi_graph: Added `command_graph`, which records commands, launches them as one and takes other ones later (`modules/extension/oneapi_graph/`).
+- 2026-12-24 — queues: Added `ext_oneapi_graph` to `queue` and `handler`, and queues whose commands a graph gets in place of the device (`modules/api/queues/`).
 - 2026-12-24 — devices: Fixed `device_has<aspect::gpu>` and its like, which refused a kernel on a device of that very kind (`modules/api/queues/`).
+- 2026-12-24 — devices: Added the aspects `ext_oneapi_graph` and `ext_oneapi_limited_graph`, which every device has (`modules/api/devices/`).
 - 2026-12-24 — graph: Added graphs of commands, which any backend can run, and the interface of those with graphs of their own (`modules/runtime/graph/`).
 - 2026-12-24 — status: Added `GraphMisuse`, for a call a graph does not allow (`modules/foundation/status/`).
 - 2026-12-24 — imported_resources: Added memory and semaphores of Vulkan in a queue, by the calls of the oneAPI extension for bindless images (`modules/extension/imported_resources/`).

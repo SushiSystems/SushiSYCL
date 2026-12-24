@@ -133,7 +133,7 @@ Device information:
 | UUID, PCI address | `cuDeviceGetUuid_v2`; the PCI domain, bus and device attributes |
 | Free memory | `cuMemGetInfo` in the primary context |
 | Sub-group sizes | `{32}` |
-| Aspects | `gpu`, `fp16`, `fp64`, `atomic64`, the three USM allocation aspects, `ext_oneapi_graph`, `ext_oneapi_external_memory_import`; concurrent shared access only where the device attribute says so |
+| Aspects | `gpu`, `fp16`, `fp64`, `atomic64`, the three USM allocation aspects, `ext_oneapi_external_memory_import`; concurrent shared access only where the device attribute says so |
 
 The declarations are in `driver_api.hpp` of the internal module `backend/cuda`. It holds only the
 types, enumerators and functions the plugin calls, as driver API 12.0 states them, in the manner of
@@ -194,7 +194,7 @@ its own against `cuda.h`.
 | Buffers | The host's copy, so a buffer over a host pointer runs in place without a transfer (API, page BUFFERS) |
 | Profiling | The stream reads `std::chrono::steady_clock` when it reaches a timed marker |
 | Sub-group sizes | `{32}`, as on the GPU, so a kernel tuned for warps behaves the same |
-| Aspects | `cpu`, `fp16`, `fp64`, `atomic64`, the USM aspects, `host_unified_memory`, `ext_oneapi_graph` |
+| Aspects | `cpu`, `fp16`, `fp64`, `atomic64`, the USM aspects, `host_unified_memory` |
 
 The pool has one thread per hardware thread. The host invoker is a template instantiated in the
 consumer's binary, so the compiler sees the kernel body inside the chunk loop and can vectorise it;

@@ -33,7 +33,7 @@
 #include <cstddef>
 
 #include <SushiSYCL/recording_backend/recording_context.hpp>
-#include <SushiSYCL/shared_queue/retired_queues.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 #include <SushiSYCL/usm/usm_heap.hpp>
@@ -95,7 +95,7 @@ class RecordedSharedQueue final
         }
 
         /// @brief Returns where the queue goes when nobody holds it.
-        SushiSYCL::Api::RetiredQueues& retired() noexcept
+        SushiSYCL::Api::RetiredObjects& retired() noexcept
         {
             return retired_;
         }
@@ -137,6 +137,6 @@ class RecordedSharedQueue final
         SushiSYCL::RecordingBackend::RecordingContext context_;
         SushiSYCL::Runtime::UsmHeap heap_{context_};
         int ends_ = 0;
-        SushiSYCL::Api::RetiredQueues retired_;
+        SushiSYCL::Api::RetiredObjects retired_;
         SushiSYCL::Api::SharedQueue* queue_;
 };

@@ -74,4 +74,10 @@ namespace SushiSYCL::Runtime
 
     /// @brief Asks whether kernels may use memory of the system allocator.
     inline constexpr DeviceQuery<bool> K_ASPECT_USM_SYSTEM{"aspect::usm_system_allocations"};
+
+    /// @brief Asks whether graphs run on the device and take other commands later.
+    inline constexpr DeviceQuery<bool> K_ASPECT_GRAPH{"aspect::ext_oneapi_graph"};
+
+    /// @brief Asks whether graphs run on the device.
+    inline constexpr DeviceQuery<bool> K_ASPECT_LIMITED_GRAPH{"aspect::ext_oneapi_limited_graph"};
 } // namespace SushiSYCL::Runtime

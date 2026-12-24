@@ -90,9 +90,11 @@ set(SUSHISYCL_MODULE_TIERS
     math                api
     device_copyable     api
     event_tickets       api
+    graph_recording     api
     devices             api
     shared_queue        api
     events              api
+    shared_graphs       api
     access_modes        api
     buffer_requests     api
     shared_buffer       api
@@ -111,6 +113,7 @@ set(SUSHISYCL_MODULE_TIERS
     forward_progress    extension
     peer_memory         extension
     imported_resources  extension
+    oneapi_graph        extension
     spec_headers        umbrella)
 
 # Consumer, then dependency: the edges allowed between two modules of one tier.
@@ -260,7 +263,14 @@ set(SUSHISYCL_SAME_TIER_EDGES
     peer_access         backend_interface
     graph               backend_interface
     graph               submission
-    graph               usm)
+    graph               usm
+    graph_recording     event_tickets
+    shared_graphs       event_tickets
+    shared_graphs       events
+    shared_graphs       graph_recording
+    shared_graphs       shared_queue
+    queues              graph_recording
+    queues              shared_graphs)
 
 # Sets <out> to the tier of <module>, or to an empty string for a module the table lacks.
 function(sushisycl_module_tier module out)

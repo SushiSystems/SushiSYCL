@@ -36,8 +36,9 @@
 #include <utility>
 
 #include <SushiSYCL/backend_interface/marker.hpp>
+#include <SushiSYCL/event_tickets/recorded_ticket.hpp>
 #include <SushiSYCL/logging/log.hpp>
-#include <SushiSYCL/shared_queue/retired_queues.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/status/status_name.hpp>
 #include <SushiSYCL/submission/in_order_queue.hpp>
 
@@ -52,11 +53,32 @@ namespace SushiSYCL::Api
         {
             return {dependencies.events, dependencies.count};
         }
+
+        /// @brief Returns whether one of @p dependencies is a command of a graph.
+        bool names_a_graph(const Dependencies& dependencies) noexcept
+        {
+            return std::ranges::any_of(events_of(dependencies),
+                                       [](const EventReference& event)
+                                       {
+                                           return is_recorded(event.ticket);
+                                       });
+        }
+
+        /// @brief Logs that a command of a graph was used outside of it.
+        /// @return `Status::GraphMisuse`.
+        Status refuse_recorded()
+        {
+            SY_LOG_ERROR(
+                K_SHARED_QUEUE_LOG_CATEGORY,
+                "the event of a recorded command means nothing outside its graph; the call "
+                "is refused");
+            return Status::GraphMisuse;
+        }
     } // namespace
 
     Result<SharedQueue*> SharedQueue::create(const QueueDevice& device, QueueSettings settings,
                                              const QueueCallbacks& callbacks,
-                                             RetiredQueues& retired)
+                                             RetiredObjects& retired)
     {
         // The callbacks belong to the queue only once nothing can go wrong any more.
         const QueueCallbacks none{nullptr,
@@ -66,7 +88,8 @@ namespace SushiSYCL::Api
                                   },
                                   nullptr};
         std::unique_ptr<SharedQueue> queue(new SharedQueue(device, settings, none, retired));
-        const std::size_t count = queue->is_in_order() ? 1 : K_LANES;
+        const std::size_t needed = queue->is_in_order() ? 1 : K_LANES;
+        const std::size_t count = settings.only_records ? 0 : needed;
         while (queue->lanes_.size() < count)
         {
             if (const Status added = queue->add_lane(); added != Status::Ok)
@@ -79,7 +102,7 @@ namespace SushiSYCL::Api
     }
 
     SharedQueue::SharedQueue(const QueueDevice& device, QueueSettings settings,
-                             const QueueCallbacks& callbacks, RetiredQueues& retired) noexcept
+                             const QueueCallbacks& callbacks, RetiredObjects& retired) noexcept
         : device_(device), settings_(settings), callbacks_(callbacks), retired_(retired)
     {
     }
@@ -143,9 +166,60 @@ namespace SushiSYCL::Api
         return settings_.timing == Runtime::MarkerTiming::Timed;
     }
 
+    Status SharedQueue::start_recording(std::shared_ptr<QueueRecorder> recorder)
+    {
+        const std::scoped_lock lock(mutex_);
+        if (recorder_ != nullptr && recorder_ != recorder)
+        {
+            SY_LOG_ERROR(K_SHARED_QUEUE_LOG_CATEGORY,
+                         "a queue that records into one graph cannot record into another; the call "
+                         "is refused");
+            return Status::GraphMisuse;
+        }
+        recorder_ = std::move(recorder);
+        last_recorder_ = recorder_;
+        is_recording_.store(true, std::memory_order_release);
+        return Status::Ok;
+    }
+
+    Status SharedQueue::stop_recording(const QueueRecorder& recorder)
+    {
+        const std::scoped_lock lock(mutex_);
+        if (recorder_ != nullptr && recorder_.get() != &recorder)
+        {
+            SY_LOG_ERROR(K_SHARED_QUEUE_LOG_CATEGORY,
+                         "a queue records into another graph than the one that ends its recording; "
+                         "the call is refused");
+            return Status::GraphMisuse;
+        }
+        recorder_ = nullptr;
+        is_recording_.store(false, std::memory_order_release);
+        return Status::Ok;
+    }
+
+    std::shared_ptr<QueueRecorder> SharedQueue::recorder()
+    {
+        if (!is_recording_.load(std::memory_order_acquire))
+        {
+            return nullptr;
+        }
+        const std::scoped_lock lock(mutex_);
+        return recorder_;
+    }
+
+    std::shared_ptr<QueueRecorder> SharedQueue::last_recorder()
+    {
+        const std::scoped_lock lock(mutex_);
+        return last_recorder_.lock();
+    }
+
     Status SharedQueue::run_on_host(Runtime::HostTasks& tasks, Runtime::HostWork work,
                                     const Dependencies& dependencies, EventTicket& ticket)
     {
+        if (names_a_graph(dependencies))
+        {
+            return refuse_recorded();
+        }
         std::vector<Runtime::Mark> behind;
         if (const Status listed = list_others(dependencies, behind); listed != Status::Ok)
         {
@@ -199,6 +273,13 @@ namespace SushiSYCL::Api
 
     Status SharedQueue::wait_for_all()
     {
+        if (is_recording_.load(std::memory_order_acquire))
+        {
+            SY_LOG_ERROR(K_SHARED_QUEUE_LOG_CATEGORY,
+                         "a queue that records into a graph has nothing to wait for; the wait is "
+                         "refused");
+            return Status::GraphMisuse;
+        }
         std::vector<Runtime::Mark> marks;
         {
             const std::scoped_lock lock(mutex_);
@@ -363,8 +444,8 @@ namespace SushiSYCL::Api
         for (const EventReference& event : events_of(dependencies))
         {
             const bool is_in_loose_lane = event.queue == this &&
-                                          event.ticket.lane != EventTicket::K_BESIDE_THE_LANES &&
-                                          event.ticket.lane >= first_loose_lane();
+                                          event.ticket.lane >= first_loose_lane() &&
+                                          event.ticket.lane < lanes_.size();
             if (is_in_loose_lane &&
                 (newest == nullptr || event.ticket.submission > newest->submission))
             {
@@ -438,6 +519,10 @@ namespace SushiSYCL::Api
 
     Result<std::optional<Runtime::Mark>> SharedQueue::mark_behind(const EventTicket& ticket)
     {
+        if (is_recorded(ticket))
+        {
+            return refuse_recorded();
+        }
         return ticket.lane == EventTicket::K_BESIDE_THE_LANES
                    ? host_tasks_.find(ticket.submission)
                    : lanes_[ticket.lane].mark_behind(ticket.sequence);

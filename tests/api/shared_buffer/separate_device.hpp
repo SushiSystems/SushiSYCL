@@ -33,7 +33,7 @@
 #include <memory>
 
 #include <SushiSYCL/backend_interface/context.hpp>
-#include <SushiSYCL/shared_queue/retired_queues.hpp>
+#include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
 #include <SushiSYCL/usm/usm_heap.hpp>
 
@@ -80,6 +80,6 @@ class SeparateDevice final
 
         std::unique_ptr<SushiSYCL::Runtime::Context> context_ = open_host(2);
         SushiSYCL::Runtime::UsmHeap heap_{*context_};
-        SushiSYCL::Api::RetiredQueues retired_;
+        SushiSYCL::Api::RetiredObjects retired_;
         SushiSYCL::Api::SharedQueue* queue_;
 };

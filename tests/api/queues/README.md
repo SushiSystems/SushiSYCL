@@ -36,3 +36,4 @@
 - `compile_byte_rows.cpp`, `compile_region_fill.cpp`: the rows of a block; the kernel of a fill.
 - `compile_host_task_request.cpp`, `compile_queue_request.cpp`: a request is plain data.
 - `compile_queue_properties.cpp`: the properties of a queue.
+- `compile_graph_state.cpp`: a queue names graphs without the module that defines them.

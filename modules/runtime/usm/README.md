@@ -10,7 +10,8 @@ order of a queue.
   one after the other. It grows as commands of the queue and at least doubles, so a steady loop
   allocates nothing. Its counters are 0 when a kernel begins, and each kernel leaves them so.
 - `SushiSYCL/usm/scratch_block.hpp` and `scratch_layout.hpp`: `ScratchBlock`, the counters and the
-  bytes a kernel borrows, and where they lie in one allocation.
+  bytes a kernel borrows, and where they lie in one allocation. The graphs of
+  `modules/runtime/graph/` lend their kernels memory of the same layout.
 - `SushiSYCL/usm/ordered_memory.hpp`: `OrderedMemoryCapability`, for backends whose streams
   allocate and free device memory in their own order.
 

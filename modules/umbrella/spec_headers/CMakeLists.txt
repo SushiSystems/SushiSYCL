@@ -27,6 +27,7 @@ sushisycl_add_module(
         math
         matrix
         memory_spaces
+        oneapi_graph
         peer_memory
         properties
         property_lists

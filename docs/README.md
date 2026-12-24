@@ -99,9 +99,11 @@ lists what is missing.
   [`math`](../modules/api/math/README.md),
   [`device_copyable`](../modules/api/device_copyable/README.md),
   [`event_tickets`](../modules/api/event_tickets/README.md),
+  [`graph_recording`](../modules/api/graph_recording/README.md),
   [`devices`](../modules/api/devices/README.md),
   [`shared_queue`](../modules/api/shared_queue/README.md),
   [`events`](../modules/api/events/README.md),
+  [`shared_graphs`](../modules/api/shared_graphs/README.md),
   [`access_modes`](../modules/api/access_modes/README.md),
   [`buffer_requests`](../modules/api/buffer_requests/README.md),
   [`shared_buffer`](../modules/api/shared_buffer/README.md),
@@ -119,6 +121,7 @@ lists what is missing.
   [`intel_descriptors`](../modules/extension/intel_descriptors/README.md),
   [`forward_progress`](../modules/extension/forward_progress/README.md),
   [`peer_memory`](../modules/extension/peer_memory/README.md),
-  [`imported_resources`](../modules/extension/imported_resources/README.md)
+  [`imported_resources`](../modules/extension/imported_resources/README.md),
+  [`oneapi_graph`](../modules/extension/oneapi_graph/README.md)
 - umbrella: [`spec_headers`](../modules/umbrella/spec_headers/README.md)
 - The program [`sushisycl++`](../applications/sushisycl_cxx/README.md)

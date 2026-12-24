@@ -54,3 +54,5 @@ static_assert(question_of(sycl::aspect::ext_intel_gpu_eu_count_per_subslice) ==
 static_assert(question_of(sycl::aspect::ext_intel_device_id) == "aspect::ext_intel_device_id");
 static_assert(question_of(sycl::aspect::ext_oneapi_external_semaphore_import) ==
               "aspect::ext_oneapi_external_semaphore_import");
+static_assert(question_of(sycl::aspect::ext_oneapi_limited_graph) ==
+              "aspect::ext_oneapi_limited_graph");

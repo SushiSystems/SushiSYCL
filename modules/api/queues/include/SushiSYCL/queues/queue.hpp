@@ -61,6 +61,7 @@
 #include <SushiSYCL/item_shapes/single_task_shape.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 #include <SushiSYCL/queues/failure_handler.hpp>
+#include <SushiSYCL/queues/graph_state.hpp>
 #include <SushiSYCL/queues/handler.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
@@ -73,6 +74,8 @@
 
 namespace SushiSYCL::Api
 {
+    struct QueueAccess;
+
     /// @brief Marks a question to a queue: a type with `return_type` and `read(queue)`.
     struct QueueQuestion
     {
@@ -332,6 +335,23 @@ namespace sycl
                 event ext_oneapi_signal_external_semaphore(
                     ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value,
                     const std::vector<event>& earlier);
+
+                /// @brief Launches @p graph. The module `extension/oneapi_graph` defines this function
+                /// and the next two.
+                event ext_oneapi_graph(ext::oneapi::experimental::command_graph<
+                                       ext::oneapi::experimental::graph_state::executable>& graph);
+
+                /// @brief Launches @p graph behind @p earlier.
+                event
+                ext_oneapi_graph(ext::oneapi::experimental::command_graph<
+                                     ext::oneapi::experimental::graph_state::executable>& graph,
+                                 event earlier);
+
+                /// @brief Launches @p graph behind @p earlier.
+                event
+                ext_oneapi_graph(ext::oneapi::experimental::command_graph<
+                                     ext::oneapi::experimental::graph_state::executable>& graph,
+                                 const std::vector<event>& earlier);
 
                 /// @brief Blocks the calling thread until every command of the queue has ended.
                 void wait()
@@ -717,6 +737,7 @@ namespace sycl
                 }
 
             private:
+                friend struct SushiSYCL::Api::QueueAccess;
                 friend struct std::hash<queue>;
 
                 using List = SushiSYCL::Api::DependencyList;
@@ -831,6 +852,19 @@ namespace sycl
         } // namespace info
     } // namespace sushisycl_v0
 } // namespace sycl
+
+namespace SushiSYCL::Api
+{
+    /// @brief Joins `sycl::queue` with the queues of the library.
+    struct QueueAccess
+    {
+            /// @brief Returns the share @p queue has, valid while one of its copies lives.
+            [[nodiscard]] static const QueueShare& share_of(const sycl::queue& queue) noexcept
+            {
+                return queue.record_->share;
+            }
+    };
+} // namespace SushiSYCL::Api
 
 /// @brief Hashes a queue; equal ones have equal hashes.
 template <>

@@ -58,6 +58,7 @@
 #include <SushiSYCL/memory_spaces/local_memory_plan.hpp>
 #include <SushiSYCL/queues/command_slot.hpp>
 #include <SushiSYCL/queues/copy_side.hpp>
+#include <SushiSYCL/queues/graph_state.hpp>
 #include <SushiSYCL/queues/held_accesses.hpp>
 #include <SushiSYCL/queues/queue_access.hpp>
 #include <SushiSYCL/queues/queue_commands.hpp>
@@ -253,6 +254,10 @@ namespace sycl
                 /// ended.
                 void ext_oneapi_signal_external_semaphore(
                     ext::oneapi::experimental::external_semaphore semaphore, std::uint64_t value);
+
+                /// @brief Launches @p graph; the module `extension/oneapi_graph` defines this function.
+                void ext_oneapi_graph(ext::oneapi::experimental::command_graph<
+                                      ext::oneapi::experimental::graph_state::executable>& graph);
 
                 /// @brief Copies @p size bytes from @p source to @p destination.
                 void memcpy(void* destination, const void* source, std::size_t size)
