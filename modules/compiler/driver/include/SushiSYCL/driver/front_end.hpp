@@ -62,8 +62,12 @@ namespace SushiSYCL::Compiler
     class FrontEnd final
     {
         public:
-            /// @brief Takes the path of the clang++, or its name on PATH.
-            explicit FrontEnd(std::string program);
+            /**
+             * @brief Takes the clang++ and the headers its device passes read first.
+             * @param program The path of the clang++, or its name on PATH.
+             * @param device_headers The folder of those headers; empty for none.
+             */
+            explicit FrontEnd(std::string program, std::string device_headers = {});
 
             /// @brief Returns the path or the name given at construction.
             [[nodiscard]] const std::string& program() const noexcept;
@@ -89,6 +93,7 @@ namespace SushiSYCL::Compiler
                                             const HostPassOptions& options) const;
 
         private:
-            std::string program_; /**< The clang++ to start. */
+            std::string program_;        /**< The clang++ to start. */
+            std::string device_headers_; /**< The headers a device pass finds before others. */
     };
 } // namespace SushiSYCL::Compiler

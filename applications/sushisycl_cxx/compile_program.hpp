@@ -41,7 +41,7 @@ namespace SushiSYCL::Compiler
     /**
      * @brief Builds the target table and compiles as @p arguments say.
      * @param arguments The arguments after the program's name, in UTF-8.
-     * @param program_folder The folder of the program, where `sushisycl.toml` is looked for.
+     * @param program_folder The folder that holds `sushisycl.toml` and the device headers.
      * @param read_variable Reads the environment variables that come before the file.
      * @param errors Takes the line that says why no compiler ran.
      * @return The exit code of the program.

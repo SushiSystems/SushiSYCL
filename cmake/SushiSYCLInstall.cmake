@@ -31,7 +31,8 @@ function(sushisycl_install_runtime_files)
     endif()
 endfunction()
 
-# Installs sushisycl++ as SushiSYCL::Compiler with its settings beside it, and add_sycl_to_target().
+# Installs sushisycl++ as SushiSYCL::Compiler with its settings and the headers of its device passes
+# beside it, and add_sycl_to_target().
 function(sushisycl_install_compiler)
     if(NOT TARGET sushisycl_cxx)
         return()
@@ -40,6 +41,8 @@ function(sushisycl_install_compiler)
         EXPORT SushiSYCLTargets
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     install(FILES "${SUSHISYCL_DRIVER_FOLDER}/sushisycl.toml"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(DIRECTORY "${SUSHISYCL_DRIVER_FOLDER}/sushisycl_device_headers"
         DESTINATION "${CMAKE_INSTALL_BINDIR}")
     install(FILES
         "${SY_CMAKE_DIR}/SushiSYCLAddToTarget.cmake"

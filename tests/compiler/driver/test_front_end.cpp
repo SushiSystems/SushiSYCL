@@ -97,6 +97,19 @@ TEST(Small_FrontEnd, CompilesTheSourceOfAJobForADevice)
                                         "-x", "c++", "a.cpp"}));
 }
 
+TEST(Small_FrontEnd, LetsADevicePassFindItsOwnHeadersBeforeThoseOfTheSystem)
+{
+    HostJob job;
+    job.language_arguments = {"-internal-isystem", "/usr/include"};
+
+    const std::vector<std::string> line =
+        FrontEnd("clang++", "/sy/headers").device_pass(job, {}).arguments;
+
+    const std::vector<std::string> expected{"-internal-isystem", "/sy/headers", "-internal-isystem",
+                                            "/usr/include"};
+    EXPECT_NE(std::ranges::search(line, expected).begin(), line.end());
+}
+
 TEST(Small_FrontEnd, KnowsTheCompilersOfMsvcsFormByTheirName)
 {
     EXPECT_TRUE(FrontEnd("cl").takes_msvc_options());

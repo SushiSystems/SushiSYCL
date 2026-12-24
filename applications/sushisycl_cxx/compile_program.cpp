@@ -43,6 +43,15 @@
 
 namespace SushiSYCL::Compiler
 {
+    namespace
+    {
+        /// @brief Returns the folder of the headers device passes read first, or an empty name.
+        std::string device_headers_of(const std::string& program_folder)
+        {
+            return program_folder.empty() ? "" : program_folder + "/sushisycl_device_headers";
+        }
+    } // namespace
+
     int compile_program(const std::vector<std::string>& arguments,
                         const std::string& program_folder, const VariableReader& read_variable,
                         std::ostream& errors)
@@ -63,7 +72,8 @@ namespace SushiSYCL::Compiler
         const AmdgcnTarget amdgcn(settings.amd_tools);
         const SpirvTarget spirv;
         SystemProcessRunner runner;
-        const CompileDriver driver({&host, &nvptx, &amdgcn, &spirv}, runner, files);
+        const CompileDriver driver({&host, &nvptx, &amdgcn, &spirv}, runner, files,
+                                   device_headers_of(program_folder));
 
         const CompileOutcome outcome = driver.run(arguments, settings.front_end);
         if (!outcome.problem.empty())

@@ -25,6 +25,10 @@ set_target_properties(sushisycl_cxx PROPERTIES
     EXPORT_NAME Compiler
     RUNTIME_OUTPUT_DIRECTORY "${SUSHISYCL_DRIVER_FOLDER}")
 
+# What device passes read before the headers of the system, in a folder beside the program.
+configure_file(device_headers/wchar.h
+    "${SUSHISYCL_DRIVER_FOLDER}/sushisycl_device_headers/wchar.h" COPYONLY)
+
 # What the program finds its tools by, in the build tree and, copied, where it is installed.
 file(CONFIGURE OUTPUT "${SUSHISYCL_DRIVER_FOLDER}/sushisycl.toml" CONTENT
 "# Read by sushisycl++ in the folder it lies in; the variables SY_FRONT_END, SY_NVIDIA_TOOLS and

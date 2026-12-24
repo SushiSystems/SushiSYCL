@@ -5,3 +5,8 @@
 
 sushisycl_add_application_tests(sushisycl_cxx
     SOURCES test_compile_program.cpp)
+
+sushisycl_add_device_checks(sy_application_sushisycl_cxx_checks
+    TARGETS nvidia_gpu_sm_86 amd_gpu_gfx1036 spir64
+    LINK sushisycl_module_spec_headers
+    SOURCES device_headers/compile_wchar.cpp)

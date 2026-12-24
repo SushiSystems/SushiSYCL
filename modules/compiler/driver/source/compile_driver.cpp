@@ -88,8 +88,11 @@ namespace SushiSYCL::Compiler
     } // namespace
 
     CompileDriver::CompileDriver(std::vector<const DeviceTarget*> targets, ProcessRunner& runner,
-                                 FileStore& files)
-        : targets_(std::move(targets)), runner_(runner), files_(files)
+                                 FileStore& files, std::string device_headers)
+        : targets_(std::move(targets)),
+          runner_(runner),
+          files_(files),
+          device_headers_(std::move(device_headers))
     {
     }
 
@@ -101,7 +104,8 @@ namespace SushiSYCL::Compiler
         {
             return refuse(line.problem);
         }
-        const FrontEnd front_end(first_named({line.front_end, line.compiler, default_front_end}));
+        const FrontEnd front_end(first_named({line.front_end, line.compiler, default_front_end}),
+                                 device_headers_);
         if (front_end.program().empty())
         {
             return refuse("no front end; name a clang++ with --front-end or SY_FRONT_END");

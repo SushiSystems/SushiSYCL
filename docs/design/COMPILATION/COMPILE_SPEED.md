@@ -20,7 +20,7 @@ library, `-fsyntax-only` in C++17:
 | `<sycl/sycl.hpp>` of DPC++ with `-fsycl` and `nvidia_gpu_sm_86` | 3,350 ms |
 | `ptxas -O3` on a kernel of one store | 28 ms |
 
-On Windows `<limits>` includes `<intrin.h>`, whose vector intrinsics (`<immintrin.h>`, 580 ms) take
+On Windows `<limits>` brings in `<intrin.h>`, whose vector intrinsics (`<immintrin.h>`, 580 ms) take
 most of its time, and
 `<string>`, `<vector>`, `<memory>` and `<functional>` all include `<limits>`. A second pass that
 needs none of them still pays about a second to parse them, because the source includes them.
@@ -98,11 +98,24 @@ iterators and MSVC's `<iterator>` reads `<limits>`. A program that includes `<sy
 
 ## Rulings
 
-**The device pass reads a light `<intrin.h>` on Windows.** MSVC's standard headers include it for a
-few scalar functions, and it brings every x86 vector intrinsic up to AVX-512, which no GPU can run.
-The driver puts a header of its own first on the device pass's path. It declares the vector types,
-which the C runtime's `<wchar.h>` names, and leaves the vector functions out. A source that includes
-`<immintrin.h>` by name gets clang's own, so host code that calls vector intrinsics still parses.
+**The device pass reads no vector intrinsics on Windows that the source did not ask for.** The C
+runtime's `<wchar.h>` includes `<intrin.h>`, which brings every x86 vector intrinsic up to AVX-512.
+No GPU can run one. The driver puts a `<wchar.h>` of its own first among the system headers of a
+device pass (`applications/sushisycl_cxx/device_headers/`). It includes clang's `<emmintrin.h>`, as
+the text functions of the runtime use SSE2, hides `<intrin.h>` while Microsoft's `<wchar.h>` is
+read, and shows it again. A source that includes `<intrin.h>` or `<immintrin.h>` by name gets
+clang's own, so host code that calls vector intrinsics still parses.
+
+The header hides `<intrin.h>` behind the guard clang gives it. Under a clang with another guard the
+pass reads the whole header again and stays right. The same happens when the host line allows more
+than the SSE2 of x86-64, such as with `-mavx2`, because the runtime then uses those functions too.
+
+| Device pass for `sm_86` over `<sycl/sycl.hpp>`, parsing alone | C++17 | C++26 |
+| --- | --- | --- |
+| With every vector intrinsic | 2,984 ms (2,562–3,594) | 4,344 ms (4,094–4,750) |
+| With the `<wchar.h>` of the driver | 2,234 ms (1,594–2,328) | 3,125 ms (2,500–3,281) |
+
+Processor time, medians of seven runs taken in turn on a busy machine, without a precompiled header.
 
 **The device pass keeps the host's template parsing.** In C++17 clang delays the parsing of template
 bodies on Windows until they are used. The device line keeps `-fdelayed-template-parsing` when the
@@ -158,10 +171,9 @@ one source and links host objects (COMPILATION, Solution).
 COMPILATION phase 8 measures three more changes on sushiblas's SYCL sources, and each is kept only
 if a full build or a one-file rebuild gets faster by more than the spread of the runs.
 
-- **The light `<intrin.h>` in the host pass.** It would save about half of the reading in a source
-  that has no precompiled header. Host code may call a vector function after including `<intrin.h>`
-  alone, so the light header would have to serve only the includes that come from the standard
-  library.
+- **The driver's `<wchar.h>` in the host pass.** It would take the vector intrinsics out of a source
+  that has no precompiled header. Host code that calls a vector function and includes no header for
+  it compiles today and would stop compiling.
 - **Reusing a cubin.** `ptxas` turns the same PTX into the same cubin, so the driver can keep the
   last ones in the build directory under the SHA-256 of the PTX, the `ptxas` version and its
   options. An edit to host code alone would then skip `ptxas`. With line tables in the PTX, an added

@@ -50,7 +50,8 @@ namespace SushiSYCL::Compiler
         }
     } // namespace
 
-    FrontEnd::FrontEnd(std::string program) : program_(std::move(program))
+    FrontEnd::FrontEnd(std::string program, std::string device_headers)
+        : program_(std::move(program)), device_headers_(std::move(device_headers))
     {
     }
 
@@ -94,6 +95,10 @@ namespace SushiSYCL::Compiler
         }
         append(line, options.target_arguments);
         line.push_back("-ffp-contract=" + options.contraction);
+        if (!device_headers_.empty())
+        {
+            line.insert(line.end(), {"-internal-isystem", device_headers_});
+        }
         append(line, job.language_arguments);
         if (!options.dependency_file.empty())
         {

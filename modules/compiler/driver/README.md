@@ -22,8 +22,8 @@ starts them (`docs/design/COMPILATION/README.md`).
   environment.
 - `SushiSYCL/driver/device_tool.hpp`, `dependency_file.hpp`, `integration_header.hpp`,
   `temporary_files.hpp`: one step of the pipeline each.
-- `SushiSYCL/driver/launch_line.hpp`, `sycl_options.hpp`, `response_file.hpp`: the parts of a command
-  line.
+- `SushiSYCL/driver/launch_line.hpp`, `sycl_options.hpp`, `response_file.hpp`: the parts of a
+  command line.
 
 The module depends on `runtime/device_image`, whose writer packs the image, on the standard library
 and on the operating system.
@@ -65,6 +65,13 @@ read. A source without a kernel becomes a plain object, and the driver prints on
 
 A line that precompiles a header writes the host's precompiled header as `<name>` and one for each
 GPU target as `<name>.<target>`; `-include-pch <name>` then gives each pass its own.
+
+## The headers of a device pass
+
+`CompileDriver` may be given a folder of headers that device passes read before those of the
+system. `sushisycl++` names `sushisycl_device_headers/` beside itself. The `<wchar.h>` in it keeps
+the x86 vector intrinsics out of a device pass on Windows, unless the source includes them by name
+(`docs/design/COMPILATION/COMPILE_SPEED.md`).
 
 ## Settings
 

@@ -54,9 +54,10 @@ namespace SushiSYCL::Compiler
              * @param targets The targets a line can name; each outlives the driver.
              * @param runner Starts the compilers; it outlives the driver.
              * @param files Holds what the compilers read and write; it outlives the driver.
+             * @param device_headers The folder of the headers device passes read first, or empty.
              */
             CompileDriver(std::vector<const DeviceTarget*> targets, ProcessRunner& runner,
-                          FileStore& files);
+                          FileStore& files, std::string device_headers = {});
 
             CompileDriver(const CompileDriver&) = delete;
             CompileDriver& operator=(const CompileDriver&) = delete;
@@ -95,5 +96,6 @@ namespace SushiSYCL::Compiler
             std::vector<const DeviceTarget*> targets_; /**< The targets a line can name. */
             ProcessRunner& runner_;                    /**< Starts the compilers. */
             FileStore& files_;                         /**< Holds the files of a compile. */
+            std::string device_headers_;               /**< The headers device passes read first. */
     };
 } // namespace SushiSYCL::Compiler
