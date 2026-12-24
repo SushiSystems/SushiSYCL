@@ -34,6 +34,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
@@ -94,5 +95,32 @@ namespace SushiSYCL::Runtime
             }
         }
         return true;
+    }
+
+    /**
+     * @brief Returns @p groups as a device of @p limits takes them, or nothing.
+     *
+     * When there are more of them in a dimension than the device takes, all stand in the last one.
+     * The entry point of the kernel finds the indices of a group in its number there.
+     * @pre There is a group.
+     */
+    [[nodiscard]] constexpr std::optional<LaunchGroups>
+    fitting_groups(const LaunchGroups& groups, const GridLimits& limits) noexcept
+    {
+        if (is_within(groups, limits))
+        {
+            return groups;
+        }
+        LaunchGroups line{{1, 1, 1}, groups.sizes};
+        for (const std::uint64_t count : groups.counts)
+        {
+            // The limit is divided, since the product could overflow.
+            if (count > limits.counts[2] / line.counts[2])
+            {
+                return std::nullopt;
+            }
+            line.counts[2] *= count;
+        }
+        return is_within(line, limits) ? std::optional(line) : std::nullopt;
     }
 } // namespace SushiSYCL::Runtime

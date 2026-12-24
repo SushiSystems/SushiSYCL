@@ -33,6 +33,7 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <optional>
 
 #include <SushiSYCL/logging/log.hpp>
 
@@ -60,8 +61,9 @@ namespace SushiSYCL::GpuBackend
             {
                 return GridLaunch{};
             }
-            if (!Runtime::is_within(groups, limits) ||
-                launch.dynamic_local_size > std::numeric_limits<std::uint32_t>::max())
+            const std::optional<Runtime::LaunchGroups> fitting =
+                Runtime::fitting_groups(groups, limits);
+            if (!fitting || launch.dynamic_local_size > std::numeric_limits<std::uint32_t>::max())
             {
                 SY_LOG_ERROR(
                     K_GPU_DRIVER_LOG_CATEGORY,
@@ -72,8 +74,8 @@ namespace SushiSYCL::GpuBackend
                 return Status::Unsupported;
             }
             return GridLaunch{static_cast<const LoadedKernel*>(launch.kernel)->function,
-                              narrow(groups.counts),
-                              narrow(groups.sizes),
+                              narrow(fitting->counts),
+                              narrow(fitting->sizes),
                               launch.argument,
                               launch.argument_size,
                               static_cast<std::uint32_t>(launch.dynamic_local_size)};

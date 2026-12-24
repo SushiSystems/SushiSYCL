@@ -74,6 +74,11 @@ namespace
     /// @brief Calls a kernel with the place of a work-item.
     struct GroupShape : PlaneShape
     {
+            [[nodiscard]] SushiSYCL::WorkSize local_size() const
+            {
+                return {{1, 4, 4}};
+            }
+
             template <typename Kernel>
             auto run_item(const Kernel& kernel, const SushiSYCL::WorkItemPlace& place) const
                 -> decltype(kernel(place))
@@ -97,6 +102,7 @@ namespace
                 results[place.group[2]] = place.local[2];
             }
     };
+
     /// @brief Does the same with fixed sizes.
     struct WriteFixedItem : WriteItem
     {

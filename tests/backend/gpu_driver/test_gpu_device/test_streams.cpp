@@ -109,6 +109,16 @@ TEST(Small_GpuStream, MakesNoCallForARangeWithoutItems)
     EXPECT_EQ(record.calls, Calls{});
 }
 
+TEST(Small_GpuStream, LaunchesTooManyGroupsOfASlowDimensionInTheLastOne)
+{
+    DriverRecord record;
+    OpenStream open(record);
+    // The recording driver takes 8 groups in the second dimension, and these are 9.
+    ASSERT_EQ(open.stream->launch(launch_of(open.kernel, {2, 18, 12}, {1, 2, 4})), Status::Ok);
+    EXPECT_EQ(record.launch.counts, (std::array<std::uint32_t, 3>{1, 1, 54}));
+    EXPECT_EQ(record.launch.sizes, (std::array<std::uint32_t, 3>{1, 2, 4}));
+}
+
 TEST(Small_GpuStream, RefusesMoreGroupsThanTheDriverTakes)
 {
     DriverRecord record;

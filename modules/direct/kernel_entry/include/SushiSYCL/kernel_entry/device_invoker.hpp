@@ -35,6 +35,7 @@
 #include <SushiSYCL/commands/device_needs.hpp>
 #include <SushiSYCL/commands/group_needs.hpp>
 #include <SushiSYCL/current_target/current_target.hpp>
+#include <SushiSYCL/kernel_entry/group_item.hpp>
 #include <SushiSYCL/kernel_entry/range_item.hpp>
 #include <SushiSYCL/target_contract/has_launch_place.hpp>
 #include <SushiSYCL/target_contract/takes_fixed_sizes.hpp>
@@ -73,7 +74,7 @@ namespace SushiSYCL
         fix_launch_sizes<Argument>();
         if constexpr (Argument::K_HAS_WORK_GROUPS)
         {
-            argument(CurrentTarget::place());
+            run_group_item(argument, CurrentTarget::place());
         }
         else
         {

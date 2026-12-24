@@ -29,10 +29,12 @@ the entry point skips the indices past the end, so the body runs exactly once fo
 needs no bounds check. The last dimension varies fastest, as in C arrays and SYCL.
 
 On CUDA the last dimension maps to `x`. The slower dimensions map to `y` and `z` while the grid
-stays within CUDA's 65535 groups in each; a larger grid folds them into `x`, and the entry point
-recovers them with one 32-bit division per work-item, selected by a flag in the launch argument
-that every work-item reads alike. CUDA caps `gridDim.x` at `2^31 - 1`, so a longer range is launched
-with the device's `maxGridSize.x` and the entry point strides across the remaining indices.
+stays within CUDA's 65535 groups in each. The backend launches a larger grid with all its groups in
+`x` (`backend/launch_groups`), and the entry point recovers the indices with divisions. It needs no
+flag for that: an index past the end of the last dimension exists in such a launch alone, so every
+other launch pays one comparison for each work-item, and a grid of one dimension pays none. CUDA
+caps `gridDim.x` at `2^31 - 1`. A launch with more groups returns `Status::Unsupported`; for a plain
+range that begins at 549 billion work-items.
 
 A group size fixed at compile time, which a program states with the kernel property
 `work_group_size<N...>` (EXTENSIONS), reaches the backend as the kernel's required size, `.reqntid`

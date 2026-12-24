@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
         compile_front_end.cpp
         compile_kernel_name.cpp
         compile_source_anchor.cpp
+        test_group_item.cpp
         test_launch_argument.cpp
         test_range_item.cpp
     KERNEL_SOURCES

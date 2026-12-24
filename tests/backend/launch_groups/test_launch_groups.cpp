@@ -35,6 +35,7 @@
 #include <array>
 #include <cstdint>
 
+using SushiSYCL::Runtime::fitting_groups;
 using SushiSYCL::Runtime::GridLimits;
 using SushiSYCL::Runtime::is_within;
 using SushiSYCL::Runtime::KernelLaunch;
@@ -102,4 +103,35 @@ TEST(Small_LaunchGroups, RefusesMoreItemsThanADimensionTakes)
     const GridLimits limits{{K_LIMIT, K_LIMIT, K_LIMIT}, {K_LIMIT, K_LIMIT, K_LIMIT}};
     EXPECT_TRUE(is_within({{1, 1, 0xffffff}, {1, 1, 256}}, limits));
     EXPECT_FALSE(is_within({{1, 1, 0x1000000}, {1, 1, 256}}, limits));
+}
+
+namespace
+{
+    /// @brief Holds what CUDA takes.
+    constexpr GridLimits K_CUDA_LIMITS{{65535, 65535, 0x7fffffff}, {~0ULL, ~0ULL, ~0ULL}};
+} // namespace
+
+TEST(Small_LaunchGroups, KeepsGroupsThatFitAsTheyAre)
+{
+    const auto groups = fitting_groups({{2, 65535, 70000}, {1, 2, 4}}, K_CUDA_LIMITS);
+    ASSERT_TRUE(groups.has_value());
+    EXPECT_EQ(groups->counts, (Sizes{2, 65535, 70000}));
+}
+
+TEST(Small_LaunchGroups, PutsTooManyGroupsOfASlowDimensionInTheLastOne)
+{
+    const auto groups = fitting_groups({{2, 65536, 5}, {1, 2, 4}}, K_CUDA_LIMITS);
+    ASSERT_TRUE(groups.has_value());
+    EXPECT_EQ(groups->counts, (Sizes{1, 1, 655360}));
+    EXPECT_EQ(groups->sizes, (Sizes{1, 2, 4}));
+}
+
+TEST(Small_LaunchGroups, FindsNoPlaceForMoreGroupsThanTheLastDimensionTakes)
+{
+    EXPECT_FALSE(fitting_groups({{1, 65536, 32768}, {1, 1, 1}}, K_CUDA_LIMITS).has_value());
+    EXPECT_FALSE(
+        fitting_groups({{1ULL << 40U, 1ULL << 40U, 1}, {1, 1, 1}}, K_CUDA_LIMITS).has_value());
+    const GridLimits few_items{{8, 8, 1000}, {~0ULL, ~0ULL, 4000}};
+    EXPECT_TRUE(fitting_groups({{1, 100, 10}, {1, 1, 4}}, few_items).has_value());
+    EXPECT_FALSE(fitting_groups({{1, 100, 10}, {1, 1, 8}}, few_items).has_value());
 }
