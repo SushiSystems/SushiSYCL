@@ -94,7 +94,7 @@ namespace SushiSYCL::TargetHost
             static void barrier(GroupScope scope, MemoryScope visibility)
             {
                 fence(MemoryOrder::AcquireRelease, visibility);
-                static_cast<void>(running_group->services->wait(*running_group, scope));
+                static_cast<void>(running_group->services->wait(scope));
             }
 
             /// @brief Orders the accesses around the call for @p visibility.
@@ -187,14 +187,13 @@ namespace SushiSYCL::TargetHost
             [[nodiscard]] static void* static_local()
             {
                 GroupContext& group = *running_group;
-                return group.services->static_local(group, group.static_calls++, Size, Alignment);
+                return group.services->static_local(group.static_calls++, Size, Alignment);
             }
 
             /// @brief Ends the program because the host device cannot do @p operation.
             [[noreturn]] static void refuse(const char* operation)
             {
-                running_group->services->refuse(*running_group, operation);
-                __builtin_unreachable();
+                running_group->services->refuse(operation);
             }
 
         private:
@@ -249,9 +248,9 @@ namespace SushiSYCL::TargetHost
                 const std::uint64_t self = position_in(group, scope);
                 const std::uint64_t count = size_of(group, scope);
                 auto* const slots = static_cast<Value*>(
-                    group.services->exchange_slots(group, scope, count * sizeof(Value)));
+                    group.services->exchange_slots(scope, count * sizeof(Value)));
                 store(slots[self], value);
-                if (group.services->wait(group, scope))
+                if (group.services->wait(scope))
                 {
                     lead(slots, count);
                 }

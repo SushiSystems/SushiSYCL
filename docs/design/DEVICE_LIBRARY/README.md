@@ -217,8 +217,8 @@ no fiber.
 
 Each worker of the host backend has a `WorkGroupRunner` of `backend/work_group_runner`, which runs
 one work-group at a time and keeps its fibers and its local memory for the next. The kernel's code
-sees only `GroupContext` of `device/target_host`: the place of the group, three counters, and a
-table of three functions that lead back to the runner. So the code compiled into a user's binary
+sees only `GroupContext` of `device/target_host`: the place of the group, three counters, and the
+interface `GroupServices`, which the runner implements. So the code compiled into a user's binary
 names no backend, and the runner is tested without a stream.
 
 - **Turns.** `run_group` calls the kernel for the next work-items in a loop. When one waits, the
@@ -259,7 +259,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std |
 | `device/device_math` | device | The SYCL math functions over one number, and the 16-bit number, over the contract's primitives |
 
-`backend/work_group_runner`, which implements the context's functions, belongs to BACKENDS. The SYCL
+`backend/work_group_runner`, which implements `GroupServices`, belongs to BACKENDS. The SYCL
 types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to API; the
 `joint_matrix` types belong to EXTENSIONS.
 

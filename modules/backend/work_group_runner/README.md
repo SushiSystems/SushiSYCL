@@ -5,7 +5,7 @@ thread. The host backend keeps one per worker.
 
 | Header | Holds |
 | --- | --- |
-| `work_group_runner.hpp` | `WorkGroupRunner` and `GroupLaunch`, what the groups of a launch share |
+| `work_group_runner.hpp` | `WorkGroupRunner`, which implements `GroupServices` of `target_host`, and `GroupLaunch`, what the groups of a launch share |
 | `local_memory.hpp` | `LocalBlock`, bytes that grow, and `StaticLocalMemory`, a piece per call |
 
 ## How a group runs

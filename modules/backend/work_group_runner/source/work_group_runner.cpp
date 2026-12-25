@@ -42,8 +42,6 @@ namespace SushiSYCL::HostBackend
 {
     namespace
     {
-        using TargetHost::GroupContext;
-        using TargetHost::GroupServices;
         using TargetHost::K_SUB_GROUP_SIZE;
 
         /// @brief Counts the bytes of address space of one fiber's stack.
@@ -68,75 +66,9 @@ namespace SushiSYCL::HostBackend
         }
     } // namespace
 
-    struct WorkGroupRunner::Services
+    WorkGroupRunner::WorkGroupRunner() : fibers_(K_STACK_BYTES, &serve, this)
     {
-            /// @brief Returns the runner behind @p context.
-            static WorkGroupRunner& runner_of(GroupContext& context) noexcept
-            {
-                return *static_cast<Context&>(context).runner;
-            }
-
-            /// @brief Is the `wait` of the table.
-            static bool wait(GroupContext& context, GroupScope scope)
-            {
-                return call_or_end(
-                    [&]
-                    {
-                        return runner_of(context).wait(scope);
-                    });
-            }
-
-            /// @brief Is the `exchange_slots` of the table.
-            static void* exchange_slots(GroupContext& context, GroupScope scope, std::size_t size)
-            {
-                return call_or_end(
-                    [&]
-                    {
-                        return runner_of(context).exchange_slots(scope, size);
-                    });
-            }
-
-            /// @brief Is the `static_local` of the table.
-            static void* static_local(GroupContext& context, std::uint32_t call, std::size_t size,
-                                      std::size_t alignment)
-            {
-                return call_or_end(
-                    [&]
-                    {
-                        return runner_of(context).static_memory_.piece(call, size, alignment);
-                    });
-            }
-
-            /// @brief Is the `refuse` of the table.
-            static void refuse(GroupContext& /*context*/, const char* operation) noexcept
-            {
-                SY_LOG_FATAL(
-                    K_WORK_GROUP_RUNNER_LOG_CATEGORY,
-                    "a kernel called {}, which the host device cannot do; the program ends",
-                    operation);
-                std::terminate();
-            }
-
-            /// @brief Is the body of every fiber of the runner @p runner.
-            static void serve(void* runner) noexcept
-            {
-                while (true)
-                {
-                    call_or_end(
-                        [runner]
-                        {
-                            static_cast<WorkGroupRunner*>(runner)->take_turn();
-                        });
-                }
-            }
-
-            static constexpr GroupServices K_TABLE{&wait, &exchange_slots, &static_local, &refuse};
-    };
-
-    WorkGroupRunner::WorkGroupRunner() : fibers_(K_STACK_BYTES, &Services::serve, this)
-    {
-        context_.services = &Services::K_TABLE;
-        context_.runner = this;
+        context_.services = this;
     }
 
     void WorkGroupRunner::run(const GroupLaunch& launch,
@@ -159,6 +91,56 @@ namespace SushiSYCL::HostBackend
                     take_turn();
                 } while (!has_ended());
             });
+    }
+
+    void WorkGroupRunner::serve(void* runner) noexcept
+    {
+        while (true)
+        {
+            call_or_end(
+                [runner]
+                {
+                    static_cast<WorkGroupRunner*>(runner)->take_turn();
+                });
+        }
+    }
+
+    bool WorkGroupRunner::wait(GroupScope scope) noexcept
+    {
+        return call_or_end(
+            [&]
+            {
+                return pass_barrier(scope);
+            });
+    }
+
+    void* WorkGroupRunner::exchange_slots(GroupScope scope, std::size_t size) noexcept
+    {
+        return call_or_end(
+            [&]
+            {
+                // The slots of the last pass may still be read, so they are left alone.
+                const std::uint64_t turn = barrier_of(scope).passes % 2;
+                return exchanges_[static_cast<std::size_t>(scope)][turn].reserve(size);
+            });
+    }
+
+    void* WorkGroupRunner::static_local(std::uint32_t call, std::size_t size,
+                                        std::size_t alignment) noexcept
+    {
+        return call_or_end(
+            [&]
+            {
+                return static_memory_.piece(call, size, alignment);
+            });
+    }
+
+    void WorkGroupRunner::refuse(const char* operation) noexcept
+    {
+        SY_LOG_FATAL(K_WORK_GROUP_RUNNER_LOG_CATEGORY,
+                     "a kernel called {}, which the host device cannot do; the program ends",
+                     operation);
+        std::terminate();
     }
 
     void WorkGroupRunner::prepare(const std::array<std::uint64_t, 3>& local)
@@ -201,7 +183,7 @@ namespace SushiSYCL::HostBackend
         }
     }
 
-    bool WorkGroupRunner::wait(GroupScope scope)
+    bool WorkGroupRunner::pass_barrier(GroupScope scope)
     {
         Barrier& barrier = barrier_of(scope);
         if (++barrier.arrived == barrier.size)
@@ -226,13 +208,6 @@ namespace SushiSYCL::HostBackend
         context_.current = item;
         context_.static_calls = static_calls;
         return false;
-    }
-
-    void* WorkGroupRunner::exchange_slots(GroupScope scope, std::size_t size)
-    {
-        // The slots of the last pass may still be read, so they are left alone.
-        const std::uint64_t turn = barrier_of(scope).passes % 2;
-        return exchanges_[static_cast<std::size_t>(scope)][turn].reserve(size);
     }
 
     WorkGroupRunner::Barrier& WorkGroupRunner::barrier_of(GroupScope scope) noexcept

@@ -38,4 +38,4 @@ using SushiSYCL::TargetHost::GroupServices;
 static_assert(GroupContext{}.started == 0 && GroupContext{}.waiting == 0);
 static_assert(GroupContext{}.static_calls == 0 && GroupContext{}.dynamic_local == nullptr);
 static_assert(std::is_standard_layout_v<GroupContext>);
-static_assert(std::is_trivially_copyable_v<GroupServices>);
+static_assert(std::is_abstract_v<GroupServices> && !std::is_copy_constructible_v<GroupServices>);

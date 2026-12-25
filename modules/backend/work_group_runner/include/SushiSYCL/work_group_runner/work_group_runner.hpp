@@ -58,7 +58,7 @@ namespace SushiSYCL::HostBackend
      * The work-items take turns: one runs until it waits or ends. A kernel that never waits needs no
      * fiber. The fibers and the local memory stay for the next group.
      */
-    class WorkGroupRunner final
+    class WorkGroupRunner final : private TargetHost::GroupServices
     {
         public:
             /// @brief Holds no fiber and no local memory yet.
@@ -97,14 +97,15 @@ namespace SushiSYCL::HostBackend
                     std::uint32_t place = 0;  /**< Is the fiber the work-item stays on. */
             };
 
-            /// @brief Is what the kernel's work-items share, with the way back to the runner.
-            struct Context : TargetHost::GroupContext
-            {
-                    WorkGroupRunner* runner = nullptr; /**< Runs the group. */
-            };
+            [[nodiscard]] bool wait(GroupScope scope) noexcept override;
+            [[nodiscard]] void* exchange_slots(GroupScope scope,
+                                               std::size_t size) noexcept override;
+            [[nodiscard]] void* static_local(std::uint32_t call, std::size_t size,
+                                             std::size_t alignment) noexcept override;
+            [[noreturn]] void refuse(const char* operation) noexcept override;
 
-            /// @brief Holds the functions the kernel calls; each forwards to the runner.
-            struct Services;
+            /// @brief Is the body of every fiber of the runner @p runner.
+            static void serve(void* runner) noexcept;
 
             /// @brief Sizes the barriers for groups of @p local work-items.
             void prepare(const std::array<std::uint64_t, 3>& local);
@@ -118,10 +119,7 @@ namespace SushiSYCL::HostBackend
 
             /// @brief Suspends the running work-item until all of @p scope have come.
             /// @return True for the last one, which is never suspended.
-            [[nodiscard]] bool wait(GroupScope scope);
-
-            /// @brief Returns @p size bytes for the exchange before the next pass of @p scope.
-            [[nodiscard]] void* exchange_slots(GroupScope scope, std::size_t size);
+            [[nodiscard]] bool pass_barrier(GroupScope scope);
 
             /// @brief Returns the barrier of @p scope the running work-item takes part in.
             [[nodiscard]] Barrier& barrier_of(GroupScope scope) noexcept;
@@ -146,7 +144,7 @@ namespace SushiSYCL::HostBackend
             /// @brief Switches to the fiber @p place.
             void switch_to(std::uint32_t place) noexcept;
 
-            Context context_;
+            TargetHost::GroupContext context_;
             FiberSet fibers_;
             GroupLaunch launch_{};
             Barrier group_barrier_;
