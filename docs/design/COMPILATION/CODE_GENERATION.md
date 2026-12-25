@@ -36,8 +36,8 @@ and DPC++ do with these settings and records the ones every SushiSYCL device pas
 
 ## The choice
 
-SushiSYCL takes nvcc's settings for optimisation, contraction, floating-point precision and debug
-information, and replaces the host's code generation flags as DPC++ does. `compiler/driver` derives
+SushiSYCL takes nvcc's settings for optimisation, contraction, floating-point precision and line
+numbers, and replaces the host's code generation flags as DPC++ does. `compiler/driver` derives
 one device base line under the rulings below, and each `DeviceTarget` adds its triple, CPU,
 features and libraries to it, so the rulings hold for the NVPTX target and for the AMD and SPIR-V
 targets that follow it. One device image per translation unit (COMPILATION, Solution) is nvcc's
@@ -59,12 +59,15 @@ AMD_TOOLS). nvcc does the same. A consumer's Debug build then runs the kernels i
 runs, so its Debug tests exercise the code that ships. SushiSYCL offers no unoptimised device build
 for a device debugger.
 
-**Ruling: debug information becomes line tables on the device.** When the base line carries debug
-options, the device pass emits line tables only (`-debug-info-kind=line-tables-only`, in DWARF; the
-host's CodeView never reaches the device). NVIDIA's pass emits line directives alone, since `ptxas`
-optimises no code with other debug information, names each file in one string
-(`-fno-dwarf-directory-asm`), the only form `ptxas` reads, and `ptxas` gets `-lineinfo`, as with
-nvcc. A profiler maps each instruction to its source line, and the code stays optimised.
+**Ruling: a device pass writes line tables only when `-fsycl-device-line-tables` asks for them.** The
+host's `-g` does not ask, as in nvcc, where `-lineinfo` is an option of its own. A Debug build needs
+them for no stack trace, and they cost it much: on sushiblas's `run_product_c128.cpp` the PTX is
+24.6 MB with them and 7.0 MB without, the cubin 12.6 MB and 4.0 MB, and `ptxas` takes 18.4 s and
+16.1 s. With the option the pass emits line tables only (`-debug-info-kind=line-tables-only`, in
+DWARF; the host's CodeView never reaches the device). NVIDIA's pass emits line directives alone,
+since `ptxas` optimises no code with other debug information, names each file in one string
+(`-fno-dwarf-directory-asm`), the only form `ptxas` reads, and `ptxas` gets `-lineinfo`. A profiler
+then maps each instruction to its source line, and the code stays optimised.
 
 **Ruling: the device fuses multiplies and adds across statements (`-ffp-contract=fast`) unless the
 user's line names `-ffp-contract`.** This is nvcc's default and clang's default for CUDA. A fused

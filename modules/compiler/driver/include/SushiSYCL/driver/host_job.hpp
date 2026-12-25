@@ -49,13 +49,13 @@ namespace SushiSYCL::Compiler
     struct HostJob
     {
             JobAction action = JobAction::Compile;       /**< Says what the job makes. */
+            bool writes_object = false; /**< Says whether it makes machine code itself. */
             std::vector<std::string> language_arguments; /**< How the source is parsed: standard,
                                                             macros, include paths, warnings. */
             std::string triple;                          /**< Names the host's machine. */
             std::string cpu;                             /**< Names the host's processor. */
             std::vector<std::string> cpu_features; /**< The host's `-target-feature` values. */
             std::string contraction;        /**< The mode of `-ffp-contract`; empty without one. */
-            bool has_debug_info = false;    /**< Says whether the object describes its source. */
             std::string precompiled_header; /**< The host's `-include-pch`; empty without one. */
             std::string dependency_file;    /**< Where dependencies are written; may be empty. */
             std::string output;             /**< Where the result goes; may be empty. */

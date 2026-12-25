@@ -94,7 +94,8 @@ TEST(Small_HostJob, ReadsWhatThePassesNeedToKnow)
     EXPECT_EQ(job.cpu, "x86-64");
     EXPECT_EQ(job.cpu_features, Words{"+avx2"});
     EXPECT_EQ(job.contraction, "on");
-    EXPECT_TRUE(job.has_debug_info);
+    EXPECT_TRUE(job.writes_object);
+    EXPECT_EQ(job.language_arguments, Words{});
     EXPECT_EQ(job.precompiled_header, "a.pch");
     EXPECT_EQ(job.dependency_file, "a.d");
     EXPECT_EQ(job.output, "a.o");
@@ -102,6 +103,8 @@ TEST(Small_HostJob, ReadsWhatThePassesNeedToKnow)
 
 TEST(Small_HostJob, TellsWhatTheJobMakes)
 {
+    EXPECT_FALSE(parse_host_job({"-S", "a.cpp"}).writes_object);
+    EXPECT_FALSE(parse_host_job({"-emit-llvm-bc", "a.cpp"}).writes_object);
     EXPECT_EQ(parse_host_job({"-S", "a.cpp"}).action, JobAction::Compile);
     EXPECT_EQ(parse_host_job({"-fsyntax-only", "a.cpp"}).action, JobAction::CheckSyntax);
     EXPECT_EQ(parse_host_job({"-emit-pch", "a.hpp"}).action, JobAction::PrecompileHeader);

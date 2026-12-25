@@ -65,10 +65,12 @@ namespace SushiSYCL::Compiler
              * @brief Compiles the source of a line for @p targets.
              * @param arguments The user's line without its SYCL options.
              * @param macros The macros of the targets, for the host pass.
+             * @param has_line_tables Whether the device code maps to lines of the source.
              */
             [[nodiscard]] CompileOutcome compile(const std::vector<std::string>& arguments,
                                                  const std::vector<LineTarget>& targets,
-                                                 const std::vector<std::string>& macros) const;
+                                                 const std::vector<std::string>& macros,
+                                                 bool has_line_tables) const;
 
         private:
             struct CompiledTarget;
@@ -80,6 +82,7 @@ namespace SushiSYCL::Compiler
                     const std::vector<LineTarget>& targets;    /**< The targets it names. */
                     const HostJob& job;                        /**< The host's job. */
                     std::string contraction; /**< The mode of `-ffp-contract` on the devices. */
+                    bool has_line_tables;    /**< Says whether device code maps to its source. */
             };
 
             /// @brief Runs the device passes of a line that makes no object, then its host pass.
@@ -95,10 +98,12 @@ namespace SushiSYCL::Compiler
                                                         const TemporaryFiles& folder,
                                                         CompiledTarget& compiled) const;
 
-            /// @brief Writes the image of @p compiled and the header at @p header that embeds it.
+            /// @brief Writes the image of @p compiled and the header at @p header that puts it in
+            /// the output of the host pass, which is an object when @p writes_object says so.
             [[nodiscard]] CompileOutcome
             write_integration(const std::vector<CompiledTarget>& compiled,
-                              const TemporaryFiles& folder, const std::string& header) const;
+                              const TemporaryFiles& folder, bool writes_object,
+                              const std::string& header) const;
 
             /// @brief Adds the files the device passes read to the line's dependency file.
             [[nodiscard]] CompileOutcome merge_dependency_files(const Line& line,

@@ -139,7 +139,8 @@ namespace SushiSYCL::Compiler
 
     CompileOutcome DevicePipeline::compile(const std::vector<std::string>& arguments,
                                            const std::vector<LineTarget>& targets,
-                                           const std::vector<std::string>& macros) const
+                                           const std::vector<std::string>& macros,
+                                           bool has_line_tables) const
     {
         const HostPassOptions host{macros, {}, true};
         const Command query = front_end_.job_query(arguments);
@@ -163,7 +164,7 @@ namespace SushiSYCL::Compiler
 
         const HostJob job = parse_host_job(jobs.front());
         const Line line{arguments, targets, job,
-                        names_contraction(arguments) ? job.contraction : "fast"};
+                        names_contraction(arguments) ? job.contraction : "fast", has_line_tables};
         switch (job.action)
         {
             case JobAction::Compile: return compile_object(line, host);
@@ -195,7 +196,7 @@ namespace SushiSYCL::Compiler
             {
                 continue;
             }
-            const PassOptions pass = compiler->pass_options(target.name, line.job.has_debug_info);
+            const PassOptions pass = compiler->pass_options(target.name, line.has_line_tables);
             DevicePassOptions options = pass_options_of(pass, line.job, line.contraction, target);
             if (line.job.action == JobAction::PrecompileHeader)
             {
@@ -252,7 +253,9 @@ namespace SushiSYCL::Compiler
         else
         {
             host.integration_header = folder.path_of(K_HEADER_NAME);
-            CompileOutcome outcome = write_integration(compiled, folder, host.integration_header);
+            CompileOutcome outcome =
+                write_integration(compiled, folder, line.job.writes_object,
+                                  host.integration_header);
             if (is_stopped(outcome))
             {
                 return outcome;
@@ -272,7 +275,7 @@ namespace SushiSYCL::Compiler
                                                   CompiledTarget& compiled) const
     {
         const DeviceCompiler& compiler = *target.target->device_compiler();
-        const PassOptions pass = compiler.pass_options(target.name, line.job.has_debug_info);
+        const PassOptions pass = compiler.pass_options(target.name, line.has_line_tables);
         if (!pass.problem.empty())
         {
             return refuse(pass.problem);
@@ -289,7 +292,7 @@ namespace SushiSYCL::Compiler
             return outcome;
         }
         compiled.code = compiler.finish(
-            {target.name, front_end_.program(), options.output, line.job.has_debug_info}, runner_,
+            {target.name, front_end_.program(), options.output, line.has_line_tables}, runner_,
             files_);
         return {
             compiled.code.problem.empty() ? compiled.code.exit_code : 1, compiled.code.problem, {}};
@@ -297,6 +300,7 @@ namespace SushiSYCL::Compiler
 
     CompileOutcome DevicePipeline::write_integration(const std::vector<CompiledTarget>& compiled,
                                                      const TemporaryFiles& folder,
+                                                     bool writes_object,
                                                      const std::string& header) const
     {
         DeviceImage::Image image;
@@ -319,8 +323,10 @@ namespace SushiSYCL::Compiler
         }
         const std::string bytes(reinterpret_cast<const char*>(written.bytes.data()),
                                 written.bytes.size());
-        if (!files_.write(folder.path_of(K_IMAGE_NAME), bytes) ||
-            !files_.write(header, integration_header(K_IMAGE_NAME)))
+        const std::string image_path = folder.path_of(K_IMAGE_NAME);
+        const std::string text = writes_object ? assembled_image_header(image_path, bytes.size())
+                                               : embedded_image_header(K_IMAGE_NAME);
+        if (!files_.write(image_path, bytes) || !files_.write(header, text))
         {
             return refuse("cannot write the device image to '" + folder.folder() + "'");
         }

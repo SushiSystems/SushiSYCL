@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-26 — driver: Changed `-g` to write no line tables into device code, which made it three times as large; `-fsycl-device-line-tables` asks for them (`modules/compiler/driver/`).
+- 2026-12-26 — driver: Changed the image of a source to be placed by the assembler; the host pass of a large one took 8.4 GB of memory and takes 1.4 GB (`modules/compiler/driver/`).
 - 2026-12-26 — kernel_entry: Changed every launch to run the kernel's body in its entry point, where large kernels stood behind a call with their captures in memory (`call_kernel.hpp`).
 - 2026-12-26 — kernel_entry: Fixed the kernel of a range, whose body the compiler generated twice (`range_item.hpp`).
 - 2026-12-26 — device_math: Fixed calls with a `sycl::half` that found functions of the library beside the program's own and were ambiguous (`half.hpp`).

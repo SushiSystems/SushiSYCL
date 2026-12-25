@@ -41,6 +41,8 @@ namespace SushiSYCL::Compiler
             bool enabled =
                 false; /**< Says whether the last of `-fsycl` and `-fno-sycl` is `-fsycl`. */
             std::vector<std::string> targets; /**< The names the last `-fsycl-targets=` lists. */
+            bool has_device_line_tables =
+                false; /**< Says whether the line has `-fsycl-device-line-tables`. */
             std::vector<std::string> other_arguments; /**< Every other argument, in order. */
             std::string unknown_option; /**< The first `-fsycl-` option the driver does not know. */
     };

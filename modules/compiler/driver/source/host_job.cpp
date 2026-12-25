@@ -84,9 +84,10 @@ namespace SushiSYCL::Compiler
         };
 
         /// @brief Lists how groups of host options begin.
-        constexpr std::array<std::string_view, 26> K_HOST_PREFIXES{
+        constexpr std::array<std::string_view, 27> K_HOST_PREFIXES{
             "--dependent-lib=",
             "-O",
+            "-debug-info-kind=",
             "-debugger-tuning=",
             "-dwarf-version=",
             "-exception-model=",
@@ -120,9 +121,12 @@ namespace SushiSYCL::Compiler
                 JobAction action;        /**< What the job then makes. */
         };
 
+        /// @brief Makes the job write an object, with no later step that assembles or links code.
+        constexpr std::string_view K_OBJECT_ACTION = "-emit-obj";
+
         /// @brief Lists the options that say what the job makes.
         constexpr std::array<ActionOption, 11> K_ACTIONS{{
-            {"-emit-obj", JobAction::Compile},
+            {K_OBJECT_ACTION, JobAction::Compile},
             {"-S", JobAction::Compile},
             {"-emit-llvm", JobAction::Compile},
             {"-emit-llvm-bc", JobAction::Compile},
@@ -170,21 +174,16 @@ namespace SushiSYCL::Compiler
         bool take_word(HostJob& job, const std::string& argument)
         {
             constexpr std::string_view K_CONTRACTION = "-ffp-contract=";
-            constexpr std::string_view K_DEBUG_INFO = "-debug-info-kind=";
             const auto action = std::ranges::find(K_ACTIONS, argument, &ActionOption::option);
             if (action != K_ACTIONS.end())
             {
                 job.action = action->action;
+                job.writes_object = argument == K_OBJECT_ACTION;
                 return true;
             }
             if (argument.starts_with(K_CONTRACTION))
             {
                 job.contraction = argument.substr(K_CONTRACTION.size());
-                return true;
-            }
-            if (argument.starts_with(K_DEBUG_INFO))
-            {
-                job.has_debug_info = true;
                 return true;
             }
             return is_host_option(argument);

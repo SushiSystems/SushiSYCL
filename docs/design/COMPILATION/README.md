@@ -81,8 +81,8 @@ functions visible in its own source, which the four consumers already satisfy. A
 recompiles alone, the program link does no device work, and no step reads the whole program.
 
 **Ruling: device code is compiled for speed in every build.** Each device pass compiles at `-O3`
-whatever the host's level, fuses multiplies and adds across statements as nvcc does, keeps only
-line tables of the host's debug information, and inlines the kernel body into its entry point. The
+whatever the host's level, fuses multiplies and adds across statements as nvcc does, writes line
+tables only when asked, and inlines the kernel body into its entry point. The
 page [CODE_GENERATION](CODE_GENERATION.md) holds the review of nvcc, clang and DPC++ and every
 flag the device line keeps, sets or drops, and the facts a kernel receives as constants.
 
@@ -92,8 +92,8 @@ one short function to the host object. The page [COMPILE_SPEED](COMPILE_SPEED.md
 measurements and the two further changes that phase 8 decides by measuring them.
 
 **Ruling: images are embedded and registered by their own binary.** The driver writes a header
-per source that holds the image bytes with `#embed` and a static registration object. The host pass
-includes it first. Loading the binary registers its images with the runtime and unloading it
+per source that places the image file with the assembler and holds a static registration object. The
+host pass includes it first. Loading the binary registers its images with the runtime and unloading it
 unregisters them, so a shared library loaded at run time brings its kernels and takes them away.
 
 **Ruling: a kernel is found by its source and its name.** Two sources of one program may hold
@@ -191,8 +191,8 @@ for the other two vendors; the plugins are in BACKENDS and the primitives in DEV
 5. **Image.** If no target produced a kernel, the driver skips the image, prints one line that says
    so and goes to the host pass. Otherwise the `device_image` writer packs, per target, the names
    and the forms.
-6. **Integration header.** `a.o.sushisycl/integration.hpp` embeds the image with `#embed` (accepted
-   by clang 23 in every C++ mode) and defines an `ImageRegistration`
+6. **Integration header.** `a.o.sushisycl/integration.hpp` places the image with `.incbin`, or with
+   `#embed` when the line writes no object (page COMPILE_SPEED), and defines an `ImageRegistration`
    (`modules/api/image_registration/`), which hands the bytes and the address of `K_SOURCE_ANCHOR`
    to the runtime.
 7. **Host pass.** The user's own line without its SYCL options, plus `-Xclang -fsycl-is-host` and

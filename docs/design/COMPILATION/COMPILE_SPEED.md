@@ -144,7 +144,32 @@ The headers of a kernel with work-groups stay inside the budget below. Alone, in
 iterators and MSVC's `<iterator>` reads `<limits>`. A program that includes `<sycl/sycl.hpp>` reads
 `<limits>` once either way.
 
+### sushiblas, the largest consumer
+
+One file at a time in sushiblas's Debug tree on the owner's machine, for `nvidia_gpu_sm_86` and
+`host`, elapsed time of one run each. Its matrix products hold 66 kernels and more in one source.
+
+| Source | Elapsed | Memory | Object |
+| --- | --- | --- | --- |
+| `run_product_f32.cpp` | 89.7 s, 95.8 s | 1.4 GB | 76.1 MB |
+| `run_product_f16.cpp` | 47.4 s | 0.4 GB | 27.1 MB |
+| `run_product_c128.cpp` | 27.4 s | 0.3 GB | 19.8 MB |
+| `gemv.cpp` | 10.9 s | 0.2 GB | 5.3 MB |
+
+In `run_product_f32.cpp` the device pass takes 46 s, `ptxas` 20 s and the host pass 24 s. With
+`#embed` and line tables its host pass took 8.4 GB, and its object was 180 MB.
+
+A header precompiled for every pass, with the common standard headers, `<sycl/sycl.hpp>` and the
+interface of SushiRuntime, takes 6 s and 62 MB once. `gemv.cpp` then takes 6.6 to 6.8 s where it took
+10.7 to 11.1 s, and `run_product_c128.cpp` 21.4 s where it took 27.4 s.
+
 ## Rulings
+
+**The assembler places the image, and the compiler never reads it.** `#embed` costs the front end
+about 55 bytes of memory for each byte of the image: 20 MB took 0.7 s and 1.1 GB. An `.incbin` in
+the integration header takes 0.08 s and 57 MB for the same bytes. The image keeps `#embed` where the
+driver ends before the code is assembled, since the file would be gone: `-S`, `-emit-llvm` and
+bitcode for a link-time optimisation.
 
 **The device pass reads no vector intrinsics on Windows that the source did not ask for.** The C
 runtime's `<wchar.h>` includes `<intrin.h>`, which brings every x86 vector intrinsic up to AVX-512.
@@ -185,9 +210,13 @@ CMake writes one precompiled header per target with the target's own flags, so `
 flag of the target, and the SYCL sources then sit in a target of their own. sushicore's
 `sushi_precompile_headers` leaves device sources out today through its `SKIP` list; under SushiSYCL
 a consumer stops listing them there. `tests/package/` builds such a target against the installed
-package, and SushiSYCL's own kernel tests are built this way for every GPU target. Sources chosen
-with `add_sycl_to_target(... SOURCES ...)` read no precompiled header, as their target's is not
-theirs.
+package, and SushiSYCL's own kernel tests are built this way for every GPU target.
+
+Sources chosen with `add_sycl_to_target(... SOURCES ...)` cannot read the header of their target,
+which is written without SYCL and maybe by another clang. `PRECOMPILED_FROM <donor>` gives them the
+one of `<donor>`, a target compiled with SYCL as a whole, so a target that mixes both kinds of source
+has a header for each. `<donor>` compiles for the same devices, which the configure checks, and with
+the same definitions, which clang checks.
 
 The driver builds and reads every one of these files with `-fpch-instantiate-templates`, so the
 templates a header uses are instantiated once, in the file, and not again in every source. On
@@ -229,9 +258,10 @@ if a full build or a one-file rebuild gets faster by more than the spread of the
   last ones in the build directory under the SHA-256 of the PTX, the `ptxas` version and its
   options. An edit to host code alone would then skip `ptxas`. With line tables in the PTX, an added
   line changes the key, so a Debug build gains less.
-- **Running the passes at the same time.** The host pass waits for the device passes because it
-  embeds their image. If the image went into a named section of the finished object instead, through
-  `llvm-objcopy`, the passes could overlap and a one-file rebuild would take the longest of them.
+- **Running the passes at the same time.** The host pass waits for the device passes because its
+  assembler places their image. If `llvm-objcopy` put the image into a section of the finished object,
+  the passes could overlap and a one-file rebuild would take the longest of them: 66 s in place of
+  90 s for sushiblas's `run_product_f32.cpp`.
   The device passes of several targets depend on nothing of each other and overlap in any case. A
   full build has a source per core anyway and gains little, and each compile step holds more memory
   at once, which the build gate has to be told (Open question 2).

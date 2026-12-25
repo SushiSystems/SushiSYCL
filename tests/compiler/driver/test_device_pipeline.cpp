@@ -119,10 +119,11 @@ class Small_DevicePipeline : public testing::Test
         }
 
         /// @brief Compiles the line for the listed target.
-        CompileOutcome compile(const std::vector<std::string>& arguments = {"-c", "a.cpp"})
+        CompileOutcome compile(const std::vector<std::string>& arguments = {"-c", "a.cpp"},
+                               bool has_line_tables = false)
         {
             return DevicePipeline(front_end_, runner_, files_)
-                .compile(arguments, {{"listed", &target_}}, {"A_MACRO"});
+                .compile(arguments, {{"listed", &target_}}, {"A_MACRO"}, has_line_tables);
         }
 
         /// @brief Does what the front end does: the device pass lists the kernel, the host pass
@@ -163,13 +164,33 @@ TEST_F(Small_DevicePipeline, EmbedsTheCodeOfTheDevicePassInTheHostPass)
     ASSERT_EQ(runner_.commands.size(), 2U);
     EXPECT_TRUE(is_device_pass(runner_.commands[0]));
     EXPECT_FALSE(is_device_pass(runner_.commands[1]));
-    EXPECT_NE(header_.find("#embed \"device.image\""), std::string::npos);
+    EXPECT_NE(header_.find(".incbin \"a.o.sushisycl/device.image\""), std::string::npos);
 
     const auto read = SushiSYCL::DeviceImage::read_image(std::as_bytes(std::span(image_)));
     ASSERT_EQ(read.status, SushiSYCL::DeviceImage::ImageReadStatus::Ok);
     ASSERT_EQ(read.image.targets.size(), 1U);
     EXPECT_EQ(read.image.targets[0].name, "listed");
     EXPECT_EQ(read.image.targets[0].kernel_names, std::vector<std::string_view>{"fill"});
+}
+
+TEST_F(Small_DevicePipeline, KeepsTheImageInCodeThatIsAssembledAfterTheFolderIsGone)
+{
+    for (const std::string action : {"-S", "-emit-llvm-bc"})
+    {
+        set_job("\"" + action + "\" \"-o\" \"a.o\"");
+        EXPECT_EQ(compile().exit_code, 0);
+        EXPECT_NE(header_.find("#embed \"device.image\""), std::string::npos) << action;
+    }
+}
+
+TEST_F(Small_DevicePipeline, WritesLineTablesForADeviceOnlyWhenAsked)
+{
+    set_job(R"("-emit-obj" "-debug-info-kind=line-tables-only" "-o" "a.o")");
+    (void)compile();
+    (void)compile({"-c", "a.cpp"}, true);
+
+    EXPECT_TRUE(has_argument(runner_.commands[0], "-no-lines"));
+    EXPECT_TRUE(has_argument(runner_.commands[2], "-lines"));
 }
 
 TEST_F(Small_DevicePipeline, DeletesTheFolderOfTheCompile)

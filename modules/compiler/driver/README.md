@@ -45,6 +45,7 @@ typed by hand.
 | `--launch` | The compiler of the build follows, then its arguments |
 | `-fsycl`, `-fno-sycl` | The last of the two decides whether the line is a SYCL line |
 | `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64` exist |
+| `-fsycl-device-line-tables` | Device code keeps the line of each instruction, for a profiler. `-g` alone keeps it in host code only |
 
 A line is refused, with exit code 1, for a target no module claims, for `-fsycl` without targets,
 for any other `-fsycl-` or `-fno-sycl-` option, and for `cl` or `clang-cl` on a SYCL line. The value
@@ -62,6 +63,10 @@ an image of its own.
 The files between the passes lie in `<object>.sushisycl/`, which the driver deletes after the host
 pass and keeps with `-save-temps`. The dependency file of the line also lists what the device passes
 read. A source without a kernel becomes a plain object, and the driver prints one line that says so.
+
+`integration.hpp` tells the host pass's assembler to place `device.image`, so the compiler holds no
+byte of it. A line that ends in assembly or LLVM code is assembled after the folder is gone, and its
+header embeds the image instead.
 
 A line that precompiles a header writes the host's precompiled header as `<name>` and one for each
 GPU target as `<name>.<target>`; `-include-pch <name>` then gives each pass its own.

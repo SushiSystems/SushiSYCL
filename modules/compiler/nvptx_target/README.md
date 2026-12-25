@@ -10,7 +10,8 @@ consumer includes its headers.
 The front end writes PTX of version 8.0, or of the first version that knows the architecture, and
 links NVIDIA's libdevice into it. `ptxas` turns the PTX into a cubin. The image takes the cubin as
 `CUBN` and the PTX as `PTX `, for a GPU the cubin does not fit. Kernel names are read from the
-`.entry` lines, and a source without one starts no `ptxas`.
+`.entry` lines, and a source without one starts no `ptxas`. With `-fsycl-device-line-tables` the PTX
+names the line of each instruction and `ptxas` keeps it.
 
 A kernel that fixes the size of its groups leaves it as a comment in its body
 (`modules/device/target_nvptx/`), and the device pass writes the directive `.reqntid` before that

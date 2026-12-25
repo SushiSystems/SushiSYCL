@@ -34,15 +34,44 @@
 
 #include <string>
 
-using SushiSYCL::Compiler::integration_header;
+using SushiSYCL::Compiler::assembled_image_header;
+using SushiSYCL::Compiler::embedded_image_header;
 
-TEST(Small_IntegrationHeader, EmbedsTheImageAndRegistersItForItsSource)
+namespace
 {
-    const std::string text = integration_header("device.image");
+    /// @brief Expects @p text to register an image for its source as a system header.
+    void expect_registration(const std::string& text)
+    {
+        EXPECT_TRUE(text.starts_with("#pragma clang system_header\n"));
+        EXPECT_NE(text.find("SushiSYCL::ImageRegistration"), std::string::npos);
+        EXPECT_NE(text.find("&SushiSYCL::K_SOURCE_ANCHOR"), std::string::npos);
+    }
+} // namespace
 
-    EXPECT_TRUE(text.starts_with("#pragma clang system_header\n"));
+TEST(Small_IntegrationHeader, LeavesTheBytesOfAnObjectsImageToTheAssembler)
+{
+    const std::string text = assembled_image_header("a.o.sushisycl/device.image", 4096);
+
+    expect_registration(text);
+    EXPECT_NE(text.find("\n.balign 16\n"), std::string::npos);
+    EXPECT_NE(text.find("\n.incbin \"a.o.sushisycl/device.image\"\n"), std::string::npos);
+    EXPECT_NE(text.find("sushisycl_device_image, 4096)"), std::string::npos);
+    EXPECT_EQ(text.find("#embed"), std::string::npos);
+}
+
+TEST(Small_IntegrationHeader, EscapesThePathForTheAssembler)
+{
+    const std::string text = assembled_image_header(R"(C:\a "b"\device.image)", 1);
+
+    EXPECT_NE(text.find(R"(.incbin "C:\\a \"b\"\\device.image")"), std::string::npos);
+}
+
+TEST(Small_IntegrationHeader, EmbedsTheImageInAnOutputThatIsAssembledLater)
+{
+    const std::string text = embedded_image_header("device.image");
+
+    expect_registration(text);
     EXPECT_NE(text.find("alignas(16)"), std::string::npos);
     EXPECT_NE(text.find("\n#embed \"device.image\"\n"), std::string::npos);
-    EXPECT_NE(text.find("SushiSYCL::ImageRegistration"), std::string::npos);
-    EXPECT_NE(text.find("&SushiSYCL::K_SOURCE_ANCHOR"), std::string::npos);
+    EXPECT_NE(text.find("sizeof(sushisycl_device_image)"), std::string::npos);
 }

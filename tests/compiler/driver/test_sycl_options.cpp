@@ -58,6 +58,16 @@ TEST(Small_SyclOptions, LetsTheLastOfTwoOptionsDecide)
     EXPECT_EQ(parse_sycl_options({"-fsycl-targets=a", "-fsycl-targets=b"}).targets, Names{"b"});
 }
 
+TEST(Small_SyclOptions, WantsLineTablesOnADeviceOnlyByName)
+{
+    EXPECT_FALSE(parse_sycl_options({"-fsycl", "-g"}).has_device_line_tables);
+
+    const SyclOptions options = parse_sycl_options({"-fsycl", "-fsycl-device-line-tables"});
+    EXPECT_TRUE(options.has_device_line_tables);
+    EXPECT_EQ(options.other_arguments, Names{});
+    EXPECT_EQ(options.unknown_option, "");
+}
+
 TEST(Small_SyclOptions, SkipsEmptyNamesInTheTargetList)
 {
     EXPECT_EQ(parse_sycl_options({"-fsycl-targets="}).targets, Names{});

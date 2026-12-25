@@ -39,6 +39,7 @@ namespace SushiSYCL::Compiler
     namespace
     {
         constexpr std::string_view K_TARGETS_OPTION = "-fsycl-targets=";
+        constexpr std::string_view K_LINE_TABLES_OPTION = "-fsycl-device-line-tables";
 
         /// @brief The options that hand the next argument to another tool as it is.
         constexpr std::array<std::string_view, 5> K_FORWARDING_OPTIONS{
@@ -71,6 +72,10 @@ namespace SushiSYCL::Compiler
             {
                 options.targets =
                     split_names(std::string_view(argument).substr(K_TARGETS_OPTION.size()));
+            }
+            else if (argument == K_LINE_TABLES_OPTION)
+            {
+                options.has_device_line_tables = true;
             }
             else if (argument.starts_with("-fsycl-") || argument.starts_with("-fno-sycl-"))
             {

@@ -158,7 +158,8 @@ namespace SushiSYCL::Compiler
         if (has_device_pass)
         {
             return DevicePipeline(front_end, runner_, files_)
-                .compile(options.other_arguments, targets.targets, macros);
+                .compile(options.other_arguments, targets.targets, macros,
+                         options.has_device_line_tables);
         }
         return run_command(runner_,
                            front_end.host_pass(options.other_arguments, {macros, {}, false}));

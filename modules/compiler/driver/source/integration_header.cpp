@@ -34,23 +34,72 @@
 
 namespace SushiSYCL::Compiler
 {
-    std::string integration_header(std::string_view image_name)
+    namespace
     {
-        std::string text = "#pragma clang system_header\n"
-                           "#include <SushiSYCL/image_registration/image_registration.hpp>\n"
-                           "#include <SushiSYCL/kernel_entry/source_anchor.hpp>\n"
-                           "namespace\n"
-                           "{\n"
-                           "    alignas(";
-        text += std::to_string(DeviceImage::K_IMAGE_ALIGNMENT);
-        text += ") constexpr unsigned char sushisycl_device_image[] = {\n#embed \"";
-        text += image_name;
-        text += "\"\n"
-                "    };\n"
-                "    const SushiSYCL::ImageRegistration sushisycl_image_registration(\n"
-                "        &SushiSYCL::K_SOURCE_ANCHOR, sushisycl_device_image,\n"
-                "        sizeof(sushisycl_device_image));\n"
-                "} // namespace\n";
-        return text;
+        /// @brief Returns @p path as it stands between the quotes of an assembler's directive.
+        std::string assembler_text(std::string_view path)
+        {
+            std::string text;
+            for (const char character : path)
+            {
+                if (character == '\\' || character == '"')
+                {
+                    text += '\\';
+                }
+                text += character;
+            }
+            return text;
+        }
+
+        /// @brief Returns the header that registers the image @p definition defines.
+        std::string registering_header(std::string_view definition, std::string_view size)
+        {
+            std::string text = "#pragma clang system_header\n"
+                               "#include <SushiSYCL/image_registration/image_registration.hpp>\n"
+                               "#include <SushiSYCL/kernel_entry/source_anchor.hpp>\n";
+            text += definition;
+            text += "namespace\n"
+                    "{\n"
+                    "    const SushiSYCL::ImageRegistration sushisycl_image_registration(\n"
+                    "        &SushiSYCL::K_SOURCE_ANCHOR, sushisycl_device_image, ";
+            text += size;
+            text += ");\n"
+                    "} // namespace\n";
+            return text;
+        }
+    } // namespace
+
+    std::string assembled_image_header(std::string_view image_path, std::size_t image_size)
+    {
+        // The label has no `.globl`, so each object has an image of its own under the one name.
+        std::string definition = "#if defined(_WIN32)\n"
+                                 "__asm__(\".section .rdata,\\\"dr\\\"\");\n"
+                                 "#else\n"
+                                 "__asm__(\".section .rodata,\\\"a\\\"\");\n"
+                                 "#endif\n"
+                                 "__asm__(R\"sushisycl(\n"
+                                 ".balign ";
+        definition += std::to_string(DeviceImage::K_IMAGE_ALIGNMENT);
+        definition += "\nsushisycl_device_image:\n.incbin \"";
+        definition += assembler_text(image_path);
+        definition += "\"\n.text\n)sushisycl\");\n"
+                      "extern \"C\" __attribute__((visibility(\"hidden\")))\n"
+                      "const unsigned char sushisycl_device_image[]\n"
+                      "    __asm__(\"sushisycl_device_image\");\n";
+        return registering_header(definition, std::to_string(image_size));
+    }
+
+    std::string embedded_image_header(std::string_view image_name)
+    {
+        std::string definition = "namespace\n"
+                                 "{\n"
+                                 "    alignas(";
+        definition += std::to_string(DeviceImage::K_IMAGE_ALIGNMENT);
+        definition += ") constexpr unsigned char sushisycl_device_image[] = {\n#embed \"";
+        definition += image_name;
+        definition += "\"\n"
+                      "    };\n"
+                      "} // namespace\n";
+        return registering_header(definition, "sizeof(sushisycl_device_image)");
     }
 } // namespace SushiSYCL::Compiler

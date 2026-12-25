@@ -30,14 +30,27 @@
 
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <string_view>
 
 namespace SushiSYCL::Compiler
 {
     /**
-     * @brief Returns the text of the header the host pass includes first.
+     * @brief Returns the header of a host pass that writes an object.
+     *
+     * The assembler copies the image into the object, so the front end holds none of its bytes.
+     * @param image_path The image's file as a program in the front end's folder names it.
+     * @param image_size The number of its bytes.
+     */
+    [[nodiscard]] std::string assembled_image_header(std::string_view image_path,
+                                                     std::size_t image_size);
+
+    /**
+     * @brief Returns the header of a host pass whose output becomes an object later.
+     *
+     * The image's bytes stand in the output itself, since its file is deleted by then.
      * @param image_name The name of the image's file, which lies beside the header.
      */
-    [[nodiscard]] std::string integration_header(std::string_view image_name);
+    [[nodiscard]] std::string embedded_image_header(std::string_view image_name);
 } // namespace SushiSYCL::Compiler
