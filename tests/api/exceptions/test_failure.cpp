@@ -48,6 +48,7 @@ TEST(Small_Failure, HasTheCodeSyclGivesTheStatus)
     EXPECT_EQ(errc_of(Status::GraphMisuse), sycl::errc::invalid);
     EXPECT_EQ(errc_of(Status::InvalidGroupSize), sycl::errc::nd_range);
     EXPECT_EQ(errc_of(Status::NoDevice), sycl::errc::runtime);
+    EXPECT_EQ(errc_of(Status::ForeignObject), sycl::errc::runtime);
     EXPECT_EQ(errc_of(Status::DeviceLost), sycl::errc::runtime);
 }
 

@@ -48,8 +48,12 @@ namespace SushiSYCL::GpuBackend
         {
             return bytes.status();
         }
-        const StreamHandle handle = static_cast<GpuStream&>(stream).handle();
-        const Result<void*> block = calls_.allocate(handle, bytes.value());
+        const Result<StreamHandle> lane = driver_stream_of(stream);
+        if (!lane)
+        {
+            return lane.status();
+        }
+        const Result<void*> block = calls_.allocate(lane.value(), bytes.value());
         if (!block)
         {
             return block;
@@ -58,15 +62,20 @@ namespace SushiSYCL::GpuBackend
             allocations_.keep(Runtime::MemoryKind::Device, block.value(), size, alignment);
         if (!pointer)
         {
-            static_cast<void>(calls_.release(handle, block.value()));
+            static_cast<void>(calls_.release(lane.value(), block.value()));
         }
         return pointer;
     }
 
     Status GpuOrderedMemory::release(Runtime::Stream& stream, void* pointer)
     {
+        const Result<StreamHandle> lane = driver_stream_of(stream);
+        if (!lane)
+        {
+            return lane.status();
+        }
         const auto allocation = allocations_.take(pointer);
-        return allocation ? calls_.release(static_cast<GpuStream&>(stream).handle(), allocation->block)
+        return allocation ? calls_.release(lane.value(), allocation->block)
                           : Status::BackendFailure;
     }
 } // namespace SushiSYCL::GpuBackend

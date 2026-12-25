@@ -12,9 +12,12 @@ sushisycl_add_module_tests(
         compile_kernel_loader.cpp
         compile_marker.cpp
         compile_memory.cpp
+        compile_own_object.cpp
         compile_plugin_entry.cpp
         compile_stream.cpp
         compile_strided_copy.cpp
+        test_backend_object.cpp
+        test_class_key.cpp
         test_context.cpp
         test_device.cpp
         test_device_flag.cpp

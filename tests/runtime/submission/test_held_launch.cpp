@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <utility>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/recording_backend/recording.hpp>
 #include <SushiSYCL/recording_backend/recording_stream.hpp>
 
@@ -51,7 +52,7 @@ namespace
     };
 
     /// @brief Reads the kernel object of the launch it gets.
-    class ReadingStream final : public Stream
+    class ReadingStream final : public OwnObject<ReadingStream, Stream>
     {
         public:
             Status launch(const KernelLaunch& launch) override

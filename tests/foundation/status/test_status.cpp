@@ -48,6 +48,7 @@ namespace
                                     Status::SelfWait,
                                     Status::TopologyMismatch,
                                     Status::GraphMisuse,
+                                    Status::ForeignObject,
                                     Status::Unsupported,
                                     Status::InvalidGroupSize,
                                     Status::WeakerProgress,

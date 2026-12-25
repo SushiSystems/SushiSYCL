@@ -55,6 +55,7 @@ namespace SushiSYCL::Api
             case Status::InvalidGroupSize: return sycl::errc::nd_range;
             case Status::NoDevice:
             case Status::HostTaskFailed:
+            case Status::ForeignObject:
             case Status::BackendFailure:
             case Status::KernelFault:
             case Status::DeviceLost: return sycl::errc::runtime;

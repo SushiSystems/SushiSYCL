@@ -34,6 +34,7 @@
 #include <memory>
 
 #include <SushiSYCL/backend_interface/marker.hpp>
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
 #include <SushiSYCL/gpu_driver/event_calls.hpp>
 #include <SushiSYCL/gpu_driver/stream_calls.hpp>
@@ -43,7 +44,7 @@
 namespace SushiSYCL::GpuBackend
 {
     /// @brief Owns one event.
-    class GpuMarker final : public Runtime::Marker
+    class GpuMarker final : public Runtime::OwnObject<GpuMarker, Runtime::Marker>
     {
         public:
             /// @brief Takes over @p event of @p events.

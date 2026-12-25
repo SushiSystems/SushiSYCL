@@ -33,16 +33,20 @@
 #include <new>
 #include <optional>
 
-#include "gpu_context.hpp"
-
 namespace SushiSYCL::GpuBackend
 {
     namespace
     {
-        /// @brief Returns how @p peer, a context of the same backend, is named, if it can be.
-        std::optional<PeerDevice> device_of(const Runtime::Context& peer) noexcept
+        /// @brief Returns how @p peer is named, or nothing when it has no peers of this backend.
+        std::optional<PeerDevice> device_of(Runtime::Context& peer) noexcept
         {
-            return static_cast<const GpuContext&>(peer).peer_device();
+            auto* const access = peer.capability<Runtime::PeerAccessCapability>();
+            if (access == nullptr)
+            {
+                return std::nullopt;
+            }
+            const Result<GpuPeers*> own = access->as_own<GpuPeers>();
+            return own ? std::optional(own.value()->device()) : std::nullopt;
         }
     } // namespace
 
@@ -100,5 +104,10 @@ namespace SushiSYCL::GpuBackend
         }
         const Status status = calls_.disable(*other);
         return status == Status::Ok ? Result<bool>(true) : Result<bool>(status);
+    }
+
+    PeerDevice GpuPeers::device() const noexcept
+    {
+        return calls_.device();
     }
 } // namespace SushiSYCL::GpuBackend

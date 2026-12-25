@@ -53,12 +53,14 @@ namespace SushiSYCL::GpuBackend
     Status GpuExternalSemaphores::wait(Runtime::Stream& stream,
                                        Runtime::ImportedSemaphore semaphore, std::uint64_t value)
     {
-        return calls_.wait(static_cast<GpuStream&>(stream).handle(), semaphore, value);
+        const Result<StreamHandle> lane = driver_stream_of(stream);
+        return lane ? calls_.wait(lane.value(), semaphore, value) : lane.status();
     }
 
     Status GpuExternalSemaphores::signal(Runtime::Stream& stream,
                                          Runtime::ImportedSemaphore semaphore, std::uint64_t value)
     {
-        return calls_.signal(static_cast<GpuStream&>(stream).handle(), semaphore, value);
+        const Result<StreamHandle> lane = driver_stream_of(stream);
+        return lane ? calls_.signal(lane.value(), semaphore, value) : lane.status();
     }
 } // namespace SushiSYCL::GpuBackend

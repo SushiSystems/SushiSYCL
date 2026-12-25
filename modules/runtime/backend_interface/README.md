@@ -10,6 +10,8 @@ the plugins below include them, and neither includes the other.
 | `device_flag.hpp` | `ask_flag()`, a yes or no about a device, also where the runtime knows it in place of the backend |
 | `context.hpp` | `Context`, which creates streams and markers and hands out capabilities |
 | `stream.hpp` | `Stream`, one in-order lane of commands, and `SetPattern` |
+| `backend_object.hpp` | `BackendObject`, the base of what a backend makes and gets back, and its `as_own()` |
+| `own_object.hpp`, `class_key.hpp` | `OwnObject`, through which a backend's class implements such an interface, and the key it tells |
 | `kernel_launch.hpp`, `strided_copy.hpp` | What a launch and a copy of rows need |
 | `group_limits.hpp` | `GroupLimits`, how large a device's work-groups may be, and `has_fitting_groups()` |
 | `marker.hpp` | `Marker`, a point in a stream's order |
@@ -20,6 +22,20 @@ the plugins below include them, and neither includes the other.
 
 A feature only some backends have is an abstract class of its own with its name in
 `K_CAPABILITY_NAME`. `context.capability<T>()` returns it, or null.
+
+A backend gets its own objects back through the interfaces: `Stream::wait_for` takes a `Marker`, and
+a capability takes a `Stream`. Such an interface derives from `BackendObject`, and a backend's class
+implements it through `OwnObject`:
+
+```cpp
+class GpuMarker final : public Runtime::OwnObject<GpuMarker, Runtime::Marker>
+```
+
+Source: `modules/backend/gpu_driver/source/gpu_marker.hpp`
+
+`marker.as_own<GpuMarker>()` then returns the marker as its own class. An object of another class, or
+of the same class in another plugin, gives `Status::ForeignObject`, so a backend never reads an
+object it did not make.
 
 ## Writing a plugin
 

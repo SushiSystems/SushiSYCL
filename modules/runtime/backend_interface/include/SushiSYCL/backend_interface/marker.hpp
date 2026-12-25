@@ -33,6 +33,7 @@
 #include <chrono>
 #include <cstdint>
 
+#include <SushiSYCL/backend_interface/backend_object.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -52,11 +53,9 @@ namespace SushiSYCL::Runtime
      * reached, and it may outlive the stream. Any thread may call it, but none while a stream records
      * it.
      */
-    class Marker
+    class Marker : public BackendObject
     {
         public:
-            virtual ~Marker() = default;
-
             /// @brief Returns whether the stream has reached the point.
             [[nodiscard]] virtual Result<bool> is_reached() const = 0;
 
@@ -66,8 +65,9 @@ namespace SushiSYCL::Runtime
             /**
              * @brief Returns the time from @p earlier to this marker.
              *
-             * @pre Both markers belong to one context and are recorded and reached.
-             * @return `Status::Unsupported` when either marker is untimed.
+             * @pre Both markers belong to one device and are recorded and reached.
+             * @return `Status::Unsupported` when either marker is untimed, and `Status::ForeignObject`
+             *         when another backend made @p earlier.
              */
             [[nodiscard]] virtual Result<std::chrono::nanoseconds>
             elapsed_since(const Marker& earlier) const = 0;

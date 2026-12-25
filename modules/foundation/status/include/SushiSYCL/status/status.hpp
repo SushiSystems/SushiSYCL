@@ -45,6 +45,7 @@ namespace SushiSYCL
         SelfWait,          /**< The wait would have waited for itself. */
         TopologyMismatch,  /**< A graph update changes more than parameters. */
         GraphMisuse,       /**< A graph, or a command of one, is used where it has no place. */
+        ForeignObject,     /**< An object of one backend was given to another one. */
         Unsupported,       /**< The backend does not offer the operation. */
         InvalidGroupSize, /**< The work-groups do not divide the range, are too large or too many. */
         WeakerProgress,   /**< The device promises less progress than the kernel asks for. */

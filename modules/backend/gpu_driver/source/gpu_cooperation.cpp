@@ -48,11 +48,16 @@ namespace SushiSYCL::GpuBackend
 
     Status GpuCooperation::launch(Runtime::Stream& stream, const Runtime::KernelLaunch& launch)
     {
+        const Result<StreamHandle> lane = driver_stream_of(stream);
+        if (!lane)
+        {
+            return lane.status();
+        }
         const Result<GridLaunch> grid = grid_launch_of(launch, commands_.grid_limits());
         if (!grid || grid.value().is_empty())
         {
             return grid.status();
         }
-        return calls_.launch_together(static_cast<GpuStream&>(stream).handle(), grid.value());
+        return calls_.launch_together(lane.value(), grid.value());
     }
 } // namespace SushiSYCL::GpuBackend

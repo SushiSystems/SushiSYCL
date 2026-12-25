@@ -35,6 +35,7 @@
 #include <memory>
 
 #include <SushiSYCL/backend_interface/marker.hpp>
+#include <SushiSYCL/backend_interface/own_object.hpp>
 
 #include "stream_progress.hpp"
 
@@ -44,7 +45,7 @@ namespace SushiSYCL::HostBackend
     using MarkerTime = std::chrono::steady_clock::time_point;
 
     /// @brief Names a stream and the count of its commands before the point.
-    class HostMarker final : public Runtime::Marker
+    class HostMarker final : public Runtime::OwnObject<HostMarker, Runtime::Marker>
     {
         public:
             /// @brief Creates a marker nobody has recorded.

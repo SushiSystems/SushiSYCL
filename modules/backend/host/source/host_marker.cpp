@@ -54,12 +54,17 @@ namespace SushiSYCL::HostBackend
 
     Result<std::chrono::nanoseconds> HostMarker::elapsed_since(const Runtime::Marker& earlier) const
     {
-        const auto& start = static_cast<const HostMarker&>(earlier);
-        if (time_ == nullptr || start.time_ == nullptr)
+        const Result<const HostMarker*> start = earlier.as_own<HostMarker>();
+        if (!start)
+        {
+            return start.status();
+        }
+        const std::shared_ptr<MarkerTime>& start_time = start.value()->time_;
+        if (time_ == nullptr || start_time == nullptr)
         {
             return Status::Unsupported;
         }
-        return std::chrono::duration_cast<std::chrono::nanoseconds>(*time_ - *start.time_);
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(*time_ - *start_time);
     }
 
     Result<std::chrono::steady_clock::time_point> HostMarker::reached_at() const

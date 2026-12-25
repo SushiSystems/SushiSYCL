@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — backend_interface: Changed streams, markers and peers to know their backend; one of another backend gives `Status::ForeignObject`, where it was read as an own one (`modules/runtime/backend_interface/`).
 - 2026-12-25 — tests: Changed the tests with kernels that run on no GPU to be compiled for the host alone when `SY_GPU_TARGETS` names GPUs (`cmake/SushiSYCLTests.cmake`).
 - 2026-12-25 — package: Fixed a second `add_sycl_to_target()` for a target, which started `sushisycl++` through itself for sources without kernels (`cmake/`).
 - 2026-12-25 — benchmarks: Added `compile_time`, which times the compiles of the same sources in several build trees, and recorded SushiRuntime's with DPC++ and SushiSYCL (`docs/reference/BENCHMARKS.md`).

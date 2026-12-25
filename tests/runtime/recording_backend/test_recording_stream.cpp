@@ -32,13 +32,46 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/recording_backend/recording_marker.hpp>
 
 using namespace SushiSYCL::RecordingBackend;
 using SushiSYCL::Status;
+
+namespace
+{
+    /// @brief Is a marker the recording backend did not make.
+    class ForeignMarker final
+        : public SushiSYCL::Runtime::OwnObject<ForeignMarker, SushiSYCL::Runtime::Marker>
+    {
+        public:
+            [[nodiscard]] SushiSYCL::Result<bool> is_reached() const override
+            {
+                return true;
+            }
+
+            Status wait() const override
+            {
+                return Status::Ok;
+            }
+
+            [[nodiscard]] SushiSYCL::Result<std::chrono::nanoseconds>
+            elapsed_since(const SushiSYCL::Runtime::Marker& /*earlier*/) const override
+            {
+                return Status::Unsupported;
+            }
+
+            [[nodiscard]] SushiSYCL::Result<std::chrono::steady_clock::time_point>
+            reached_at() const override
+            {
+                return Status::Unsupported;
+            }
+    };
+} // namespace
 
 TEST(Small_RecordingStream, WritesEachCommandDownInItsOrder)
 {
@@ -68,4 +101,14 @@ TEST(Small_RecordingStream, EndsAsTheRecordingSays)
     RecordingStream stream(recording);
     EXPECT_EQ(stream.synchronise(), Status::KernelFault);
     EXPECT_EQ(recording.synchronisations, 1);
+}
+
+TEST(Small_RecordingStream, RefusesAMarkerItsBackendDidNotMake)
+{
+    Recording recording;
+    RecordingStream stream(recording);
+    ForeignMarker marker;
+    EXPECT_EQ(stream.wait_for(marker), Status::ForeignObject);
+    EXPECT_EQ(stream.record(marker), Status::ForeignObject);
+    EXPECT_TRUE(recording.calls.empty());
 }

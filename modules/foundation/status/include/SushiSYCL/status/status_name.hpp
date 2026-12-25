@@ -49,6 +49,7 @@ namespace SushiSYCL
             case Status::SelfWait: return "SelfWait";
             case Status::TopologyMismatch: return "TopologyMismatch";
             case Status::GraphMisuse: return "GraphMisuse";
+            case Status::ForeignObject: return "ForeignObject";
             case Status::Unsupported: return "Unsupported";
             case Status::InvalidGroupSize: return "InvalidGroupSize";
             case Status::WeakerProgress: return "WeakerProgress";

@@ -34,6 +34,7 @@
 #include <optional>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/graph/graph.hpp>
 #include <SushiSYCL/status/result.hpp>
@@ -47,7 +48,7 @@ namespace SushiSYCL::Runtime
      * It stands for one submission, whose commands wait for the nodes the stream was made with. A
      * marker has no place in a graph, so a command that needs one is refused.
      */
-    class GraphStream final : public Stream
+    class GraphStream final : public OwnObject<GraphStream, Stream>
     {
         public:
             /// @brief Adds to @p graph, which outlives the stream, behind the nodes @p earlier.

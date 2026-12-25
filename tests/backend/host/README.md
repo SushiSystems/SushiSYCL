@@ -6,6 +6,7 @@
 - `test_host_backend/test_groups.cpp`: work-items know their places, groups on four workers wait at
   their barriers, each has the dynamic local memory of the launch, and groups that wait for each
   other all have a thread.
+- `test_host_backend/test_foreign_objects.cpp`: a stream or a marker of another backend is refused.
 - `test_host_backend/test_copies.cpp`: copies, copies of rows, and sets of 1, 2 and 4 bytes.
 - `test_host_backend/test_markers.cpp`: when a marker is reached, a wait on a pool of one worker,
   and the time between two markers.
@@ -16,7 +17,7 @@
   turns on two queues, eight threads wait for marks and drop them, and memory is freed behind a
   kernel.
 - `test_host_backend/test_plugin.cpp`: the built plugin is loaded, listed and runs a kernel of the
-  test program.
+  test program, and its objects are foreign to the same code linked into that program.
 
 | Helper | Holds |
 | --- | --- |

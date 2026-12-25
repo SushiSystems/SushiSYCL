@@ -45,9 +45,12 @@ namespace SushiSYCL::HostBackend
 
     Status HostCooperation::launch(Runtime::Stream& stream, const Runtime::KernelLaunch& launch)
     {
+        const Result<HostStream*> own = stream.as_own<HostStream>();
+        if (!own)
+        {
+            return own.status();
+        }
         const Status started = residents_.start();
-        return started == Status::Ok
-                   ? static_cast<HostStream&>(stream).launch_together(launch, residents_)
-                   : started;
+        return started == Status::Ok ? own.value()->launch_together(launch, residents_) : started;
     }
 } // namespace SushiSYCL::HostBackend

@@ -157,9 +157,4 @@ namespace SushiSYCL::GpuBackend
         }
         return nullptr;
     }
-
-    std::optional<PeerDevice> GpuContext::peer_device() const noexcept
-    {
-        return driver_.peers == nullptr ? std::nullopt : std::optional(driver_.peers->device());
-    }
 } // namespace SushiSYCL::GpuBackend

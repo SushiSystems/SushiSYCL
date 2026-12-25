@@ -10,6 +10,7 @@ sushisycl_add_module_tests(
         sushisycl_module_device_info
         sushisycl_module_group_progress
         sushisycl_module_logging
+        sushisycl_module_recording_backend
         sushisycl_module_runtime_root
         sushisycl_module_submission
         sushisycl_module_target_host
@@ -17,6 +18,7 @@ sushisycl_add_module_tests(
     SOURCES
         test_host_backend/test_copies.cpp
         test_host_backend/test_device.cpp
+        test_host_backend/test_foreign_objects.cpp
         test_host_backend/test_groups.cpp
         test_host_backend/test_kernels.cpp
         test_host_backend/test_markers.cpp

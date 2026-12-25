@@ -31,6 +31,16 @@ costing the USM path anything.
 own; a plugin whose driver library is missing reports no device and logs one INFO line. A new
 backend is a new library, and no runtime code changes.
 
+**Ruling: a backend's object says whose it is.** The interfaces hand a backend its own objects back:
+a stream gets a marker, and a capability a stream or a context. The backend needs its own class
+again, and an object of another plugin read as that class would be read as other memory. The
+interfaces first stated a precondition and trusted the caller. Now `Marker`, `Stream` and
+`PeerAccessCapability` derive from `BackendObject`, whose `as_own<T>()` compares a key of the class
+and returns `Status::ForeignObject` when it differs. The key is an address inside the plugin, so the
+classes `cuda` and `hip` share have different ones. It costs one virtual call. `dynamic_cast` would
+look the class up by its name, which is the same in both plugins. Decided on 2026-12-25 under the
+owner's delegation.
+
 **The runtime's queue is in order, has one caller at a time, and submits at once.**
 `runtime/submission`'s `InOrderQueue` issues each command to its backend stream on the calling
 thread before returning. The command refers to the kernel object in place, and nothing is allocated

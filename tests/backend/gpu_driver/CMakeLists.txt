@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
         sushisycl_module_graph
         sushisycl_module_intel_device_info
         sushisycl_module_logging
+        sushisycl_module_recording_backend
         sushisycl_module_usm
     SOURCES
         compile_command_calls.cpp
@@ -28,6 +29,7 @@ sushisycl_add_module_tests(
         test_gpu_device/test_cooperation.cpp
         test_gpu_device/test_external_memory.cpp
         test_gpu_device/test_external_semaphores.cpp
+        test_gpu_device/test_foreign_objects.cpp
         test_gpu_device/test_graphs.cpp
         test_gpu_device/test_kernels.cpp
         test_gpu_device/test_markers.cpp

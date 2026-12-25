@@ -57,12 +57,16 @@ namespace SushiSYCL::GpuBackend
 
     Result<std::chrono::nanoseconds> GpuMarker::elapsed_since(const Runtime::Marker& earlier) const
     {
-        const auto& start = static_cast<const GpuMarker&>(earlier);
-        if (clock_ == nullptr || start.clock_ == nullptr)
+        const Result<const GpuMarker*> start = earlier.as_own<GpuMarker>();
+        if (!start)
+        {
+            return start.status();
+        }
+        if (clock_ == nullptr || start.value()->clock_ == nullptr)
         {
             return Status::Unsupported;
         }
-        const Result<float> elapsed = events_.milliseconds_between(start.event_, event_);
+        const Result<float> elapsed = events_.milliseconds_between(start.value()->event_, event_);
         if (!elapsed)
         {
             return elapsed.status();

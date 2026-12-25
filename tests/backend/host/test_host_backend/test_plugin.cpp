@@ -68,3 +68,14 @@ TEST(Medium_HostPlugin, RunsAKernelOfTheProgramThroughTheRuntime)
     EXPECT_EQ(numbers[999], 998001U);
     EXPECT_EQ(memory.release(numbers), Status::Ok);
 }
+
+TEST(Medium_HostPlugin, IsAnotherBackendThanTheSameCodeInTheProgram)
+{
+    SushiSYCL::Runtime::Runtime runtime(
+        std::make_unique<SushiSYCL::Runtime::PluginFolder>(SY_PLUGIN_FOLDER), "host");
+    SushiSYCL::Runtime::Context& plugin = *runtime.default_device().value()->context().value();
+    const auto foreign = plugin.create_marker(SushiSYCL::Runtime::MarkerTiming::Untimed).value();
+    const auto context = open_host(1);
+    const auto stream = context->create_stream().value();
+    EXPECT_EQ(stream->wait_for(*foreign), Status::ForeignObject);
+}

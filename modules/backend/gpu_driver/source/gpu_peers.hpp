@@ -33,13 +33,14 @@
 #include <mutex>
 #include <set>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/gpu_driver/peer_calls.hpp>
 #include <SushiSYCL/peer_access/peer_access.hpp>
 
 namespace SushiSYCL::GpuBackend
 {
     /// @brief Opens the memory of other GPUs and remembers which are open.
-    class GpuPeers final : public Runtime::PeerAccessCapability
+    class GpuPeers final : public Runtime::OwnObject<GpuPeers, Runtime::PeerAccessCapability>
     {
         public:
             /// @brief Calls @p calls.
@@ -49,6 +50,9 @@ namespace SushiSYCL::GpuBackend
                                                  Runtime::PeerReach reach) override;
             [[nodiscard]] Result<bool> enable(Runtime::Context& peer) override;
             [[nodiscard]] Result<bool> disable(Runtime::Context& peer) override;
+
+            /// @brief Returns how other devices name this one.
+            [[nodiscard]] PeerDevice device() const noexcept;
 
         private:
             PeerCalls& calls_;

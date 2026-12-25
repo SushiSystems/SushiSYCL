@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <string_view>
 
+#include <SushiSYCL/backend_interface/backend_object.hpp>
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/status/result.hpp>
 
@@ -46,15 +47,13 @@ namespace SushiSYCL::Runtime
     };
 
     /// @brief Lets the kernels of one context use the USM of another device; any thread may call it.
-    class PeerAccessCapability
+    class PeerAccessCapability : public BackendObject
     {
         public:
             static constexpr std::string_view K_CAPABILITY_NAME = "peer_access";
 
-            virtual ~PeerAccessCapability() = default;
-
-            /// @brief Returns whether the hardware offers @p reach into the memory of @p peer.
-            /// @pre @p peer is of another device of the same backend, here and below.
+            /// @brief Returns whether the hardware offers @p reach into the memory of @p peer, which
+            /// no hardware does for the device of another backend.
             [[nodiscard]] virtual Result<bool> can_reach(Context& peer, PeerReach reach) = 0;
 
             /// @brief Opens the memory of @p peer to this context, and not the other way.

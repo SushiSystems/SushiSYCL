@@ -59,8 +59,8 @@ records its calls, without a GPU. Decided on 2026-12-24 under the owner's delega
 What only some drivers can do is an object of its own that `GpuDriver` holds, or null: ordered
 memory, launches whose groups all run at once, imported memory, imported semaphores, access to a
 peer, and graphs. A context offers the capability when the object is there. A device names itself to
-its peers with a `PeerDevice`, the driver's number and context, so no backend looks into the object
-of another device. What a driver tells about one compiled kernel, its largest work-group, its
+its peers with a `PeerDevice`, the driver's number and context. A device asks the peer's own access
+to peers for it, so a device of another backend is no peer. What a driver tells about one compiled kernel, its largest work-group, its
 sub-group and its private memory, comes from `describe` of the module calls.
 
 **Ruling: `cuda` and `hip` share their calls through `backend/cuda_interface`.** AMD copied CUDA's

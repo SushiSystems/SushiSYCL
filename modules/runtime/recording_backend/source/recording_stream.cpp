@@ -37,15 +37,6 @@
 
 namespace SushiSYCL::RecordingBackend
 {
-    namespace
-    {
-        /// @brief Returns the number of @p marker as text.
-        std::string number_of(const Runtime::Marker& marker)
-        {
-            return std::to_string(static_cast<const RecordingMarker&>(marker).number());
-        }
-    } // namespace
-
     RecordingStream::RecordingStream(Recording& recording) noexcept : recording_(recording)
     {
     }
@@ -73,12 +64,12 @@ namespace SushiSYCL::RecordingBackend
 
     Status RecordingStream::wait_for(const Runtime::Marker& marker)
     {
-        return note("wait for " + number_of(marker));
+        return note("wait for", marker);
     }
 
     Status RecordingStream::record(Runtime::Marker& marker)
     {
-        return note("record " + number_of(marker));
+        return note("record", marker);
     }
 
     Status RecordingStream::synchronise()
@@ -86,6 +77,12 @@ namespace SushiSYCL::RecordingBackend
         const std::scoped_lock lock(recording_.writing);
         ++recording_.synchronisations;
         return recording_.end;
+    }
+
+    Status RecordingStream::note(const std::string& action, const Runtime::Marker& marker)
+    {
+        const Result<const RecordingMarker*> own = marker.as_own<RecordingMarker>();
+        return own ? note(action + " " + std::to_string(own.value()->number())) : own.status();
     }
 
     Status RecordingStream::note(std::string call)

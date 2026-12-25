@@ -33,6 +33,7 @@
 #include <chrono>
 
 #include <SushiSYCL/backend_interface/marker.hpp>
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/recording_backend/recording.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/status/status.hpp>
@@ -40,7 +41,7 @@
 namespace SushiSYCL::RecordingBackend
 {
     /// @brief Answers from a recording; the time of a timed one is its number in nanoseconds.
-    class RecordingMarker final : public Runtime::Marker
+    class RecordingMarker final : public Runtime::OwnObject<RecordingMarker, Runtime::Marker>
     {
         public:
             /// @brief Is the marker @p number of @p recording, which outlives it.

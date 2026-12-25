@@ -35,6 +35,7 @@
 #include <memory>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/device_info/device_facts.hpp>
 #include <SushiSYCL/peer_access/peer_access.hpp>
 #include <SushiSYCL/runtime_root/runtime_device.hpp>
@@ -50,7 +51,7 @@ using namespace SushiSYCL::Runtime;
 namespace
 {
     /// @brief Opens and closes one peer and notes which context it was asked for.
-    class OnePeer final : public PeerAccessCapability
+    class OnePeer final : public OwnObject<OnePeer, PeerAccessCapability>
     {
         public:
             Result<bool> can_reach(Context& peer, PeerReach reach) override

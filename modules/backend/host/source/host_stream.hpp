@@ -33,6 +33,7 @@
 #include <cstddef>
 #include <memory>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
 
 #include "command_lane.hpp"
@@ -43,7 +44,7 @@ namespace SushiSYCL::HostBackend
     class ResidentGroups;
 
     /// @brief Hands commands to the workers of a context and returns at once.
-    class HostStream final : public Runtime::Stream
+    class HostStream final : public Runtime::OwnObject<HostStream, Runtime::Stream>
     {
         public:
             /// @brief Creates an empty stream over @p workers, which outlive it.

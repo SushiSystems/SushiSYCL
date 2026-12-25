@@ -174,7 +174,12 @@ namespace SushiSYCL::HostBackend
 
     Status HostStream::wait_for(const Runtime::Marker& marker)
     {
-        const auto& point = static_cast<const HostMarker&>(marker);
+        const Result<const HostMarker*> own = marker.as_own<HostMarker>();
+        if (!own)
+        {
+            return own.status();
+        }
+        const HostMarker& point = *own.value();
         if (point.progress() == nullptr || point.progress()->has_reached(point.count()))
         {
             return Status::Ok;
@@ -188,7 +193,12 @@ namespace SushiSYCL::HostBackend
 
     Status HostStream::record(Runtime::Marker& marker)
     {
-        auto& point = static_cast<HostMarker&>(marker);
+        const Result<HostMarker*> own = marker.as_own<HostMarker>();
+        if (!own)
+        {
+            return own.status();
+        }
+        HostMarker& point = *own.value();
         return give(
             [&]
             {

@@ -68,12 +68,14 @@ namespace SushiSYCL::GpuBackend
 
     Status GpuStream::wait_for(const Runtime::Marker& marker)
     {
-        return calls_.wait_for(stream_, static_cast<const GpuMarker&>(marker).event());
+        const Result<const GpuMarker*> own = marker.as_own<GpuMarker>();
+        return own ? calls_.wait_for(stream_, own.value()->event()) : own.status();
     }
 
     Status GpuStream::record(Runtime::Marker& marker)
     {
-        return static_cast<GpuMarker&>(marker).record_on(calls_, stream_);
+        const Result<GpuMarker*> own = marker.as_own<GpuMarker>();
+        return own ? own.value()->record_on(calls_, stream_) : own.status();
     }
 
     Status GpuStream::synchronise()
@@ -84,5 +86,11 @@ namespace SushiSYCL::GpuBackend
     StreamHandle GpuStream::handle() const noexcept
     {
         return stream_;
+    }
+
+    Result<StreamHandle> driver_stream_of(Runtime::Stream& stream) noexcept
+    {
+        const Result<GpuStream*> own = stream.as_own<GpuStream>();
+        return own ? Result<StreamHandle>(own.value()->handle()) : own.status();
     }
 } // namespace SushiSYCL::GpuBackend

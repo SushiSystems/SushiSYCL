@@ -33,6 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <SushiSYCL/backend_interface/backend_object.hpp>
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/backend_interface/marker.hpp>
 #include <SushiSYCL/backend_interface/strided_copy.hpp>
@@ -57,11 +58,9 @@ namespace SushiSYCL::Runtime
      * the device, every call of every stream of the device returns it. One thread at a time gives
      * commands. The destructor waits for the commands already given.
      */
-    class Stream
+    class Stream : public BackendObject
     {
         public:
-            virtual ~Stream() = default;
-
             /// @brief Launches a kernel; the kernel object is copied before the call returns.
             virtual Status launch(const KernelLaunch& launch) = 0;
 
@@ -76,11 +75,12 @@ namespace SushiSYCL::Runtime
             virtual Status set(void* destination, SetPattern pattern, std::size_t count) = 0;
 
             /// @brief Holds the commands that follow until @p marker is reached.
-            /// @pre @p marker belongs to a context of the same backend.
+            /// @return `Status::ForeignObject` for a marker another backend made.
             virtual Status wait_for(const Marker& marker) = 0;
 
             /// @brief Records @p marker after every command given so far.
             /// @pre @p marker belongs to this stream's context.
+            /// @return `Status::ForeignObject` for a marker another backend made.
             virtual Status record(Marker& marker) = 0;
 
             /// @brief Blocks the calling thread until every command given so far has ended.

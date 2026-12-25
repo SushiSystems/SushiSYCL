@@ -18,6 +18,8 @@ them.
 - `test_gpu_device/test_peers.cpp`: the memory of another device is opened and closed once.
 - `test_gpu_device/test_graphs.cpp`: a graph reaches the driver once and is launched with one call,
   a command the driver splits becomes a chain of nodes, and new commands replace old ones in place.
+- `test_gpu_device/test_foreign_objects.cpp`: a stream, a marker or a context of another backend
+  is refused, and the driver never sees it.
 - `test_node_graph_calls.cpp`: nodes are added behind the ones they wait for, a failure destroys the
   graph, and an update that cannot happen in place changes nothing.
 - `test_driver_graph.cpp`: a node names the nodes it waits for.

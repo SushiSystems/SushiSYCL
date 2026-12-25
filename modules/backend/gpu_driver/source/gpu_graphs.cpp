@@ -54,7 +54,8 @@ namespace SushiSYCL::GpuBackend
 
                 Status launch(Runtime::Stream& stream) override
                 {
-                    return built_->launch(static_cast<GpuStream&>(stream).handle());
+                    const Result<StreamHandle> lane = driver_stream_of(stream);
+                    return lane ? built_->launch(lane.value()) : lane.status();
                 }
 
                 [[nodiscard]] Result<Runtime::UpdateOutcome>

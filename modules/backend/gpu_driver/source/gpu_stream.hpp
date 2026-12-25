@@ -32,16 +32,18 @@
 
 #include <cstddef>
 
+#include <SushiSYCL/backend_interface/own_object.hpp>
 #include <SushiSYCL/backend_interface/stream.hpp>
 #include <SushiSYCL/gpu_driver/driver_handles.hpp>
 #include <SushiSYCL/gpu_driver/stream_calls.hpp>
+#include <SushiSYCL/status/result.hpp>
 
 #include "split_commands.hpp"
 
 namespace SushiSYCL::GpuBackend
 {
     /// @brief Owns one stream of the driver and gives it the commands.
-    class GpuStream final : public Runtime::Stream
+    class GpuStream final : public Runtime::OwnObject<GpuStream, Runtime::Stream>
     {
         public:
             /// @brief Takes over @p stream of @p calls.
@@ -68,4 +70,8 @@ namespace SushiSYCL::GpuBackend
             StreamHandle stream_;
             SplitCommands commands_;
     };
+
+    /// @brief Returns the driver's stream behind @p stream.
+    /// @return `Status::ForeignObject` for a stream another backend made.
+    [[nodiscard]] Result<StreamHandle> driver_stream_of(Runtime::Stream& stream) noexcept;
 } // namespace SushiSYCL::GpuBackend
