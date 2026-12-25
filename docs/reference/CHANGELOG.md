@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — cli: Fixed `sy build` and `sy test` ignoring the `build_jobs` config key, and raised sushicore to 0.29.0 (`services/project.py`).
 - 2026-12-25 — target_host: Changed `GroupServices` from a table of functions to an interface, so the runner casts no context to its own type (`group_context.hpp`).
 - 2026-12-25 — cli: Raised sushicore to 0.28.0 and took the search for the `llvm_root` compiler from it (`cli/sushisycl/config.py`).
 - 2026-12-25 — cli: Removed `variable()` from the `Host` port, which nothing calls now (`cli/sushisycl/host.py`).
