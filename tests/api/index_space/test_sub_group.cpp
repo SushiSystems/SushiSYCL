@@ -40,6 +40,16 @@
 
 #include "api/nd_group.hpp"
 
+namespace
+{
+    /// @brief Returns the numbers a function finds that was handed no item.
+    std::array<std::size_t, 2> numbers_without_an_item()
+    {
+        const sycl::sub_group group = sycl::ext::oneapi::this_work_item::get_sub_group();
+        return {group.get_group_id()[0], group.get_local_id()[0]};
+    }
+} // namespace
+
 TEST(Small_SubGroup, KnowsItsNumbersAndThoseOfTheWorkItem)
 {
     const std::vector<std::array<std::size_t, 6>> numbers =
@@ -55,4 +65,11 @@ TEST(Small_SubGroup, KnowsItsNumbersAndThoseOfTheWorkItem)
     EXPECT_EQ(numbers[0], (std::array<std::size_t, 6>{0, 3, 0, 32, 32, 1}));
     EXPECT_EQ(numbers[45], (std::array<std::size_t, 6>{1, 3, 13, 32, 32, 0}));
     EXPECT_EQ(numbers[69], (std::array<std::size_t, 6>{2, 3, 5, 6, 32, 0}));
+}
+
+TEST(Small_SubGroup, IsReachedByAFunctionWithoutTheItem)
+{
+    const std::vector<std::array<std::size_t, 2>> numbers =
+        results_of_items(70, [](sycl::nd_item<1> /*item*/) { return numbers_without_an_item(); });
+    EXPECT_EQ(numbers[45], (std::array<std::size_t, 2>{1, 13}));
 }

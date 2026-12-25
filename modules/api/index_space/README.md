@@ -9,7 +9,7 @@ The index space of a SYCL kernel.
 | `item.hpp` | `sycl::item`, a place together with the size of its space |
 | `nd_range.hpp` | `sycl::nd_range`, the size of an index space and of its work-groups |
 | `nd_item.hpp` | `sycl::nd_item`, a place in a work-group and in the whole space |
-| `group.hpp`, `sub_group.hpp` | `sycl::group` and `sycl::sub_group`, the two groups of a work-item |
+| `group.hpp`, `sub_group.hpp` | `sycl::group` and `sycl::sub_group`, the two groups of a work-item; `this_work_item::get_sub_group`, from the oneAPI extension for free function queries |
 | `device_event.hpp` | `sycl::device_event`, the end of a copy a group began |
 | `group_copy.hpp` | `copy_part()`, what one work-item does of such a copy |
 | `uniform_range.hpp` | `uniform_range()`, a range with the same size in each dimension |

@@ -6,6 +6,7 @@ The headers under `sycl/ext/` are the paths of the oneAPI extensions:
 
 | Path | Extension |
 | --- | --- |
+| `<sycl/ext/oneapi/free_function_queries.hpp>` | The sub-group of the calling work-item, for a function without its item |
 | `<sycl/ext/oneapi/group_local_memory.hpp>` | Local memory allocated inside a kernel |
 | `<sycl/ext/oneapi/matrix/matrix.hpp>` | Matrices of a sub-group |
 | `<sycl/ext/oneapi/experimental/enqueue_functions.hpp>` | Commands without an event |

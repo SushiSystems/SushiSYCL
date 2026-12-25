@@ -8,6 +8,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_sycl.cpp
         ext/oneapi/compile_bindless_images.cpp
+        ext/oneapi/compile_free_function_queries.cpp
         ext/oneapi/compile_group_local_memory.cpp
         ext/oneapi/experimental/compile_enqueue_functions.cpp
         ext/oneapi/experimental/compile_graph.cpp

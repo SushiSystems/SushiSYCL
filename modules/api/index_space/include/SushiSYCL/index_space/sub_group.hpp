@@ -44,6 +44,13 @@ namespace sycl
         template <int Dimensions>
         class nd_item;
 
+        class sub_group;
+
+        namespace ext::oneapi::this_work_item
+        {
+            [[nodiscard]] constexpr sub_group get_sub_group() noexcept;
+        } // namespace ext::oneapi::this_work_item
+
         /// @brief Is the sub-group of the calling work-item, which `nd_item::get_sub_group` returns.
         class sub_group
         {
@@ -130,7 +137,19 @@ namespace sycl
                 template <int Dimensions>
                 friend class nd_item;
 
+                friend constexpr sub_group
+                ext::oneapi::this_work_item::get_sub_group() noexcept;
+
                 constexpr sub_group() noexcept = default;
         };
+
+        namespace ext::oneapi::this_work_item
+        {
+            /// @brief Returns the sub-group of the calling work-item to a function without its item.
+            [[nodiscard]] constexpr sub_group get_sub_group() noexcept
+            {
+                return {};
+            }
+        } // namespace ext::oneapi::this_work_item
     } // namespace sushisycl_v0
 } // namespace sycl

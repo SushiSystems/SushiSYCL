@@ -7,6 +7,7 @@
 - 2026-12-26 — kernel_entry: Changed every launch to run the kernel's body in its entry point, where large kernels stood behind a call with their captures in memory (`call_kernel.hpp`).
 - 2026-12-26 — kernel_entry: Fixed the kernel of a range, whose body the compiler generated twice (`range_item.hpp`).
 - 2026-12-26 — device_math: Fixed calls with a `sycl::half` that found functions of the library beside the program's own and were ambiguous (`half.hpp`).
+- 2026-12-26 — index_space: Added `this_work_item::get_sub_group` of the oneAPI extension for free function queries (`sub_group.hpp`).
 - 2026-12-26 — package: Added `PRECOMPILED_FROM` to `add_sycl_to_target()`, which gives single sources with kernels a precompiled header (`cmake/`).
 - 2026-12-26 — package: Added `SUSHISYCL_DRIVER_LAUNCHER`, a launcher that runs `sushisycl++` itself, so a memory gate sees every pass (`cmake/`).
 - 2026-12-26 — package: Added the licence and the notices to the installed package (`cmake/SushiSYCLInstall.cmake`).

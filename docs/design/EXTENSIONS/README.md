@@ -21,6 +21,7 @@ each one by its feature-test macro or by `__has_include`:
 | `sycl_ext_oneapi_forward_progress`, `sycl_ext_oneapi_root_group` | sushiblas: `work_group_progress_capabilities`, `use_root_sync`, `max_num_work_groups` (queried via `get_kernel_id` and `get_kernel_bundle<executable>` in `ticketed_launch.hpp`) |
 | `sycl_ext_oneapi_kernel_properties` | sushiblas: `get(properties_tag)` on kernel objects |
 | `sycl_ext_oneapi_group_local_memory` | sushiblas: `group_local_memory_for_overwrite` |
+| `sycl_ext_oneapi_free_function_queries` | sushiblas: `this_work_item::get_sub_group` |
 | `sycl_ext_oneapi_matrix` | sushiblas: `joint_matrix` half by half into float, K of 16, on NVIDIA and Intel GPUs, and `matrix_combinations` |
 | `sycl_ext_oneapi_properties` | sushiblas: the lists the kernel properties and `joint_matrix_prefetch` take |
 
@@ -156,6 +157,7 @@ lists no product, and sushiblas takes its path without matrices there.
 | Forward progress | The capabilities are keys of `runtime/group_progress`, one per scope relative to the scope around it, and the weakest on the way counts. A property that asks for more than the device promises throws `errc::feature_not_supported`. `use_root_sync` goes to `CooperativeLaunchCapability` instead of the plain launch: `cuLaunchCooperativeKernel` and its HIP twin, `zeCommandListAppendLaunchCooperativeKernel`, and one thread per group on `host`. The queue asks first how many groups run at once and refuses more with `errc::nd_range`; `kernel::ext_oneapi_get_info` answers `max_num_work_groups` with the same number |
 | Kernel properties | Read at compile time from `get(properties_tag)` of the kernel's type, through `KernelNeeds` of the direct tier (API, page DIRECT), so the queue knows no extension. A size of a work-group is a constant in the kernel, `.reqntid` in the PTX and `LocalSize` in SPIR-V; `sub_group_size<N>` is `SubgroupSize` in SPIR-V (COMPILATION, page CODE_GENERATION). Groups the kernel does not take throw `errc::nd_range`, and a device without the size or an aspect throws `errc::kernel_not_supported` |
 | Group local memory | `api/memory_spaces`, over the contract's `static_local<Size, Align>()` primitive (DEVICE_LIBRARY), which gives every call memory of its own, with leader placement construction and barrier for `group_local_memory` |
+| Free function queries | `api/index_space`: a `sub_group` holds nothing and asks the target, so `this_work_item::get_sub_group` returns one without an item. `get_nd_item` and `get_work_group` are left out, since no consumer calls them, and the macro stays undefined |
 | Matrix | The target's matrix primitives; `matrix_combinations` reads `K_HALF_PRODUCT_EDGE`, which `cuda` answers with 16 |
 
 ## Phases
