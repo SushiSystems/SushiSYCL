@@ -89,4 +89,5 @@ The last column is SushiSYCL's median divided by DPC++'s; below 1 SushiSYCL take
   ([measured](../design/COMPILATION/COMPILE_SPEED.md#sushiruntimes-debug-build) on
   `test_graph.cpp`). Phase 8 of [COMPILATION](../design/COMPILATION/README.md) is the work on compile
   speed.
-- No header is precompiled for the files with kernels on either side. Phase 8 holds that too.
+- No header is precompiled for the files with kernels on either side. `PRECOMPILED_FROM` of
+  `add_sycl_to_target()` gives them one on SushiSYCL, and SushiRuntime does not use it.
