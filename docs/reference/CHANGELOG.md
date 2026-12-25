@@ -3,6 +3,9 @@
 ## Unreleased
 
 - 2026-12-25 — target_host: Changed `GroupServices` from a table of functions to an interface, so the runner casts no context to its own type (`group_context.hpp`).
+- 2026-12-25 — cli: Raised sushicore to 0.28.0 and took the search for the `llvm_root` compiler from it (`cli/sushisycl/config.py`).
+- 2026-12-25 — cli: Removed `variable()` from the `Host` port, which nothing calls now (`cli/sushisycl/host.py`).
+- 2026-12-25 — cli: Fixed the build report missing builds before which ninja rewrote its log (`cli/sushisycl/services/project.py`).
 - 2026-12-25 — backend_interface: Changed streams, markers and peers to know their backend; one of another backend gives `Status::ForeignObject`, where it was read as an own one (`modules/runtime/backend_interface/`).
 - 2026-12-25 — tests: Changed the tests with kernels that run on no GPU to be compiled for the host alone when `SY_GPU_TARGETS` names GPUs (`cmake/SushiSYCLTests.cmake`).
 - 2026-12-25 — package: Fixed a second `add_sycl_to_target()` for a target, which started `sushisycl++` through itself for sources without kernels (`cmake/`).

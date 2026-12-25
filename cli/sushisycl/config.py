@@ -14,6 +14,8 @@ from pathlib import Path
 
 from sushicore.module_config import ModuleConfig
 from sushicore.profile import ModuleProfile
+from sushicore.provision.toolchains.building.llvm_bundle import bundle_compiler
+from sushicore.provision.toolchains.toolchain_search import ToolchainSearch
 from sushicore.stack_config import StackConfig
 
 from .host import Host
@@ -28,9 +30,6 @@ PROFILE = ModuleProfile(
                 "vcpkg_root", "vcpkg_triplet"),
     extra_env_overrides={"nvidia_tools": "SY_NVIDIA_TOOLS", "amd_tools": "SY_AMD_TOOLS"},
 )
-
-#: The compiler a consumer's package build hands the CLI; it outranks the configured one.
-K_STACK_CXX_ENV = "SUSHISTACK_CXX"
 
 _MODULE = ModuleConfig(PROFILE, use_workspace_config=True)
 
@@ -48,9 +47,6 @@ class Config(StackConfig):
     # Empty, so CMake picks the platform default when no compiler is found.
     generator: str = ""
 
-    # The compiler SUSHISTACK_CXX names; empty outside a package build. It outranks `cxx`.
-    stack_cxx: str = ""
-
     # The folder with NVIDIA's bin/ptxas and nvvm/libdevice, and the lib/llvm folder of a ROCm.
     nvidia_tools: str = ""
     amd_tools: str = ""
@@ -63,10 +59,8 @@ class Config(StackConfig):
 
     def _toolchain_clang(self, host: Host) -> str:
         """Returns the clang++ of the toolchain ``llvm_root`` names, or '' when it has none."""
-        if not self.llvm_root:
-            return ""
-        name = "clang++.exe" if self.is_windows else "clang++"
-        return host.which(str(Path(self.expand(self.llvm_root)) / "bin" / name)) or ""
+        return bundle_compiler(ToolchainSearch(
+            self, (), is_file=lambda path: host.which(str(path)) is not None, which=host.which))
 
     def resolved_compiler(self, root: Path | None = None, host: Host | None = None) -> str:
         """Returns the C++ compiler, or '' to leave the choice to CMake.
@@ -78,10 +72,8 @@ class Config(StackConfig):
             root: Not read; ``StackConfig`` passes the checkout.
         """
         host = host or SystemHost()
-        if self.stack_cxx:
-            return self.expand(self.stack_cxx)
-        if self.cxx:
-            return self.expand(self.cxx)
+        if self.stack_cxx or self.cxx:
+            return self.expand(self.stack_cxx or self.cxx)
         return self._toolchain_clang(host) or host.which("clang++") or ""
 
     def resolved_ninja(self, host: Host | None = None) -> str:
@@ -106,8 +98,6 @@ class Config(StackConfig):
         return generator.startswith(("Visual Studio", "Xcode"))
 
 
-def load_config(host: Host | None = None) -> Config:
-    """Returns the layered configuration, with SUSHISTACK_CXX read from *host*."""
-    cfg = _MODULE.load(Config)
-    cfg.stack_cxx = (host or SystemHost()).variable(K_STACK_CXX_ENV)
-    return cfg
+def load_config() -> Config:
+    """Returns the layered configuration, with the compiler a package build hands down."""
+    return _MODULE.load(Config)
