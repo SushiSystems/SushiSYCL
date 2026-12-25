@@ -294,8 +294,8 @@ driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>... [PRECOMPILED_FROM <d>
 target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end` and `--launch`, preserving any
 existing `CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL
 sources so compiler caching is never wiped out. A launcher that `SUSHISYCL_DRIVER_LAUNCHER` names runs
-the driver itself, so sushicore's memory gate counts the passes of a source as one compile. A second
-call for the target keeps that launcher.
+the driver itself in place of the tree's, so sushicore's memory gate counts the passes of a source as
+one compile. A second call for the target keeps that launcher.
 The function adds `-fsycl` and `-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources and links
 the runtime. The link step needs nothing else, since no device link exists. SushiSYCL's own tests
 that hold kernels build the same way, against the driver built in the same tree

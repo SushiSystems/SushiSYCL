@@ -84,7 +84,7 @@ function(sushisycl_compile_kernels target)
         message(FATAL_ERROR "sushisycl_compile_kernels(${target}): FRONT_END and TARGETS only.")
     endif()
     sushisycl_driver_path(driver)
-    sushi_build_gate(SUSHISYCL_DRIVER_LAUNCHER)
+    sushi_build_gate(SUSHISYCL_DRIVER_LAUNCHER CACHE_OPTION --passthrough-launcher)
     sushisycl_launch_compiler(${target}
         DRIVER "${driver}" FRONT_END "${ARG_FRONT_END}" TARGETS ${ARG_TARGETS})
 

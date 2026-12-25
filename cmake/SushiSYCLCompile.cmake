@@ -9,8 +9,8 @@
 # Puts <driver> before the compiler of <target> once, with <front_end> unless it is empty. The
 # property SUSHISYCL_LAUNCHER of the target keeps what was put there. The words of
 # SUSHISYCL_DRIVER_LAUNCHER come before the driver and so run every pass of a source as one command,
-# which a gate that measures memory needs. Any other launcher of the target stays before the
-# compiler of the lines without SYCL.
+# which a gate that measures memory needs; they stand in for CMAKE_CXX_COMPILER_LAUNCHER. Any other
+# launcher of the target stays before the compiler of the lines without SYCL.
 function(sushisycl_put_launcher_before target driver front_end)
     set(launcher "${driver}")
     if(front_end)
@@ -27,7 +27,10 @@ function(sushisycl_put_launcher_before target driver front_end)
     endif()
     set_target_properties(${target} PROPERTIES SUSHISYCL_LAUNCHER "${launcher}")
     get_target_property(own_launcher ${target} CXX_COMPILER_LAUNCHER)
-    if(own_launcher AND NOT "${own_launcher}" STREQUAL "${SUSHISYCL_DRIVER_LAUNCHER}")
+    if(SUSHISYCL_DRIVER_LAUNCHER AND "${own_launcher}" STREQUAL "${CMAKE_CXX_COMPILER_LAUNCHER}")
+        set(own_launcher "")
+    endif()
+    if(own_launcher)
         foreach(word IN LISTS own_launcher)
             list(APPEND launcher --passthrough-launcher "${word}")
         endforeach()
@@ -76,7 +79,7 @@ endfunction()
 #                           [SOURCES <file>... [PRECOMPILED_FROM <donor>]])
 #   Puts sushisycl++ before the compiler of <target> and asks for SYCL on SOURCES, or on every
 #   source without them. A launcher the target had, such as ccache, keeps the lines without SYCL,
-#   and SUSHISYCL_DRIVER_LAUNCHER names one that runs the driver itself.
+#   and SUSHISYCL_DRIVER_LAUNCHER names one that runs the driver itself in place of the tree's.
 #   Without SOURCES the header <target> precompiles is written for every pass. That of a target
 #   with SOURCES is written without SYCL, so they read the one of <donor>, a target compiled with
 #   SYCL as a whole, or none. More calls for one <target> add SOURCES to it and leave its launcher

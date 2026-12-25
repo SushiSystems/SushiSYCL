@@ -136,10 +136,12 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
                 "${launcher_of_two_calls}")
         endif()
 
-        # A launcher of whole compiles runs the driver, and any other one the compiler behind it.
+        # A launcher of whole compiles stands in for the tree's; any other one keeps the compiler.
         set(launched sushisycl_launched_consumer_cxx${mode})
         add_library(${launched} OBJECT EXCLUDE_FROM_ALL host_part.cpp)
-        set(SUSHISYCL_DRIVER_LAUNCHER gate --)
+        set(SUSHISYCL_DRIVER_LAUNCHER gate --takes-the-cache --)
+        set(tree_launcher "${CMAKE_CXX_COMPILER_LAUNCHER}")
+        set(CMAKE_CXX_COMPILER_LAUNCHER gate --)
         foreach(own IN ITEMS "gate;--" ccache)
             set_target_properties(${launched} PROPERTIES
                 CXX_COMPILER_LAUNCHER "${own}" SUSHISYCL_LAUNCHER "")
@@ -149,12 +151,13 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
             if(own STREQUAL "ccache")
                 set(handed_on "--passthrough-launcher;ccache;")
             endif()
-            if(NOT "${launcher}" MATCHES "^gate;--;[^;]*sushisycl[+][+].*;${handed_on}--launch$"
+            if(NOT "${launcher}" MATCHES "^gate;--takes-the-cache;--;[^;]*sushisycl[+][+].*;${handed_on}--launch$"
                OR "${launcher}" MATCHES "--passthrough-launcher;gate")
                 message(FATAL_ERROR "${launched} does not run its driver behind the gate: "
                     "${launcher}")
             endif()
         endforeach()
         unset(SUSHISYCL_DRIVER_LAUNCHER)
+        set(CMAKE_CXX_COMPILER_LAUNCHER "${tree_launcher}")
     endforeach()
 endif()
