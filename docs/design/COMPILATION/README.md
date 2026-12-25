@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 5-8 to be verified
+**Status:** Open — phases 5-10 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -139,7 +139,7 @@ for the other two vendors; the plugins are in BACKENDS and the primitives in DEV
   LLVM IR in the binary and a JIT in the runtime emits code for the device it finds. It cuts compile
   time and builds one binary for every vendor, at the price of a JIT on first launch and LLVM inside
   the runtime. The consumers build for one GPU family known at configure time, so v0.1.0 compiles
-  ahead of time; a portable target is Open question 4.
+  ahead of time. Page [PORTABLE_CODE](PORTABLE_CODE.md) says what a binary for every GPU takes.
 - **AdaptiveCpp SMCP and the hipSYCL clang plugin** (Alpay and Heuveline, "SYCL beyond OpenCL",
   IWOCL 2020). Kernels are outlined by a clang plugin running inside clang's CUDA and HIP
   toolchains. On Windows, LLVM loads a plugin only from a build made to export its symbols for one
@@ -351,6 +351,8 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 6 | The AMD target: device pass, AMD's clang and device libraries, `ld.lld`, code objects in the image (page AMD_TOOLS) | built |
 | 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | built |
 | 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED) | building |
+| 9 | Generic AMD targets: amd_gpu_gfx10-3-generic, gfx10-1-generic, gfx11-generic and gfx12-generic as code objects of version 6 (page PORTABLE_CODE). Done when: the kernel tests pass on the owner's Radeon from a generic image | planned |
+| 10 | A spike of one parse for several GPUs (page PORTABLE_CODE). Done when: the page holds the build time of the kernel tests and of one sushiblas source for three GPUs, with one parse and with three, and says whether the route is taken | planned |
 
 ## Open questions
 
@@ -360,16 +362,16 @@ SushiSYCL takes at most as long as on intel-llvm.
    grows with the passes it overlaps, and sushicore's gate reserves one measured peak per step.
    Phase 8 measures it if the passes overlap (page COMPILE_SPEED).
 3. Should the CMake package use CMake 4.5's SYCL language once it leaves experimental status?
-4. Is a portable target worth adding, in the manner of AdaptiveCpp SSCP, once a second GPU vendor
-   joins the targets?
+4. Does a compiler in the running program, in the manner of AdaptiveCpp SSCP, get a phase? Page
+   PORTABLE_CODE proposes a list of portable targets first and a plugin only after phase 10.
 5. How does a compiler cache wrap the driver? `gpu-development` admits a host-and-device object to
    the cache only after a trial shows two cached builds produce identical slices.
 6. Does a kernel in SPIR-V that computes in `double` reach an Intel GPU without 64-bit numbers? Arc
    GPUs have none, and the driver then refuses the whole module. DPC++ splits images by the aspects
    their kernels use. The consumers' kernels on an Intel GPU decide whether SushiSYCL needs that.
 7. Do generic targets such as `gfx11-generic` load through the HIP runtime of AMD's Windows driver?
-   One generic code object would replace a list of architectures. It needs code object version 6
-   in the runtime and costs some speed, which sushiblas's kernels measure.
+   Phase 9 builds them, and the owner's Radeon answers it. They need code object version 6 and
+   cost some speed, which sushiblas's kernels measure.
 8. Does the SPIR-V target need native binaries from `ocloc`, or a cache of its own? Either removes
    the compile at first launch; `ocloc` comes with Intel's GPU driver, and the Linux driver already
    caches compiled kernels. The consumers' first and later launch times on an Intel GPU decide.
