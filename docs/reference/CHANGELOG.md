@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — cli: Fixed `sy build` taking an older cmake from `/usr/bin` on Linux: the folder of a compiler that `PATH` finds stays in its place (`cli/sushisycl/env.py`).
 - 2026-12-25 — cli: Raised sushicore to 0.29.3, which ends what a stopped command left running and never waits for a dead build edge (`cli/pyproject.toml`).
 - 2026-12-25 — cli: Fixed `sy build` and `sy test` ignoring the `build_jobs` config key, and raised sushicore to 0.29.0 (`services/project.py`).
 - 2026-12-25 — target_host: Changed `GroupServices` from a table of functions to an interface, so the runner casts no context to its own type (`group_context.hpp`).
