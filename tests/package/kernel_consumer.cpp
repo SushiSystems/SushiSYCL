@@ -25,7 +25,7 @@
  * @file kernel_consumer.cpp
  * @brief Runs a kernel that the installed `sushisycl++` compiled.
  * @author Mustafa Garip
- * @see tests/package/kernel_consumer.cpp/README.md
+ * @see tests/package/README.md
  */
 
 #include <sycl/sycl.hpp>

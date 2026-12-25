@@ -9,7 +9,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLCompile.cmake")
 
 # add_sycl_to_target(TARGET <target> [SOURCES <file>...])
 #   Compiles SOURCES, or every source of <target>, through sushisycl++ for the targets in
-#   SUSHISYCL_TARGETS, a list such as "nvidia_gpu_sm_86;host", and links the runtime.
+#   SUSHISYCL_TARGETS, a list such as "nvidia_gpu_sm_86;host", and links the runtime. It may be
+#   called more than once for a target, with other SOURCES.
 #   target_precompile_headers(<target> PRIVATE <sycl/sycl.hpp>) works with every source of <target>,
 #   not with SOURCES: sources with kernels that share a precompiled header need their own target.
 function(add_sycl_to_target)

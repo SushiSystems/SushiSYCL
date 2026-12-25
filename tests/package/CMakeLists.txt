@@ -101,5 +101,19 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
         target_sources(${mixed} PRIVATE host_part.cpp)
         target_precompile_headers(${mixed} PRIVATE <vector>)
         add_sycl_to_target(TARGET ${mixed} SOURCES kernel_consumer.cpp)
+
+        # A second call adds a source to those of the first and no second launcher.
+        set(growing sushisycl_growing_consumer_cxx${mode})
+        add_consumer(${growing} ${mode}
+            kernel_consumer.cpp "Medium_Package.TakesKernelsFromTwoCallsInCxx${mode}")
+        target_sources(${growing} PRIVATE second_kernel.cpp)
+        add_sycl_to_target(TARGET ${growing} SOURCES kernel_consumer.cpp)
+        get_target_property(launcher_of_one_call ${growing} CXX_COMPILER_LAUNCHER)
+        add_sycl_to_target(TARGET ${growing} SOURCES second_kernel.cpp)
+        get_target_property(launcher_of_two_calls ${growing} CXX_COMPILER_LAUNCHER)
+        if(NOT "${launcher_of_one_call}" STREQUAL "${launcher_of_two_calls}")
+            message(FATAL_ERROR "A second add_sycl_to_target() changed the launcher of ${growing}: "
+                "${launcher_of_two_calls}")
+        endif()
     endforeach()
 endif()

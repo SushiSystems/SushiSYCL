@@ -13,7 +13,8 @@ plugin. It too is built as C++17 and as C++26.
 
 `kernel_consumer.cpp` launches a kernel on the CPU. `add_sycl_to_target()` compiles it through the
 installed `sushisycl++` in both modes. A second program mixes it with `host_part.cpp`, which takes a
-standard header its target precompiles.
+standard header its target precompiles. A third names `second_kernel.cpp` in a second call of
+`add_sycl_to_target()`, which adds the source and leaves the target's launcher as it was.
 
 `precompiled_consumer.cpp` launches a kernel and includes no SYCL header. One program precompiles
 `<sycl/sycl.hpp>` with CMake's `target_precompile_headers()`, and another borrows that header. The

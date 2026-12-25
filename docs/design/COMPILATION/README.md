@@ -293,10 +293,11 @@ driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>...])`, the function sush
 `SushiSyclTarget.cmake` already calls for every toolchain other than intel-llvm. It sets the
 target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end` and `--launch`, preserving any
 existing `CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL
-sources so compiler caching is never wiped out, adds `-fsycl` and
-`-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources, and links the runtime. The link step
-needs nothing else, since no device link exists. SushiSYCL's own tests that hold kernels build the
-same way, against the driver built in the same tree (`cmake/SushiSYCLKernels.cmake`).
+sources so compiler caching is never wiped out. A second call for the target keeps that launcher.
+The function adds `-fsycl` and `-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources and links
+the runtime. The link step needs nothing else, since no device link exists. SushiSYCL's own tests
+that hold kernels build the same way, against the driver built in the same tree
+(`cmake/SushiSYCLKernels.cmake`).
 
 One installed build type serves every build type of a consumer, because all of them share one binary
 interface (sushicore pins it). The package therefore ignores a `CMAKE_MAP_IMPORTED_CONFIG_<TYPE>` that
