@@ -5,7 +5,7 @@ from C++17 on and need no vector type; `modules/api/math/` applies them to `vec`
 
 | Header | Holds |
 | --- | --- |
-| `half.hpp` | `Half`, a number of 16 bits |
+| `half.hpp` | `Half`, a number of 16 bits. It lives in `SushiSYCL::Binary16`, apart from the functions, so a program's unqualified call with a `sycl::half` finds none of them |
 | `float_format.hpp` | `FloatFormat`, the masks of each format, `WideOf`, `bits_of()` and `number_of()` |
 | `target_functions.hpp` | One object for each function the target computes, such as `Exp`, and `Fma` |
 | `derived_functions.hpp` | What is computed from those: `Acospi`, `Tanpi`, `Powr`, `Rootn`, `Maxmag` |

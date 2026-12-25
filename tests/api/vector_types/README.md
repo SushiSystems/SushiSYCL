@@ -20,4 +20,4 @@ A vector is computed with by the compiler as well as by a program, so most check
 - `compile_element_traits.cpp`, `compile_each_element.cpp`, `compile_group_parts.cpp`: what the
   headers are built from.
 - `compile_half.cpp`, `compile_bit_cast.cpp`, `compile_byte.cpp`, `compile_rounding_mode.cpp`: the
-  smaller types. The arithmetic of `half` is tested in `tests/device/device_math/`.
+  smaller types, and that a `half` brings no function of the library into a program's call. The arithmetic of `half` is tested in `tests/device/device_math/`.

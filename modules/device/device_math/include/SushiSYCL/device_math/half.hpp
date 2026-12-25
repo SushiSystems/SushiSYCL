@@ -36,7 +36,9 @@
 #include <SushiSYCL/current_target/current_target.hpp>
 #include <SushiSYCL/device_math/float_format.hpp>
 
-namespace SushiSYCL::DeviceMath
+/// @brief Holds `Half` and its operators alone, since an unqualified call that takes a `Half`
+/// also looks in this namespace.
+namespace SushiSYCL::Binary16
 {
     class Half;
 
@@ -184,6 +186,11 @@ namespace SushiSYCL::DeviceMath
 
 #undef SUSHISYCL_HALF_ARITHMETIC
 #undef SUSHISYCL_HALF_COMPARISON
+} // namespace SushiSYCL::Binary16
+
+namespace SushiSYCL::DeviceMath
+{
+    using Binary16::Half;
 
     /// @brief Is the case of 16 bits.
     template <>

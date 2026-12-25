@@ -35,3 +35,22 @@
 static_assert(sizeof(sycl::half) == 2 && alignof(sycl::half) == 2);
 static_assert(std::is_trivially_copyable_v<sycl::half>);
 static_assert(std::is_convertible_v<float, sycl::half> && std::is_convertible_v<sycl::half, float>);
+
+namespace HalfChecks
+{
+    /// @brief Is a function of a user, named as one of the library's own for a half.
+    template <typename Number>
+    constexpr int widened(const Number& /*value*/)
+    {
+        return 1;
+    }
+
+    /// @brief Calls it without its namespace, as a template of the user does.
+    template <typename Number>
+    constexpr int call_widened()
+    {
+        return widened(Number(1.0F));
+    }
+} // namespace HalfChecks
+
+static_assert(HalfChecks::call_widened<sycl::half>() == 1);
