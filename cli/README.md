@@ -1,7 +1,7 @@
 # cli
 
 The `sy` command line interface. `sushisycl/cli.py` parses the commands `build`, `test`, `bench`,
-`run`, `clean` and `check`, and `sushisycl/services/project.py` does their work. It also registers
+`run`, `clean` and `check`, and a module of `sushisycl/services/` does the work of each. It also registers
 sushicore's shared `package`, `setup`, `doctor`, `link` and `unlink`. The `docs` group, with its one
 command `bundle`, the config loader, the console, the process runner and the CMake driver come from
 sushicore, at the version `pyproject.toml` pins. `tests/` is the pytest suite:
@@ -70,21 +70,34 @@ the compiler's folder first on PATH unless PATH finds that compiler by itself, i
 environment that `vcvars64.bat` produces, cached in the build tree. sushicore's `CompilerBuildEnv`
 composes it. A compiler in `/usr/bin` or `/bin`, and one named without a path, add no folder.
 
-## services/project.py
+## services/
+
+| Module | Holds |
+| --- | --- |
+| `build.py`, `cmake_steps.py` | `sy build`: when a tree needs a configure, the arguments of this machine, the two cmake steps |
+| `testing.py`, `package_check.py` | `sy test`, and the consumer of `sy test --package` |
+| `bench.py`, `run.py`, `check.py` | `sy bench`, `sy run` and `sy check` |
+| `checkers.py`, `clean_target.py` | The shared checkers and their rules; what `sy clean` acts on |
+| `build_type.py`, `sanitizer.py`, `build_trees.py`, `tree_switches.py` | The types, the sanitizers, the tree of each pair, the switches of its contents |
+| `workspace.py`, `service_console.py` | What a service acts on and prints through |
 
 Debug is the default type; `sy bench` runs the release one. A tree is `build/<name>-<type>`, with
 the names `default`, `asan` and `tsan`, so each sanitizer and each type has a tree of its own and
 switching rebuilds nothing. A configure refuses a tree configured as another type, and a `-D
 CMAKE_BUILD_TYPE`; it also refuses a tree whose builds the owner stopped, and installs the memory
-gate of sushicore (`build_admission`) with the compiler cache. The compile runs at the hardware
-thread count. `sy build --report` prints and writes the report of the build. `sy test` leaves the
-quarantined tests out. `sy test --package` installs the tree, builds `tests/package/` against the
-install and runs its test. `sy build --benchmarks` turns on `SY_BUILD_BENCHMARKS`, and `sy bench`
-runs every `sy_bench_*` program in `build/default-release/benchmarks/Release/` in name order; `sy
-bench <name> -- <options>` runs the one of `applications/benchmarks/<name>/`, which stands at the
-top of the tree beside the runtime library. `sy
-check` runs the nine shared checkers and, with `--rule`, only those whose `--list-rules` names the
-rule. Each of `build`, `test`, `bench`, `run` and `check` takes a `Workspace`: the root, the
-configuration, the console, the command runner and, when given, the environment the commands run
-under. `sy` passes the checkout it runs in; a test passes a scratch checkout over sushicore's
-`RecordingRunner` and `RecordingConsole`, which start nothing.
+gate of sushicore (`build_admission`) with the compiler cache. The compile takes the jobs of the
+`build_jobs` key, else one per hardware thread. `sy build --report` prints and writes the report of
+the build.
+
+`sy test` leaves the quarantined tests out. `sy test --package` installs the tree, builds
+`tests/package/` against the install and runs its test. `sy build --benchmarks` turns on
+`SY_BUILD_BENCHMARKS`, and `sy bench` runs every `sy_bench_*` program in
+`build/default-release/benchmarks/Release/` in name order; `sy bench <name> -- <options>` runs the
+one of `applications/benchmarks/<name>/`, which stands at the top of the tree beside the runtime
+library. `sy check` runs the shared checkers and, with `--rule`, only those whose `--list-rules`
+names the rule.
+
+Each command's function takes a `Workspace`: the root, the configuration, the console, the command
+runner and, when given, the environment the commands run under. `sy` passes the checkout it runs in;
+a test passes a scratch checkout over sushicore's `RecordingRunner` and `RecordingConsole`, which
+start nothing.

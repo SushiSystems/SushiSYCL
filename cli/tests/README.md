@@ -6,7 +6,7 @@ the timeout from it.
 
 - `conftest.py`: the size rule, and the `project` fixture, a scratch checkout whose workspace runs on
   sushicore's `RecordingRunner` and `RecordingConsole`, so a test reads the argv a command produced.
-- `test_cli.py`: medium. Each command parses its options and hands them to the project service; the
+- `test_cli.py`: medium. Each command parses its options and hands them to its service; the
   help lists every command, `test --all` selects every size, and a failing service becomes the exit code.
 - `test_config.py`: small. The compiler and generator choice, the provisioned toolchain's place in it
   included, on a `MemoryHost`.
@@ -22,5 +22,8 @@ the timeout from it.
   SushiLog's pin.
 - `services/test_packages.py`: medium. What a build asks of the package resolver, what reaches the
   configure, and a package that cannot be built. The packages come from `MemoryPackages`.
-- `services/test_project.py`: medium. The command lines the project service hands cmake, ctest and the
-  checkers, one test per option; a clean build removes the tree before it configures.
+- `services/test_build.py`, `test_testing.py`, `test_bench.py`, `test_check.py`: medium. The command
+  lines each service hands cmake, ctest, the programs and the checkers, one test per option, and what
+  it refuses. `services/command_lines.py` reads a recorded cmake line.
+- `services/test_build_type.py`, `test_checkers.py`: medium. The type a command takes, and how the
+  rules of a checker are read.

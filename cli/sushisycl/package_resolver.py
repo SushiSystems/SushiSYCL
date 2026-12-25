@@ -2,7 +2,7 @@
 # SushiSYCL - https://github.com/SushiSystems/SushiSYCL
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Declares the port through which the project service obtains the Sushi libraries to link.
+"""Declares the port through which a build obtains the Sushi libraries to link.
 
 ``package_resolver_system.py`` answers it from the machine, ``package_resolver_memory.py`` for tests.
 """
