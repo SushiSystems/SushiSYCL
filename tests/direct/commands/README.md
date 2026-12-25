@@ -10,6 +10,7 @@ Every check of this folder runs in the compiler.
 - `compile_group_needs.cpp`, `compile_device_needs.cpp`, `compile_kernel_needs.cpp`: which groups
   and devices a kernel takes, and that most kernels take any.
 - `compile_user_kernel.cpp`: a wrapped kernel is known by the type inside.
+- `compile_call_kernel.cpp`: a kernel gets its work-item itself, or none.
 - `compile_declared_value.cpp`: the type of a declared value.
 - `compile_may_copy_bytes.cpp`: a value that owns something is refused, a `std::tuple` of numbers is
   not.

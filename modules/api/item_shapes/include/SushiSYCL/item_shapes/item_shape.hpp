@@ -34,6 +34,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include <SushiSYCL/commands/call_kernel.hpp>
 #include <SushiSYCL/commands/declared_value.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/index_space/id.hpp>
@@ -68,8 +69,9 @@ namespace SushiSYCL::Api
 
             /// @brief Calls @p kernel with the item at the three indices.
             template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, std::uint64_t slice, std::uint64_t row,
-                                    std::uint64_t column) const
+            [[gnu::always_inline]] constexpr auto run_item(const Kernel& kernel,
+                                                           std::uint64_t slice, std::uint64_t row,
+                                                           std::uint64_t column) const
                 -> std::void_t<decltype(kernel(declared_value<sycl::item<Dimensions, false>>()))>
             {
                 const std::uint64_t indices[3] = {slice, row, column};
@@ -79,7 +81,7 @@ namespace SushiSYCL::Api
                     place[dimension] =
                         static_cast<std::size_t>(indices[3 - Dimensions + dimension]);
                 }
-                kernel(sycl::item<Dimensions, false>(extent_, place));
+                call_kernel(kernel, sycl::item<Dimensions, false>(extent_, place));
             }
 
         private:

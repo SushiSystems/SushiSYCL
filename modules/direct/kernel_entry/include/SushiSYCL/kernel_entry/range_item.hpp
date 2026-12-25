@@ -52,14 +52,18 @@ namespace SushiSYCL
         {
             return;
         }
-        // The counts of missing dimensions are constants, so one branch is left after inlining.
-        if (slices == 1 && rows == 1)
+        std::uint64_t slice = 0;
+        std::uint64_t row = 0;
+        std::uint64_t column = item;
+        // The counts of missing dimensions are constants, so a plain range divides nothing.
+        if (slices != 1 || rows != 1)
         {
-            argument(0, 0, item);
-            return;
+            const std::uint64_t line = item / columns;
+            slice = slices == 1 ? 0 : line / rows;
+            row = line - slice * rows;
+            column = item - line * columns;
         }
-        const std::uint64_t line = item / columns;
-        const std::uint64_t slice = slices == 1 ? 0 : line / rows;
-        argument(slice, line - slice * rows, item - line * columns);
+        // The kernel's body stands where it is called, so it is called at one place.
+        argument(slice, row, column);
     }
 } // namespace SushiSYCL

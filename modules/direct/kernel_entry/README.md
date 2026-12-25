@@ -33,7 +33,8 @@ group index past the end of that dimension tells the work-item so, and it divide
 three. The comparison is all the other launches pay. A
 plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so
 the work-items past the end of the range leave at once, and the others divide their number into the
-indices of the range. A kernel object the device cannot take stops the compiler with one line. The
+indices of the range. Every function on the way to the kernel's body is inlined, and the body is
+called at one place. A kernel object the device cannot take stops the compiler with one line. The
 sizes a kernel fixes through `KernelNeeds` go to the target's `fix_group_size` and
 `fix_sub_group_size` first.
 

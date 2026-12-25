@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include <SushiSYCL/commands/call_kernel.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/launch_shapes/index64.hpp>
 
@@ -69,11 +70,12 @@ namespace SushiSYCL
 
             /// @brief Calls @p kernel for the item at the three indices.
             template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, std::uint64_t slice, std::uint64_t row,
-                                    std::uint64_t column) const
+            [[gnu::always_inline]] constexpr auto run_item(const Kernel& kernel,
+                                                           std::uint64_t slice, std::uint64_t row,
+                                                           std::uint64_t column) const
                 -> std::void_t<decltype(kernel(Index64<Dimensions>(slice, row, column)))>
             {
-                kernel(Index64<Dimensions>(slice, row, column));
+                call_kernel(kernel, Index64<Dimensions>(slice, row, column));
             }
 
         private:

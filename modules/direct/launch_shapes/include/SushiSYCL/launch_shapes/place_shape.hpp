@@ -32,6 +32,7 @@
 
 #include <type_traits>
 
+#include <SushiSYCL/commands/call_kernel.hpp>
 #include <SushiSYCL/commands/declared_value.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
@@ -62,10 +63,11 @@ namespace SushiSYCL
 
             /// @brief Calls @p kernel with @p place.
             template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, const WorkItemPlace& place) const
+            [[gnu::always_inline]] constexpr auto run_item(const Kernel& kernel,
+                                                           const WorkItemPlace& place) const
                 -> std::void_t<decltype(kernel(declared_value<const WorkItemPlace&>()))>
             {
-                kernel(place);
+                call_kernel(kernel, place);
             }
 
         private:

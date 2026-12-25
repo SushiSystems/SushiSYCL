@@ -52,13 +52,14 @@ namespace SushiSYCL
             Kernel kernel; /**< Holds the kernel with its captures. */
 
             /// @brief Runs the work-item at the three indices, the slowest dimension first.
-            void operator()(std::uint64_t slice, std::uint64_t row, std::uint64_t column) const
+            [[gnu::always_inline]] void operator()(std::uint64_t slice, std::uint64_t row,
+                                                   std::uint64_t column) const
             {
                 shape.run_item(kernel, slice, row, column);
             }
 
             /// @brief Runs the work-item at @p place.
-            void operator()(const WorkItemPlace& place) const
+            [[gnu::always_inline]] void operator()(const WorkItemPlace& place) const
             {
                 shape.run_item(kernel, place);
             }

@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include <SushiSYCL/commands/call_kernel.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 
 namespace SushiSYCL::Api
@@ -54,11 +55,13 @@ namespace SushiSYCL::Api
 
             /// @brief Calls @p kernel.
             template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, std::uint64_t /*slice*/,
-                                    std::uint64_t /*row*/, std::uint64_t /*column*/) const
+            [[gnu::always_inline]] constexpr auto run_item(const Kernel& kernel,
+                                                           std::uint64_t /*slice*/,
+                                                           std::uint64_t /*row*/,
+                                                           std::uint64_t /*column*/) const
                 -> std::void_t<decltype(kernel())>
             {
-                kernel();
+                call_kernel(kernel);
             }
     };
 } // namespace SushiSYCL::Api

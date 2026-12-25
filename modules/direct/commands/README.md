@@ -9,6 +9,7 @@ to take commands or to shape a launch.
 | `scratch_request.hpp` | `ScratchRequest`, the memory a kernel borrows from its queue, and `ScratchMemory`, where it is |
 | `range_division.hpp` | `RangeDivision`, how a device wants a range to be cut into work-groups |
 | `user_kernel.hpp` | `UserKernel<Kernel>`, the type a program gave when a kernel wraps another |
+| `call_kernel.hpp` | `call_kernel(kernel, items...)`, the one call of a kernel's function object, whose body stands in place of the call |
 | `kernel_needs.hpp` | `KernelNeeds<Kernel>`, what every launch of a kernel must offer |
 | `group_needs.hpp` | `GroupNeeds`, the sizes of work-groups a kernel takes |
 | `device_needs.hpp` | `DeviceNeeds`, what a device must have to run a kernel |

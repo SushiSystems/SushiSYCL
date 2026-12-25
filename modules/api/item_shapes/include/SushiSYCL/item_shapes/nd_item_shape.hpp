@@ -33,6 +33,7 @@
 #include <cstddef>
 #include <type_traits>
 
+#include <SushiSYCL/commands/call_kernel.hpp>
 #include <SushiSYCL/commands/declared_value.hpp>
 #include <SushiSYCL/commands/group_needs.hpp>
 #include <SushiSYCL/commands/kernel_needs.hpp>
@@ -71,7 +72,8 @@ namespace SushiSYCL::Api
 
             /// @brief Calls @p kernel with the work-item at @p place.
             template <typename Kernel>
-            constexpr auto run_item(const Kernel& kernel, const WorkItemPlace& place) const
+            [[gnu::always_inline]] constexpr auto run_item(const Kernel& kernel,
+                                                           const WorkItemPlace& place) const
                 -> std::void_t<decltype(kernel(declared_value<sycl::nd_item<Dimensions>>()))>
             {
                 sycl::id<Dimensions> group;
@@ -82,7 +84,8 @@ namespace SushiSYCL::Api
                     group[dimension] = static_cast<std::size_t>(place.group[position]);
                     local[dimension] = static_cast<std::size_t>(place.local[position]);
                 }
-                kernel(sycl::nd_item<Dimensions>(extent_for<Kernel>(), group, local));
+                call_kernel(kernel,
+                            sycl::nd_item<Dimensions>(extent_for<Kernel>(), group, local));
             }
 
         private:

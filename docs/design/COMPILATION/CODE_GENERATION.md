@@ -79,12 +79,20 @@ them. A medium test of COMPILATION phase 3 checks that a `float` division compil
 with no `.ftz`, which matches nvcc's defaults. A user's `-ffast-math` still reaches the device
 through the base line.
 
-**Ruling: the kernel body is inlined into its entry point at every level.** `direct/kernel_entry`
-calls the kernel object in a statement marked `[[clang::always_inline]]`, which the clang 23
-nightly accepts in both passes. The object's fields are then read from parameter space where they
-arrive, as DPC++ arranges with `-fsycl-force-inline-kernel-lambda`. A medium test of COMPILATION
-phase 3 compiles a kernel whose object holds 64 bytes of captures and finds no `.local` declaration
-in its PTX.
+**Ruling: the kernel body is inlined into its entry point at every level.** Every shape of a launch
+calls the kernel object through `call_kernel()` (`direct/commands`), in a statement marked
+`[[clang::always_inline]]`, which the clang 23 nightly accepts in both passes, and each function
+between the entry point and that call is marked `[[gnu::always_inline]]`. One function left without
+the mark is enough to lose this for a large kernel: the optimiser kept 56 of the 66 kernels of
+`run_product_c128.cpp` behind a call. With the whole way marked its device pass takes 12.8 s where it
+took 28.3 s, and `ptxas` 5.6 s where it took 16.1 s. The object's fields are then read from parameter
+space where they arrive, as DPC++ arranges with `-fsycl-force-inline-kernel-lambda`. A medium test of
+COMPILATION phase 3 compiles a kernel whose object holds 64 bytes of captures and finds no `.local`
+declaration in its PTX.
+
+**Ruling: a shape names the kernel's call once.** An inlined body is copied to each place that calls
+it, so a shape with two paths to the kernel would double its code. The shapes compute the indices of
+each path first and join before the call.
 
 **Ruling: a kernel makes no aliasing promise in v0.1.0.** The kernel object arrives as one
 parameter, so no pointer in it can carry `noalias`, and the optimiser cannot move a load past a

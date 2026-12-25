@@ -7,6 +7,7 @@ sushisycl_add_module_tests(
     MODULE commands
     LINK sushisycl_module_target_host
     SOURCES
+        compile_call_kernel.cpp
         compile_declared_value.cpp
         compile_device_needs.cpp
         compile_group_needs.cpp
