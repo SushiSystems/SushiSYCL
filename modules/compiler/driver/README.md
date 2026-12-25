@@ -17,7 +17,8 @@ starts them (`docs/design/COMPILATION/README.md`).
 - `SushiSYCL/driver/process_runner.hpp` and `system_process_runner.hpp`: the interface that starts a
   program, and its implementation over `CreateProcessW` and `posix_spawn`.
 - `SushiSYCL/driver/file_store.hpp` and `system_file_store.hpp`: the interface that reads and writes
-  files, and its implementation over the file system.
+  files, and its implementation over the file system. `path_for_tools()` names a file for a tool that
+  opens no path over 260 characters on Windows, as `ptxas` does.
 - `SushiSYCL/driver/driver_settings.hpp`: where the tools are, from `sushisycl.toml` and the
   environment.
 - `SushiSYCL/driver/device_tool.hpp`, `dependency_file.hpp`, `integration_header.hpp`,

@@ -65,6 +65,11 @@ class MemoryFiles final : public SushiSYCL::Compiler::FileStore
             std::erase(folders, path);
         }
 
+        std::string path_for_tools(const std::string& path) const override
+        {
+            return prefix_for_tools + path;
+        }
+
         /// @brief Returns the bytes of the file at @p path, empty when there is none.
         std::string text(const std::string& path) const
         {
@@ -74,4 +79,5 @@ class MemoryFiles final : public SushiSYCL::Compiler::FileStore
         std::map<std::string, std::string> files; /**< The files under their paths. */
         std::vector<std::string> folders;         /**< The folders that were not removed. */
         bool takes_folders = true;                /**< Says whether a folder can be created. */
+        std::string prefix_for_tools;             /**< Stands before a path a tool is given. */
 };

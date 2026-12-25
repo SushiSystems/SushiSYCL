@@ -32,6 +32,8 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
 #include <optional>
 #include <string>
 
@@ -73,6 +75,34 @@ TEST_F(Medium_SystemFileStore, EmptiesAFolderThatIsAlreadyThere)
 
     EXPECT_TRUE(store_.create_folder(folder_));
     EXPECT_EQ(store_.read(folder_ + "/x"), std::nullopt);
+}
+
+TEST_F(Medium_SystemFileStore, KeepsAFileBehindAPathLongerThanWindowsTakes)
+{
+    const std::string folder =
+        folder_ + "/" + std::string(100, 'a') + "/" + std::string(100, 'b') + "/" +
+        std::string(100, 'c');
+
+    ASSERT_TRUE(store_.create_folder(folder));
+    EXPECT_TRUE(store_.write(folder + "/x", "text"));
+    EXPECT_EQ(store_.read(folder + "/x"), "text");
+}
+
+TEST_F(Medium_SystemFileStore, NamesAFileBehindALongPathForAProgramThatTakesNone)
+{
+    const std::string folder = folder_ + "/" + std::string(200, 'a') + "/" + std::string(100, 'b');
+    ASSERT_TRUE(store_.create_folder(folder));
+    ASSERT_TRUE(store_.write(folder + "/x", "text"));
+
+    const std::string name = store_.path_for_tools(folder + "/x");
+    std::ifstream file(std::filesystem::path(std::u8string(name.begin(), name.end())));
+
+    EXPECT_TRUE(file.is_open());
+}
+
+TEST_F(Medium_SystemFileStore, LeavesAShortPathAsItIs)
+{
+    EXPECT_EQ(store_.path_for_tools("folder/x"), "folder/x");
 }
 
 TEST_F(Medium_SystemFileStore, SaysThatAFileInNoFolderWasNotWritten)

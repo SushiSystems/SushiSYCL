@@ -7,6 +7,7 @@
 - 2026-12-26 — driver: Changed the image of a source to be placed by the assembler; the host pass of a large one took 8.4 GB of memory and takes 1.4 GB (`modules/compiler/driver/`).
 - 2026-12-26 — kernel_entry: Changed every launch to run the kernel's body in its entry point, where large kernels stood behind a call with their captures in memory (`call_kernel.hpp`).
 - 2026-12-26 — kernel_entry: Fixed the kernel of a range, whose body the compiler generated twice (`range_item.hpp`).
+- 2026-12-26 — driver: Fixed kernels in a folder with a long path on Windows, where `ptxas` could not open its files (`system_file_store_windows.cpp`).
 - 2026-12-26 — device_math: Fixed calls with a `sycl::half` that found functions of the library beside the program's own and were ambiguous (`half.hpp`).
 - 2026-12-26 — index_space: Added `this_work_item::get_sub_group` of the oneAPI extension for free function queries (`sub_group.hpp`).
 - 2026-12-26 — package: Added `PRECOMPILED_FROM` to `add_sycl_to_target()`, which gives single sources with kernels a precompiled header (`cmake/`).

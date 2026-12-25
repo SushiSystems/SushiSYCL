@@ -125,7 +125,9 @@ namespace SushiSYCL::Compiler
         {
             assemble.arguments.emplace_back("-lineinfo");
         }
-        assemble.arguments.insert(assemble.arguments.end(), {"-o", cubin_path, build.code_path});
+        assemble.arguments.insert(
+            assemble.arguments.end(),
+            {"-o", files.path_for_tools(cubin_path), files.path_for_tools(build.code_path)});
         ToolOutput cubin = run_tool(assemble, cubin_path, runner, files);
         if (!cubin.is_ready())
         {

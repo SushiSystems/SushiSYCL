@@ -158,6 +158,15 @@ TEST_F(Small_NvptxCompiler, AsksPtxasForLinesOnlyWhenTheCodeHasThem)
     EXPECT_TRUE(has_argument(runner_.commands[1], "-lineinfo"));
 }
 
+TEST_F(Small_NvptxCompiler, GivesPtxasTheNamesATooLongPathOpensBy)
+{
+    files_.prefix_for_tools = "long:";
+    (void)finish(K_PTX);
+
+    EXPECT_EQ(value_after(runner_.commands[0], "-o"), "long:x.ptx.cubin");
+    EXPECT_EQ(runner_.commands[0].arguments.back(), "long:x.ptx");
+}
+
 TEST_F(Small_NvptxCompiler, RunsNoToolForCodeWithoutAKernel)
 {
     EXPECT_TRUE(finish(".version 8.0\n").kernel_names.empty());

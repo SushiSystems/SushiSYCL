@@ -54,5 +54,12 @@ namespace SushiSYCL::Compiler
 
             /// @brief Deletes the folder at @p path with everything in it.
             virtual void remove_folder(const std::string& path) noexcept = 0;
+
+            /**
+             * @brief Returns the name by which a vendor's tool opens the file at @p path.
+             *
+             * It differs from @p path where the system lets only some programs open a path that long.
+             */
+            [[nodiscard]] virtual std::string path_for_tools(const std::string& path) const = 0;
     };
 } // namespace SushiSYCL::Compiler

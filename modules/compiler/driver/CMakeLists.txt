@@ -19,6 +19,8 @@ sushisycl_add_module(
         response_file.cpp
         sycl_options.cpp
         system_file_store.cpp
+        system_file_store_linux.cpp
+        system_file_store_windows.cpp
         system_process_runner_linux.cpp
         system_process_runner_windows.cpp
         temporary_files.cpp

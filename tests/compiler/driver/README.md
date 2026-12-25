@@ -14,7 +14,8 @@
 - `test_dependency_file.cpp`, `test_integration_header.cpp`, `test_temporary_files.cpp`,
   `test_device_tool.cpp`: one step of the pipeline each.
 - `test_driver_settings.cpp`: the settings file, and the variables that come before it.
-- `test_system_file_store.cpp`: real files, one with a name outside ASCII.
+- `test_system_file_store.cpp`: real files, with names outside ASCII and paths over the length Windows
+  takes.
 - `compile_device_target.cpp`, `compile_device_compiler.cpp`, `compile_process_runner.cpp`,
   `compile_file_store.cpp`: the interfaces can be deleted through. `compile_compile_outcome.cpp`: a new
   outcome reports success.

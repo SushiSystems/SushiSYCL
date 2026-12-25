@@ -35,20 +35,13 @@
 #include <iterator>
 #include <system_error>
 
+#include "utf8_path.hpp"
+
 namespace SushiSYCL::Compiler
 {
-    namespace
-    {
-        /// @brief Returns the path UTF-8 @p text names.
-        std::filesystem::path to_path(const std::string& text)
-        {
-            return {std::u8string(text.begin(), text.end())};
-        }
-    } // namespace
-
     std::optional<std::string> SystemFileStore::read(const std::string& path) const
     {
-        std::ifstream file(to_path(path), std::ios::binary);
+        std::ifstream file(to_path(path_for_tools(path)), std::ios::binary);
         if (!file)
         {
             return std::nullopt;
@@ -63,7 +56,7 @@ namespace SushiSYCL::Compiler
 
     bool SystemFileStore::write(const std::string& path, const std::string& bytes)
     {
-        std::ofstream file(to_path(path), std::ios::binary | std::ios::trunc);
+        std::ofstream file(to_path(path_for_tools(path)), std::ios::binary | std::ios::trunc);
         file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         file.close();
         return !file.fail();
@@ -73,13 +66,13 @@ namespace SushiSYCL::Compiler
     {
         remove_folder(path);
         std::error_code error;
-        std::filesystem::create_directories(to_path(path), error);
+        std::filesystem::create_directories(to_path(path_for_tools(path)), error);
         return !error;
     }
 
     void SystemFileStore::remove_folder(const std::string& path) noexcept
     {
         std::error_code error;
-        std::filesystem::remove_all(to_path(path), error);
+        std::filesystem::remove_all(to_path(path_for_tools(path)), error);
     }
 } // namespace SushiSYCL::Compiler
