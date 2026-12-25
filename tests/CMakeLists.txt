@@ -13,6 +13,7 @@ endforeach()
 
 if(SY_BUILD_APPLICATIONS)
     add_subdirectory(applications/sushisycl_cxx)
+    add_subdirectory(applications/benchmarks/compile_time)
     if(SUSHISYCL_KERNEL_FRONT_END)
         add_subdirectory(applications/benchmarks/launch)
     endif()

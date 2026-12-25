@@ -7,6 +7,7 @@ beside their tests.
 
 | Folder | Measures | Run |
 | --- | --- | --- |
+| [`compile_time`](compile_time/README.md) | The processor time of compiling the same sources in several build trees, one per toolchain | `sy bench compile_time -- <options>` |
 | [`launch`](launch/README.md) | The time of launching an empty kernel through the direct functions and through SYCL, beside a loop over `cuLaunchKernel` | `sy bench launch -- <options>` |
 
 They are built with `sy build --benchmarks --type release`. Their kernels need a clang the tree

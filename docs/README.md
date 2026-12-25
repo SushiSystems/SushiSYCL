@@ -14,6 +14,7 @@ lists what is missing.
 
 ## Reference
 
+- [`reference/BENCHMARKS.md`](reference/BENCHMARKS.md)
 - [`reference/CHANGELOG.md`](reference/CHANGELOG.md)
 - [`reference/GLOSSARY.md`](reference/GLOSSARY.md)
 - [`backlog/README.md`](backlog/README.md)

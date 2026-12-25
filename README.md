@@ -84,6 +84,22 @@ bundles in any other state.
 `sy design list` prints the open phases of each part. The open defects and tasks are in
 [`docs/backlog/README.md`](docs/backlog/README.md).
 
+## Benchmarks
+
+Compiling one file of SushiRuntime's Debug build on a Ryzen 5 7600X under Windows on 2026-12-25,
+beside DPC++ (clang 21). The numbers are processor time, medians of five, without the link that
+DPC++ needs for the GPU's code:
+
+| Source | DPC++ | SushiSYCL |
+| --- | --- | --- |
+| `runtime_context.cpp`, no kernel | 5.11 s | 4.17 s |
+| `runtime_probe_kernels.cpp`, the library's own kernels | 12.20 s | 6.88 s |
+| `test_dynamic.cpp`, test kernels | 27.58 s | 26.11 s |
+| `test_graph.cpp`, test kernels | 30.58 s | 31.09 s |
+
+[`docs/reference/BENCHMARKS.md`](docs/reference/BENCHMARKS.md) has the method, the flags of both and
+the reason the two test files gain nothing.
+
 ## Documentation
 
 The manual starts at [`docs/README.md`](docs/README.md); contributors read

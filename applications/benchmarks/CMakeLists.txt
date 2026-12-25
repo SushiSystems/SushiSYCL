@@ -5,4 +5,7 @@
 
 # One folder per scenario benchmark, each listed in README.md.
 
-add_subdirectory(launch)
+add_subdirectory(compile_time)
+if(SUSHISYCL_KERNEL_FRONT_END)
+    add_subdirectory(launch)
+endif()

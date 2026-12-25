@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — benchmarks: Added `compile_time`, which times the compiles of the same sources in several build trees, and recorded SushiRuntime's with DPC++ and SushiSYCL (`docs/reference/BENCHMARKS.md`).
 - 2026-12-25 — gpu_driver: Fixed memory and semaphores of Vulkan on Windows, where a GPU listed the kinds of handles Linux has and refused every NT handle (`modules/backend/gpu_driver/`, `modules/backend/hip/`).
 - 2026-12-25 — spec_headers: Fixed the `SUSHISYCL_EXT_...` macros, which a program saw only after it had included the header of the extension; `<sycl/sycl.hpp>` defines them (`modules/umbrella/spec_headers/`).
 - 2026-12-25 — package: Fixed the package of a Debug build, which a consumer that maps its Debug build to Release packages, as every Sushi repository does, could not link (`cmake/`).

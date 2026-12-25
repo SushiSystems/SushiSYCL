@@ -6,6 +6,4 @@
 # Adds every program folder.
 
 add_subdirectory(sushisycl_cxx)
-if(SUSHISYCL_KERNEL_FRONT_END)
-    add_subdirectory(benchmarks)
-endif()
+add_subdirectory(benchmarks)
