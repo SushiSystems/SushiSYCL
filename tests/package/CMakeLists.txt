@@ -41,6 +41,12 @@ foreach(leak IN ITEMS -Werror -fsanitize /WX sushisycl_warnings sushisycl_saniti
     endif()
 endforeach()
 
+# A product that ships the library ships its licence, which it takes from the package.
+cmake_path(SET package_root NORMALIZE "${SushiSYCL_DIR}/../../..")
+if(NOT EXISTS "${package_root}/share/licenses/sushisycl/sushisycl/LICENSE.TXT")
+    message(FATAL_ERROR "The package in ${package_root} carries no licence.")
+endif()
+
 enable_testing()
 
 # add_consumer(<program> <mode> <source> <test>)
@@ -74,6 +80,10 @@ endforeach()
 # With a front end the installed sushisycl++ compiles a kernel too.
 if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
     set(SUSHISYCL_TARGETS host)
+    # A source has one set of properties in every target of its folder, so the one that borrows a
+    # header is a file of its own.
+    set(lent_source "${CMAKE_CURRENT_BINARY_DIR}/lent_consumer.cpp")
+    configure_file(precompiled_consumer.cpp "${lent_source}" COPYONLY)
     foreach(mode IN ITEMS 17 26)
         add_consumer(sushisycl_kernel_consumer_cxx${mode} ${mode}
             kernel_consumer.cpp "Medium_Package.RunsAKernelFromCxx${mode}")
@@ -93,6 +103,16 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
         add_sycl_to_target(TARGET ${borrower})
         target_compile_definitions(${borrower} PRIVATE CONSUMER_HAS_READ_SYCL)
         target_precompile_headers(${borrower} REUSE_FROM ${owner})
+
+        # One source of a target reads the header another one precompiles for kernels.
+        set(lent sushisycl_lent_consumer_cxx${mode})
+        add_consumer(${lent} ${mode}
+            "${lent_source}" "Medium_Package.LendsAPrecompiledHeaderToASourceInCxx${mode}")
+        target_sources(${lent} PRIVATE host_part.cpp)
+        target_precompile_headers(${lent} PRIVATE <vector>)
+        add_sycl_to_target(TARGET ${lent}
+            SOURCES "${lent_source}" PRECOMPILED_FROM ${owner})
+        target_compile_definitions(${lent} PRIVATE CONSUMER_HAS_READ_SYCL)
 
         # Its host source takes the header the target precompiles, and its kernels do without.
         set(mixed sushisycl_mixed_consumer_cxx${mode})
@@ -115,5 +135,26 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
             message(FATAL_ERROR "A second add_sycl_to_target() changed the launcher of ${growing}: "
                 "${launcher_of_two_calls}")
         endif()
+
+        # A launcher of whole compiles runs the driver, and any other one the compiler behind it.
+        set(launched sushisycl_launched_consumer_cxx${mode})
+        add_library(${launched} OBJECT EXCLUDE_FROM_ALL host_part.cpp)
+        set(SUSHISYCL_DRIVER_LAUNCHER gate --)
+        foreach(own IN ITEMS "gate;--" ccache)
+            set_target_properties(${launched} PROPERTIES
+                CXX_COMPILER_LAUNCHER "${own}" SUSHISYCL_LAUNCHER "")
+            add_sycl_to_target(TARGET ${launched})
+            get_target_property(launcher ${launched} CXX_COMPILER_LAUNCHER)
+            set(handed_on "")
+            if(own STREQUAL "ccache")
+                set(handed_on "--passthrough-launcher;ccache;")
+            endif()
+            if(NOT "${launcher}" MATCHES "^gate;--;[^;]*sushisycl[+][+].*;${handed_on}--launch$"
+               OR "${launcher}" MATCHES "--passthrough-launcher;gate")
+                message(FATAL_ERROR "${launched} does not run its driver behind the gate: "
+                    "${launcher}")
+            endif()
+        endforeach()
+        unset(SUSHISYCL_DRIVER_LAUNCHER)
     endforeach()
 endif()

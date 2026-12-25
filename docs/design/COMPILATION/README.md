@@ -289,11 +289,13 @@ format owned by `compiler/driver`.
 ### The consumer's CMake
 
 `find_package(SushiSYCL)` gives `SushiSYCL::SushiSYCL` (the runtime), `SushiSYCL::Compiler` (the
-driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>...])`, the function sushicore's
+driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>... [PRECOMPILED_FROM <d>]])`, the function sushicore's
 `SushiSyclTarget.cmake` already calls for every toolchain other than intel-llvm. It sets the
 target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end` and `--launch`, preserving any
 existing `CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL
-sources so compiler caching is never wiped out. A second call for the target keeps that launcher.
+sources so compiler caching is never wiped out. A launcher that `SUSHISYCL_DRIVER_LAUNCHER` names runs
+the driver itself, so sushicore's memory gate counts the passes of a source as one compile. A second
+call for the target keeps that launcher.
 The function adds `-fsycl` and `-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources and links
 the runtime. The link step needs nothing else, since no device link exists. SushiSYCL's own tests
 that hold kernels build the same way, against the driver built in the same tree
@@ -305,9 +307,8 @@ names other build types.
 
 CMake's own `target_precompile_headers(<t> PRIVATE <sycl/sycl.hpp>)` precompiles the header for every
 pass of a target whose sources all hold kernels, and `REUSE_FROM` lends it to targets with the same
-options. Sources named with `SOURCES` read no precompiled header, because that of their target is
-written without `-fsycl` and maybe by another clang. A consumer that mixes both kinds of source in a
-target moves the kernels to an object library to gain it.
+options. Sources named with `SOURCES` read the header such a target precompiles when
+`PRECOMPILED_FROM` names it (page COMPILE_SPEED).
 
 ### Modules and seams
 

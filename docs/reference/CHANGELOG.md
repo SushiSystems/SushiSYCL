@@ -7,6 +7,9 @@
 - 2026-12-26 — kernel_entry: Changed every launch to run the kernel's body in its entry point, where large kernels stood behind a call with their captures in memory (`call_kernel.hpp`).
 - 2026-12-26 — kernel_entry: Fixed the kernel of a range, whose body the compiler generated twice (`range_item.hpp`).
 - 2026-12-26 — device_math: Fixed calls with a `sycl::half` that found functions of the library beside the program's own and were ambiguous (`half.hpp`).
+- 2026-12-26 — package: Added `PRECOMPILED_FROM` to `add_sycl_to_target()`, which gives single sources with kernels a precompiled header (`cmake/`).
+- 2026-12-26 — package: Added `SUSHISYCL_DRIVER_LAUNCHER`, a launcher that runs `sushisycl++` itself, so a memory gate sees every pass (`cmake/`).
+- 2026-12-26 — package: Added the licence and the notices to the installed package (`cmake/SushiSYCLInstall.cmake`).
 - 2026-12-25 — cli: Fixed `sy build` taking an older cmake from `/usr/bin` on Linux: the folder of a compiler that `PATH` finds stays in its place (`cli/sushisycl/env.py`).
 - 2026-12-25 — cli: Raised sushicore to 0.29.3, which ends what a stopped command left running and never waits for a dead build edge (`cli/pyproject.toml`).
 - 2026-12-25 — cli: Fixed `sy build` and `sy test` ignoring the `build_jobs` config key, and raised sushicore to 0.29.0 (`services/project.py`).

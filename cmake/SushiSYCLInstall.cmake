@@ -50,6 +50,14 @@ function(sushisycl_install_compiler)
         DESTINATION "${SY_INSTALL_CMAKEDIR}")
 endfunction()
 
+# Installs the licence of what the package ships, one folder per component as every Sushi toolchain
+# has it, so a product that carries the runtime finds the terms beside it.
+function(sushisycl_install_licences)
+    set(folder "${CMAKE_INSTALL_DATADIR}/licenses/sushisycl/sushisycl")
+    install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" DESTINATION "${folder}" RENAME LICENSE.TXT)
+    install(FILES "${PROJECT_SOURCE_DIR}/NOTICE.md" DESTINATION "${folder}")
+endfunction()
+
 # Installs sushisycl, every public include root, the export set and
 # the package configuration. Call it after sushisycl_compose_library().
 function(sushisycl_install_package)
@@ -65,6 +73,7 @@ function(sushisycl_install_package)
 
     sushisycl_install_runtime_files()
     sushisycl_install_compiler()
+    sushisycl_install_licences()
 
     foreach(include_root IN LISTS include_roots)
         install(DIRECTORY "${include_root}/"

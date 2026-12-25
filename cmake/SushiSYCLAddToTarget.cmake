@@ -7,16 +7,17 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLCompile.cmake")
 
-# add_sycl_to_target(TARGET <target> [SOURCES <file>...])
+# add_sycl_to_target(TARGET <target> [SOURCES <file>... [PRECOMPILED_FROM <donor>]])
 #   Compiles SOURCES, or every source of <target>, through sushisycl++ for the targets in
 #   SUSHISYCL_TARGETS, a list such as "nvidia_gpu_sm_86;host", and links the runtime. It may be
 #   called more than once for a target, with other SOURCES.
-#   target_precompile_headers(<target> PRIVATE <sycl/sycl.hpp>) works with every source of <target>,
-#   not with SOURCES: sources with kernels that share a precompiled header need their own target.
+#   target_precompile_headers(<target> PRIVATE <sycl/sycl.hpp>) serves every source of a target
+#   given without SOURCES. SOURCES read the header such a target precompiles, <donor>, which
+#   compiles with the same options and definitions as they do.
 function(add_sycl_to_target)
-    cmake_parse_arguments(ARG "" "TARGET" "SOURCES" ${ARGN})
+    cmake_parse_arguments(ARG "" "TARGET;PRECOMPILED_FROM" "SOURCES" ${ARGN})
     if(NOT ARG_TARGET OR ARG_UNPARSED_ARGUMENTS)
-        message(FATAL_ERROR "add_sycl_to_target(): TARGET and SOURCES only.")
+        message(FATAL_ERROR "add_sycl_to_target(): TARGET, SOURCES and PRECOMPILED_FROM only.")
     endif()
     if(NOT SUSHISYCL_TARGETS)
         message(FATAL_ERROR
@@ -27,6 +28,9 @@ function(add_sycl_to_target)
     set(sources "")
     if(ARG_SOURCES)
         set(sources SOURCES ${ARG_SOURCES})
+    endif()
+    if(ARG_PRECOMPILED_FROM)
+        list(APPEND sources PRECOMPILED_FROM ${ARG_PRECOMPILED_FROM})
     endif()
     sushisycl_launch_compiler(${ARG_TARGET}
         DRIVER "${driver}"

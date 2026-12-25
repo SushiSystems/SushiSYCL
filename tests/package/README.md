@@ -1,8 +1,8 @@
 # tests/package
 
 An out-of-tree consumer of an installed SushiSYCL. It finds the package with `find_package`
-and nothing else, refuses a target that hands it SushiSYCL's warnings or sanitizer, and
-builds `consumer.cpp` against `SushiSYCL::SushiSYCL` twice, as C++17 and as C++26. A target that
+and nothing else, refuses a target that hands it SushiSYCL's warnings or sanitizer and a package
+without its licence, and builds `consumer.cpp` against `SushiSYCL::SushiSYCL` twice, as C++17 and as C++26. A target that
 raises the language mode of the C++17 program stops its compile. The project maps its Debug build to
 Release packages, as every Sushi repository does, and the installation it finds is a Debug one. The program asks the installed
 library for its version and fails unless it equals the one the tree builds.
@@ -17,8 +17,9 @@ standard header its target precompiles. A third names `second_kernel.cpp` in a s
 `add_sycl_to_target()`, which adds the source and leaves the target's launcher as it was.
 
 `precompiled_consumer.cpp` launches a kernel and includes no SYCL header. One program precompiles
-`<sycl/sycl.hpp>` with CMake's `target_precompile_headers()`, and another borrows that header. The
-programs with a kernel are left out when the tree was built without `SY_FRONT_END`.
+`<sycl/sycl.hpp>` with CMake's `target_precompile_headers()`, and another borrows that header. A third
+borrows it for one source, with `PRECOMPILED_FROM`, beside a source that takes a header of the target.
+The programs with a kernel are left out when the tree was built without `SY_FRONT_END`.
 
 `sy test --package` installs the build tree under `build/default-<type>/package-prefix/`, builds this project
 in `build/default-<type>/package/` against it and runs the programs as tests. On Windows the
