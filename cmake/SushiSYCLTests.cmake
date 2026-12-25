@@ -297,6 +297,26 @@ function(sushisycl_precompile_kernel_tests)
     endforeach()
 endfunction()
 
+# Sets <out_gpu> to those of <sources> that hold one of <suites>, and <out_host> to the others.
+function(sushisycl_split_by_suites out_gpu out_host suites)
+    set(on_gpu "")
+    set(on_host "")
+    foreach(source IN LISTS ARGN)
+        set(cases 0)
+        foreach(suite IN LISTS suites)
+            sushisycl_count_cases(declared "${suite}" "${source}")
+            math(EXPR cases "${cases} + ${declared}")
+        endforeach()
+        if(cases)
+            list(APPEND on_gpu "${source}")
+        else()
+            list(APPEND on_host "${source}")
+        endif()
+    endforeach()
+    set(${out_gpu} "${on_gpu}" PARENT_SCOPE)
+    set(${out_host} "${on_host}" PARENT_SCOPE)
+endfunction()
+
 # sushisycl_add_test_program(<owner> LINK <target>... [SOURCES <file>...] [UNITY_SKIP <file>...]
 #                            [KERNEL_SOURCES <file>...] [ON_GPUS [GPU_SUITES <suite>...]])
 #
@@ -306,9 +326,10 @@ endfunction()
 # it, refuses a suite with no size prefix, and registers the cases of every size in shards.
 #
 # KERNEL_SOURCES hold tests with kernels. sushisycl++ compiles each once as C++17 and once as
-# C++26, and both are in the program; without a front end for it they are left out. ON_GPUS compiles
-# them for SY_GPU_TARGETS too, which the program's runtime library then runs. GPU_SUITES are those
-# of their suites whose promises hold on every device; they also run on those GPUs.
+# C++26, and both are in the program; without a front end for it they are left out. GPU_SUITES are
+# those of their suites whose promises hold on every device. With ON_GPUS, for a program with the
+# runtime library, the sources of those suites are compiled for SY_GPU_TARGETS too and the suites also
+# run there. A source without such a suite is compiled for the host alone.
 function(sushisycl_add_test_program owner)
     cmake_parse_arguments(ARG "ON_GPUS" ""
         "LINK;SOURCES;UNITY_SKIP;KERNEL_SOURCES;GPU_SUITES" ${ARGN})
@@ -344,14 +365,18 @@ function(sushisycl_add_test_program owner)
             SKIP_UNITY_BUILD_INCLUSION ON)
     endif()
     set(kernel_objects "")
-    if(kernel_sources)
-        set(on_gpus "")
-        if(ARG_ON_GPUS)
-            set(on_gpus ON_GPUS)
-        endif()
-        sushisycl_add_kernel_objects(${program}_kernels kernel_objects ${on_gpus}
-            SOURCES ${kernel_sources} LINK ${ARG_LINK} GTest::gtest)
-        sushisycl_precompile_kernel_tests(${kernel_objects} ${on_gpus})
+    sushisycl_split_by_suites(gpu_sources host_sources "${ARG_GPU_SUITES}" ${kernel_sources})
+    if(gpu_sources)
+        sushisycl_add_kernel_objects(${program}_gpu_kernels gpu_objects ON_GPUS
+            SOURCES ${gpu_sources} LINK ${ARG_LINK} GTest::gtest)
+        sushisycl_precompile_kernel_tests(${gpu_objects} ON_GPUS)
+        list(APPEND kernel_objects ${gpu_objects})
+    endif()
+    if(host_sources)
+        sushisycl_add_kernel_objects(${program}_kernels host_objects
+            SOURCES ${host_sources} LINK ${ARG_LINK} GTest::gtest)
+        sushisycl_precompile_kernel_tests(${host_objects})
+        list(APPEND kernel_objects ${host_objects})
     endif()
     set(unity_skip "")
     foreach(source IN LISTS ARG_UNITY_SKIP)

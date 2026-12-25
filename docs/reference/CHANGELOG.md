@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — tests: Changed the tests with kernels that run on no GPU to be compiled for the host alone when `SY_GPU_TARGETS` names GPUs (`cmake/SushiSYCLTests.cmake`).
 - 2026-12-25 — package: Fixed a second `add_sycl_to_target()` for a target, which started `sushisycl++` through itself for sources without kernels (`cmake/`).
 - 2026-12-25 — benchmarks: Added `compile_time`, which times the compiles of the same sources in several build trees, and recorded SushiRuntime's with DPC++ and SushiSYCL (`docs/reference/BENCHMARKS.md`).
 - 2026-12-25 — gpu_driver: Fixed memory and semaphores of Vulkan on Windows, where a GPU listed the kinds of handles Linux has and refused every NT handle (`modules/backend/gpu_driver/`, `modules/backend/hip/`).
