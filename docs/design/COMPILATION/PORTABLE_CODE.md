@@ -30,6 +30,37 @@ GPU nobody named pays once.
 | Intel | None | One SPIR-V module for every GPU | Phase 12, the binary that `zeModuleGetNativeBinary` returns |
 | AMD | A code object per architecture | A code object per family (phase 9) | Nothing to keep, both are machine code |
 
+## Where a build's program runs
+
+The owner decided on 2026-12-26 that a build has two purposes, that no one types which one it has,
+and that a person can still override it.
+
+| | `this-machine` | `any-machine` |
+| --- | --- | --- |
+| Compiled for | `host` and the GPUs of the machine that builds | `host`, the portable targets, and each card the project is tuned for |
+| Portable targets | None | `nvidia_gpu_sm_75` as PTX alone, the four generic AMD targets, `spir64` |
+| An NVIDIA card's code | PTX alone if phase 11 finds it faster over a day's work, else a cubin | A cubin for a tuned card, PTX for the others |
+| Taken by | Building, testing and running on the machine | A package that is given away |
+
+**Ruling: the words change the targets and nothing else.** Kernels are optimised and rounded the same
+in both, so a test checks the arithmetic a user gets. The names were chosen for that too. `-fast`
+relaxes arithmetic in other compilers, and `native` is SushiEngine's thread-pool backend.
+
+**In the driver** both words stand in `-fsycl-targets=`, alone or beside names, as in
+`-fsycl-targets=any-machine,nvidia_gpu_sm_86`. Each target module states its own entries for a word
+behind `DeviceTarget`, so a new vendor adds its share without a change to the driver.
+`--print-targets` prints what a list stands for on this machine.
+
+**Ruling: CMake asks once, and compile lines hold names of architectures.** The package expands the
+words when a tree is configured. Asking the GPU driver in every compile would cost each of them, and a
+line that says `this-machine` would let a compiler cache hand the code of one card to another. A
+machine without a GPU gets `host` and a line that says so.
+
+**Above the driver** the choice is one rule for every Sushi CLI, and sushicore holds it. From weak to
+strong: what the command is for, the key `runs_on` of the CLI's settings, `SUSHI_RUNS_ON`, and
+`--runs-on`. A list of targets that somebody writes out wins over all four. Which devices of the
+machine count is sushicore's topic on device selection.
+
 ## What a binary does on a GPU it does not name
 
 The driver of NVIDIA compiles the PTX of a lower capability, and Intel's compiles SPIR-V, each with
@@ -105,8 +136,8 @@ generic AMD targets and `spir64`, with `host` beside them. SushiBLAS's preset `r
 targets today, 14 of them RDNA architectures that the four generic targets cover. Each target
 compiles every device source again, so the list decides the build time.
 
-Nothing is added to the user's machine, and the list needs no new option of the driver. A consumer
-names it, as SushiBLAS's presets do. Known architectures can stand beside the portable ones, and the
+Nothing is added to the user's machine. The word `any-machine` stands for the list, so no consumer
+keeps one of its own. Known architectures can stand beside the portable ones, and the
 runtime takes the native code first, which it does for NVIDIA today.
 
 AMD's part is phase 9: the generic names, code object version 6 for them, and the choice of a generic

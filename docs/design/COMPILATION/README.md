@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 5-13 to be verified
+**Status:** Open — phases 5-14 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -363,6 +363,7 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 11 | PTX without a cubin for an entry of the list that asks for it (page PORTABLE_CODE). Done when: the page holds the time of a Debug build of sushiblas and of its first and second test run, with and without cubins, and says which one Debug takes | planned |
 | 12 | Kept code: the cuda and level_zero plugins store what their driver finished and load it at the next start (page PORTABLE_CODE). Done when: a second start from PTX, with the cache of the driver off, takes as long as a start from cubins | planned |
 | 13 | A trial of launch values as constants (page PORTABLE_CODE). Done when: the page holds the time on the RTX 3080 Ti of one sushiblas GEMM kernel with its extents as constants and as launch values, and says whether a run-time compiler gets a phase | planned |
+| 14 | The words this-machine and any-machine for the targets of a build, expanded once per tree (page PORTABLE_CODE). Done when: the CMake package compiles a program for each word, its compile lines hold names of architectures alone, and the any-machine program runs on the RTX 3080 Ti | planned |
 
 ## Open questions
 
