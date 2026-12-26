@@ -171,10 +171,4 @@ lists no product, and sushiblas takes its path without matrices there.
 
 ## Open questions
 
-1. Does a semaphore signal on Windows reach the GPU without a later call on the stream? NVIDIA's
-   documentation does not say. Phase 3's large test signals once, makes no further CUDA call and
-   lets Vulkan wait with a timeout; if the wait times out, the plugin follows each signal with a
-   `cuStreamQuery` (BACKENDS, On Windows).
-2. Does a Vulkan allocation made as a dedicated one need CUDA's dedicated flag at the import? The
-   extension's descriptor has no field for it. The large test of phase 3 imports one allocation of
-   each kind.
+None.

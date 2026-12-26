@@ -12,3 +12,15 @@
 - `compile_sycl.cpp`: `<sycl/sycl.hpp>` alone defines the macro of every extension, so a program can
   ask before it includes the extension's header.
 - `ext/oneapi/`: the paths of the oneAPI extensions declare their names, one source for each.
+- `ext/oneapi/test_bindless_images/`: Vulkan and a queue share one GPU. `test_memory.cpp` writes a
+  buffer on one side and reads it on the other, for a plain and for a dedicated allocation, and maps
+  a part of one. `test_semaphores.cpp` signals once and makes no later call, hands a buffer over
+  1,000 times without a host wait, and does one turn with binary semaphores. The tests are `Large_`
+  and need a GPU that both interfaces see; without one, or without Vulkan 1.2, they are skipped.
+
+The other files of that folder are the Vulkan side. They declare what they call in
+`vulkan_declarations.hpp` and load the library at run time, so no Vulkan package is needed:
+
+```
+sy test --label large --filter '*Large_Vulkan*'
+```

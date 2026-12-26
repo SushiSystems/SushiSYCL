@@ -162,9 +162,9 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 
 - **Submission.** Under WDDM the driver may gather commands before it hands them to the GPU. Work
   the host waits for is always handed over by that wait. A semaphore signal that only Vulkan waits
-  for has no such wait behind it. The plugin therefore has one place, after
-  `cuSignalExternalSemaphoresAsync`, where a `cuStreamQuery` can push the stream out, and EXTENSIONS
-  Open question 1 decides whether it is needed.
+  for has no such wait behind it. It reaches the GPU all the same (EXTENSIONS, page
+  EXTERNAL_RESOURCES). If a driver ever holds one back, a `cuStreamQuery` after
+  `cuSignalExternalSemaphoresAsync` pushes the stream out.
 - **Time limit.** Windows resets a display GPU that does not answer within a limit, two seconds
   unless the machine sets another
   ([TDR](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/tdr-registry-keys)).

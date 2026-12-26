@@ -113,6 +113,15 @@ after the import. On Linux the driver owns the file descriptor once the import s
 program owns it when the import fails. SushiSYCL duplicates and closes neither. Intel's driver on
 Linux breaks the second half for semaphores: it closes the descriptor even when the import fails.
 
+**A signal is followed by no call that pushes it out.** Windows may gather a stream's commands before
+the GPU gets them (BACKENDS, On Windows), and NVIDIA's documentation names no rule for a signal that only
+Vulkan waits for. On the RTX 3080 Ti with driver 621.47 one signal with no CUDA call after it reached Vulkan,
+so the plugin adds no `cuStreamQuery`.
+
+**A dedicated allocation of Vulkan is imported like any other.** CUDA has a flag for one and the
+extension's descriptor has no field to carry it. On the same machine both kinds held what the other
+side wrote, without the flag.
+
 **A recorded graph holds no semaphore operation.** The value changes at every launch, so
 sushiruntime submits the wait before the graph and the signal after it on the same queue. Recording
 one throws `errc::invalid`.
@@ -122,7 +131,11 @@ Queue family ownership and image layouts belong to the Vulkan side, which SushiS
 ## Tests
 
 Small tests drive the queue rules over a fake capability: order in a held queue, issue after a
-failure, refusal on an out-of-order queue. A large test on the RTX 3080 Ti makes a buffer and a
-timeline semaphore with Vulkan and hands the slot back and forth 1,000 times without a host wait,
-checking the contents at each step. It loads the Vulkan loader at run time through declarations of
-its own, as the `cuda` plugin loads the driver, so the repository gains no dependency.
+failure, refusal on an out-of-order queue. Nine large tests in `tests/umbrella/spec_headers` use one GPU
+from both sides: Vulkan and the queue read each other's buffer, plain and dedicated, and hand it over
+1,000 times on a timeline without a host wait, checking the contents at each step. They load the Vulkan
+loader at run time through declarations of their own, as the `cuda` plugin loads the driver, so the
+repository gains no dependency.
+
+All nine passed on the RTX 3080 Ti under Windows on 2026-12-26. No AMD or Intel GPU has run them, and
+no Linux machine with a GPU has.

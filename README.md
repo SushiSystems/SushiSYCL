@@ -74,9 +74,11 @@ Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
 Tested on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray`, atomic
 pointers, executable kernel bundles and forward progress guarantees.
 
+Buffers and semaphores of Vulkan are shared with a queue, tested on an RTX 3080 Ti under Windows.
+
 The kernels of the tests compile for AMD GPUs and to SPIR-V for Intel GPUs. The HIP and Level Zero
-plugins, which launch them, have not met a GPU yet. Memory and semaphores shared with Vulkan, peer
-access and cooperative matrices are built and have not run on any GPU.
+plugins, which launch them, have not met a GPU yet. Peer access and cooperative matrices are built and
+have not run on any GPU.
 
 Left out: images and samplers, `sycl::stream`, specialization constants, native handles, and kernel
 bundles in any other state.

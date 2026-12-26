@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-26 — spec_headers: Added tests in which Vulkan and a queue share a buffer and its semaphores on one GPU; all nine pass on an RTX 3080 Ti (`test_bindless_images/`).
 - 2026-12-26 — devices: Added `max_clock_frequency` and the native and preferred vector widths of a device (`device_queries.hpp`, `vector_queries.hpp`).
 - 2026-12-26 — intel_descriptors: Added `memory_clock_rate` and `memory_bus_width` with their aspects, which is version 6 of the extension (`memory_descriptors.hpp`).
 - 2026-12-26 — plugin_loader: Fixed plugins being unloaded while a library they use still held memory; one stays loaded until the process ends (`plugin_folder.cpp`).
