@@ -177,9 +177,23 @@ release 7.2.1 for `nvidia_gpu_sm_86` and `host`.
 | sushiai, 1,384 objects | 9,267 s | 5,931 s |
 | sushiai, the links, 17 and 22 | 488 s | 55 s |
 
-The DPC++ trees grew over several builds, beside other work on the machine, so the ratios are rough.
-Of sushiai's objects 17 hold kernels, 766 s against 107 s; the 1,367 others take 8,501 s against
-5,824 s.
+These ratios are not the compiler's alone. The DPC++ trees are of 15 and 20 December and were built
+beside other work, and sushiblas's had no precompiled header, while SushiSYCL's tree reads one in 894
+of the 1,028 objects. Sources without kernels could read one with DPC++ too, and 170 of them were
+compiled with `-fsycl` in the DPC++ tree alone. The rows by kind tell more:
+
+| Objects | Count | DPC++ | SushiSYCL |
+| --- | --- | --- | --- |
+| sushiblas, with kernels; only SushiSYCL has a precompiled header | 286 | 6,666 s | 2,030 s |
+| sushiblas, without kernels, no precompiled header on either side | 123 | 581 s | 460 s |
+| sushiai, with kernels, no precompiled header on either side | 13 | 726 s | 83 s |
+| sushiai, without kernels, no precompiled header on either side | 940 | 6,939 s | 4,106 s |
+| sushiai, without kernels, a precompiled header on both sides | 429 | 1,552 s | 1,719 s |
+
+`fused_kernels.cpp` is 156 s of the third row's 726 s and holds fewer kernels in SushiSYCL's tree.
+Were sushiblas's sources without kernels as fast under DPC++ as they are under SushiSYCL, its objects
+would take about 8,900 s against 4,255 s, and with the links about 11,100 s against 4,280 s. A
+SushiSYCL compile also runs two passes at once, so elapsed time flatters it when cores are idle.
 
 SushiSYCL's build of sushiblas took 875 s from start to end. Its longest object, `run_product_f32.cpp`,
 took 114 s and 1,951 MB, both halves of the driver counted. Six sources over 10 s are more than a tenth
