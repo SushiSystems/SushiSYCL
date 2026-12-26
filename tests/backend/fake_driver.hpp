@@ -250,6 +250,11 @@ void add_fake_kernels(SushiSYCL::CudaInterface::DriverFunctions<Types>& api)
         Record().parameter = parameters[0];
         return Record().answer("launch_cooperative_kernel");
     };
+    api.module_get_function = [](void** function, void*, const char*)
+    {
+        *function = &fake_handle;
+        return Record().answer("module_get_function");
+    };
     api.func_get_attribute = [](int* value, int attribute, void*)
     {
         // Every kernel takes groups of 640 work-items that keep 16 bytes each.

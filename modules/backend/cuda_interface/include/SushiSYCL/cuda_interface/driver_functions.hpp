@@ -43,6 +43,7 @@ namespace SushiSYCL::CudaInterface
     enum class FunctionAttribute : int
     {
         GroupItems = 0,   /**< ..._FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK */
+        LocalBytes = 1,   /**< ..._FUNC_ATTRIBUTE_SHARED_SIZE_BYTES */
         PrivateBytes = 3, /**< ..._FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES */
     };
 

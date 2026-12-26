@@ -31,8 +31,10 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 #include <SushiSYCL/cuda_interface/driver_modules.hpp>
@@ -41,8 +43,8 @@
 
 namespace SushiSYCL::CudaBackend
 {
-    /// @brief Adds what CUDA loads, and the size of a kernel's object, to the calls it shares with
-    /// HIP.
+    /// @brief Adds what CUDA loads, the local memory of a kernel and the size of its object to the
+    /// calls it shares with HIP.
     class CudaModules final : public CudaInterface::DriverModules<CudaVendor>
     {
         public:
@@ -55,10 +57,18 @@ namespace SushiSYCL::CudaBackend
             [[nodiscard]] Result<GpuBackend::ModuleHandle>
             load_module(GpuBackend::CodeBytes code) override;
 
+            /// @brief Finds the kernel and lets its groups have all local memory the device tells.
+            [[nodiscard]] Result<GpuBackend::FunctionHandle>
+            find_function(GpuBackend::ModuleHandle module, std::string_view name) override;
+
             [[nodiscard]] std::optional<std::size_t>
             argument_size(GpuBackend::FunctionHandle function) override;
 
         private:
+            /// @brief Lets a launch of @p function have the local memory its variables leave.
+            [[nodiscard]] Status allow_local_memory(GpuBackend::FunctionHandle function);
+
             int capability_;
+            std::uint64_t local_memory_;
     };
 } // namespace SushiSYCL::CudaBackend

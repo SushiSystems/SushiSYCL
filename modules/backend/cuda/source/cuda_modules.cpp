@@ -39,6 +39,7 @@
 #include <SushiSYCL/logging/log.hpp>
 
 #include "cuda_log_category.hpp"
+#include "cuda_traits.hpp"
 
 namespace SushiSYCL::CudaBackend
 {
@@ -58,7 +59,9 @@ namespace SushiSYCL::CudaBackend
     } // namespace
 
     CudaModules::CudaModules(std::shared_ptr<const CudaDevice> device)
-        : DriverModules(device), capability_(capability_of(*device))
+        : DriverModules(device),
+          capability_(capability_of(*device)),
+          local_memory_(local_memory_of(device->api(), device->number()))
     {
     }
 
@@ -93,6 +96,37 @@ namespace SushiSYCL::CudaBackend
             return CudaInterface::driver_status(error);
         }
         return GpuBackend::handle_of<GpuBackend::ModuleHandle>(module);
+    }
+
+    Result<GpuBackend::FunctionHandle> CudaModules::find_function(GpuBackend::ModuleHandle module,
+                                                                  std::string_view name)
+    {
+        const Result<GpuBackend::FunctionHandle> function =
+            DriverModules::find_function(module, name);
+        if (!function)
+        {
+            return function;
+        }
+        const Status allowed = allow_local_memory(function.value());
+        if (allowed != Status::Ok)
+        {
+            return allowed;
+        }
+        return function;
+    }
+
+    Status CudaModules::allow_local_memory(GpuBackend::FunctionHandle function)
+    {
+        const Result<std::uint64_t> own =
+            ask(function, CudaInterface::FunctionAttribute::LocalBytes);
+        if (!own)
+        {
+            return own.status();
+        }
+        const std::uint64_t left = local_memory_ > own.value() ? local_memory_ - own.value() : 0;
+        return device().call(device().api().func_set_attribute,
+                             GpuBackend::object_of<void*>(function), K_DYNAMIC_LOCAL_BYTES,
+                             static_cast<int>(left));
     }
 
     std::optional<std::size_t> CudaModules::argument_size(GpuBackend::FunctionHandle function)

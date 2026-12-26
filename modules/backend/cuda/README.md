@@ -20,6 +20,11 @@ A GPU gets the newest cubin of its major version that is not newer than itself. 
 driver compiles the PTX of the image, newest first. A target such as `nvidia_gpu_sm_75-generic` has PTX
 alone.
 
+A group may have all the local memory a device tells: the most CUDA gives a kernel that asks for
+more than its default of 48 KB, less what the driver keeps. That is 101,376 bytes on an SM 8.6.
+`CudaModules::find_function` asks for it with `cuFuncSetAttribute`, once for each kernel, and leaves
+out the kernel's own local variables.
+
 A device works in its primary context, which the CUDA runtime uses too, so raw CUDA code of the same
 process can read this backend's memory. A call makes the context current only when another one is.
 

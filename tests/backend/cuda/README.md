@@ -2,7 +2,8 @@
 
 - `test_usable_cuda_code.cpp`: which cubin and which PTX a GPU is given, the best first.
 - `test_cuda_driver/test_calls.cpp`: what is CUDA's own in a launch, a copy of rows, the load of
-  code and the import of memory; the primary context, and the memory of another device.
+  code and the import of memory; the local memory a kernel is allowed, the primary context, and the
+  memory of another device.
 - `test_cuda_driver/test_graphs.cpp`: what a graph's copies and sets tell the driver, and which of
   them change in place.
 - `test_cuda_backend/test_devices.cpp`: which devices are listed, and none without a driver; what a

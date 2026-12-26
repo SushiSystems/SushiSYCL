@@ -49,6 +49,8 @@ using namespace SushiSYCL::CudaInterface;
 
 static_assert(int{CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
               static_cast<int>(FunctionAttribute::GroupItems));
+static_assert(int{CU_FUNC_ATTRIBUTE_SHARED_SIZE_BYTES} ==
+              static_cast<int>(FunctionAttribute::LocalBytes));
 static_assert(int{CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
               static_cast<int>(FunctionAttribute::PrivateBytes));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
@@ -65,8 +67,11 @@ static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y} ==
               static_cast<int>(CudaAttribute::GroupCountY));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z} ==
               static_cast<int>(CudaAttribute::GroupCountZ));
-static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK} ==
+static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN} ==
               static_cast<int>(CudaAttribute::LocalMemory));
+static_assert(int{CU_DEVICE_ATTRIBUTE_RESERVED_SHARED_MEMORY_PER_BLOCK} ==
+              static_cast<int>(CudaAttribute::DriverLocalMemory));
+static_assert(int{CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES} == K_DYNAMIC_LOCAL_BYTES);
 static_assert(int{CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT} ==
               static_cast<int>(CudaAttribute::ComputeUnits));
 static_assert(int{CU_DEVICE_ATTRIBUTE_CLOCK_RATE} == static_cast<int>(CudaAttribute::ClockRate));
@@ -207,6 +212,8 @@ static_assert(
     SameCall<decltype(CudaApi::module_get_function), decltype(&cuModuleGetFunction)>::value);
 static_assert(
     SameCall<decltype(CudaApi::func_get_attribute), decltype(&cuFuncGetAttribute)>::value);
+static_assert(
+    SameCall<decltype(CudaApi::func_set_attribute), decltype(&cuFuncSetAttribute)>::value);
 static_assert(SameCall<decltype(CudaApi::launch_kernel), decltype(&cuLaunchKernel)>::value);
 static_assert(SameCall<decltype(CudaApi::launch_cooperative_kernel),
                        decltype(&cuLaunchCooperativeKernel)>::value);

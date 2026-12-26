@@ -45,6 +45,7 @@ struct CudaRecord : FakeDriverRecord<SushiSYCL::CudaBackend::CudaTypes>
 {
         std::map<SushiSYCL::CudaBackend::CudaAddress, unsigned>
             memory_types;                         /**< Knows the memory of the driver. */
+        std::map<int, int> kernel_limits;         /**< Knows what kernels were allowed. */
         void* current = nullptr;                  /**< Is the thread's current context. */
         SushiSYCL::CudaBackend::CudaRowCopy rows; /**< Is the last copy of rows. */
         SushiSYCL::CudaBackend::CudaCopyNode copy; /**< Is the last copy of a graph. */
@@ -155,6 +156,11 @@ inline std::shared_ptr<const SushiSYCL::CudaBackend::CudaApi> fake_cuda()
         constexpr std::string_view K_LOG = "line 1: a word ptxas does not know";
         std::memcpy(values[0], K_LOG.data(), K_LOG.size());
         return cuda_record().answer("module_load_data_ex");
+    };
+    api->func_set_attribute = [](void*, int attribute, int value)
+    {
+        cuda_record().kernel_limits[attribute] = value;
+        return cuda_record().answer("func_set_attribute");
     };
     api->func_get_param_info = [](void*, std::size_t, std::size_t* offset, std::size_t* size)
     {

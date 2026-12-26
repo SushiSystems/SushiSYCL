@@ -50,6 +50,8 @@ using namespace SushiSYCL::CudaInterface;
 
 static_assert(int{HIP_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK} ==
               static_cast<int>(FunctionAttribute::GroupItems));
+static_assert(int{HIP_FUNC_ATTRIBUTE_SHARED_SIZE_BYTES} ==
+              static_cast<int>(FunctionAttribute::LocalBytes));
 static_assert(int{HIP_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
               static_cast<int>(FunctionAttribute::PrivateBytes));
 static_assert(int{hipDeviceAttributeClockRate} == static_cast<int>(HipAttribute::ClockRate));

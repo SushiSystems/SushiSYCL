@@ -50,6 +50,15 @@ namespace SushiSYCL::CudaBackend
         constexpr std::uint64_t K_MATRIX_FRAGMENT_EDGE = 16;
     } // namespace
 
+    std::uint64_t local_memory_of(const CudaApi& api, int device)
+    {
+        const std::uint64_t most =
+            CudaInterface::read_attribute<CudaVendor>(api, CudaAttribute::LocalMemory, device);
+        const std::uint64_t taken = CudaInterface::read_attribute<CudaVendor>(
+            api, CudaAttribute::DriverLocalMemory, device);
+        return most > taken ? most - taken : 0;
+    }
+
     GpuBackend::GpuTraits read_cuda_traits(const CudaApi& api, int device,
                                            std::string driver_version)
     {
@@ -69,6 +78,7 @@ namespace SushiSYCL::CudaBackend
             architecture_number(ArchitectureFamily::Nvidia, architecture, revision);
         traits.half_product_edge =
             architecture >= K_FIRST_MATRIX_ARCHITECTURE ? K_MATRIX_FRAGMENT_EDGE : 0;
+        traits.local_memory_bytes = local_memory_of(api, device);
         traits.timer_step_ns = 500;
         traits.semaphore_kinds = {GpuBackend::platform_binary_kind()};
         if (ask(CudaAttribute::CountsForVulkan) != 0)

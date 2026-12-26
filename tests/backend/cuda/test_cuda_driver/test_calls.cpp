@@ -119,6 +119,36 @@ TEST_F(Small_CudaDriver, KnowsTheSizeOfAKernelObjectWhereTheDriverTellsIt)
     EXPECT_EQ(driver.modules->argument_size(FunctionHandle{}), std::nullopt);
 }
 
+TEST_F(Small_CudaDriver, AllowsAKernelTheLocalMemoryItsVariablesLeave)
+{
+    cuda_record().attributes = {{static_cast<int>(CudaAttribute::LocalMemory), 102400},
+                                {static_cast<int>(CudaAttribute::DriverLocalMemory), 1024}};
+    const GpuDriver driver = open_cuda_driver(api_, 0).value();
+
+    ASSERT_TRUE(driver.modules->find_function(ModuleHandle{}, "kernel"));
+
+    // The fake driver counts 16 bytes of variables in every kernel.
+    EXPECT_EQ(cuda_record().kernel_limits[K_DYNAMIC_LOCAL_BYTES], 102400 - 1024 - 16);
+}
+
+TEST_F(Small_CudaDriver, AllowsNothingToAKernelTheModuleLacks)
+{
+    cuda_record().failures["module_get_function"] = 500;
+    const SushiLog::LogCapture capture;
+
+    EXPECT_FALSE(driver_.modules->find_function(ModuleHandle{}, "kernel"));
+    EXPECT_EQ(cuda_record().calls_of("func_set_attribute"), 0U);
+}
+
+TEST_F(Small_CudaDriver, FindsNoKernelThatIsRefusedItsLocalMemory)
+{
+    cuda_record().failures["func_set_attribute"] = 700;
+    const SushiLog::LogCapture capture;
+
+    EXPECT_EQ(driver_.modules->find_function(ModuleHandle{}, "kernel").status(),
+              Status::KernelFault);
+}
+
 TEST_F(Small_CudaDriver, GivesItsContextBackOnce)
 {
     driver_ = {};

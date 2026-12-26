@@ -7,6 +7,8 @@
   turned to length 1, a sum of numbers of 16 bits, and a tuple a kernel carries. `sushisycl++`
   compiles them in C++17 and in C++26, and they link the built `sushisycl` library as a user's
   program does.
+- `test_sycl/test_groups.cpp`: a barrier, a reduction and two questions in a group whose last
+  sub-group is not full, and a group that takes all the local memory its device tells.
 - `test_sycl/test_math.cpp`: every math function in a kernel, for `float` and `double`, against the
   library of the host.
 - `compile_sycl.cpp`: `<sycl/sycl.hpp>` alone defines the macro of every extension, so a program can

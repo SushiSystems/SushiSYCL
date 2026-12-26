@@ -58,7 +58,6 @@ namespace SushiSYCL::CudaBackend
         GroupCountX = 5,          /**< CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X */
         GroupCountY = 6,          /**< CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y */
         GroupCountZ = 7,          /**< CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z */
-        LocalMemory = 8,          /**< CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK */
         ClockRate = 13,           /**< CU_DEVICE_ATTRIBUTE_CLOCK_RATE */
         ComputeUnits = 16,        /**< CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT */
         IsIntegrated = 18,        /**< CU_DEVICE_ATTRIBUTE_INTEGRATED */
@@ -72,6 +71,8 @@ namespace SushiSYCL::CudaBackend
         ReachesSystemMemory = 88, /**< CU_DEVICE_ATTRIBUTE_PAGEABLE_MEMORY_ACCESS */
         HasConcurrentAccess = 89, /**< CU_DEVICE_ATTRIBUTE_CONCURRENT_MANAGED_ACCESS */
         LaunchesTogether = 95,    /**< CU_DEVICE_ATTRIBUTE_COOPERATIVE_LAUNCH */
+        LocalMemory = 97,         /**< ..._ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN */
+        DriverLocalMemory = 111,  /**< ..._ATTRIBUTE_RESERVED_SHARED_MEMORY_PER_BLOCK */
         CountsForVulkan = 114,    /**< ..._ATTRIBUTE_TIMELINE_SEMAPHORE_INTEROP_SUPPORTED */
         HasMemoryPools = 115,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED */
     };
@@ -84,6 +85,8 @@ namespace SushiSYCL::CudaBackend
     inline constexpr int K_JIT_ERROR_LOG_SIZE = 6;       /**< CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES */
     /// @brief Is `CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED`.
     inline constexpr int K_PEER_ATOMICS = 3;
+    /// @brief Is `CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES`.
+    inline constexpr int K_DYNAMIC_LOCAL_BYTES = 8;
 
     inline constexpr std::uintptr_t K_LAUNCH_END = 0;    /**< CU_LAUNCH_PARAM_END */
 
@@ -189,6 +192,7 @@ namespace SushiSYCL::CudaBackend
             NamedFunction<int(void* function, std::size_t index, std::size_t* offset,
                               std::size_t* size)>
                 func_get_param_info; /**< Is empty before 12.4. */
+            NamedFunction<int(void* function, int attribute, int value)> func_set_attribute;
 
             NamedFunction<int(void** node, void* graph, void* const* earlier,
                               std::size_t earlier_count, const CudaCopyNode* copy, void* context)>

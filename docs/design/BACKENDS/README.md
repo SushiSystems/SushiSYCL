@@ -144,6 +144,7 @@ Device information:
 | Architecture | The compute capability: 8.6 is `nvidia_gpu_sm_86` |
 | UUID, PCI address | `cuDeviceGetUuid_v2`; the PCI domain, bus and device attributes |
 | Free memory | `cuMemGetInfo` in the primary context |
+| Local memory | `CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN` less `CU_DEVICE_ATTRIBUTE_RESERVED_SHARED_MEMORY_PER_BLOCK`; `cuFuncSetAttribute` allows each kernel that much when it is found, since a launch otherwise gets 48 KB at most |
 | Sub-group sizes | `{32}` |
 | Aspects | `gpu`, `fp16`, `fp64`, `atomic64`, the three USM allocation aspects, `ext_oneapi_external_memory_import`; concurrent shared access only where the device attribute says so |
 

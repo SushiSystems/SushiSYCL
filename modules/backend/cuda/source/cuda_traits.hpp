@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 #include <SushiSYCL/cuda/driver_api.hpp>
@@ -37,6 +38,9 @@
 
 namespace SushiSYCL::CudaBackend
 {
+    /// @brief Returns how many bytes of local memory a group of the device @p device may have.
+    [[nodiscard]] std::uint64_t local_memory_of(const CudaApi& api, int device);
+
     /// @brief Reads the traits of the device @p device, driven by @p driver_version.
     [[nodiscard]] GpuBackend::GpuTraits read_cuda_traits(const CudaApi& api, int device,
                                                          std::string driver_version);

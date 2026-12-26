@@ -54,7 +54,7 @@ namespace SushiSYCL::CudaInterface
             }
 
             [[nodiscard]] Result<GpuBackend::FunctionHandle>
-            find_function(GpuBackend::ModuleHandle module, std::string_view name) final
+            find_function(GpuBackend::ModuleHandle module, std::string_view name) override
             {
                 void* function = nullptr;
                 const std::string terminated(name);
@@ -102,7 +102,6 @@ namespace SushiSYCL::CudaInterface
                 return *device_;
             }
 
-        private:
             /// @brief Returns the property @p attribute of the kernel @p function.
             [[nodiscard]] Result<std::uint64_t> ask(GpuBackend::FunctionHandle function,
                                                     FunctionAttribute attribute)
@@ -118,6 +117,7 @@ namespace SushiSYCL::CudaInterface
                 return static_cast<std::uint64_t>(value);
             }
 
+        private:
             std::shared_ptr<const OpenDevice<Type>> device_;
     };
 } // namespace SushiSYCL::CudaInterface

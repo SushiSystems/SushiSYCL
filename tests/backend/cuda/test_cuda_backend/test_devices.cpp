@@ -111,6 +111,19 @@ TEST(Small_CudaBackend, LacksTheAspectOfWhatTheDriverRefusesToTell)
     EXPECT_TRUE(ask(device, K_ASPECT_PCI_ADDRESS).value());
 }
 
+TEST(Small_CudaBackend, TellsTheLargestLocalMemoryAKernelMayBeAllowed)
+{
+    CudaBackend backend(
+        [api = fake_cuda()]
+        {
+            return LoadedCudaApi{api, {}};
+        });
+    cuda_record().attributes = {{static_cast<int>(CudaAttribute::LocalMemory), 102400},
+                                {static_cast<int>(CudaAttribute::DriverLocalMemory), 1024}};
+    const std::vector<Platform> platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_LOCAL_MEMORY_SIZE).value(), 102400U - 1024U);
+}
+
 TEST(Small_CudaBackend, AsksTheDriverForFreeMemoryEachTime)
 {
     CudaBackend backend(
