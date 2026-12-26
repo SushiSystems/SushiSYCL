@@ -9,9 +9,9 @@
 The owner's requirement for v0.1.0 is that every SYCL repository of the Sushi stack works on
 SushiSYCL and is stable there, on Windows and Linux, in every language mode from C++17 to C++26,
 with buffers beside USM and with memory and semaphores shared with Vulkan. Four repositories use
-SYCL: sushiruntime, sushiblas, sushiai and sushiengine. Today they build only with intel-llvm's
-`clang++ -fsycl`, through the toolchain registry of sushicore, which knows `intel-llvm`,
-`adaptivecpp` and `oneapi`. Their sources are C++17, while SushiSYCL is implemented in C++26 and
+SYCL: sushiruntime, sushiblas, sushiai and sushiengine. They choose a toolchain through the
+registry of sushicore, which knows `intel-llvm`, `adaptivecpp`, `oneapi` and `sushisycl`, and
+`intel-llvm` is their default. Their sources are C++17, while SushiSYCL is implemented in C++26 and
 requires full C++26 compatibility without forcing C++17 consumers off C++17. Their tests run on a
 CPU device in CI and on the RTX 3080 Ti on the owner's machine; sushiruntime and sushiblas record
 benchmarks against which a new SYCL implementation will be read.
@@ -96,8 +96,7 @@ own backlog, cited here by its ID once filed.
 sources with SushiSYCL's headers and the flags of their own builds; nothing was compiled to code,
 linked or run. Every source passed. The host pass took 30 sources of sushiruntime, its 5 with
 graphs, and 60 of sushiblas. The device passes for NVIDIA, AMD and Intel took 12 of sushiblas each,
-and those for NVIDIA and AMD 2 of sushiruntime. sushiai and sushiengine were not read. Phase 3 waits
-for phase 1 here to build at all.
+and those for NVIDIA and AMD 2 of sushiruntime. sushiai and sushiengine were not read.
 
 **sushiruntime builds on SushiSYCL, read on 2026-12-25.** Its CLI and CMake take `sushisycl` as a
 toolchain, from an installed package it is told of, so phase 2 did not wait for phase 1. The Debug
@@ -108,6 +107,15 @@ driver is too old for HIP. The other large cases, Linux and the Release build we
 changes are not in a release of sushiruntime. The build found three faults of SushiSYCL, now fixed:
 a Debug package no consumer that pins its binary interface could link, extension macros
 `<sycl/sycl.hpp>` did not define, and the kinds of handles of Linux on a GPU under Windows.
+
+**sushiblas and sushiai build on SushiSYCL, read on 2026-12-26.** Their Debug trees for
+`nvidia_gpu_sm_86` and `host` build on Windows without an error, and small and medium tests picked
+by suite pass: 8,760 cases of sushiblas with 68 skipped, and 493 cases of sushiai. Earlier that day
+all small and medium cases of sushiblas ran on an earlier build of the driver with the clang 23
+nightly: 19,330 of 19,414 passed, 83 were skipped, and one found two events without a command that
+compared equal, now fixed. Not run are the whole suites with the release 7.2.1 of the compiler,
+sushiai's vision tests, the large tests, Linux and the Release build. Build times are in
+COMPILATION, page COMPILE_SPEED.
 
 **The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
 `windows-latest` and `ubuntu-latest`. Each job compiles for `nvidia_gpu_sm_86` and `host`, fetches
@@ -189,15 +197,12 @@ commit, and none runs against unreleased work of another:
 | Step | Repository | Work |
 | --- | --- | --- |
 | 1 | sushisycl | Slices A–D; small, medium and large tests (Windows RTX 3080 Ti) pass in C++17 and C++26 |
-| 2 | sushicore | The `sushisycl` toolchain in the registry, after its toolchain tables are made one; pre-adoption scan of the four consumers' assumptions |
+| 2 | sushicore | The `sushisycl` toolchain in the registry, one row of its toolchain table; pre-adoption scan of the four consumers' assumptions |
 | 3 | sushiruntime | Toolchain selection, implementation branches, the external memory and semaphore macros |
 | 4 | sushiblas | Toolchain selection, device targets; monitor per-TU image duplication across its 249 SYCL units |
 | 5 | sushiai | Toolchain selection |
 | 6 | sushiengine | Toolchain selection, the `script_device` load and unload test |
 | 7 | all | Stability runs, the five-run performance and Release clean-build comparison, the release |
-
-sushicore's registry repeats the table of toolchains in several files today; making it one table
-comes before adding a fourth entry, so the fourth is one row.
 
 ### The release
 
@@ -208,10 +213,10 @@ holds the output of every criterion's run.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | sushicore offers the sushisycl toolchain from one toolchain table | planned |
+| 1 | sushicore offers the sushisycl toolchain from one toolchain table | built |
 | 2 | sushiruntime builds and passes its tests on SushiSYCL | building |
-| 3 | sushiblas builds and passes its tests on SushiSYCL | planned |
-| 4 | sushiai builds and passes its tests on SushiSYCL | planned |
+| 3 | sushiblas builds and passes its tests on SushiSYCL | building |
+| 4 | sushiai builds and passes its tests on SushiSYCL | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
 | 6 | The performance comparison and the clean-build times meet criterion 6 | planned |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |

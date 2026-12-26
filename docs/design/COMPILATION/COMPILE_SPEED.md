@@ -146,7 +146,8 @@ iterators and MSVC's `<iterator>` reads `<limits>`. A program that includes `<sy
 ### sushiblas, the largest consumer
 
 One file at a time in sushiblas's Debug tree on the owner's machine, for `nvidia_gpu_sm_86` and
-`host`, elapsed time of one run each. Its matrix products hold 66 kernels and more in one source.
+`host`, elapsed time of one run each, with the clang 23 nightly and one pass after the other. Its
+matrix products hold 66 kernels and more in one source.
 
 | Source | Elapsed | Memory | Object |
 | --- | --- | --- | --- |
@@ -161,6 +162,30 @@ In `run_product_f32.cpp` the device pass takes 46 s, `ptxas` 20 s and the host p
 A header precompiled for every pass, with the common standard headers, `<sycl/sycl.hpp>` and the
 interface of SushiRuntime, takes 6 s and 62 MB once. `gemv.cpp` then takes 6.6 to 6.8 s where it took
 10.7 to 11.1 s, and `run_product_c128.cpp` 21.4 s where it took 27.4 s.
+
+### The whole Debug trees of sushiblas and sushiai
+
+Full Debug builds on the owner's machine on 2026-12-26, six jobs at a time, one build each. The
+times are ninja's: each compile or link from its start to its end, added up over the objects both
+trees of a repository hold. DPC++ compiles for `spir64` and `nvidia_gpu_sm_86`, SushiSYCL with the
+release 7.2.1 for `nvidia_gpu_sm_86` and `host`.
+
+| What is added up | DPC++ | SushiSYCL |
+| --- | --- | --- |
+| sushiblas, 1,028 objects | 14,478 s | 4,255 s |
+| sushiblas, 18 links | 2,221 s | 21 s |
+| sushiai, 1,384 objects | 9,267 s | 5,931 s |
+| sushiai, the links, 17 and 22 | 488 s | 55 s |
+
+The DPC++ trees grew over several builds, beside other work on the machine, so the ratios are rough.
+Of sushiai's objects 17 hold kernels, 766 s against 107 s; the 1,367 others take 8,501 s against
+5,824 s.
+
+SushiSYCL's build of sushiblas took 875 s from start to end. Its longest object, `run_product_f32.cpp`,
+took 114 s and 1,951 MB, both halves of the driver counted. Six sources over 10 s are more than a tenth
+slower than with DPC++, which leaves their machine code to the link: `trsm.cpp` 65 s against 35 s,
+`tpsv.cpp` 45 against 25, `tbsv.cpp` 43 against 26, `trsv.cpp` 38 against 25, `syrk.cpp` 39 against 33
+and `syr2k.cpp` 41 against 36.
 
 ### Which build of clang reads the kernels
 
@@ -233,11 +258,10 @@ Processor time, medians of seven runs taken in turn on a busy machine, without a
 bodies on Windows until they are used. The device line keeps `-fdelayed-template-parsing` when the
 base line has it, and does not add it when it is absent, so both passes accept the same source.
 
-**A source without a kernel is compiled without `-fsycl`.** Of the 397 sources sushiblas compiles
-with `-fsycl` in its Release tree, 66 hold no kernel, all of them tests, and each still pays one
-device pass per target. `<sycl/sycl.hpp>` compiles with and without `-fsycl` to the same types and
+**A source without a kernel is compiled without `-fsycl`,** since it would pay one device pass per
+target for nothing. `<sycl/sycl.hpp>` compiles with and without `-fsycl` to the same types and
 symbols, and the driver prints one line naming a source whose device passes found no kernel, so the
-consumer can move it.
+consumer can move it. sushiblas compiles 70 tests for the host alone for this reason.
 
 **One precompiled header per pass.** A device pass refuses the host's precompiled header, since its
 target and options differ. A header precompiled by the device pass itself loads, and the kernel

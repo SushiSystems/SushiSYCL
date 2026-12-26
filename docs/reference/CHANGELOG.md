@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-26 — docs: Added the build times of sushiblas's and sushiai's Debug trees beside DPC++ (`docs/design/COMPILATION/COMPILE_SPEED.md`).
 - 2026-12-26 — cli: Raised sushicore to 0.29.4, whose gate and target give SushiSYCL's kernels a memory gate and a shared header (`cli/pyproject.toml`).
 - 2026-12-26 — events: Fixed two events without a command comparing equal when neither was a copy of the other (`ended_event_number.hpp`).
 - 2026-12-26 — driver: Changed `-g` to write no line tables into device code, which made it three times as large; `-fsycl-device-line-tables` asks for them (`modules/compiler/driver/`).
