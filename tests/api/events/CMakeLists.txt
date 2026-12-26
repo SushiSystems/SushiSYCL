@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
         compile_profiling_queries.cpp
         test_command_times_access.cpp
         test_dependency_list.cpp
+        test_ended_event_number.cpp
         test_event.cpp
         test_queue_share.cpp
         test_shared_queue_access.cpp

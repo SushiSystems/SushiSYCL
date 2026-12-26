@@ -10,10 +10,12 @@
 | `queue_share.hpp` | `QueueShare`, one share in a queue of the library, and `report_failures` |
 | `times_share.hpp` | `TimesShare`, one share in the times of a command |
 | `shared_queue_access.hpp` | The exported functions that share a queue and wait for its commands |
+| `ended_event_number.hpp` | The exported function that numbers the events without a command |
 | `command_times_access.hpp` | The exported functions that share and read the times of a command |
 
 An event is a share of its queue and a number, so making one records nothing on the device. It
-outlives the `sycl::queue` it came from. An event without a command has ended.
+outlives the `sycl::queue` it came from. An event without a command has ended. The library numbers
+these as well, so two of them are equal only when one is a copy of the other.
 
 `wait()` blocks the calling thread, and throws `errc::invalid` in a host task the command is behind.
 `wait_and_throw()` also hands the failures of the queue to the program's handler.

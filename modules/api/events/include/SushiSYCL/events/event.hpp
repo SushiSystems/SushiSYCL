@@ -42,6 +42,7 @@
 #include <SushiSYCL/event_tickets/command_period.hpp>
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/events/command_times_access.hpp>
+#include <SushiSYCL/events/ended_event_number.hpp>
 #include <SushiSYCL/events/profiling_queries.hpp>
 #include <SushiSYCL/events/queue_share.hpp>
 #include <SushiSYCL/events/shared_queue_access.hpp>
@@ -69,8 +70,10 @@ namespace sycl
         class event
         {
             public:
-                /// @brief Names a command that has ended.
-                event() = default;
+                /// @brief Names a command that has ended; only copies of the event name the same one.
+                event() noexcept : ticket_{SushiSYCL::Api::take_ended_event_number(), 0, 0}
+                {
+                }
 
                 /// @brief Returns the backend of the queue, or of the default device without one.
                 [[nodiscard]] backend get_backend() const

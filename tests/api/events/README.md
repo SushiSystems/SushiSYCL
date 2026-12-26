@@ -1,6 +1,7 @@
 # tests/api/events
 
 - `test_event.cpp`: waiting, the state of a command, equality, and an event that outlives its queue.
+- `test_ended_event_number.cpp`: the library never gives a number twice.
 - `test_dependency_list.cpp`: the references a list of events becomes.
 - `test_queue_share.cpp`: a queue ends with its last share.
 - `test_shared_queue_access.cpp`, `test_command_times_access.cpp`: the exported functions.

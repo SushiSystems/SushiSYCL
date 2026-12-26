@@ -49,6 +49,16 @@ TEST(Medium_Event, WithoutACommandHasEnded)
     EXPECT_EQ(nothing.get_backend(), sycl::device().get_backend());
 }
 
+TEST(Small_Event, WithoutACommandEqualsItsCopiesAlone)
+{
+    const event first;
+    const event copy = first;
+    const event second;
+    EXPECT_EQ(first, copy);
+    EXPECT_EQ(std::hash<event>()(first), std::hash<event>()(copy));
+    EXPECT_NE(first, second);
+}
+
 TEST(Medium_Event, EndsWithItsCommand)
 {
     sycl::queue queue;
