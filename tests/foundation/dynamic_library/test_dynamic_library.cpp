@@ -33,6 +33,9 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <utility>
+
+#include <SushiSYCL/dynamic_library/library_location.hpp>
 
 using SushiSYCL::DynamicLibrary;
 using SushiSYCL::OpenedLibrary;
@@ -65,4 +68,14 @@ TEST(Medium_DynamicLibrary, LooksForABareNameInTheSystemFoldersOnly)
 {
     const std::filesystem::path loaded(SY_LOADED_LIBRARY);
     EXPECT_FALSE(DynamicLibrary::open(loaded.filename()).library);
+}
+
+TEST(Medium_DynamicLibrary, StaysLoadedWithoutAReferenceWhenToldTo)
+{
+    OpenedLibrary opened = DynamicLibrary::open(SY_KEPT_LIBRARY);
+    ASSERT_TRUE(opened.library) << opened.problem;
+    const void* const inside = opened.library->symbol("sy_loadable_answer");
+    std::move(*opened.library).keep_loaded();
+    opened.library.reset();
+    EXPECT_FALSE(SushiSYCL::library_holding(inside).empty());
 }

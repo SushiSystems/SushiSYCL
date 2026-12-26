@@ -118,12 +118,12 @@ namespace SushiSYCL::Runtime
                            platforms_.clear();
                            backends_ = source_->load();
                            const DeviceFilter filter = DeviceFilter::parse(device_filter_);
-                           for (const LoadedBackend& loaded : backends_)
+                           for (const std::unique_ptr<Backend>& backend : backends_)
                            {
                                // Asking a driver for its devices starts it, which takes long.
-                               if (filter.admits_backend(loaded.backend().name()))
+                               if (filter.admits_backend(backend->name()))
                                {
-                                   list_devices(loaded.backend(), filter);
+                                   list_devices(*backend, filter);
                                }
                            }
                            if (devices_.empty())

@@ -118,9 +118,9 @@ namespace
     class NumberedSource final : public Runtime::BackendSource
     {
         public:
-            std::vector<Runtime::LoadedBackend> load() override
+            std::vector<std::unique_ptr<Runtime::Backend>> load() override
             {
-                std::vector<Runtime::LoadedBackend> backends;
+                std::vector<std::unique_ptr<Runtime::Backend>> backends;
                 backends.emplace_back(std::make_unique<NumberedBackend>(
                     std::vector<std::vector<std::optional<std::uint64_t>>>{{11, std::nullopt},
                                                                            {12}}));

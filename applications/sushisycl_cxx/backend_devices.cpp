@@ -37,7 +37,6 @@
 #include <SushiSYCL/backend_interface/backend.hpp>
 #include <SushiSYCL/backend_interface/device.hpp>
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
-#include <SushiSYCL/plugin_loader/loaded_backend.hpp>
 #include <SushiSYCL/status/result.hpp>
 
 namespace SushiSYCL::Compiler
@@ -49,17 +48,16 @@ namespace SushiSYCL::Compiler
     std::vector<MachineDevice> BackendDevices::list()
     {
         std::vector<MachineDevice> devices;
-        for (const Runtime::LoadedBackend& loaded : source_.load())
+        for (const std::unique_ptr<Runtime::Backend>& backend : source_.load())
         {
-            Runtime::Backend& backend = loaded.backend();
-            for (const Runtime::Platform& platform : backend.find_platforms())
+            for (const Runtime::Platform& platform : backend->find_platforms())
             {
                 for (const std::unique_ptr<Runtime::Device>& device : platform.devices)
                 {
                     const Result<std::uint64_t> architecture =
                         Runtime::ask(*device, Runtime::K_DEVICE_ARCHITECTURE);
                     devices.push_back(
-                        {std::string(backend.name()), architecture ? architecture.value() : 0});
+                        {std::string(backend->name()), architecture ? architecture.value() : 0});
                 }
             }
         }

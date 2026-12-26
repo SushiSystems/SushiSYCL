@@ -30,9 +30,10 @@
 
 #pragma once
 
+#include <memory>
 #include <vector>
 
-#include <SushiSYCL/plugin_loader/loaded_backend.hpp>
+#include <SushiSYCL/backend_interface/backend.hpp>
 
 namespace SushiSYCL::Runtime
 {
@@ -43,6 +44,6 @@ namespace SushiSYCL::Runtime
             virtual ~BackendSource() = default;
 
             /// @brief Returns every backend there is, in an order that is the same on each run.
-            [[nodiscard]] virtual std::vector<LoadedBackend> load() = 0;
+            [[nodiscard]] virtual std::vector<std::unique_ptr<Backend>> load() = 0;
     };
 } // namespace SushiSYCL::Runtime

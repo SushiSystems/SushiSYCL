@@ -34,6 +34,7 @@
 #include <memory>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/backend.hpp>
 #include <SushiSYCL/plugin_loader/backend_source.hpp>
 #include <SushiSYCL/plugin_loader/plugin_report.hpp>
 
@@ -42,7 +43,8 @@ namespace SushiSYCL::Runtime
     /**
      * @brief Loads every library of a folder that is named as a plugin.
      *
-     * A plugin that cannot be used is left out with one line in the report.
+     * A plugin that cannot be used is left out with one line in the report. Once its entry point
+     * ran, a plugin stays loaded until the process ends, and so does every library it needs.
      */
     class PluginFolder final : public BackendSource
     {
@@ -51,7 +53,7 @@ namespace SushiSYCL::Runtime
             PluginFolder(std::filesystem::path folder, std::unique_ptr<PluginReport> report);
 
             /// @brief Loads the plugins in the order of their file names.
-            [[nodiscard]] std::vector<LoadedBackend> load() override;
+            [[nodiscard]] std::vector<std::unique_ptr<Backend>> load() override;
 
         private:
             std::filesystem::path folder_;

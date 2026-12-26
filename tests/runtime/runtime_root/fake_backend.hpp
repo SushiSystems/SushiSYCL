@@ -39,6 +39,7 @@
 #include <utility>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/backend.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/device_info/device_facts.hpp>
 #include <SushiSYCL/plugin_loader/backend_source.hpp>
@@ -149,7 +150,7 @@ class FakeSource final : public SushiSYCL::Runtime::BackendSource
             backends_.emplace_back(std::move(backend));
         }
 
-        std::vector<SushiSYCL::Runtime::LoadedBackend> load() override
+        std::vector<std::unique_ptr<SushiSYCL::Runtime::Backend>> load() override
         {
             ++loads_;
             return std::move(backends_);
@@ -157,5 +158,5 @@ class FakeSource final : public SushiSYCL::Runtime::BackendSource
 
     private:
         int& loads_;
-        std::vector<SushiSYCL::Runtime::LoadedBackend> backends_;
+        std::vector<std::unique_ptr<SushiSYCL::Runtime::Backend>> backends_;
 };

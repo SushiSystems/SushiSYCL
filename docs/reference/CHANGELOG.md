@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-26 — plugin_loader: Fixed plugins being unloaded while a library they use still held memory; one stays loaded until the process ends (`plugin_folder.cpp`).
 - 2026-12-26 — driver: Added the targets `this-machine` and `any-machine` and the option `--expand-targets`, which prints the names a list stands for (`target_table.cpp`, `backend_devices.cpp`).
 - 2026-12-26 — package: Added `sushisycl_expand_targets()`, with which `SUSHISYCL_TARGETS` takes `this-machine` and `any-machine` (`cmake/SushiSYCLAddToTarget.cmake`).
 - 2026-12-26 — nvptx_target: Added targets such as `nvidia_gpu_sm_75-generic`, which hold PTX for that GPU and later ones and start no `ptxas` (`nvptx_generic_name.hpp`, `usable_cuda_code.cpp`).

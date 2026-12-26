@@ -27,10 +27,10 @@ sushisycl_add_test_plugin(empty hollow empty_plugin.cpp)
 
 sushisycl_add_module_tests(
     MODULE plugin_loader
+    LINK sushisycl_module_dynamic_library
     SOURCES
         compile_backend_source.cpp
         compile_plugin_report.cpp
-        test_loaded_backend.cpp
         test_plugin_folder.cpp)
 
 get_property(plugins GLOBAL PROPERTY SUSHISYCL_TEST_PLUGINS)

@@ -39,11 +39,16 @@
 #include <string_view>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/backend.hpp>
 #include <SushiSYCL/backend_interface/plugin_entry.hpp>
+#include <SushiSYCL/dynamic_library/dynamic_library.hpp>
 #include <SushiSYCL/dynamic_library/library_location.hpp>
 
+using SushiSYCL::DynamicLibrary;
+using SushiSYCL::OpenedLibrary;
+using SushiSYCL::Runtime::Backend;
 using SushiSYCL::Runtime::K_PLUGIN_ABI_VERSION;
-using SushiSYCL::Runtime::LoadedBackend;
+using SushiSYCL::Runtime::K_PLUGIN_ENTRY_NAME;
 using SushiSYCL::Runtime::PluginFolder;
 using SushiSYCL::Runtime::PluginReport;
 
@@ -80,14 +85,14 @@ namespace
             Outcome& outcome_;
     };
 
-    /// @brief Loads the plugins of @p folder and unloads them again.
+    /// @brief Loads the plugins of @p folder and lets their backends go again.
     Outcome load(const std::filesystem::path& folder)
     {
         Outcome outcome;
         PluginFolder plugins(folder, std::make_unique<KeptReport>(outcome));
-        for (const LoadedBackend& loaded : plugins.load())
+        for (const std::unique_ptr<Backend>& backend : plugins.load())
         {
-            outcome.names.emplace_back(loaded.backend().name());
+            outcome.names.emplace_back(backend->name());
         }
         return outcome;
     }
@@ -119,6 +124,20 @@ TEST(Medium_PluginFolder, LoadsItsPluginsInTheOrderOfTheirFileNames)
     EXPECT_TRUE(outcome.files[0].starts_with("first from ")) << outcome.files[0];
     EXPECT_NE(outcome.files[1].find("sushisycl_backend_second"), std::string::npos)
         << outcome.files[1];
+}
+
+TEST(Medium_PluginFolder, KeepsAPluginLoadedWhenItsBackendIsGone)
+{
+    ASSERT_EQ(load_built("usable").names.size(), 2U);
+    const std::filesystem::path plugin = std::filesystem::path(SY_PLUGIN_FOLDERS) / "usable" /
+                                         SushiSYCL::library_file_name("sushisycl_backend_first");
+    const void* inside = nullptr;
+    {
+        const OpenedLibrary opened = DynamicLibrary::open(plugin);
+        ASSERT_TRUE(opened.library) << opened.problem;
+        inside = opened.library->symbol(K_PLUGIN_ENTRY_NAME);
+    }
+    EXPECT_FALSE(SushiSYCL::library_holding(inside).empty());
 }
 
 TEST(Medium_PluginFolder, NamesBothVersionsOfAnOutdatedPlugin)

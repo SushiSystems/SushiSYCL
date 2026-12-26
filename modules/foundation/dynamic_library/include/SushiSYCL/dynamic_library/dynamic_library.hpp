@@ -61,6 +61,12 @@ namespace SushiSYCL
             /// @brief Returns the address of the exported symbol @p name, or null without one.
             [[nodiscard]] void* symbol(const char* name) const noexcept;
 
+            /// @brief Never gives the reference back, so the library stays until the process ends.
+            void keep_loaded() && noexcept
+            {
+                handle_ = nullptr;
+            }
+
         private:
             /// @brief Takes over @p handle, a reference the system gave.
             explicit DynamicLibrary(void* handle) noexcept;

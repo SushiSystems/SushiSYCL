@@ -7,4 +7,5 @@ sushisycl_add_module(
     NAME plugin_loader TIER runtime INTERNAL
     SOURCES
         plugin_folder.cpp
-    DEPENDS backend_interface dynamic_library)
+    DEPENDS backend_interface
+    PRIVATE_DEPENDS dynamic_library)

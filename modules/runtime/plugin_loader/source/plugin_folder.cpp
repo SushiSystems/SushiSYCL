@@ -33,7 +33,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -94,9 +93,9 @@ namespace SushiSYCL::Runtime
             return files;
         }
 
-        /// @brief Returns the backend of the plugin @p file, or nothing after one line in @p report.
-        std::optional<LoadedBackend> load_plugin(const std::filesystem::path& file,
-                                                 PluginReport& report)
+        /// @brief Returns the backend of the plugin @p file, or null after one line in @p report.
+        std::unique_ptr<Backend> load_plugin(const std::filesystem::path& file,
+                                             PluginReport& report)
         {
             const std::string name = text_of(file);
             OpenedLibrary opened = DynamicLibrary::open(file);
@@ -104,15 +103,17 @@ namespace SushiSYCL::Runtime
             {
                 report.left_out("cannot load the plugin " + name + ": " + opened.problem +
                                 "; left out");
-                return std::nullopt;
+                return nullptr;
             }
             const auto entry =
                 reinterpret_cast<PluginEntry>(opened.library->symbol(K_PLUGIN_ENTRY_NAME));
             if (entry == nullptr)
             {
                 report.left_out(name + " exports no " + K_PLUGIN_ENTRY_NAME + "; left out");
-                return std::nullopt;
+                return nullptr;
             }
+            // A driver or a logger the plugin uses may hold memory and threads for good.
+            std::move(*opened.library).keep_loaded();
             Backend* given = nullptr;
             const std::uint32_t version = entry(K_PLUGIN_ABI_VERSION, &given);
             std::unique_ptr<Backend> backend(given);
@@ -121,15 +122,15 @@ namespace SushiSYCL::Runtime
                 report.left_out("the plugin " + name + " is built for ABI version " +
                                 std::to_string(version) + " and this program for " +
                                 std::to_string(K_PLUGIN_ABI_VERSION) + "; left out");
-                return std::nullopt;
+                return nullptr;
             }
             if (backend == nullptr)
             {
                 report.left_out("the plugin " + name + " gave no backend; left out");
-                return std::nullopt;
+                return nullptr;
             }
             report.loaded(backend->name(), name);
-            return LoadedBackend(std::move(*opened.library), std::move(backend));
+            return backend;
         }
     } // namespace
 
@@ -138,14 +139,14 @@ namespace SushiSYCL::Runtime
     {
     }
 
-    std::vector<LoadedBackend> PluginFolder::load()
+    std::vector<std::unique_ptr<Backend>> PluginFolder::load()
     {
-        std::vector<LoadedBackend> backends;
+        std::vector<std::unique_ptr<Backend>> backends;
         for (const std::filesystem::path& file : plugins_in(folder_, *report_))
         {
-            if (std::optional<LoadedBackend> backend = load_plugin(file, *report_))
+            if (std::unique_ptr<Backend> backend = load_plugin(file, *report_))
             {
-                backends.push_back(std::move(*backend));
+                backends.push_back(std::move(backend));
             }
         }
         return backends;

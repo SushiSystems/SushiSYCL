@@ -36,6 +36,7 @@
 #include <string>
 #include <vector>
 
+#include <SushiSYCL/backend_interface/backend.hpp>
 #include <SushiSYCL/host_tasks/host_tasks.hpp>
 #include <SushiSYCL/kernel_registry/kernel_names.hpp>
 #include <SushiSYCL/kernel_registry/kernel_registry.hpp>
@@ -102,7 +103,7 @@ namespace SushiSYCL::Runtime
             std::string device_filter_;
             std::once_flag loaded_;
             // Members end in reverse order, so a device goes before the backend that found it.
-            std::vector<LoadedBackend> backends_;
+            std::vector<std::unique_ptr<Backend>> backends_;
             std::vector<RuntimePlatform> platforms_;
             std::vector<std::unique_ptr<RuntimeDevice>> devices_;
             KernelRegistry kernels_;

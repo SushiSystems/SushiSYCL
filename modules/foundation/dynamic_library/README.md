@@ -5,7 +5,7 @@ the system calls.
 
 - `SushiSYCL/dynamic_library/dynamic_library.hpp`: `DynamicLibrary::open()` returns the library or
   the system's reason for not loading it. The library is unloaded when its last `DynamicLibrary` is
-  gone. `symbol()` returns the address of an exported name.
+  gone, or never after `keep_loaded()`. `symbol()` returns the address of an exported name.
 - `SushiSYCL/dynamic_library/library_location.hpp`: `library_file_name()` gives the file name a
   library has on this system, `library_holding()` finds the binary around an address, and
   `pin_library_holding()` keeps that binary loaded until the process ends.
