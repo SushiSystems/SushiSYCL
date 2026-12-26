@@ -50,7 +50,7 @@ No device has `aspect::image`, so every limit of images is 0. No device can be s
 way to, `create_sub_devices` throws `errc::feature_not_supported`, and `parent_device` throws
 `errc::invalid`. `kernel_bundles` answers the question about built-in kernels.
 
-The descriptors SYCL 2020 deprecated are not declared, such as `image_support` and `extensions`;
+The descriptors SYCL 2020 deprecated are not declared, such as the one that asks for image support;
 `host_unified_memory` is, because sushiruntime asks it.
 
 `half` on the host is computed as `float` and rounded, so `half_fp_config` names no `fma` there. A
