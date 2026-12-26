@@ -31,27 +31,30 @@
 #pragma once
 
 #include <filesystem>
+#include <memory>
 #include <vector>
 
 #include <SushiSYCL/plugin_loader/backend_source.hpp>
+#include <SushiSYCL/plugin_loader/plugin_report.hpp>
 
 namespace SushiSYCL::Runtime
 {
     /**
      * @brief Loads every library of a folder that is named as a plugin.
      *
-     * A plugin that cannot be used is left out with one line in the log.
+     * A plugin that cannot be used is left out with one line in the report.
      */
     class PluginFolder final : public BackendSource
     {
         public:
-            /// @brief Takes the plugins of @p folder, an absolute path.
-            explicit PluginFolder(std::filesystem::path folder);
+            /// @brief Takes the plugins of @p folder, an absolute path, and tells @p report of them.
+            PluginFolder(std::filesystem::path folder, std::unique_ptr<PluginReport> report);
 
             /// @brief Loads the plugins in the order of their file names.
             [[nodiscard]] std::vector<LoadedBackend> load() override;
 
         private:
             std::filesystem::path folder_;
+            std::unique_ptr<PluginReport> report_;
     };
 } // namespace SushiSYCL::Runtime

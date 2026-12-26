@@ -36,6 +36,7 @@
 #include <memory>
 
 #include <SushiSYCL/plugin_loader/plugin_folder.hpp>
+#include <SushiSYCL/runtime_root/logged_plugin_report.hpp>
 #include <SushiSYCL/runtime_root/runtime.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
 
@@ -46,7 +47,9 @@ using SushiSYCL::Status;
 TEST(Medium_HostPlugin, RunsAKernelOfTheProgramThroughTheRuntime)
 {
     SushiSYCL::Runtime::Runtime runtime(
-        std::make_unique<SushiSYCL::Runtime::PluginFolder>(SY_PLUGIN_FOLDER), "host");
+        std::make_unique<SushiSYCL::Runtime::PluginFolder>(
+            SY_PLUGIN_FOLDER, std::make_unique<SushiSYCL::Runtime::LoggedPluginReport>()),
+        "host");
     const auto device = runtime.default_device();
     ASSERT_TRUE(device);
     EXPECT_EQ(device.value()->backend().number(), SushiSYCL::HostBackend::HostBackend::K_NUMBER);
@@ -72,7 +75,9 @@ TEST(Medium_HostPlugin, RunsAKernelOfTheProgramThroughTheRuntime)
 TEST(Medium_HostPlugin, IsAnotherBackendThanTheSameCodeInTheProgram)
 {
     SushiSYCL::Runtime::Runtime runtime(
-        std::make_unique<SushiSYCL::Runtime::PluginFolder>(SY_PLUGIN_FOLDER), "host");
+        std::make_unique<SushiSYCL::Runtime::PluginFolder>(
+            SY_PLUGIN_FOLDER, std::make_unique<SushiSYCL::Runtime::LoggedPluginReport>()),
+        "host");
     SushiSYCL::Runtime::Context& plugin = *runtime.default_device().value()->context().value();
     const auto foreign = plugin.create_marker(SushiSYCL::Runtime::MarkerTiming::Untimed).value();
     const auto context = open_host(1);

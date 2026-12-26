@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* plugin_loader_log_category.hpp                                         */
+/* logged_plugin_report.hpp                                               */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,19 +22,28 @@
 /**************************************************************************/
 
 /**
- * @file plugin_loader_log_category.hpp
- * @brief Declares the log category of plugin_loader.
+ * @file logged_plugin_report.hpp
+ * @brief Declares the report of the runtime's plugins that goes to the log.
  * @author Mustafa Garip
- * @see modules/runtime/plugin_loader/README.md
+ * @see modules/runtime/runtime_root/README.md
  */
 
 #pragma once
 
-#include <SushiSYCL/logging/sushisycl_log_project.hpp>
+#include <string_view>
+
+#include <SushiSYCL/plugin_loader/plugin_report.hpp>
 
 namespace SushiSYCL::Runtime
 {
-    /// @brief Names plugin_loader in its records.
-    inline constexpr SushiLog::LogCategory K_PLUGIN_LOADER_LOG_CATEGORY =
-        SushiLog::make_log_category(K_SUSHISYCL_LOG_PROJECT, "plugin_loader");
+    /// @brief Writes a line per plugin to the log.
+    class LoggedPluginReport final : public PluginReport
+    {
+        public:
+            /// @brief Writes one `INFO` line.
+            void loaded(std::string_view backend, std::string_view file) override;
+
+            /// @brief Writes one `WARN` line.
+            void left_out(std::string_view reason) override;
+    };
 } // namespace SushiSYCL::Runtime

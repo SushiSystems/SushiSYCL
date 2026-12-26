@@ -8,6 +8,7 @@ sushisycl_add_module(
     SOURCES
         environment_linux.cpp
         environment_windows.cpp
+        logged_plugin_report.cpp
         process_runtime.cpp
         runtime.cpp
         runtime_device.cpp

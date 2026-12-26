@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
         sushisycl_module_logging
         sushisycl_module_recording_backend
     SOURCES
+        test_logged_plugin_report.cpp
         test_process_runtime.cpp
         test_runtime.cpp
         test_runtime_device.cpp)

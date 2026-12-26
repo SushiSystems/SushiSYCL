@@ -34,6 +34,7 @@
 
 #include <SushiSYCL/dynamic_library/library_location.hpp>
 #include <SushiSYCL/plugin_loader/plugin_folder.hpp>
+#include <SushiSYCL/runtime_root/logged_plugin_report.hpp>
 
 #include "environment.hpp"
 
@@ -49,7 +50,8 @@ namespace SushiSYCL::Runtime
         {
             pin_library_holding(&K_ANCHOR);
             return new Runtime(
-                std::make_unique<PluginFolder>(library_holding(&K_ANCHOR).parent_path()),
+                std::make_unique<PluginFolder>(library_holding(&K_ANCHOR).parent_path(),
+                                               std::make_unique<LoggedPluginReport>()),
                 read_variable("SY_DEVICE_FILTER"));
         }
     } // namespace

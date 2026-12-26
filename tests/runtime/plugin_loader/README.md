@@ -4,7 +4,8 @@
   is left out with one line that names it. The build puts one small plugin per case into a folder of
   its own; the test writes the file that is no library.
 - `test_loaded_backend.cpp`: the owner keeps its backend when it moves.
-- `compile_backend_source.cpp`: the source is an interface.
+- `compile_backend_source.cpp`, `compile_plugin_report.cpp`: the source and the report are
+  interfaces.
 
 | Helper | Holds |
 | --- | --- |

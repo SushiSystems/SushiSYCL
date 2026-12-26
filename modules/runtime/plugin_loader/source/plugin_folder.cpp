@@ -42,9 +42,6 @@
 #include <SushiSYCL/backend_interface/plugin_entry.hpp>
 #include <SushiSYCL/dynamic_library/dynamic_library.hpp>
 #include <SushiSYCL/dynamic_library/library_location.hpp>
-#include <SushiSYCL/logging/log.hpp>
-
-#include "plugin_loader_log_category.hpp"
 
 namespace SushiSYCL::Runtime
 {
@@ -74,7 +71,8 @@ namespace SushiSYCL::Runtime
         }
 
         /// @brief Returns the plugins of @p folder in the order of their names.
-        std::vector<std::filesystem::path> plugins_in(const std::filesystem::path& folder)
+        std::vector<std::filesystem::path> plugins_in(const std::filesystem::path& folder,
+                                                      PluginReport& report)
         {
             std::vector<std::filesystem::path> files;
             std::error_code error;
@@ -88,30 +86,31 @@ namespace SushiSYCL::Runtime
             }
             if (error)
             {
-                SY_LOG_WARN(K_PLUGIN_LOADER_LOG_CATEGORY,
-                            "cannot read the plugin folder {}: {}; going on with {} plugins",
-                            text_of(folder), error.message(), files.size());
+                report.left_out("cannot read the plugin folder " + text_of(folder) + ": " +
+                                error.message() + "; going on with " +
+                                std::to_string(files.size()) + " plugins");
             }
             std::ranges::sort(files);
             return files;
         }
 
-        /// @brief Returns the backend of the plugin @p file, or nothing after one line in the log.
-        std::optional<LoadedBackend> load_plugin(const std::filesystem::path& file)
+        /// @brief Returns the backend of the plugin @p file, or nothing after one line in @p report.
+        std::optional<LoadedBackend> load_plugin(const std::filesystem::path& file,
+                                                 PluginReport& report)
         {
+            const std::string name = text_of(file);
             OpenedLibrary opened = DynamicLibrary::open(file);
             if (!opened.library)
             {
-                SY_LOG_WARN(K_PLUGIN_LOADER_LOG_CATEGORY, "cannot load the plugin {}: {}; left out",
-                            text_of(file), opened.problem);
+                report.left_out("cannot load the plugin " + name + ": " + opened.problem +
+                                "; left out");
                 return std::nullopt;
             }
             const auto entry =
                 reinterpret_cast<PluginEntry>(opened.library->symbol(K_PLUGIN_ENTRY_NAME));
             if (entry == nullptr)
             {
-                SY_LOG_WARN(K_PLUGIN_LOADER_LOG_CATEGORY, "{} exports no {}; left out",
-                            text_of(file), K_PLUGIN_ENTRY_NAME);
+                report.left_out(name + " exports no " + K_PLUGIN_ENTRY_NAME + "; left out");
                 return std::nullopt;
             }
             Backend* given = nullptr;
@@ -119,34 +118,32 @@ namespace SushiSYCL::Runtime
             std::unique_ptr<Backend> backend(given);
             if (version != K_PLUGIN_ABI_VERSION)
             {
-                SY_LOG_WARN(K_PLUGIN_LOADER_LOG_CATEGORY,
-                            "the plugin {} is built for ABI version {} and the runtime for {}; "
-                            "left out",
-                            text_of(file), version, K_PLUGIN_ABI_VERSION);
+                report.left_out("the plugin " + name + " is built for ABI version " +
+                                std::to_string(version) + " and this program for " +
+                                std::to_string(K_PLUGIN_ABI_VERSION) + "; left out");
                 return std::nullopt;
             }
             if (backend == nullptr)
             {
-                SY_LOG_WARN(K_PLUGIN_LOADER_LOG_CATEGORY, "the plugin {} gave no backend; left out",
-                            text_of(file));
+                report.left_out("the plugin " + name + " gave no backend; left out");
                 return std::nullopt;
             }
-            SY_LOG_INFO(K_PLUGIN_LOADER_LOG_CATEGORY, "loaded the backend {} from {}",
-                        backend->name(), text_of(file));
+            report.loaded(backend->name(), name);
             return LoadedBackend(std::move(*opened.library), std::move(backend));
         }
     } // namespace
 
-    PluginFolder::PluginFolder(std::filesystem::path folder) : folder_(std::move(folder))
+    PluginFolder::PluginFolder(std::filesystem::path folder, std::unique_ptr<PluginReport> report)
+        : folder_(std::move(folder)), report_(std::move(report))
     {
     }
 
     std::vector<LoadedBackend> PluginFolder::load()
     {
         std::vector<LoadedBackend> backends;
-        for (const std::filesystem::path& file : plugins_in(folder_))
+        for (const std::filesystem::path& file : plugins_in(folder_, *report_))
         {
-            if (std::optional<LoadedBackend> backend = load_plugin(file))
+            if (std::optional<LoadedBackend> backend = load_plugin(file, *report_))
             {
                 backends.push_back(std::move(*backend));
             }

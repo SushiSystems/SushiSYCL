@@ -43,6 +43,7 @@
 #include <SushiSYCL/backend_interface/kernel_launch.hpp>
 #include <SushiSYCL/device_image/image.hpp>
 #include <SushiSYCL/plugin_loader/plugin_folder.hpp>
+#include <SushiSYCL/runtime_root/logged_plugin_report.hpp>
 #include <SushiSYCL/runtime_root/runtime.hpp>
 
 using namespace SushiSYCL::Runtime;
@@ -96,7 +97,9 @@ namespace
 
 TEST_F(Large_CudaPlugin, IsLoadedByTheRuntime)
 {
-    Runtime runtime(std::make_unique<PluginFolder>(SY_PLUGIN_FOLDER), "cuda");
+    Runtime runtime(
+        std::make_unique<PluginFolder>(SY_PLUGIN_FOLDER, std::make_unique<LoggedPluginReport>()),
+        "cuda");
     const auto device = runtime.default_device();
     ASSERT_TRUE(device);
     EXPECT_EQ(device.value()->backend().number(), SushiSYCL::CudaBackend::CudaBackend::K_NUMBER);

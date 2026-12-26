@@ -34,11 +34,10 @@
 
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <SushiLog/log/log_capture.hpp>
 
 #include <SushiSYCL/backend_interface/plugin_entry.hpp>
 #include <SushiSYCL/dynamic_library/library_location.hpp>
@@ -46,6 +45,7 @@
 using SushiSYCL::Runtime::K_PLUGIN_ABI_VERSION;
 using SushiSYCL::Runtime::LoadedBackend;
 using SushiSYCL::Runtime::PluginFolder;
+using SushiSYCL::Runtime::PluginReport;
 
 namespace
 {
@@ -53,21 +53,41 @@ namespace
     struct Outcome
     {
             std::vector<std::string> names; /**< Names the backends in order. */
-            std::vector<std::string> lines; /**< Holds the messages in the log. */
+            std::vector<std::string> files; /**< Names the files reported as loaded. */
+            std::vector<std::string> lines; /**< Says why others were left out. */
+    };
+
+    /// @brief Keeps what it hears in an outcome that outlives it.
+    class KeptReport final : public PluginReport
+    {
+        public:
+            /// @brief Writes to @p outcome.
+            explicit KeptReport(Outcome& outcome) : outcome_(outcome)
+            {
+            }
+
+            void loaded(std::string_view backend, std::string_view file) override
+            {
+                outcome_.files.push_back(std::string(backend) + " from " + std::string(file));
+            }
+
+            void left_out(std::string_view reason) override
+            {
+                outcome_.lines.emplace_back(reason);
+            }
+
+        private:
+            Outcome& outcome_;
     };
 
     /// @brief Loads the plugins of @p folder and unloads them again.
     Outcome load(const std::filesystem::path& folder)
     {
-        const SushiLog::LogCapture capture;
         Outcome outcome;
-        for (const LoadedBackend& loaded : PluginFolder(folder).load())
+        PluginFolder plugins(folder, std::make_unique<KeptReport>(outcome));
+        for (const LoadedBackend& loaded : plugins.load())
         {
             outcome.names.emplace_back(loaded.backend().name());
-        }
-        for (const SushiLog::CapturedRecord& record : capture.records())
-        {
-            outcome.lines.push_back(record.message);
         }
         return outcome;
     }
@@ -95,6 +115,10 @@ TEST(Medium_PluginFolder, LoadsItsPluginsInTheOrderOfTheirFileNames)
     const Outcome outcome = load_built("usable");
     EXPECT_EQ(outcome.names, (std::vector<std::string>{"first", "second"}));
     EXPECT_TRUE(outcome.lines.empty());
+    ASSERT_EQ(outcome.files.size(), 2U);
+    EXPECT_TRUE(outcome.files[0].starts_with("first from ")) << outcome.files[0];
+    EXPECT_NE(outcome.files[1].find("sushisycl_backend_second"), std::string::npos)
+        << outcome.files[1];
 }
 
 TEST(Medium_PluginFolder, NamesBothVersionsOfAnOutdatedPlugin)

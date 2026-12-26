@@ -39,6 +39,7 @@
 
 #include <SushiSYCL/backend_interface/context.hpp>
 #include <SushiSYCL/plugin_loader/plugin_folder.hpp>
+#include <SushiSYCL/runtime_root/logged_plugin_report.hpp>
 #include <SushiSYCL/runtime_root/runtime.hpp>
 
 using namespace SushiSYCL::Runtime;
@@ -70,7 +71,9 @@ namespace
 
 TEST_F(Large_HipPlugin, IsLoadedByTheRuntime)
 {
-    Runtime runtime(std::make_unique<PluginFolder>(SY_PLUGIN_FOLDER), "hip");
+    Runtime runtime(
+        std::make_unique<PluginFolder>(SY_PLUGIN_FOLDER, std::make_unique<LoggedPluginReport>()),
+        "hip");
     const auto device = runtime.default_device();
     ASSERT_TRUE(device);
     EXPECT_EQ(device.value()->backend().number(), SushiSYCL::HipBackend::HipBackend::K_NUMBER);
