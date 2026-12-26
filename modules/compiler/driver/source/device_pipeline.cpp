@@ -46,6 +46,7 @@
 #include <SushiSYCL/driver/front_end_jobs.hpp>
 #include <SushiSYCL/driver/host_job.hpp>
 #include <SushiSYCL/driver/integration_header.hpp>
+#include <SushiSYCL/driver/object_host_pass.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
 #include <SushiSYCL/driver/temporary_files.hpp>
 
@@ -62,18 +63,6 @@ namespace SushiSYCL::Compiler
     {
         constexpr std::string_view K_IMAGE_NAME = "device.image";
         constexpr std::string_view K_HEADER_NAME = "integration.hpp";
-
-        /// @brief Returns the outcome of a line that is not compiled further.
-        CompileOutcome refuse(std::string problem)
-        {
-            return {1, std::move(problem), {}};
-        }
-
-        /// @brief Returns whether a pass or a tool stopped the line.
-        bool is_stopped(const CompileOutcome& outcome)
-        {
-            return outcome.exit_code != 0 || !outcome.problem.empty();
-        }
 
         /// @brief Returns why the device code of a line fits in no image.
         std::string image_problem(DeviceImage::ImageWriteStatus status)
@@ -124,6 +113,13 @@ namespace SushiSYCL::Compiler
             return target.name + ".d";
         }
 
+        /// @brief Returns whether clang's driver itself writes a file for @p argument.
+        bool needs_clangs_driver(std::string_view argument)
+        {
+            return keeps_temporary_files(argument) || argument.starts_with("-MJ") ||
+                   argument.starts_with("-fproc-stat-report");
+        }
+
         /// @brief Returns whether @p job writes its dependencies to a file.
         bool writes_dependencies(const HostJob& job)
         {
@@ -163,7 +159,7 @@ namespace SushiSYCL::Compiler
         }
 
         const HostJob job = parse_host_job(jobs.front());
-        const Line line{arguments, targets, job,
+        const Line line{arguments, targets, jobs.front(), job,
                         names_contraction(arguments) ? job.contraction : "fast", has_line_tables};
         switch (job.action)
         {
@@ -207,16 +203,28 @@ namespace SushiSYCL::Compiler
                 options.dependency_file = folder->path_of(dependency_name(target));
             }
             CompileOutcome outcome = run(front_end_.device_pass(line.job, options));
-            if (is_stopped(outcome))
+            if (outcome.is_stopped())
             {
                 return outcome;
             }
         }
         CompileOutcome outcome = run(front_end_.host_pass(line.arguments, host));
-        return folder && !is_stopped(outcome) ? merge_dependency_files(line, *folder) : outcome;
+        if (folder && !outcome.is_stopped())
+        {
+            std::string problem = merge_dependency_files(line, *folder);
+            return problem.empty() ? outcome : refuse(std::move(problem));
+        }
+        return outcome;
     }
 
-    CompileOutcome DevicePipeline::compile_object(const Line& line, HostPassOptions host) const
+    bool DevicePipeline::is_one_job(const Line& line)
+    {
+        return line.job.writes_object && std::ranges::contains(line.arguments, "-c") &&
+               std::ranges::none_of(line.arguments, needs_clangs_driver);
+    }
+
+    CompileOutcome DevicePipeline::compile_object(const Line& line,
+                                                  const HostPassOptions& host) const
     {
         const TemporaryFiles folder(files_, line.job.output,
                                     std::ranges::any_of(line.arguments, keeps_temporary_files));
@@ -224,62 +232,79 @@ namespace SushiSYCL::Compiler
         {
             return refuse("cannot create the folder '" + folder.folder() + "'");
         }
+        if (const std::string problem = missing_tools(line); !problem.empty())
+        {
+            return refuse(problem);
+        }
 
+        std::optional<ObjectHostPass> host_pass;
+        if (is_one_job(line))
+        {
+            host_pass.emplace(front_end_, runner_, files_, folder);
+            CompileOutcome started = host_pass->start(line.job_arguments, host);
+            if (started.is_stopped())
+            {
+                return started;
+            }
+        }
         std::vector<CompiledTarget> compiled;
         for (const LineTarget& target : line.targets)
         {
-            if (target.target->device_compiler() == nullptr)
-            {
-                continue;
-            }
-            CompiledTarget made{target.name, {}};
-            CompileOutcome outcome = compile_target(line, target, folder, made);
-            if (is_stopped(outcome))
+            CompileOutcome outcome = compile_target(line, target, folder, compiled);
+            if (outcome.is_stopped())
             {
                 return outcome;
             }
-            if (!made.code.kernel_names.empty())
-            {
-                compiled.push_back(std::move(made));
-            }
         }
+        const DeviceImage::ImageWriteResult image = write_image_of(compiled);
+        if (image.status != DeviceImage::ImageWriteStatus::Ok)
+        {
+            return refuse(image_problem(image.status));
+        }
+        const std::string_view bytes(reinterpret_cast<const char*>(image.bytes.data()),
+                                     image.bytes.size());
 
-        std::string note;
-        if (compiled.empty())
+        CompileOutcome outcome = host_pass ? host_pass->finish(bytes, line.job.output)
+                                           : run_host_pass(line, folder, host, bytes);
+        if (!outcome.is_stopped() && writes_dependencies(line.job))
         {
-            note = "'" + line.job.input +
-                   "' holds no kernel; compiled without -fsycl it needs no device pass";
+            outcome.problem = merge_dependency_files(line, folder);
+            outcome.exit_code = outcome.problem.empty() ? 0 : 1;
         }
-        else
+        if (!outcome.is_stopped() && compiled.empty())
         {
-            host.integration_header = folder.path_of(K_HEADER_NAME);
-            CompileOutcome outcome =
-                write_integration(compiled, folder, line.job.writes_object,
-                                  host.integration_header);
-            if (is_stopped(outcome))
+            outcome.note = "'" + line.job.input +
+                           "' holds no kernel; compiled without -fsycl it needs no device pass";
+        }
+        return outcome;
+    }
+
+    std::string DevicePipeline::missing_tools(const Line& line)
+    {
+        for (const LineTarget& target : line.targets)
+        {
+            if (const DeviceCompiler* const compiler = target.target->device_compiler())
             {
-                return outcome;
+                PassOptions pass = compiler->pass_options(target.name, line.has_line_tables);
+                if (!pass.problem.empty())
+                {
+                    return std::move(pass.problem);
+                }
             }
         }
-        CompileOutcome outcome = run(front_end_.host_pass(line.arguments, host));
-        if (!is_stopped(outcome) && writes_dependencies(line.job))
-        {
-            outcome = merge_dependency_files(line, folder);
-        }
-        outcome.note = is_stopped(outcome) ? "" : note;
-        return outcome;
+        return {};
     }
 
     CompileOutcome DevicePipeline::compile_target(const Line& line, const LineTarget& target,
                                                   const TemporaryFiles& folder,
-                                                  CompiledTarget& compiled) const
+                                                  std::vector<CompiledTarget>& compiled) const
     {
-        const DeviceCompiler& compiler = *target.target->device_compiler();
-        const PassOptions pass = compiler.pass_options(target.name, line.has_line_tables);
-        if (!pass.problem.empty())
+        const DeviceCompiler* const compiler = target.target->device_compiler();
+        if (compiler == nullptr)
         {
-            return refuse(pass.problem);
+            return {};
         }
+        const PassOptions pass = compiler->pass_options(target.name, line.has_line_tables);
         DevicePassOptions options = pass_options_of(pass, line.job, line.contraction, target);
         options.output = folder.path_of(target.name + pass.output_suffix);
         if (writes_dependencies(line.job))
@@ -287,22 +312,32 @@ namespace SushiSYCL::Compiler
             options.dependency_file = folder.path_of(dependency_name(target));
         }
         CompileOutcome outcome = run(front_end_.device_pass(line.job, options));
-        if (is_stopped(outcome))
+        if (outcome.is_stopped())
         {
             return outcome;
         }
-        compiled.code = compiler.finish(
+        DeviceCode code = compiler->finish(
             {target.name, front_end_.program(), options.output, line.has_line_tables}, runner_,
             files_);
-        return {
-            compiled.code.problem.empty() ? compiled.code.exit_code : 1, compiled.code.problem, {}};
+        if (!code.problem.empty())
+        {
+            return refuse(std::move(code.problem));
+        }
+        outcome.exit_code = code.exit_code;
+        if (!code.kernel_names.empty())
+        {
+            compiled.push_back({target.name, std::move(code)});
+        }
+        return outcome;
     }
 
-    CompileOutcome DevicePipeline::write_integration(const std::vector<CompiledTarget>& compiled,
-                                                     const TemporaryFiles& folder,
-                                                     bool writes_object,
-                                                     const std::string& header) const
+    DeviceImage::ImageWriteResult
+    DevicePipeline::write_image_of(const std::vector<CompiledTarget>& compiled)
     {
+        if (compiled.empty())
+        {
+            return {};
+        }
         DeviceImage::Image image;
         for (const CompiledTarget& target : compiled)
         {
@@ -316,24 +351,30 @@ namespace SushiSYCL::Compiler
             }
             image.targets.push_back(std::move(record));
         }
-        const DeviceImage::ImageWriteResult written = DeviceImage::write_image(std::move(image));
-        if (written.status != DeviceImage::ImageWriteStatus::Ok)
-        {
-            return refuse(image_problem(written.status));
-        }
-        const std::string bytes(reinterpret_cast<const char*>(written.bytes.data()),
-                                written.bytes.size());
-        const std::string image_path = folder.path_of(K_IMAGE_NAME);
-        const std::string text = writes_object ? assembled_image_header(image_path, bytes.size())
-                                               : embedded_image_header(K_IMAGE_NAME);
-        if (!files_.write(image_path, bytes) || !files_.write(header, text))
-        {
-            return refuse("cannot write the device image to '" + folder.folder() + "'");
-        }
-        return {};
+        return DeviceImage::write_image(std::move(image));
     }
 
-    CompileOutcome DevicePipeline::merge_dependency_files(const Line& line,
+    CompileOutcome DevicePipeline::run_host_pass(const Line& line, const TemporaryFiles& folder,
+                                                 HostPassOptions host,
+                                                 std::string_view image) const
+    {
+        if (!image.empty())
+        {
+            const std::string image_path = folder.path_of(K_IMAGE_NAME);
+            host.integration_header = folder.path_of(K_HEADER_NAME);
+            const std::string text = line.job.writes_object
+                                         ? assembled_image_header(image_path, image.size())
+                                         : embedded_image_header(K_IMAGE_NAME);
+            if (!files_.write(image_path, std::string(image)) ||
+                !files_.write(host.integration_header, text))
+            {
+                return refuse("cannot write the device image to '" + folder.folder() + "'");
+            }
+        }
+        return run(front_end_.host_pass(line.arguments, host));
+    }
+
+    std::string DevicePipeline::merge_dependency_files(const Line& line,
                                                           const TemporaryFiles& folder) const
     {
         const std::optional<std::string> host = files_.read(line.job.dependency_file);
@@ -349,7 +390,7 @@ namespace SushiSYCL::Compiler
         if (!host || !files_.write(line.job.dependency_file,
                                    merge_dependencies(*host, devices, ".sushisycl")))
         {
-            return refuse("cannot rewrite the dependency file '" + line.job.dependency_file + "'");
+            return "cannot rewrite the dependency file '" + line.job.dependency_file + "'";
         }
         return {};
     }
@@ -361,6 +402,6 @@ namespace SushiSYCL::Compiler
         {
             return refuse("cannot start '" + command.program + "': " + outcome.problem);
         }
-        return {outcome.exit_code, {}, {}};
+        return {outcome.exit_code, {}, {}, {}};
     }
 } // namespace SushiSYCL::Compiler

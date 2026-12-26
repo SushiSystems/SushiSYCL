@@ -49,6 +49,10 @@ namespace SushiSYCL::Compiler
             /// @brief Replaces the file at @p path with @p bytes and returns whether all were written.
             [[nodiscard]] virtual bool write(const std::string& path, const std::string& bytes) = 0;
 
+            /// @brief Puts the file at @p from in the place of the one at @p to, which may be missing,
+            /// and returns whether it is there.
+            [[nodiscard]] virtual bool move(const std::string& from, const std::string& to) = 0;
+
             /// @brief Creates the folder at @p path, empty, and returns whether it is there.
             [[nodiscard]] virtual bool create_folder(const std::string& path) = 0;
 

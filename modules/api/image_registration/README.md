@@ -9,7 +9,8 @@ has device code, and the host pass of the source includes that header first
 The constructor and the destructor run while a binary loads and unloads, on Windows under the loader's
 lock. They only change the runtime's table and call no driver.
 
-The bytes stay in the binary. An image the runtime cannot read, or has no memory to record, is logged
+A source whose device passes found no kernel has a registration with no bytes, which hands over
+nothing. The bytes stay in the binary. An image the runtime cannot read, or has no memory to record, is logged
 as one `ERROR` line, and launches of its kernels are refused.
 
 The module depends on `version`, and its source on `kernel_registry`, `library_boundary`, `logging`,

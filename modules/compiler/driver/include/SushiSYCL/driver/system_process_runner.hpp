@@ -48,5 +48,9 @@ namespace SushiSYCL::Compiler
 
             /// @brief Runs @p command and reads its standard error through a pipe.
             [[nodiscard]] CapturedRun capture(const Command& command) override;
+
+            /// @brief Starts @p command with the file at @p errors_path as its standard error.
+            [[nodiscard]] StartedRun start(const Command& command,
+                                           const std::string& errors_path) override;
     };
 } // namespace SushiSYCL::Compiler

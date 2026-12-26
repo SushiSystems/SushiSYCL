@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -58,6 +59,25 @@ namespace SushiSYCL::Compiler
             std::string errors;     /**< Everything it wrote there. */
     };
 
+    /// @brief Stands for a program that runs beside this one.
+    class RunningProgram
+    {
+        public:
+            /// @brief Ends the program if it was not waited for.
+            virtual ~RunningProgram() = default;
+
+            /// @brief Waits for the program and returns what became of it.
+            /// @pre It was not waited for yet.
+            [[nodiscard]] virtual ProcessOutcome wait() = 0;
+    };
+
+    /// @brief Holds a program that was started, or why it was not.
+    struct StartedRun
+    {
+            std::unique_ptr<RunningProgram> program; /**< Null when it did not start. */
+            std::string problem;                     /**< Empty when it started. */
+    };
+
     /// @brief Starts programs and waits for them.
     class ProcessRunner
     {
@@ -73,5 +93,12 @@ namespace SushiSYCL::Compiler
 
             /// @brief Runs @p command as `run` does, but keeps its standard error from the user.
             [[nodiscard]] virtual CapturedRun capture(const Command& command) = 0;
+
+            /**
+             * @brief Starts @p command and returns while it runs.
+             * @param errors_path The file that takes its standard error.
+             */
+            [[nodiscard]] virtual StartedRun start(const Command& command,
+                                                   const std::string& errors_path) = 0;
     };
 } // namespace SushiSYCL::Compiler

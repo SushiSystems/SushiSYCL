@@ -12,10 +12,14 @@ starts them (`docs/design/COMPILATION/README.md`).
   target is a module that implements both and one row in the table `compile_program()` builds.
 - `SushiSYCL/driver/device_pipeline.hpp`: `DevicePipeline`, the passes of one source for the targets
   that have a device pass, and the host pass that takes their image.
+- `SushiSYCL/driver/object_host_pass.hpp`: `ObjectHostPass`, the host pass of an object, which runs
+  beside the device passes. `object_section.hpp`: `fill_section()`, which then puts the image into the
+  object, in ELF or COFF.
 - `SushiSYCL/driver/front_end.hpp`: `FrontEnd`, the one place that knows clang's SYCL flags.
   `front_end_jobs.hpp` and `host_job.hpp` read the `-cc1` line the front end prints for the host.
-- `SushiSYCL/driver/process_runner.hpp` and `system_process_runner.hpp`: the interface that starts a
-  program, and its implementation over `CreateProcessW` and `posix_spawn`.
+- `SushiSYCL/driver/process_runner.hpp` and `system_process_runner.hpp`: the interface that runs a
+  program or starts one beside the driver, and its implementation over `CreateProcessW` and
+  `posix_spawn`.
 - `SushiSYCL/driver/file_store.hpp` and `system_file_store.hpp`: the interface that reads and writes
   files, and its implementation over the file system. `path_for_tools()` names a file for a tool that
   opens no path over 260 characters on Windows, as `ptxas` does.

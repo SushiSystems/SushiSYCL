@@ -47,12 +47,6 @@ namespace SushiSYCL::Compiler
 {
     namespace
     {
-        /// @brief Returns the outcome of a line no compiler was started for.
-        CompileOutcome refuse(std::string problem)
-        {
-            return {1, std::move(problem), {}};
-        }
-
         /// @brief Runs @p command and returns its exit code, or why it did not start.
         CompileOutcome run_command(ProcessRunner& runner, const Command& command)
         {
@@ -61,7 +55,7 @@ namespace SushiSYCL::Compiler
             {
                 return refuse("cannot start '" + command.program + "': " + outcome.problem);
             }
-            return {outcome.exit_code, {}, {}};
+            return {outcome.exit_code, {}, {}, {}};
         }
 
         /// @brief Returns the user's own compile behind the words of its launcher, if it has one.

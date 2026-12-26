@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -67,11 +68,59 @@ class ScriptedRunner final : public SushiSYCL::Compiler::ProcessRunner
             return {program_(command), errors};
         }
 
+        /// @brief Answers the program when it is waited for, and counts it in `ended` otherwise.
+        SushiSYCL::Compiler::StartedRun start(const SushiSYCL::Compiler::Command& command,
+                                              const std::string& errors_path) override
+        {
+            if (!start_problem.empty())
+            {
+                return {nullptr, start_problem};
+            }
+            commands.push_back(command);
+            errors_paths.push_back(errors_path);
+            return {std::make_unique<ScriptedProgram>(*this, command), {}};
+        }
+
         std::vector<SushiSYCL::Compiler::Command> commands; /**< What was run, in order. */
         std::vector<SushiSYCL::Compiler::Command> captured; /**< What was captured, in order. */
-        std::string errors; /**< What every captured program writes. */
+        std::vector<std::string> errors_paths; /**< Where started programs write their errors. */
+        std::string errors;                    /**< What every captured program writes. */
+        std::string start_problem; /**< Why no program starts beside the test; empty if it does. */
+        int ended = 0;             /**< Counts the started programs nobody waited for. */
 
     private:
+        /// @brief Stands for a started program.
+        class ScriptedProgram final : public SushiSYCL::Compiler::RunningProgram
+        {
+            public:
+                /// @brief Takes the runner, which outlives it, and the command.
+                ScriptedProgram(ScriptedRunner& runner, SushiSYCL::Compiler::Command command)
+                    : runner_(runner), command_(std::move(command))
+                {
+                }
+
+                ScriptedProgram(const ScriptedProgram&) = delete;
+                ScriptedProgram& operator=(const ScriptedProgram&) = delete;
+                ScriptedProgram(ScriptedProgram&&) = delete;
+                ScriptedProgram& operator=(ScriptedProgram&&) = delete;
+
+                ~ScriptedProgram() override
+                {
+                    runner_.ended += was_waited_for_ ? 0 : 1;
+                }
+
+                SushiSYCL::Compiler::ProcessOutcome wait() override
+                {
+                    was_waited_for_ = true;
+                    return runner_.program_(command_);
+                }
+
+            private:
+                ScriptedRunner& runner_;              /**< Answers the command. */
+                SushiSYCL::Compiler::Command command_; /**< The command. */
+                bool was_waited_for_ = false;         /**< Says whether it was answered. */
+        };
+
         Program program_; /**< Answers every command. */
 };
 

@@ -40,6 +40,7 @@ namespace SushiSYCL::Compiler
         public:
             [[nodiscard]] std::optional<std::string> read(const std::string& path) const override;
             [[nodiscard]] bool write(const std::string& path, const std::string& bytes) override;
+            [[nodiscard]] bool move(const std::string& from, const std::string& to) override;
             [[nodiscard]] bool create_folder(const std::string& path) override;
             void remove_folder(const std::string& path) noexcept override;
             [[nodiscard]] std::string path_for_tools(const std::string& path) const override;

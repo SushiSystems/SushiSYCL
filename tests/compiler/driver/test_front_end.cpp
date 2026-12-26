@@ -69,6 +69,21 @@ TEST(Small_FrontEnd, IncludesTheIntegrationHeaderBeforeTheUsersArguments)
     EXPECT_TRUE(has_argument(command, "-Werror=ignored-attributes"));
 }
 
+TEST(Small_FrontEnd, RunsTheHostsJobWithAnotherOutput)
+{
+    const Command command = FrontEnd("clang++").host_job(
+        {"-triple", "x86", "-emit-obj", "-o", "a.o", "-x", "c++", "a.cpp"}, "folder/host.o",
+        {{"FIRST"}, "first.hpp", true});
+
+    EXPECT_EQ(command.arguments,
+              (std::vector<std::string>{"-cc1", "-fsycl-is-host", "-DFIRST",
+                                        "-Werror=ignored-attributes",
+                                        "-fpch-instantiate-templates", "-include", "first.hpp",
+                                        "-triple", "x86", "-emit-obj", "-o", "folder/host.o", "-x",
+                                        "c++", "a.cpp"}));
+    EXPECT_TRUE(command.reads_response_files);
+}
+
 TEST(Small_FrontEnd, AsksForTheJobsOfAPlainCompile)
 {
     const Command command = FrontEnd("clang++").job_query({"-save-temps", "-c", "a.cpp"});

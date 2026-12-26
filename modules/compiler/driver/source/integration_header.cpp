@@ -30,6 +30,8 @@
 
 #include <SushiSYCL/driver/integration_header.hpp>
 
+#include <cstdint>
+
 #include <SushiSYCL/device_image/image.hpp>
 
 namespace SushiSYCL::Compiler
@@ -51,8 +53,13 @@ namespace SushiSYCL::Compiler
             return text;
         }
 
-        /// @brief Returns the header that registers the image @p definition defines.
-        std::string registering_header(std::string_view definition, std::string_view size)
+        /// @brief The bytes before an image in its section, of which the first eight are its size.
+        constexpr std::size_t K_SECTION_HEAD = DeviceImage::K_IMAGE_ALIGNMENT;
+
+        /// @brief Returns the header that registers the image @p definition defines, whose first
+        /// byte and size are the expressions @p bytes and @p size.
+        std::string registering_header(std::string_view definition, std::string_view bytes,
+                                       std::string_view size)
         {
             std::string text = "#pragma clang system_header\n"
                                "#include <SushiSYCL/image_registration/image_registration.hpp>\n"
@@ -61,13 +68,57 @@ namespace SushiSYCL::Compiler
             text += "namespace\n"
                     "{\n"
                     "    const SushiSYCL::ImageRegistration sushisycl_image_registration(\n"
-                    "        &SushiSYCL::K_SOURCE_ANCHOR, sushisycl_device_image, ";
+                    "        &SushiSYCL::K_SOURCE_ANCHOR, ";
+            text += bytes;
+            text += ", ";
             text += size;
             text += ");\n"
                     "} // namespace\n";
             return text;
         }
     } // namespace
+
+    std::string reserved_image_header()
+    {
+        const std::string section(K_IMAGE_SECTION);
+        const std::string alignment = std::to_string(DeviceImage::K_IMAGE_ALIGNMENT);
+        const std::string definition =
+            "#if defined(_WIN32)\n"
+            "__asm__(\".section " +
+            section +
+            ",\\\"dr\\\"\");\n"
+            "#else\n"
+            "__asm__(\".section " +
+            section +
+            ",\\\"a\\\",@progbits\");\n"
+            "#endif\n"
+            "__asm__(R\"sushisycl(\n"
+            ".balign " +
+            alignment + "\nsushisycl_device_image:\n.zero " + std::to_string(K_SECTION_HEAD) +
+            "\n.text\n)sushisycl\");\n"
+            "extern \"C\" __attribute__((visibility(\"hidden\")))\n"
+            "const unsigned long long sushisycl_device_image[]\n"
+            "    __asm__(\"sushisycl_device_image\");\n";
+        return registering_header(
+            definition,
+            "reinterpret_cast<const unsigned char*>(sushisycl_device_image) + " +
+                std::to_string(K_SECTION_HEAD),
+            "sushisycl_device_image[0]");
+    }
+
+    std::string image_section(std::string_view image)
+    {
+        constexpr unsigned int K_BITS_PER_BYTE = 8;
+        std::string contents(K_SECTION_HEAD, '\0');
+        contents.reserve(contents.size() + image.size());
+        for (std::size_t byte = 0; byte < sizeof(std::uint64_t); ++byte)
+        {
+            contents[byte] =
+                static_cast<char>(std::uint64_t{image.size()} >> (byte * K_BITS_PER_BYTE));
+        }
+        contents += image;
+        return contents;
+    }
 
     std::string assembled_image_header(std::string_view image_path, std::size_t image_size)
     {
@@ -86,7 +137,8 @@ namespace SushiSYCL::Compiler
                       "extern \"C\" __attribute__((visibility(\"hidden\")))\n"
                       "const unsigned char sushisycl_device_image[]\n"
                       "    __asm__(\"sushisycl_device_image\");\n";
-        return registering_header(definition, std::to_string(image_size));
+        return registering_header(definition, "sushisycl_device_image",
+                                  std::to_string(image_size));
     }
 
     std::string embedded_image_header(std::string_view image_name)
@@ -100,6 +152,7 @@ namespace SushiSYCL::Compiler
         definition += "\"\n"
                       "    };\n"
                       "} // namespace\n";
-        return registering_header(definition, "sizeof(sushisycl_device_image)");
+        return registering_header(definition, "sushisycl_device_image",
+                                  "sizeof(sushisycl_device_image)");
     }
 } // namespace SushiSYCL::Compiler

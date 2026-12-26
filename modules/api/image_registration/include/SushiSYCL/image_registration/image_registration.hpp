@@ -46,7 +46,7 @@ namespace SushiSYCL
     {
         public:
             /**
-             * @brief Gives the runtime the @p size bytes at @p bytes.
+             * @brief Gives the runtime the @p size bytes at @p bytes, or nothing when there are none.
              *
              * @param source The address of the source's `K_SOURCE_ANCHOR`.
              */
@@ -63,6 +63,6 @@ namespace SushiSYCL
             SUSHISYCL_API ~ImageRegistration();
 
         private:
-            const unsigned char* bytes_;
+            const unsigned char* bytes_; /**< Is null when the runtime got nothing. */
     };
 } // namespace SushiSYCL

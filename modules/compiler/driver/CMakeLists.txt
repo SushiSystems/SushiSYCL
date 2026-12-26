@@ -6,16 +6,20 @@
 sushisycl_add_module(
     NAME driver TIER compiler INTERNAL
     SOURCES
+        coff_section.cpp
         compile_driver.cpp
         dependency_file.cpp
         device_pipeline.cpp
         device_tool.cpp
         driver_settings.cpp
+        elf_section.cpp
         front_end.cpp
         front_end_jobs.cpp
         host_job.cpp
         integration_header.cpp
         launch_line.cpp
+        object_host_pass.cpp
+        object_section.cpp
         response_file.cpp
         sycl_options.cpp
         system_file_store.cpp

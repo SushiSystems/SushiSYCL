@@ -68,6 +68,23 @@ TEST_F(Medium_SystemFileStore, ReadsEveryByteItWrote)
     EXPECT_EQ(store_.read(folder_ + "/inner/x"), bytes);
 }
 
+TEST_F(Medium_SystemFileStore, MovesAFileOverAnother)
+{
+    ASSERT_TRUE(store_.create_folder(folder_));
+    ASSERT_TRUE(store_.write(folder_ + "/from", "new"));
+    ASSERT_TRUE(store_.write(folder_ + "/to", "old"));
+
+    EXPECT_TRUE(store_.move(folder_ + "/from", folder_ + "/to"));
+    EXPECT_EQ(store_.read(folder_ + "/to"), "new");
+    EXPECT_EQ(store_.read(folder_ + "/from"), std::nullopt);
+}
+
+TEST_F(Medium_SystemFileStore, SaysThatAMissingFileWasNotMoved)
+{
+    ASSERT_TRUE(store_.create_folder(folder_));
+    EXPECT_FALSE(store_.move(folder_ + "/no-such-file", folder_ + "/to"));
+}
+
 TEST_F(Medium_SystemFileStore, EmptiesAFolderThatIsAlreadyThere)
 {
     ASSERT_TRUE(store_.create_folder(folder_));

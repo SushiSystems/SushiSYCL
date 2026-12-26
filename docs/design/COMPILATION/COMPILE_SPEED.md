@@ -95,8 +95,7 @@ the longest 2 s. So a one-file edit in the library costs DPC++ that device link 
 
 `test_graph.cpp` costs 14.6 s for `host` alone and 25.5 s for `nvidia_gpu_sm_86` alone, which holds
 a host pass too, and the elapsed time was 1 s above that. The host pass and the GPU's are
-about equal and run one after the other, so passes that overlap would save close to half of a
-one-file rebuild there.
+about equal, and in this measurement they ran one after the other.
 
 ### SushiSYCL's own kernel tests, built by CMake
 
@@ -165,11 +164,20 @@ interface of SushiRuntime, takes 6 s and 62 MB once. `gemv.cpp` then takes 6.6 t
 
 ## Rulings
 
-**The assembler places the image, and the compiler never reads it.** `#embed` costs the front end
-about 55 bytes of memory for each byte of the image: 20 MB took 0.7 s and 1.1 GB. An `.incbin` in
-the integration header takes 0.08 s and 57 MB for the same bytes. The image keeps `#embed` where the
-driver ends before the code is assembled, since the file would be gone: `-S`, `-emit-llvm` and
-bitcode for a link-time optimisation.
+**The host pass runs beside the device passes.** It needs nothing of theirs but the image, so the
+object reserves a section and the driver fills it when both halves are done. An edit of one source
+then costs the longer half: `gemv.cpp` without a precompiled header takes 5.6 s (5.3–5.7) where it
+took 10.6 s (10.0–11.7), medians of five runs taken in turn with the clang 23 nightly. The host pass
+writes its messages to a file and the driver prints them after those of the device
+pass, so they never mix. The build gate of sushicore measures a compile step with every program it
+starts, on Windows the memory all of them hold at once, so it needs no word of the overlap.
+
+**The compiler never reads the image.** `#embed` costs the front end about 55 bytes of memory for
+each byte of the image: 20 MB took 0.7 s and 1.1 GB. `fill_section()` appends the bytes to the
+finished object instead. A line that also links has no object to finish; its integration header
+places the image with `.incbin`, which takes 0.08 s and 57 MB for the same bytes. The image keeps
+`#embed` where the driver ends before the code is assembled, since the file would be gone: `-S`,
+`-emit-llvm` and bitcode for a link-time optimisation.
 
 **The device pass reads no vector intrinsics on Windows that the source did not ask for.** The C
 runtime's `<wchar.h>` includes `<intrin.h>`, which brings every x86 vector intrinsic up to AVX-512.
@@ -248,7 +256,7 @@ one source and links host objects (COMPILATION, Solution).
 
 ## Decided by measurement
 
-COMPILATION phase 8 measures three more changes on sushiblas's SYCL sources, and each is kept only
+COMPILATION phase 8 measures these changes on sushiblas's SYCL sources, and each is kept only
 if a full build or a one-file rebuild gets faster by more than the spread of the runs.
 
 - **The driver's `<wchar.h>` in the host pass.** It would take the vector intrinsics out of a source
@@ -258,10 +266,6 @@ if a full build or a one-file rebuild gets faster by more than the spread of the
   last ones in the build directory under the SHA-256 of the PTX, the `ptxas` version and its
   options. An edit to host code alone would then skip `ptxas`. With line tables in the PTX, an added
   line changes the key, so a Debug build gains less.
-- **Running the passes at the same time.** The host pass waits for the device passes because its
-  assembler places their image. If `llvm-objcopy` put the image into a section of the finished object,
-  the passes could overlap and a one-file rebuild would take the longest of them: 66 s in place of
-  90 s for sushiblas's `run_product_f32.cpp`.
-  The device passes of several targets depend on nothing of each other and overlap in any case. A
-  full build has a source per core anyway and gains little, and each compile step holds more memory
-  at once, which the build gate has to be told (Open question 2).
+- **Running the device passes of several GPUs at the same time.** They depend on nothing of each
+  other. A full build has a source per core anyway and gains little, and each compile step holds more
+  memory at once (Open question 2).

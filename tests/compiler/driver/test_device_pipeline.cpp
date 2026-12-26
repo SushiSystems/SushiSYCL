@@ -32,6 +32,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <iterator>
 #include <span>
 #include <string>
 #include <string_view>
@@ -44,6 +46,7 @@
 
 #include "../memory_files.hpp"
 #include "../scripted_runner.hpp"
+#include "minimal_objects.hpp"
 
 using namespace SushiSYCL::Compiler;
 
@@ -126,8 +129,23 @@ class Small_DevicePipeline : public testing::Test
                 .compile(arguments, {{"listed", &target_}}, {"A_MACRO"}, has_line_tables);
         }
 
+        /// @brief Returns the device passes that ran, in order.
+        std::vector<Command> device_passes() const
+        {
+            std::vector<Command> passes;
+            std::ranges::copy_if(runner_.commands, std::back_inserter(passes), is_device_pass);
+            return passes;
+        }
+
+        /// @brief Returns the image the object at `a.o` holds behind the image's size.
+        std::string image_of_object()
+        {
+            object_.bytes = files_.text("a.o");
+            return object_.bytes.empty() ? "" : object_.contents().substr(16);
+        }
+
         /// @brief Does what the front end does: the device pass lists the kernel, the host pass
-        /// reads the integration header and writes its dependencies.
+        /// reads the integration header and writes its object and its dependencies.
         ProcessOutcome answer(const Command& command)
         {
             if (is_device_pass(command))
@@ -136,16 +154,22 @@ class Small_DevicePipeline : public testing::Test
                 files_.files[value_after(command, "-dependency-file")] = "a.o: a.cpp gpu.hpp\n";
                 return {device_exit_code_, {}};
             }
+            if (has_argument(command, "-###"))
+            {
+                return {0, {}};
+            }
             header_ = files_.text(value_after(command, "-include"));
-            image_ = files_.text("a.o.sushisycl/device.image");
+            files_.files[value_after(command, "-o")] = minimal_elf().bytes;
+            files_.files["a.o.sushisycl/host.txt"] = "a.cpp:1: warning\n";
             files_.files["a.d"] = "a.o: a.cpp a.o.sushisycl/integration.hpp\n";
-            return {0, {}};
+            return {host_exit_code_, {}};
         }
 
         std::string kernel_ = "fill"; /**< The kernel of the source; empty for none. */
         int device_exit_code_ = 0;    /**< What the device pass ends with. */
+        int host_exit_code_ = 0;      /**< What the host pass ends with. */
         std::string header_;          /**< The integration header the host pass read. */
-        std::string image_;           /**< The image that lay beside it. */
+        MinimalObject object_ = minimal_elf(); /**< The form of every object of the host pass. */
         MemoryFiles files_;           /**< The files of the compile. */
         ListedTarget target_;         /**< The one GPU target. */
         FrontEnd front_end_{"clang++"};
@@ -155,22 +179,67 @@ class Small_DevicePipeline : public testing::Test
                                }};
 };
 
-TEST_F(Small_DevicePipeline, EmbedsTheCodeOfTheDevicePassInTheHostPass)
+TEST_F(Small_DevicePipeline, PutsTheCodeOfTheDevicePassIntoTheObject)
 {
     const CompileOutcome outcome = compile();
 
     EXPECT_EQ(outcome.exit_code, 0);
     EXPECT_EQ(outcome.problem, "");
-    ASSERT_EQ(runner_.commands.size(), 2U);
-    EXPECT_TRUE(is_device_pass(runner_.commands[0]));
-    EXPECT_FALSE(is_device_pass(runner_.commands[1]));
-    EXPECT_NE(header_.find(".incbin \"a.o.sushisycl/device.image\""), std::string::npos);
 
-    const auto read = SushiSYCL::DeviceImage::read_image(std::as_bytes(std::span(image_)));
+    const std::string image = image_of_object();
+    const auto read = SushiSYCL::DeviceImage::read_image(std::as_bytes(std::span(image)));
     ASSERT_EQ(read.status, SushiSYCL::DeviceImage::ImageReadStatus::Ok);
     ASSERT_EQ(read.image.targets.size(), 1U);
     EXPECT_EQ(read.image.targets[0].name, "listed");
     EXPECT_EQ(read.image.targets[0].kernel_names, std::vector<std::string_view>{"fill"});
+}
+
+TEST_F(Small_DevicePipeline, StartsTheHostPassBeforeTheDevicePass)
+{
+    (void)compile();
+
+    ASSERT_EQ(runner_.commands.size(), 2U);
+    EXPECT_TRUE(has_argument(runner_.commands[0], "-fsycl-is-host"));
+    EXPECT_TRUE(is_device_pass(runner_.commands[1]));
+}
+
+TEST_F(Small_DevicePipeline, WritesTheObjectWhenBothPassesAreDone)
+{
+    (void)compile();
+
+    EXPECT_EQ(value_after(runner_.commands[0], "-o"), "a.o.sushisycl/host.o");
+    EXPECT_FALSE(files_.files.contains("a.o.sushisycl/host.o"));
+}
+
+TEST_F(Small_DevicePipeline, HandsOnWhatTheHostPassWrote)
+{
+    EXPECT_EQ(compile().messages, "a.cpp:1: warning\n");
+    EXPECT_EQ(runner_.errors_paths, std::vector<std::string>{"a.o.sushisycl/host.txt"});
+}
+
+TEST_F(Small_DevicePipeline, WritesNoObjectAfterAFailedHostPass)
+{
+    host_exit_code_ = 3;
+    const CompileOutcome outcome = compile();
+
+    EXPECT_EQ(outcome.exit_code, 3);
+    EXPECT_EQ(outcome.messages, "a.cpp:1: warning\n");
+    EXPECT_FALSE(files_.files.contains("a.o"));
+}
+
+TEST_F(Small_DevicePipeline, RunsTheUsersLineAfterTheDevicePassWhenClangsDriverHasMoreToDo)
+{
+    const std::vector<std::vector<std::string>> lines{
+        {"a.cpp"}, {"-c", "a.cpp", "-save-temps=obj"}, {"-c", "a.cpp", "-MJ", "a.json"}};
+    for (const std::vector<std::string>& line : lines)
+    {
+        runner_.commands.clear();
+        EXPECT_EQ(compile(line).exit_code, 0);
+        ASSERT_EQ(runner_.commands.size(), 2U) << line.back();
+        EXPECT_TRUE(is_device_pass(runner_.commands[0])) << line.back();
+        EXPECT_FALSE(has_argument(runner_.commands[1], "-cc1")) << line.back();
+        EXPECT_NE(header_.find(".incbin \"a.o.sushisycl/device.image\""), std::string::npos);
+    }
 }
 
 TEST_F(Small_DevicePipeline, KeepsTheImageInCodeThatIsAssembledAfterTheFolderIsGone)
@@ -189,8 +258,8 @@ TEST_F(Small_DevicePipeline, WritesLineTablesForADeviceOnlyWhenAsked)
     (void)compile();
     (void)compile({"-c", "a.cpp"}, true);
 
-    EXPECT_TRUE(has_argument(runner_.commands[0], "-no-lines"));
-    EXPECT_TRUE(has_argument(runner_.commands[2], "-lines"));
+    EXPECT_TRUE(has_argument(device_passes()[0], "-no-lines"));
+    EXPECT_TRUE(has_argument(device_passes()[1], "-lines"));
 }
 
 TEST_F(Small_DevicePipeline, DeletesTheFolderOfTheCompile)
@@ -212,14 +281,18 @@ TEST_F(Small_DevicePipeline, EmbedsNothingForASourceWithoutAKernelAndSaysSo)
 
     EXPECT_EQ(outcome.exit_code, 0);
     EXPECT_NE(outcome.note.find("'a.cpp' holds no kernel"), std::string::npos);
-    EXPECT_FALSE(has_argument(runner_.commands.back(), "-include"));
+    EXPECT_EQ(files_.text("a.o"), minimal_elf().bytes);
 }
 
 TEST_F(Small_DevicePipeline, EndsWithTheExitCodeOfAFailedDevicePass)
 {
     device_exit_code_ = 5;
-    EXPECT_EQ(compile().exit_code, 5);
-    EXPECT_EQ(runner_.commands.size(), 1U);
+    const CompileOutcome outcome = compile();
+
+    EXPECT_EQ(outcome.exit_code, 5);
+    EXPECT_EQ(outcome.messages, "");
+    EXPECT_EQ(runner_.ended, 1);
+    EXPECT_FALSE(files_.files.contains("a.o"));
 }
 
 TEST_F(Small_DevicePipeline, StartsNoPassForATargetWithoutItsTools)
@@ -238,15 +311,15 @@ TEST_F(Small_DevicePipeline, FusesMultipliesAndAddsUnlessTheLineSaysHow)
     (void)compile();
     (void)compile({"-c", "a.cpp", "-ffp-contract=on"});
 
-    EXPECT_TRUE(has_argument(runner_.commands[0], "-ffp-contract=fast"));
-    EXPECT_TRUE(has_argument(runner_.commands[2], "-ffp-contract=on"));
+    EXPECT_TRUE(has_argument(device_passes()[0], "-ffp-contract=fast"));
+    EXPECT_TRUE(has_argument(device_passes()[1], "-ffp-contract=on"));
 }
 
 TEST_F(Small_DevicePipeline, ReadsAPrecompiledHeaderOfItsOwn)
 {
     set_job(R"("-emit-obj" "-include-pch" "all.pch" "-o" "a.o")");
     (void)compile();
-    EXPECT_EQ(value_after(runner_.commands[0], "-include-pch"), "all.pch.listed");
+    EXPECT_EQ(value_after(device_passes()[0], "-include-pch"), "all.pch.listed");
 }
 
 TEST_F(Small_DevicePipeline, WritesAPrecompiledHeaderPerPass)

@@ -46,8 +46,12 @@ namespace SushiSYCL
 
     ImageRegistration::ImageRegistration(const void* source, const unsigned char* bytes,
                                          std::size_t size) noexcept
-        : bytes_(bytes)
+        : bytes_(size == 0 ? nullptr : bytes)
     {
+        if (bytes_ == nullptr)
+        {
+            return;
+        }
         const Status status =
             Api::at_boundary("the registration of a device image",
                              [&]
@@ -67,6 +71,10 @@ namespace SushiSYCL
 
     ImageRegistration::~ImageRegistration()
     {
+        if (bytes_ == nullptr)
+        {
+            return;
+        }
         static_cast<void>(Api::at_boundary("the removal of a device image",
                                            [this]
                                            {

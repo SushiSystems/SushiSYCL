@@ -92,6 +92,15 @@ namespace SushiSYCL::Compiler
             [[nodiscard]] Command host_pass(const std::vector<std::string>& arguments,
                                             const HostPassOptions& options) const;
 
+            /**
+             * @brief Returns the command that compiles that half as one job of the front end.
+             * @param job The arguments of the host's job, as `front_end_jobs` returns them.
+             * @param output Where the object goes in place of the job's own path.
+             */
+            [[nodiscard]] Command host_job(const std::vector<std::string>& job,
+                                           const std::string& output,
+                                           const HostPassOptions& options) const;
+
         private:
             std::string program_;        /**< The clang++ to start. */
             std::string device_headers_; /**< The headers a device pass finds before others. */

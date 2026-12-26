@@ -36,8 +36,19 @@
 
 namespace SushiSYCL::Compiler
 {
+    /// @brief Names the section of an object that holds the image of its source.
+    inline constexpr std::string_view K_IMAGE_SECTION = ".syimage";
+
+    /// @brief Returns the header of a host pass that runs before the image is known.
+    ///
+    /// The object gets the section `K_IMAGE_SECTION`, which says that it holds no image.
+    [[nodiscard]] std::string reserved_image_header();
+
+    /// @brief Returns the contents of that section for an object with the image @p image.
+    [[nodiscard]] std::string image_section(std::string_view image);
+
     /**
-     * @brief Returns the header of a host pass that writes an object.
+     * @brief Returns the header of a host pass that writes an object after the image.
      *
      * The assembler copies the image into the object, so the front end holds none of its bytes.
      * @param image_path The image's file as a program in the front end's folder names it.

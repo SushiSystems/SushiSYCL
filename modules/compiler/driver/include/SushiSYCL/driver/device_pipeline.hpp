@@ -31,8 +31,10 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include <SushiSYCL/device_image/image_writer.hpp>
 #include <SushiSYCL/driver/compile_outcome.hpp>
 
 namespace SushiSYCL::Compiler
@@ -53,7 +55,8 @@ namespace SushiSYCL::Compiler
             const DeviceTarget* target; /**< The target that claims the name. */
     };
 
-    /// @brief Runs a pass per device, embeds what they made and runs the host pass.
+    /// @brief Runs a pass per device and the host pass, and puts what the devices got into the
+    /// host's output.
     class DevicePipeline final
     {
         public:
@@ -80,7 +83,8 @@ namespace SushiSYCL::Compiler
             {
                     const std::vector<std::string>& arguments; /**< The user's line. */
                     const std::vector<LineTarget>& targets;    /**< The targets it names. */
-                    const HostJob& job;                        /**< The host's job. */
+                    const std::vector<std::string>& job_arguments; /**< The host's job. */
+                    const HostJob& job; /**< The host's job, split into its parts. */
                     std::string contraction; /**< The mode of `-ffp-contract` on the devices. */
                     bool has_line_tables;    /**< Says whether device code maps to its source. */
             };
@@ -91,23 +95,35 @@ namespace SushiSYCL::Compiler
 
             /// @brief Compiles a source to an object that holds its device code.
             [[nodiscard]] CompileOutcome compile_object(const Line& line,
-                                                        HostPassOptions host) const;
+                                                        const HostPassOptions& host) const;
 
-            /// @brief Runs the pass and the tools of @p target and stores the code in @p compiled.
+            /// @brief Returns whether the host's job alone makes all the line asks for, so that it
+            /// can run beside the device passes.
+            [[nodiscard]] static bool is_one_job(const Line& line);
+
+            /// @brief Returns why a target of the line has no device pass, or an empty text.
+            [[nodiscard]] static std::string missing_tools(const Line& line);
+
+            /// @brief Runs the pass and the tools of @p target, if it has any, and adds its code to
+            /// @p compiled when that holds a kernel.
             [[nodiscard]] CompileOutcome compile_target(const Line& line, const LineTarget& target,
                                                         const TemporaryFiles& folder,
-                                                        CompiledTarget& compiled) const;
+                                                        std::vector<CompiledTarget>& compiled) const;
 
-            /// @brief Writes the image of @p compiled and the header at @p header that puts it in
-            /// the output of the host pass, which is an object when @p writes_object says so.
-            [[nodiscard]] CompileOutcome
-            write_integration(const std::vector<CompiledTarget>& compiled,
-                              const TemporaryFiles& folder, bool writes_object,
-                              const std::string& header) const;
+            /// @brief Returns the image of @p compiled, which has no bytes without a kernel.
+            [[nodiscard]] static DeviceImage::ImageWriteResult
+            write_image_of(const std::vector<CompiledTarget>& compiled);
 
-            /// @brief Adds the files the device passes read to the line's dependency file.
-            [[nodiscard]] CompileOutcome merge_dependency_files(const Line& line,
-                                                                const TemporaryFiles& folder) const;
+            /// @brief Runs the user's own line as the host pass, which puts @p image into its output.
+            [[nodiscard]] CompileOutcome run_host_pass(const Line& line,
+                                                       const TemporaryFiles& folder,
+                                                       HostPassOptions host,
+                                                       std::string_view image) const;
+
+            /// @brief Adds the files the device passes read to the line's dependency file and returns
+            /// why it could not.
+            [[nodiscard]] std::string merge_dependency_files(const Line& line,
+                                                             const TemporaryFiles& folder) const;
 
             /// @brief Runs @p command and returns its exit code, or why it did not start.
             [[nodiscard]] CompileOutcome run(const Command& command) const;

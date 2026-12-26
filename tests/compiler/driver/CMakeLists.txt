@@ -27,10 +27,13 @@ sushisycl_add_module_tests(
         test_host_job.cpp
         test_integration_header.cpp
         test_launch_line.cpp
+        test_object_host_pass.cpp
+        test_object_section.cpp
         test_response_file.cpp
         test_sycl_options.cpp
         test_system_file_store.cpp
         test_system_process_runner/test_arguments.cpp
+        test_system_process_runner/test_running_program.cpp
         test_system_process_runner/test_signals_linux.cpp
         test_temporary_files.cpp)
 

@@ -188,29 +188,35 @@ for the other two vendors; the plugins are in BACKENDS and the primitives in DEV
    forms the device loads: `ptxas` writes a cubin beside the PTX, AMD's clang and `ld.lld` write a
    code object, `llvm-spirv` writes SPIR-V. NVIDIA's names are read from the PTX, so a source
    without a kernel starts no `ptxas`.
-5. **Image.** If no target produced a kernel, the driver skips the image, prints one line that says
-   so and goes to the host pass. Otherwise the `device_image` writer packs, per target, the names
-   and the forms.
-6. **Integration header.** `a.o.sushisycl/integration.hpp` places the image with `.incbin`, or with
-   `#embed` when the line writes no object (page COMPILE_SPEED), and defines an `ImageRegistration`
-   (`modules/api/image_registration/`), which hands the bytes and the address of `K_SOURCE_ANCHOR`
-   to the runtime.
-7. **Host pass.** The user's own line without its SYCL options, plus `-Xclang -fsycl-is-host` and
-   `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target. A probe showed that clang's driver then
-   writes the `-cc1` line of step 2 with those two flags and nothing else changed, so precompiled
-   headers, preprocessing and linking work as in any compile. With an image it also gets the
-   integration header through `-include`. It defines no `__SUSHISYCL_TARGET_HEADER__`: the computed
+5. **Image.** The `device_image` writer packs, per target, the names and the forms. If no target
+   produced a kernel there is no image, and the driver prints one line that says so.
+6. **Host pass, beside steps 3 to 5.** The `-cc1` line of step 2, plus `-fsycl-is-host`,
+   `-D__SUSHISYCL_HOST_TARGET__` when `host` is a target, and the integration header
+   `a.o.sushisycl/integration.hpp` through `-include`. The header reserves the section `.syimage` for
+   the image and defines an `ImageRegistration` (`modules/api/image_registration/`), which hands the
+   bytes and the address of `K_SOURCE_ANCHOR` to the runtime. The pass starts first and writes its
+   object and its messages into the folder of the compile. A device pass that fails ends it, and
+   the user reads that pass's errors alone. It defines no `__SUSHISYCL_TARGET_HEADER__`: the computed
    include falls back to the host target's header, which a source compiled without `-fsycl` needs as
-   well, because kernel bodies are parsed there even when no host invoker is instantiated. It writes
-   `a.o` and the user's dependency file. The driver then adds what the device passes read to that
-   file, lists each path once and leaves out its own temporary files, so that Ninja sees edits to
-   headers only a device reads.
+   well, because kernel bodies are parsed there even when no host invoker is instantiated.
+7. **The object.** `fill_section()` appends the image to the finished object and points the section
+   at it, in ELF and in COFF, and the driver moves the object to `a.o` in one step, so no `a.o`
+   without its device code is ever there. The driver then adds what the device passes read to the
+   user's dependency file, lists each path once and leaves out its own temporary files, so that Ninja
+   sees edits to headers only a device reads.
+
+The image has to be known before the host pass where that pass makes more than one object: a line
+that also links, one that writes assembly or LLVM code, and one with `-save-temps`, `-MJ` or
+`-fproc-stat-report`, whose files clang's driver writes. The user's own line then runs after the
+device passes, with `-Xclang -fsycl-is-host`. A probe showed that clang's driver writes the `-cc1`
+line of step 2 for it with the added flags and nothing else changed. Its integration header places
+the image with `.incbin`, or with `#embed` when the line writes no object (page COMPILE_SPEED).
 
 A line that preprocesses runs the host pass alone. A line that checks the syntax or writes a
 precompiled header runs every pass and no vendor's tool.
 
-Intermediate files go in `<object>.sushisycl/` and are deleted after the host pass unless
-`-save-temps` is given. Windows starts no program with a line over 32,766 characters, so the
+Intermediate files go in `<object>.sushisycl/` and are deleted at the end unless `-save-temps` is
+given. Windows starts no program with a line over 32,766 characters, so the
 runner's Windows adapter then passes the arguments through a file of its own in the temporary
 folder, as clang's driver does.
 
@@ -359,9 +365,9 @@ SushiSYCL takes at most as long as on intel-llvm.
 
 1. When does SushiSYCL move to an upstream clang release? It needs a supported way to declare
    work-group local memory in a kernel; a test of LLVM 23.1 settles whether it already has one.
-2. Does the build gate admit a compile step that runs two passes at once? The step's peak memory
-   grows with the passes it overlaps, and sushicore's gate reserves one measured peak per step.
-   Phase 8 measures it if the passes overlap (page COMPILE_SPEED).
+2. Do the device passes of several GPUs run at the same time too? They depend on nothing of each
+   other. The kernel tests for three GPUs and the host, with the memory of a step beside the time of
+   the build, decide it (page COMPILE_SPEED).
 3. Should the CMake package use CMake 4.5's SYCL language once it leaves experimental status?
 4. Does a compiler in the running program, in the manner of AdaptiveCpp SSCP, get a phase? Page
    PORTABLE_CODE proposes a list of portable targets first and a plugin only after phase 10.

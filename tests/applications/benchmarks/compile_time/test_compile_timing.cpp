@@ -78,6 +78,12 @@ namespace CompileTimeBenchmark::Testing
                     return {run(command), ""};
                 }
 
+                SushiSYCL::Compiler::StartedRun start(const SushiSYCL::Compiler::Command&,
+                                                      const std::string&) override
+                {
+                    return {nullptr, "this runner starts nothing beside the test"};
+                }
+
                 std::vector<std::string> programs; /**< Are the started programs, in order. */
 
             private:

@@ -5,10 +5,14 @@
 - `test_launch_line.cpp`, `test_sycl_options.cpp`, `test_response_file.cpp`, `test_front_end.cpp`: the
   parts of a line. The quoting rows were checked against clang 23 reading the same files.
 - `test_system_process_runner/`: real processes. `test_arguments.cpp` starts `sy_argument_writer` and
-  compares what it received, a line of over 40,000 characters included; `test_signals_linux.cpp` ends a
-  shell with a signal.
+  compares what it received, a line of over 40,000 characters included; `test_running_program.cpp`
+  starts it beside the test and ends it; `test_signals_linux.cpp` ends a shell with a signal.
 - `test_device_pipeline.cpp`: the commands a line with GPU targets starts, in order, and the files it
   leaves, over a scripted runner and files in memory.
+- `test_object_host_pass.cpp`: the object, the image in it and the messages of a host pass that runs
+  beside the device passes.
+- `test_object_section.cpp`: a section filled in objects built field by field, an ELF one and COFF ones
+  with the short and the long header.
 - `test_front_end_jobs.cpp`, `test_host_job.cpp`: the lines clang prints with `-###`, recorded from
   clang 23.
 - `test_dependency_file.cpp`, `test_integration_header.cpp`, `test_temporary_files.cpp`,
@@ -23,4 +27,5 @@
 | Helper | Holds |
 | --- | --- |
 | `argument_writer.hpp` | The program `sy_argument_writer`, which writes its arguments to a file, with an entry point per platform |
+| `minimal_objects.hpp` | The smallest ELF and COFF objects with a section for an image |
 | `../scripted_runner.hpp`, `../memory_files.hpp` | A runner that answers from a list and files in memory, which the tests of the targets share |

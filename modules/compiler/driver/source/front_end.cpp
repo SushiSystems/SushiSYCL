@@ -48,6 +48,27 @@ namespace SushiSYCL::Compiler
         {
             line.insert(line.end(), more.begin(), more.end());
         }
+
+        /// @brief Returns what @p options adds to the user's own arguments.
+        std::vector<std::string> added_arguments(const HostPassOptions& options)
+        {
+            std::vector<std::string> added;
+            for (const std::string& macro : options.macros)
+            {
+                added.push_back("-D" + macro);
+            }
+            if (options.has_device_pass)
+            {
+                // The device pass honours an attribute the host pass ignores, so the layouts differ.
+                added.emplace_back("-Werror=ignored-attributes");
+                added.emplace_back("-fpch-instantiate-templates");
+            }
+            if (!options.integration_header.empty())
+            {
+                added.insert(added.end(), {"-include", options.integration_header});
+            }
+            return added;
+        }
     } // namespace
 
     FrontEnd::FrontEnd(std::string program, std::string device_headers)
@@ -131,22 +152,23 @@ namespace SushiSYCL::Compiler
                                 const HostPassOptions& options) const
     {
         Command command{program_, {"-Xclang", "-fsycl-is-host"}, true};
+        append(command.arguments, added_arguments(options));
+        append(command.arguments, arguments);
+        return command;
+    }
+
+    Command FrontEnd::host_job(const std::vector<std::string>& job, const std::string& output,
+                               const HostPassOptions& options) const
+    {
+        Command command{program_, {"-cc1", "-fsycl-is-host"}, true};
         std::vector<std::string>& line = command.arguments;
-        for (const std::string& macro : options.macros)
+        append(line, added_arguments(options));
+        append(line, job);
+        const auto option = std::ranges::find(line, "-o");
+        if (option != line.end() && std::next(option) != line.end())
         {
-            line.push_back("-D" + macro);
+            *std::next(option) = output;
         }
-        if (options.has_device_pass)
-        {
-            // The device pass honours an attribute the host pass ignores, so the layouts differ.
-            line.emplace_back("-Werror=ignored-attributes");
-            line.emplace_back("-fpch-instantiate-templates");
-        }
-        if (!options.integration_header.empty())
-        {
-            line.insert(line.end(), {"-include", options.integration_header});
-        }
-        append(line, arguments);
         return command;
     }
 } // namespace SushiSYCL::Compiler

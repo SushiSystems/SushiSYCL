@@ -67,6 +67,16 @@ TEST(Small_ImageRegistration, TakesAnImageWithoutALogLine)
     EXPECT_TRUE(capture.records().empty());
 }
 
+TEST(Small_ImageRegistration, TakesASourceWithoutAnImageWithoutALogLine)
+{
+    const SushiLog::LogCapture capture;
+    constexpr unsigned char K_NO_IMAGE[1] = {};
+    {
+        const ImageRegistration registration(&K_SOURCE, K_NO_IMAGE, 0);
+    }
+    EXPECT_TRUE(capture.records().empty());
+}
+
 TEST(Small_ImageRegistration, LogsAnImageTheRuntimeCannotRead)
 {
     const SushiLog::LogCapture capture;

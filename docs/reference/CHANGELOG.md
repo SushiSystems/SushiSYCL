@@ -5,7 +5,8 @@
 - 2026-12-26 — cli: Raised sushicore to 0.29.4, whose gate and target give SushiSYCL's kernels a memory gate and a shared header (`cli/pyproject.toml`).
 - 2026-12-26 — events: Fixed two events without a command comparing equal when neither was a copy of the other (`ended_event_number.hpp`).
 - 2026-12-26 — driver: Changed `-g` to write no line tables into device code, which made it three times as large; `-fsycl-device-line-tables` asks for them (`modules/compiler/driver/`).
-- 2026-12-26 — driver: Changed the image of a source to be placed by the assembler; the host pass of a large one took 8.4 GB of memory and takes 1.4 GB (`modules/compiler/driver/`).
+- 2026-12-26 — driver: Changed the host pass of a source to run beside its device passes (`object_host_pass.hpp`).
+- 2026-12-26 — driver: Changed the image of a source to be written into its finished object; the host pass of a large one took 8.4 GB of memory and takes 1.4 GB (`object_section.hpp`).
 - 2026-12-26 — kernel_entry: Changed every launch to run the kernel's body in its entry point, where large kernels stood behind a call with their captures in memory (`call_kernel.hpp`).
 - 2026-12-26 — kernel_entry: Fixed the kernel of a range, whose body the compiler generated twice (`range_item.hpp`).
 - 2026-12-26 — driver: Fixed kernels in a folder with a long path on Windows, where `ptxas` could not open its files (`system_file_store_windows.cpp`).

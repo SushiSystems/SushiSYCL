@@ -76,6 +76,7 @@ namespace SushiSYCL::Compiler
                                    device_headers_of(program_folder));
 
         const CompileOutcome outcome = driver.run(arguments, settings.front_end);
+        errors << outcome.messages;
         if (!outcome.problem.empty())
         {
             errors << "sushisycl++: error: " << outcome.problem << '\n';

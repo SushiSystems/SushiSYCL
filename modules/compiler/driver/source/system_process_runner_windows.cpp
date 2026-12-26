@@ -36,6 +36,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -222,7 +223,7 @@ namespace SushiSYCL::Compiler
 
         /// @brief Starts @p line, whose program writes its errors to @p errors, and returns an empty
         /// text or why it did not start.
-        std::string start(std::wstring line, HANDLE errors, OwnedHandle& process)
+        std::string spawn(std::wstring line, HANDLE errors, OwnedHandle& process)
         {
             STARTUPINFOW startup{};
             startup.cb = sizeof(startup);
@@ -259,7 +260,7 @@ namespace SushiSYCL::Compiler
         ProcessOutcome run_line(std::wstring line)
         {
             OwnedHandle process;
-            std::string problem = start(std::move(line), GetStdHandle(STD_ERROR_HANDLE), process);
+            std::string problem = spawn(std::move(line), GetStdHandle(STD_ERROR_HANDLE), process);
             return problem.empty() ? wait_for(process) : ProcessOutcome{0, std::move(problem)};
         }
 
@@ -274,7 +275,7 @@ namespace SushiSYCL::Compiler
                 return {{0, last_error()}, {}};
             }
             OwnedHandle process;
-            std::string problem = start(std::move(line), writer.get(), process);
+            std::string problem = spawn(std::move(line), writer.get(), process);
             if (!problem.empty())
             {
                 return {{0, std::move(problem)}, {}};
@@ -329,6 +330,65 @@ namespace SushiSYCL::Compiler
                 std::optional<TemporaryFile> file_; /**< Holds the arguments of a long line. */
                 std::string problem_;               /**< Is empty when the line can be started. */
         };
+
+        /// @brief Creates the file at @p path as what a started program writes to.
+        void create_inherited_file(const std::string& path, OwnedHandle& file)
+        {
+            SECURITY_ATTRIBUTES inherited{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+            const HANDLE created =
+                CreateFileW(to_wide(path).c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inherited,
+                            CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+            *file.address() = created == INVALID_HANDLE_VALUE ? nullptr : created;
+        }
+
+        /// @brief Holds a program that runs beside this one.
+        class WindowsProgram final : public RunningProgram
+        {
+            public:
+                /// @brief Writes the line of @p command.
+                explicit WindowsProgram(const Command& command) : line_(command)
+                {
+                }
+
+                WindowsProgram(const WindowsProgram&) = delete;
+                WindowsProgram& operator=(const WindowsProgram&) = delete;
+                WindowsProgram(WindowsProgram&&) = delete;
+                WindowsProgram& operator=(WindowsProgram&&) = delete;
+
+                ~WindowsProgram() override
+                {
+                    if (process_.get() != nullptr)
+                    {
+                        TerminateProcess(process_.get(), 1);
+                        WaitForSingleObject(process_.get(), INFINITE);
+                    }
+                }
+
+                /// @brief Starts the program with the file at @p errors_path as its standard error
+                /// and returns an empty text or why it did not start.
+                [[nodiscard]] std::string spawn_with(const std::string& errors_path)
+                {
+                    if (!line_.problem().empty())
+                    {
+                        return line_.problem();
+                    }
+                    OwnedHandle errors;
+                    create_inherited_file(errors_path, errors);
+                    return errors.get() == nullptr ? last_error()
+                                                   : spawn(line_.text(), errors.get(), process_);
+                }
+
+                ProcessOutcome wait() override
+                {
+                    const ProcessOutcome outcome = wait_for(process_);
+                    process_.close();
+                    return outcome;
+                }
+
+            private:
+                StartLine line_;      /**< Keeps the response file while the program runs. */
+                OwnedHandle process_; /**< Is null when the program was waited for. */
+        };
     } // namespace
 
     ProcessOutcome SystemProcessRunner::run(const Command& command)
@@ -342,6 +402,14 @@ namespace SushiSYCL::Compiler
         const StartLine line(command);
         return line.problem().empty() ? capture_line(line.text())
                                       : CapturedRun{{0, line.problem()}, {}};
+    }
+
+    StartedRun SystemProcessRunner::start(const Command& command, const std::string& errors_path)
+    {
+        auto program = std::make_unique<WindowsProgram>(command);
+        std::string problem = program->spawn_with(errors_path);
+        return problem.empty() ? StartedRun{std::move(program), {}}
+                               : StartedRun{nullptr, std::move(problem)};
     }
 } // namespace SushiSYCL::Compiler
 

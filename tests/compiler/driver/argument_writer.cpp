@@ -30,10 +30,12 @@
 
 #include "argument_writer.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <thread>
 
 #include <SushiSYCL/driver/response_file.hpp>
 #include <SushiSYCL/driver/system_file_store.hpp>
@@ -51,6 +53,11 @@ int write_arguments(const std::vector<std::string>& arguments)
     if (words.size() < 2)
     {
         return 99;
+    }
+    if (words[1] == "late")
+    {
+        std::this_thread::sleep_for(std::chrono::seconds(30));
+        return 0;
     }
     std::ofstream file(std::filesystem::path(std::u8string(words[0].begin(), words[0].end())),
                        std::ios::binary);

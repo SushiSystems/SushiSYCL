@@ -36,6 +36,8 @@
 
 using SushiSYCL::Compiler::assembled_image_header;
 using SushiSYCL::Compiler::embedded_image_header;
+using SushiSYCL::Compiler::image_section;
+using SushiSYCL::Compiler::reserved_image_header;
 
 namespace
 {
@@ -47,6 +49,27 @@ namespace
         EXPECT_NE(text.find("&SushiSYCL::K_SOURCE_ANCHOR"), std::string::npos);
     }
 } // namespace
+
+TEST(Small_IntegrationHeader, ReservesASectionThatSaysItHoldsNoImage)
+{
+    const std::string text = reserved_image_header();
+
+    expect_registration(text);
+    EXPECT_NE(text.find(".section .syimage,"), std::string::npos);
+    EXPECT_NE(text.find("\n.balign 16\nsushisycl_device_image:\n.zero 16\n"), std::string::npos);
+    EXPECT_NE(text.find("sushisycl_device_image) + 16, sushisycl_device_image[0])"),
+              std::string::npos);
+}
+
+TEST(Small_IntegrationHeader, PutsTheSizeOfAnImageBeforeItInItsSection)
+{
+    const std::string image(0x102, 'x');
+    std::string head(16, '\0');
+    head[0] = 2;
+    head[1] = 1;
+
+    EXPECT_EQ(image_section(image), head + image);
+}
 
 TEST(Small_IntegrationHeader, LeavesTheBytesOfAnObjectsImageToTheAssembler)
 {

@@ -34,6 +34,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <SushiSYCL/driver/file_store.hpp>
@@ -51,6 +52,17 @@ class MemoryFiles final : public SushiSYCL::Compiler::FileStore
         bool write(const std::string& path, const std::string& bytes) override
         {
             files[path] = bytes;
+            return true;
+        }
+
+        bool move(const std::string& from, const std::string& to) override
+        {
+            auto file = files.extract(from);
+            if (file.empty())
+            {
+                return false;
+            }
+            files[to] = std::move(file.mapped());
             return true;
         }
 

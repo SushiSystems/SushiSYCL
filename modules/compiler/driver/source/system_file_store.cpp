@@ -62,6 +62,22 @@ namespace SushiSYCL::Compiler
         return !file.fail();
     }
 
+    bool SystemFileStore::move(const std::string& from, const std::string& to)
+    {
+        const std::filesystem::path source = to_path(path_for_tools(from));
+        const std::filesystem::path target = to_path(path_for_tools(to));
+        std::error_code error;
+        std::filesystem::rename(source, target, error);
+        if (!error)
+        {
+            return true;
+        }
+        // A file another program reads can be overwritten where it cannot be replaced.
+        std::filesystem::copy_file(source, target,
+                                   std::filesystem::copy_options::overwrite_existing, error);
+        return !error;
+    }
+
     bool SystemFileStore::create_folder(const std::string& path)
     {
         remove_folder(path);
