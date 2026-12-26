@@ -82,6 +82,13 @@ layout of every structure. Without the header that test compiles to nothing.
 turns the range of a `parallel_for` into `ceil(items / 256)` groups of one dimension, and the entry
 point of the kernel leaves out the items past the end (COMPILATION). All three GPU plugins use it.
 
+**Ruling: 256 work-items a group.** Eight kernels ran twice on the RTX 3080 Ti on 2026-12-26 with
+groups of 32 to 1,024 items: an axpy, a random gather and two exponentials over 2^24 items, a
+stencil and a Mandelbrot set over 2^22, and two sparse products of 2^18 rows. Groups of 128 and of
+256 take the same time within about 2 percent on all eight. Groups of 64 are 3 to 8 percent faster
+on the sparse products and 6 to 10 percent slower on the stencil, the Mandelbrot set and the `float`
+exponential. Groups of 1,024 are 13 to 35 percent slower on those three. No other GPU was measured.
+
 ## Literature review
 
 - **CUDA Driver API** ([NVIDIA](https://docs.nvidia.com/cuda/cuda-driver-api/)). `cuGetProcAddress`
