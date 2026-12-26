@@ -30,8 +30,6 @@
 
 #pragma once
 
-#pragma once
-
 #include <cstdint>
 
 #include <SushiSYCL/kernel_bundles/register_kernel.hpp>
