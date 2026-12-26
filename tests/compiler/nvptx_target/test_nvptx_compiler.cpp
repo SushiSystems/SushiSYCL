@@ -100,6 +100,12 @@ TEST_F(Small_NvptxCompiler, CompilesForTheNamedArchitectureAtFullSpeed)
     EXPECT_TRUE(has_option(options, "tools/nvvm/libdevice/libdevice.10.bc"));
 }
 
+TEST_F(Small_NvptxCompiler, LeavesScalarsUnpacked)
+{
+    EXPECT_FALSE(has_option(NvptxCompiler("tools").pass_options("nvidia_gpu_sm_86", false),
+                            "-vectorize-slp"));
+}
+
 TEST_F(Small_NvptxCompiler, TakesTheFirstPtxVersionThatKnowsANewerArchitecture)
 {
     EXPECT_TRUE(

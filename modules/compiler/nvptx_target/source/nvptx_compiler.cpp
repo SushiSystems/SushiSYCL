@@ -59,7 +59,6 @@ namespace SushiSYCL::Compiler
                              std::string(architecture.ptx_feature),
                              "-O3",
                              "-vectorize-loops",
-                             "-vectorize-slp",
                              "-mrelocation-model",
                              "static",
                              "-mframe-pointer=all",

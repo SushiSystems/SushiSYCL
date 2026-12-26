@@ -164,6 +164,13 @@ interface of SushiRuntime, takes 6 s and 62 MB once. `gemv.cpp` then takes 6.6 t
 
 ## Rulings
 
+**The NVIDIA pass packs no scalars into vectors.** clang's SLP vectoriser joins neighbouring scalar
+operations, and up to `sm_90` an NVIDIA GPU has packed arithmetic for 16-bit numbers alone. Without
+`-vectorize-slp` the PTX of `gemv.cpp`, `trsm.cpp` and `run_product_c128.cpp` is the same to the
+byte. In `run_product_f16.cpp` 14 of 97 kernels lose 630 instructions that only packed and unpacked
+pairs, and no kernel had gained a packed operation. The device pass takes 30.8 s where it took
+33.4 s on `trsm.cpp`, and 18.5 s where it took 21.3 s on `run_product_f16.cpp`.
+
 **The host pass runs beside the device passes.** It needs nothing of theirs but the image, so the
 object reserves a section and the driver fills it when both halves are done. An edit of one source
 then costs the longer half: `gemv.cpp` without a precompiled header takes 5.6 s (5.3–5.7) where it
