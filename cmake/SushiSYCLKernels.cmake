@@ -12,6 +12,20 @@ set(SUSHISYCL_DRIVER_FOLDER "${PROJECT_BINARY_DIR}/applications")
 # accepts the same source and drops every kernel in silence.
 set(SUSHISYCL_FRONT_END_MINIMUM 23)
 
+# Warns when <front_end> checks itself while it compiles, as intel/llvm's nightly builds do. Page
+# COMPILE_SPEED of the COMPILATION design holds what those checks cost.
+function(sushisycl_warn_about_slow_front_end front_end)
+    execute_process(
+        COMMAND "${front_end}" --version
+        OUTPUT_VARIABLE version
+        ERROR_QUIET)
+    if(version MATCHES "Build config:[^\n]*\\+assertions")
+        message(WARNING
+            "${front_end} is built with LLVM's assertions, which make every compile with kernels "
+            "slower. Name a released clang++ with -DSY_FRONT_END=<clang++>.")
+    endif()
+endfunction()
+
 # Sets <out> to the clang++ that compiles kernels: SY_FRONT_END, else the compiler of the tree when
 # it is new enough, else an empty string.
 function(sushisycl_find_front_end out)
@@ -43,6 +57,9 @@ function(sushisycl_find_front_end out)
         message(STATUS
             "Kernels of this tree: off, they need clang ${SUSHISYCL_FRONT_END_MINIMUM}; name one "
             "with -DSY_FRONT_END=<clang++>")
+    endif()
+    if(front_end)
+        sushisycl_warn_about_slow_front_end("${front_end}")
     endif()
     set(${out} "${front_end}" PARENT_SCOPE)
 endfunction()

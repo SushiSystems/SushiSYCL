@@ -363,8 +363,9 @@ SushiSYCL takes at most as long as on intel-llvm.
 
 ## Open questions
 
-1. When does SushiSYCL move to an upstream clang release? It needs a supported way to declare
-   work-group local memory in a kernel; a test of LLVM 23.1 settles whether it already has one.
+1. When does SushiSYCL move to an upstream clang release? LLVM 23.1.7 takes 22.0 s for a device pass
+   that costs intel/llvm 7.2.1 33.4 s (page COMPILE_SPEED). It needs a way to declare work-group
+   local memory in a kernel, and it puts the initialisers of variables in headers into GPU code.
 2. Do the device passes of several GPUs run at the same time too? They depend on nothing of each
    other. The kernel tests for three GPUs and the host, with the memory of a step beside the time of
    the build, decide it (page COMPILE_SPEED).

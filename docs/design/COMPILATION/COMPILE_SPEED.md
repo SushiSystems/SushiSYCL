@@ -162,7 +162,31 @@ A header precompiled for every pass, with the common standard headers, `<sycl/sy
 interface of SushiRuntime, takes 6 s and 62 MB once. `gemv.cpp` then takes 6.6 to 6.8 s where it took
 10.7 to 11.1 s, and `run_product_c128.cpp` 21.4 s where it took 27.4 s.
 
+### Which build of clang reads the kernels
+
+clang's own build decides more than any option of the line. The nightly packages of intel/llvm carry
+LLVM's assertions, checks clang runs on itself, and its releases do not. LLVM's releases for Windows
+and Intel's oneAPI are also built with rpmalloc, a faster allocator. Processor time on the owner's
+machine, Debug, without a precompiled header, beside other builds:
+
+| Compiler | `gemv.cpp` (25 kernels) | `trsm.cpp` (148 kernels) | The device pass of `trsm.cpp` |
+| --- | --- | --- | --- |
+| intel/llvm nightly of 2026-07-26, with assertions | 15.7 s (15.7–17.2) | 80.6 s | 50.2 s |
+| intel/llvm release 7.2.1 | 10.0 s (9.7–10.8) | 56.6 s | 33.4 s |
+| oneAPI 2026.2.1 | 6.1 s (5.9–7.2) | 42.3 s | 23.7 s |
+| LLVM 23.1.7 | Not finished | Not finished | 22.0 s |
+
+The first column is a median of three runs, the others are one run each. The first two write PTX of
+the same size. LLVM 23.1.7 compiles the device pass, and `ptxas` then refuses the PTX of `gemv.cpp`:
+40 functions that only initialise the standard library's streams stand in it, 3.4 MB of text, and
+they call an `operator delete` nobody defines. It also warns about every `__declspec(dllexport)` the
+pass reads.
+
 ## Rulings
+
+**A released clang reads the kernels.** The configure warns when the front end it took carries
+assertions, which `clang++ --version` tells. Which release that is stays with the seam `FrontEnd`:
+intel/llvm's today, LLVM's own once the three points of Open question 1 of COMPILATION are settled.
 
 **The NVIDIA pass packs no scalars into vectors.** clang's SLP vectoriser joins neighbouring scalar
 operations, and up to `sm_90` an NVIDIA GPU has packed arithmetic for 16-bit numbers alone. Without

@@ -139,6 +139,10 @@ the tree when it is new enough. With neither, the tests that hold kernels are le
 everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that tree. The
 `intel-llvm` toolchain SushiCore pins is a clang 23.
 
+Name a release, such as intel/llvm's 7.2.1, for speed. The nightly packages of intel/llvm check
+themselves while they compile, and a source with many kernels takes them 1.4 to 1.6 times as long.
+The configure warns about such a clang, whose `--version` prints `Build config: +assertions`.
+
 Compiling kernels for a GPU takes the tools of its vendor. `nvidia_tools` and `amd_tools` in
 `cli/config.local.toml` name them for every tree, and so do the variables of the environment below;
 `-D` names them for one tree, as long as neither is set.

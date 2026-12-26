@@ -8,6 +8,7 @@
 - 2026-12-26 — driver: Changed the host pass of a source to run beside its device passes (`object_host_pass.hpp`).
 - 2026-12-26 — driver: Changed the image of a source to be written into its finished object; the host pass of a large one took 8.4 GB of memory and takes 1.4 GB (`object_section.hpp`).
 - 2026-12-26 — nvptx_target: Changed the device pass to pack no scalars into vectors, which took up to 13% of its time and gained no kernel an instruction (`nvptx_compiler.cpp`).
+- 2026-12-26 — cmake: Added a warning for a front end built with LLVM's assertions, which makes a compile with kernels 1.4 to 1.6 times as long (`cmake/SushiSYCLKernels.cmake`).
 - 2026-12-26 — kernel_entry: Changed every launch to run the kernel's body in its entry point, where large kernels stood behind a call with their captures in memory (`call_kernel.hpp`).
 - 2026-12-26 — kernel_entry: Fixed the kernel of a range, whose body the compiler generated twice (`range_item.hpp`).
 - 2026-12-26 — driver: Fixed kernels in a folder with a long path on Windows, where `ptxas` could not open its files (`system_file_store_windows.cpp`).
