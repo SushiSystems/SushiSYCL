@@ -137,6 +137,7 @@ namespace SushiSYCL::CudaInterface
         traits.group_items = ask(Attribute::GroupItems);
         traits.group_sizes = {ask(Attribute::GroupSizeZ), ask(Attribute::GroupSizeY),
                               ask(Attribute::GroupSizeX)};
+        traits.corrects_errors = ask(Attribute::CorrectsErrors) != 0;
         traits.shares_host_memory = ask(Attribute::IsIntegrated) != 0;
         traits.has_shared_memory = ask(Attribute::HasManagedMemory) != 0;
         traits.has_concurrent_shared_memory = ask(Attribute::HasConcurrentAccess) != 0;

@@ -43,6 +43,7 @@
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 #include <SushiSYCL/matrix_products/matrix_product_queries.hpp>
 #include <SushiSYCL/target_contract/architecture_number.hpp>
+#include <SushiSYCL/target_nvptx/nvptx_kernel_object.hpp>
 
 #include "fake_cuda.hpp"
 
@@ -122,6 +123,18 @@ TEST(Small_CudaBackend, TellsTheLargestLocalMemoryAKernelMayBeAllowed)
                                 {static_cast<int>(CudaAttribute::DriverLocalMemory), 1024}};
     const std::vector<Platform> platforms = backend.find_platforms();
     EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_LOCAL_MEMORY_SIZE).value(), 102400U - 1024U);
+}
+
+TEST(Small_CudaBackend, TellsTheKernelObjectItsKernelsMayHave)
+{
+    CudaBackend backend(
+        [api = fake_cuda()]
+        {
+            return LoadedCudaApi{api, {}};
+        });
+    const std::vector<Platform> platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_MAX_KERNEL_OBJECT_SIZE).value(),
+              SushiSYCL::TargetNvptx::K_NVPTX_KERNEL_OBJECT_BYTES);
 }
 
 TEST(Small_CudaBackend, AsksTheDriverForFreeMemoryEachTime)

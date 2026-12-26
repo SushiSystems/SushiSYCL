@@ -11,4 +11,5 @@ writes no code.
 - `compile_spirv_sizes.cpp`: the calls that name the sizes of a kernel.
 - `compile_spirv_variables.cpp`: each variable of a work-item.
 - `compile_spirv_words.cpp`: SPIR-V's numbers for scopes and orders, against its specification.
+- `compile_spirv_kernel_object.cpp`: how large a kernel object may be.
 - `compile_current_target.cpp`: the header names the target of the pass.

@@ -7,6 +7,7 @@
 - `test_kernel_id.cpp`, `test_kernel.cpp`, `test_kernel_bundle.cpp`, `test_find_kernel_bundle.cpp`:
   the classes and functions of SYCL on the host device.
 - `test_bundle_record.cpp`: which devices and kernels a bundle takes.
+- `test_built_in_kernels.cpp`: the host has no kernel of its own.
 - `compile_kernel_queries.cpp`, `compile_bundle_state.cpp`: what each question reads, and the
   enumerators.
 

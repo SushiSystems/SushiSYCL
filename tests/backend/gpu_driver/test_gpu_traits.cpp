@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/float_features.hpp>
 #include <SushiSYCL/device_info/vector_queries.hpp>
 #include <SushiSYCL/external_resources/external_resource_queries.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
@@ -115,7 +116,27 @@ TEST(Small_GpuTraits, HasNoVectorOfATypeItHasNot)
     const DeviceFacts facts = gpu_facts(traits);
     EXPECT_EQ(answer(facts, K_FLOAT_VECTOR_WIDTH), 1U);
     EXPECT_EQ(answer(facts, K_HALF_VECTOR_WIDTH), 1U);
+    EXPECT_EQ(answer(facts, K_LONG_LONG_VECTOR_WIDTH), 1U);
     EXPECT_EQ(answer(facts, K_DOUBLE_VECTOR_WIDTH), 0U);
+}
+
+TEST(Small_GpuTraits, KeepsOfIeeeWhatItsInstructionsRound)
+{
+    const DeviceFacts facts = gpu_facts(GpuTraits{});
+    EXPECT_EQ(answer(facts, K_HALF_FEATURES), (std::vector<std::uint64_t>{0, 1, 2, 5}));
+    EXPECT_EQ(answer(facts, K_SINGLE_FEATURES), ieee_single_features());
+    EXPECT_EQ(answer(facts, K_DOUBLE_FEATURES), ieee_double_features());
+}
+
+TEST(Small_GpuTraits, HasNoFeatureOfATypeItHasNot)
+{
+    GpuTraits traits;
+    traits.has_fp16 = false;
+    traits.has_fp64 = false;
+    const DeviceFacts facts = gpu_facts(traits);
+    EXPECT_TRUE(answer(facts, K_HALF_FEATURES).empty());
+    EXPECT_TRUE(answer(facts, K_DOUBLE_FEATURES).empty());
+    EXPECT_FALSE(answer(facts, K_SINGLE_FEATURES).empty());
 }
 
 TEST(Small_GpuTraits, NeedsBothConcurrentAccessAndHostAtomicsToUpdateSharedMemoryAtOnce)

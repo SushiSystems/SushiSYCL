@@ -61,6 +61,7 @@ namespace SushiSYCL::CudaBackend
         ClockRate = 13,           /**< CU_DEVICE_ATTRIBUTE_CLOCK_RATE */
         ComputeUnits = 16,        /**< CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT */
         IsIntegrated = 18,        /**< CU_DEVICE_ATTRIBUTE_INTEGRATED */
+        CorrectsErrors = 32,      /**< CU_DEVICE_ATTRIBUTE_ECC_ENABLED */
         MemoryClockRate = 36,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_CLOCK_RATE */
         MemoryBusWidth = 37,      /**< CU_DEVICE_ATTRIBUTE_GLOBAL_MEMORY_BUS_WIDTH */
         CacheSize = 38,           /**< CU_DEVICE_ATTRIBUTE_L2_CACHE_SIZE */

@@ -42,6 +42,7 @@ namespace SushiSYCL::HipBackend
     /// @brief Names a property of a device.
     enum class HipAttribute : int
     {
+        CorrectsErrors = 0,       /**< hipDeviceAttributeEccEnabled */
         ClockRate = 5,            /**< hipDeviceAttributeClockRate */
         HasConcurrentAccess = 9,  /**< hipDeviceAttributeConcurrentManagedAccess */
         LaunchesTogether = 10,    /**< hipDeviceAttributeCooperativeLaunch */

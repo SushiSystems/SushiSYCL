@@ -41,6 +41,7 @@
 #include <SushiSYCL/devices/device_access.hpp>
 #include <SushiSYCL/devices/device_queries.hpp>
 #include <SushiSYCL/devices/device_type.hpp>
+#include <SushiSYCL/devices/partition_queries.hpp>
 #include <SushiSYCL/devices/platform.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
 #include <SushiSYCL/exceptions/failure.hpp>
@@ -198,6 +199,39 @@ namespace sycl
                     return Param::read(handle_);
                 }
 
+                /// @brief Splits the device into parts of @p units compute units each.
+                /// @throws sycl::exception with `errc::feature_not_supported`: no device can be split.
+                template <info::partition_property Property,
+                          std::enable_if_t<
+                              Property == info::partition_property::partition_equally, int> = 0>
+                [[nodiscard]] std::vector<device> create_sub_devices(std::size_t /*units*/) const
+                {
+                    refuse_split();
+                }
+
+                /// @brief Splits the device into parts of the given numbers of compute units.
+                /// @throws sycl::exception with `errc::feature_not_supported`: no device can be split.
+                template <info::partition_property Property,
+                          std::enable_if_t<
+                              Property == info::partition_property::partition_by_counts, int> = 0>
+                [[nodiscard]] std::vector<device>
+                create_sub_devices(const std::vector<std::size_t>& /*units*/) const
+                {
+                    refuse_split();
+                }
+
+                /// @brief Splits the device into parts whose units share the given memory.
+                /// @throws sycl::exception with `errc::feature_not_supported`: no device can be split.
+                template <info::partition_property Property,
+                          std::enable_if_t<
+                              Property == info::partition_property::partition_by_affinity_domain,
+                              int> = 0>
+                [[nodiscard]] std::vector<device>
+                create_sub_devices(info::partition_affinity_domain /*memory*/) const
+                {
+                    refuse_split();
+                }
+
                 friend bool operator==(const device& left, const device& right) noexcept
                 {
                     return left.handle_ == right.handle_;
@@ -215,6 +249,13 @@ namespace sycl
                 /// @brief Is the device @p handle names.
                 explicit device(SushiSYCL::Api::DeviceHandle handle) noexcept : handle_(handle)
                 {
+                }
+
+                /// @brief Throws what a program gets that asks for parts of the device.
+                [[noreturn]] static void refuse_split()
+                {
+                    throw exception(make_error_code(errc::feature_not_supported),
+                                    "the device cannot be split into sub-devices");
                 }
 
                 SushiSYCL::Api::DeviceHandle handle_;
@@ -248,6 +289,11 @@ namespace sycl
         inline platform info::device::platform::read(SushiSYCL::Api::DeviceHandle device)
         {
             return SushiSYCL::Api::DeviceAccess::platform_of(device);
+        }
+
+        inline device info::device::parent_device::read(SushiSYCL::Api::DeviceHandle /*device*/)
+        {
+            throw exception(make_error_code(errc::invalid), "the device is no part of another one");
         }
 
         inline platform::platform() : platform(device().get_platform())

@@ -9,6 +9,7 @@ sushisycl_add_device_checks(sy_target_nvptx_checks
     SOURCES
         compile_current_target.cpp
         compile_nvptx_generic_name.cpp
+        compile_nvptx_kernel_object.cpp
         compile_nvptx_math.cpp
         compile_nvptx_matrix.cpp
         compile_nvptx_sizes.cpp

@@ -40,8 +40,10 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/float_features.hpp>
 #include <SushiSYCL/intel_device_info/intel_aspects.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
+#include <SushiSYCL/target_spirv/spirv_kernel_object.hpp>
 #include <SushiSYCL/target_contract/architecture_number.hpp>
 
 #include "fake_level_zero.hpp"
@@ -145,4 +147,25 @@ TEST(Small_LevelZeroBackend, NamesADriverThatIsTooOld)
     EXPECT_TRUE(backend.find_platforms().empty());
     ASSERT_FALSE(capture.records().empty());
     EXPECT_NE(capture.records()[0].message.find("Level Zero 1.6"), std::string::npos);
+}
+
+TEST(Small_LevelZeroBackend, TellsWhatTheDriverSaysOfEachTypesArithmetic)
+{
+    auto backend = fake_level_zero_backend();
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_EQ(ask(device, K_HALF_FEATURES).value(), (std::vector<std::uint64_t>{0, 1, 2}));
+    EXPECT_EQ(ask(device, K_SINGLE_FEATURES).value(), SushiSYCL::Runtime::ieee_single_features());
+    EXPECT_EQ(ask(device, K_DOUBLE_FEATURES).value(), SushiSYCL::Runtime::ieee_double_features());
+}
+
+TEST(Small_LevelZeroBackend, TellsTheSmallerLimitOfTheDriverAndTheTarget)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().argument_bytes = 1024;
+    EXPECT_EQ(ask(*backend.find_platforms().at(0).devices.at(0), K_MAX_KERNEL_OBJECT_SIZE).value(),
+              1024U);
+    level_zero_record().argument_bytes = 8192;
+    EXPECT_EQ(ask(*backend.find_platforms().at(0).devices.at(0), K_MAX_KERNEL_OBJECT_SIZE).value(),
+              SushiSYCL::TargetSpirv::K_SPIRV_KERNEL_OBJECT_BYTES);
 }

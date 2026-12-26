@@ -33,12 +33,34 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
+#include <system_error>
 #include <vector>
 
 #include <SushiSYCL/exceptions/exception.hpp>
 
 using sycl::device;
+
+namespace
+{
+    using sycl::info::partition_property;
+
+    /// @brief Returns the code of what splitting the default device by @p Property throws.
+    template <partition_property Property, typename Argument>
+    std::error_code split_refusal(const Argument& argument)
+    {
+        try
+        {
+            static_cast<void>(device().create_sub_devices<Property>(argument));
+        }
+        catch (const sycl::exception& error)
+        {
+            return error.code();
+        }
+        return {};
+    }
+} // namespace
 
 TEST(Medium_Device, IsTheDefaultDeviceWithoutASelector)
 {
@@ -99,4 +121,15 @@ TEST(Medium_Device, NamesTheBackendOfTheHost)
 {
     const device cpu = device::get_devices(sycl::info::device_type::cpu).front();
     EXPECT_EQ(cpu.get_backend(), sycl::backend::ext_sushisycl_host);
+}
+
+TEST(Medium_Device, RefusesToBeSplit)
+{
+    const sycl::errc refused = sycl::errc::feature_not_supported;
+    EXPECT_EQ(split_refusal<partition_property::partition_equally>(std::size_t{1}), refused);
+    EXPECT_EQ(split_refusal<partition_property::partition_by_counts>(std::vector<std::size_t>{1}),
+              refused);
+    EXPECT_EQ(split_refusal<partition_property::partition_by_affinity_domain>(
+                  sycl::info::partition_affinity_domain::numa),
+              refused);
 }

@@ -41,6 +41,7 @@
 #include <SushiSYCL/gpu_builtins/unused_sizes.hpp>
 #include <SushiSYCL/shuffle_groups/shuffle_groups.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_architecture.hpp>
+#include <SushiSYCL/target_amdgcn/amdgcn_kernel_object.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_math.hpp>
 #include <SushiSYCL/target_contract/gpu_range_group.hpp>
 #include <SushiSYCL/target_contract/group_scope.hpp>
@@ -68,7 +69,7 @@ namespace SushiSYCL::TargetAmdgcn
             static constexpr std::uint32_t K_RANGE_GROUP_SIZE = K_GPU_RANGE_GROUP_SIZE;
 
             /// @brief Counts the bytes of the largest kernel object HIP passes.
-            static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 4096;
+            static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = K_AMDGCN_KERNEL_OBJECT_BYTES;
 
             /// @brief Is the `gfx` version of this pass.
             static constexpr std::uint64_t K_ARCHITECTURE =

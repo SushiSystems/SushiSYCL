@@ -79,6 +79,12 @@ namespace SushiSYCL::Runtime
     /// @brief Asks for the largest single allocation, in bytes.
     inline constexpr DeviceQuery<std::uint64_t> K_MAX_ALLOCATION_SIZE{"max_mem_alloc_size"};
 
+    /// @brief Asks for the most bytes the object of a kernel, with all it captures, may have.
+    inline constexpr DeviceQuery<std::uint64_t> K_MAX_KERNEL_OBJECT_SIZE{"max_parameter_size"};
+
+    /// @brief Asks whether every access to the device's memory corrects errors.
+    inline constexpr DeviceQuery<bool> K_CORRECTS_MEMORY_ERRORS{"error_correction_support"};
+
     /// @brief Asks for the step of the device's clock, in nanoseconds.
     inline constexpr DeviceQuery<std::uint64_t> K_TIMER_RESOLUTION{"profiling_timer_resolution"};
 

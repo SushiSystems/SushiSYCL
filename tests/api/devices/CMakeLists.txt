@@ -5,7 +5,9 @@
 
 sushisycl_add_module_tests(
     MODULE devices
-    LINK sushisycl_module_host
+    LINK
+        sushisycl_module_device_info
+        sushisycl_module_host
     SOURCES
         compile_aspect.cpp
         compile_backend.cpp
@@ -17,7 +19,10 @@ sushisycl_add_module_tests(
         test_device_queries.cpp
         test_device_question.cpp
         test_device_selector.cpp
+        test_float_queries.cpp
+        test_image_queries.cpp
         test_memory_queries.cpp
+        test_partition_queries.cpp
         test_platform.cpp
         test_text_reading.cpp
         test_vector_queries.cpp)

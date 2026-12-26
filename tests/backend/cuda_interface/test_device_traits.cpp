@@ -65,6 +65,14 @@ TEST_F(Small_CudaInterface, TraitsCountTheClocksInMegahertz)
     EXPECT_EQ(traits.memory_bus_bits, 384U);
 }
 
+TEST_F(Small_CudaInterface, TraitsSayWhetherTheMemoryCorrectsErrors)
+{
+    fake_record().attributes = {{static_cast<int>(FakeAttribute::CorrectsErrors), 0}};
+    EXPECT_FALSE(read_traits<FakeVendor>(*api_, 0, "12.6").corrects_errors);
+    fake_record().attributes = {{static_cast<int>(FakeAttribute::CorrectsErrors), 1}};
+    EXPECT_TRUE(read_traits<FakeVendor>(*api_, 0, "12.6").corrects_errors);
+}
+
 TEST_F(Small_CudaInterface, TraitsAreEmptyWhereTheDriverRefusesTheQuestion)
 {
     fake_record().failures = {{"device_get_uuid", 1}, {"device_get_pci_bus_id", 1}};

@@ -43,6 +43,7 @@
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 #include <SushiSYCL/target_spirv/spirv_instructions.hpp>
+#include <SushiSYCL/target_spirv/spirv_kernel_object.hpp>
 #include <SushiSYCL/target_spirv/spirv_math.hpp>
 #include <SushiSYCL/target_spirv/spirv_operations.hpp>
 #include <SushiSYCL/target_spirv/spirv_sizes.hpp>
@@ -67,7 +68,7 @@ namespace SushiSYCL::TargetSpirv
             static constexpr std::uint32_t K_RANGE_GROUP_SIZE = K_GPU_RANGE_GROUP_SIZE;
 
             /// @brief Counts the bytes of the largest kernel object Intel's GPUs take.
-            static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 2048;
+            static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = K_SPIRV_KERNEL_OBJECT_BYTES;
 
             /// @brief Returns the place of the work-item in the launch.
             [[nodiscard]] static WorkItemPlace place() noexcept

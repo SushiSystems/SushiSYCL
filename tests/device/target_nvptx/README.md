@@ -8,4 +8,5 @@ tests are built, in C++17 and in C++26. They write no code.
 - `compile_nvptx_matrix.cpp`: the products of matrix fragments in every order.
 - `compile_nvptx_sizes.cpp`: the comment with a block size.
 - `compile_nvptx_generic_name.cpp`: which part of a target's name is the architecture.
+- `compile_nvptx_kernel_object.cpp`: how large a kernel object may be.
 - `compile_current_target.cpp`: the header names the target of the pass.

@@ -74,6 +74,8 @@ static_assert(int{CU_DEVICE_ATTRIBUTE_RESERVED_SHARED_MEMORY_PER_BLOCK} ==
 static_assert(int{CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES} == K_DYNAMIC_LOCAL_BYTES);
 static_assert(int{CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT} ==
               static_cast<int>(CudaAttribute::ComputeUnits));
+static_assert(int{CU_DEVICE_ATTRIBUTE_ECC_ENABLED} ==
+              static_cast<int>(CudaAttribute::CorrectsErrors));
 static_assert(int{CU_DEVICE_ATTRIBUTE_CLOCK_RATE} == static_cast<int>(CudaAttribute::ClockRate));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MEMORY_CLOCK_RATE} ==
               static_cast<int>(CudaAttribute::MemoryClockRate));

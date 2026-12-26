@@ -77,6 +77,8 @@ namespace SushiSYCL::LevelZeroBackend
     inline constexpr std::uint32_t K_INIT_GPU_ONLY = 1;     /**< ZE_INIT_FLAG_GPU_ONLY */
     inline constexpr std::uint32_t K_DEVICE_GPU = 1;        /**< ZE_DEVICE_TYPE_GPU */
     inline constexpr std::uint32_t K_DEVICE_INTEGRATED = 1; /**< DEVICE_PROPERTY_FLAG_INTEGRATED */
+    inline constexpr std::uint32_t K_DEVICE_CORRECTS = 4;   /**< DEVICE_PROPERTY_FLAG_ECC */
+    inline constexpr std::uint32_t K_FLOAT_DIVIDES = 64;    /**< ..._FP_FLAG_ROUNDED_DIVIDE_SQRT */
     inline constexpr std::uint32_t K_MODULE_FP16 = 1;       /**< DEVICE_MODULE_FLAG_FP16 */
     inline constexpr std::uint32_t K_MODULE_FP64 = 2;       /**< DEVICE_MODULE_FLAG_FP64 */
     inline constexpr std::uint32_t K_MODULE_ATOMIC64 = 4;   /**< DEVICE_MODULE_FLAG_INT64_ATOMICS */

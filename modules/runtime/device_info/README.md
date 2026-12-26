@@ -6,6 +6,8 @@ An internal module: the questions the runtime asks a device, and the form in whi
   its answer, and `DeviceValue`, the variant that crosses the plugin's boundary.
 - `SushiSYCL/device_info/device_facts.hpp`: `DeviceFacts`, the table a backend fills when it finds a
   device.
+- `SushiSYCL/device_info/float_features.hpp`: `FloatFeature`, what a type keeps of IEEE 754, with
+  the keys that ask for it.
 - `SushiSYCL/device_info/core_queries.hpp`, `vector_queries.hpp`, `core_aspects.hpp` and
   `device_kind.hpp`: the keys of SYCL 2020's own queries and aspects that a device answers.
 

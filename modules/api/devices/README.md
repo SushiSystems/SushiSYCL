@@ -5,7 +5,8 @@ Platforms, devices, contexts and selectors.
 | Header | Holds |
 | --- | --- |
 | `device.hpp`, `platform.hpp`, `context.hpp` | The three classes of SYCL |
-| `device_queries.hpp`, `memory_queries.hpp`, `vector_queries.hpp` | The questions `device::get_info` answers |
+| `device_queries.hpp`, `memory_queries.hpp`, `vector_queries.hpp`, `float_queries.hpp` | The questions `device::get_info` answers |
+| `image_queries.hpp`, `partition_queries.hpp` | The questions about what no device has: images and parts |
 | `device_question.hpp` | What a question is built from |
 | `aspect.hpp`, `device_type.hpp`, `backend.hpp` | The enumerations a program names features, kinds and backends with |
 | `device_selector.hpp` | `default_selector_v`, `gpu_selector_v`, `cpu_selector_v`, `accelerator_selector_v` and `aspect_selector` |
@@ -45,8 +46,15 @@ memory of another device, such as `device::ext_oneapi_enable_peer_access`, are d
 The preferred width of a vector is the native one on every device. On a GPU it is 1, because a work-item
 computes with one number and the GPU widens over the sub-group.
 
-Not declared yet are the questions about floating-point features, images, built-in kernels and the
-partition of a device.
+No device has `aspect::image`, so every limit of images is 0. No device can be split: it lists no
+way to, `create_sub_devices` throws `errc::feature_not_supported`, and `parent_device` throws
+`errc::invalid`. `kernel_bundles` answers the question about built-in kernels.
+
+The descriptors SYCL 2020 deprecated are not declared, such as `image_support` and `extensions`;
+`host_unified_memory` is, because sushiruntime asks it.
+
+`half` on the host is computed as `float` and rounded, so `half_fp_config` names no `fma` there. A
+CPU does not say whether its memory corrects errors, and `error_correction_support` is false.
 
 The module depends on `atomics`, `exceptions`, `index_space`, `properties`, `status` and `version`,
 and its source on `backend_interface`, `device_info`, `library_boundary` and `runtime_root`.

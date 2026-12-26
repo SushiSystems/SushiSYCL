@@ -56,7 +56,10 @@
 #include <SushiSYCL/devices/context.hpp>
 #include <SushiSYCL/devices/device.hpp>
 #include <SushiSYCL/devices/device_selector.hpp>
+#include <SushiSYCL/devices/float_queries.hpp>
+#include <SushiSYCL/devices/image_queries.hpp>
 #include <SushiSYCL/devices/memory_queries.hpp>
+#include <SushiSYCL/devices/partition_queries.hpp>
 #include <SushiSYCL/devices/platform.hpp>
 #include <SushiSYCL/devices/vector_queries.hpp>
 #include <SushiSYCL/events/event.hpp>
@@ -86,6 +89,7 @@
 #include <SushiSYCL/index_space/range.hpp>
 #include <SushiSYCL/index_space/sub_group.hpp>
 #include <SushiSYCL/intel_descriptors/intel_descriptors.hpp>
+#include <SushiSYCL/kernel_bundles/built_in_kernels.hpp>
 #include <SushiSYCL/kernel_bundles/find_kernel_bundle.hpp>
 #include <SushiSYCL/kernel_properties/device_has.hpp>
 #include <SushiSYCL/kernel_properties/embedded_properties.hpp>

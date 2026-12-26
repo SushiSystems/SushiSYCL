@@ -63,6 +63,8 @@ struct LevelZeroRecord
         std::vector<SushiSYCL::LevelZeroBackend::DeviceMemoryProperties> memories;
         std::uint32_t graphics = 0;                          /**< Is the version of the GPU. */
         std::uint32_t module_flags = 7;                      /**< Says what kernels may use. */
+        std::uint32_t argument_bytes = 2048;                 /**< Limits a kernel's arguments. */
+        std::array<std::uint32_t, 3> float_flags{7, 127, 127}; /**< Is of each type. */
         SushiSYCL::LevelZeroBackend::QueueDescription queue; /**< Is the last list's queue. */
         std::vector<std::unique_ptr<FakeEvent>> events;      /**< Holds every event created. */
         std::vector<FakeEvent*> given;  /**< Lists events a list will signal. */
@@ -219,6 +221,8 @@ inline void add_fake_device(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
     api.device_get_module_properties = [](void*, DeviceModuleProperties* properties)
     {
         properties->flags = level_zero_record().module_flags;
+        properties->float_flags = level_zero_record().float_flags;
+        properties->argument_bytes = level_zero_record().argument_bytes;
         return 0;
     };
     api.device_get_memory_properties =

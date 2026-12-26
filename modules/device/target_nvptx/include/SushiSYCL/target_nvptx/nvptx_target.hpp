@@ -44,6 +44,7 @@
 #include <SushiSYCL/target_contract/group_scope.hpp>
 #include <SushiSYCL/target_contract/memory_order.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
+#include <SushiSYCL/target_nvptx/nvptx_kernel_object.hpp>
 #include <SushiSYCL/target_nvptx/nvptx_math.hpp>
 #include <SushiSYCL/target_nvptx/nvptx_matrix.hpp>
 #include <SushiSYCL/target_nvptx/nvptx_sizes.hpp>
@@ -70,7 +71,7 @@ namespace SushiSYCL::TargetNvptx
             static constexpr std::uint32_t K_RANGE_GROUP_SIZE = K_GPU_RANGE_GROUP_SIZE;
 
             /// @brief Counts the bytes of the largest kernel object, which PTX 8.0 sets.
-            static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = 4352;
+            static constexpr std::size_t K_MAX_KERNEL_PARAM_BYTES = K_NVPTX_KERNEL_OBJECT_BYTES;
 
             /// @brief Is the compute capability of this pass; the driver writes 8.6 as 860.
             static constexpr std::uint64_t K_ARCHITECTURE = architecture_number(

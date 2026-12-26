@@ -12,6 +12,7 @@ sushisycl_add_module_tests(
         sushisycl_module_logging
         sushisycl_module_matrix_products
         sushisycl_module_runtime_root
+        sushisycl_module_target_nvptx
     SOURCES
         compile_driver_api.cpp
         test_cuda_backend/test_devices.cpp

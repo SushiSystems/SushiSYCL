@@ -53,6 +53,6 @@ marker of another driver is waited for on the host.
 
 The module depends on `backend_interface`, `device_image`, `dynamic_library`, `gpu_driver` and
 `status`, and its sources on `external_resources`, `graph`, `kernel_slots`, `logging`,
-`target_contract` and `version`.
+`target_contract`, `target_spirv` and `version`.
 
 The tests are in `tests/backend/level_zero/`.

@@ -152,6 +152,24 @@ namespace sycl
                         static constexpr const char* K_QUERY = "driver_version";
                 };
 
+                /// @brief Asks for the version of the backend, which is that of its driver.
+                struct backend_version : SushiSYCL::Api::TextQuestion<backend_version>
+                {
+                        static constexpr const char* K_QUERY = "driver_version";
+                };
+
+                /// @brief Asks whether the device takes commands.
+                struct is_available : SushiSYCL::Api::DeviceQuestion
+                {
+                        using return_type = bool;
+
+                        /// @brief Returns true: a program sees no device that takes none.
+                        static return_type read(SushiSYCL::Api::DeviceHandle /*device*/) noexcept
+                        {
+                            return true;
+                        }
+                };
+
                 /// @brief Asks how many units compute at once.
                 struct max_compute_units
                     : SushiSYCL::Api::NumberQuestion<max_compute_units, std::uint32_t>
@@ -185,6 +203,20 @@ namespace sycl
                     : SushiSYCL::Api::NumberQuestion<max_mem_alloc_size, std::uint64_t>
                 {
                         static constexpr const char* K_QUERY = "max_mem_alloc_size";
+                };
+
+                /// @brief Asks whether the memory of the device corrects errors; a CPU does not tell.
+                struct error_correction_support
+                    : SushiSYCL::Api::FlagQuestion<error_correction_support>
+                {
+                        static constexpr const char* K_QUERY = "error_correction_support";
+                };
+
+                /// @brief Asks how many bytes a kernel may capture.
+                struct max_parameter_size
+                    : SushiSYCL::Api::NumberQuestion<max_parameter_size, std::size_t>
+                {
+                        static constexpr const char* K_QUERY = "max_parameter_size";
                 };
 
                 /// @brief Asks how many work-items a work-group holds at most.

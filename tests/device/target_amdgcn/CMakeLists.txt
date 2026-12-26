@@ -9,6 +9,7 @@ sushisycl_add_device_checks(sy_target_amdgcn_checks
     SOURCES
         compile_amdgcn_architecture.cpp
         compile_amdgcn_generic_architectures.cpp
+        compile_amdgcn_kernel_object.cpp
         compile_amdgcn_math.cpp
         compile_amdgcn_target.cpp
         compile_current_target.cpp)

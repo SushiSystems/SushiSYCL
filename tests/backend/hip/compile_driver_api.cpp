@@ -54,6 +54,8 @@ static_assert(int{HIP_FUNC_ATTRIBUTE_SHARED_SIZE_BYTES} ==
               static_cast<int>(FunctionAttribute::LocalBytes));
 static_assert(int{HIP_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES} ==
               static_cast<int>(FunctionAttribute::PrivateBytes));
+static_assert(int{hipDeviceAttributeEccEnabled} ==
+              static_cast<int>(HipAttribute::CorrectsErrors));
 static_assert(int{hipDeviceAttributeClockRate} == static_cast<int>(HipAttribute::ClockRate));
 static_assert(int{hipDeviceAttributeMemoryClockRate} ==
               static_cast<int>(HipAttribute::MemoryClockRate));

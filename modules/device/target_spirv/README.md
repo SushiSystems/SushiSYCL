@@ -14,6 +14,8 @@ What the device pass for SPIR-V compiles a kernel against. Intel GPUs take it th
 - `SushiSYCL/target_spirv/spirv_sizes.hpp`: `SpirvSizes`, which calls an empty function named for
   each size a kernel fixes. `sushisycl++` turns the calls into the execution modes `LocalSize` and
   `SubgroupSize`.
+- `SushiSYCL/target_spirv/spirv_kernel_object.hpp`: the largest kernel object. The `level_zero` plugin
+  tells a program the same number.
 - `SushiSYCL/target_spirv/current_target.hpp`: makes `SpirvTarget` the `CurrentTarget` of a pass.
   The driver names this header.
 

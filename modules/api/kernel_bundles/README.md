@@ -9,6 +9,7 @@ The kernels of a program as objects: their names, their bundles and what a devic
 | `find_kernel_bundle.hpp` | `get_kernel_bundle`, `has_kernel_bundle`, `is_compatible` |
 | `kernel.hpp` | `kernel`, with `get_info` and `ext_oneapi_get_info` |
 | `kernel_queries.hpp` | The questions of `info::kernel_device_specific` |
+| `built_in_kernels.hpp` | The question which kernels a device brings along; none does |
 | `bundle_state.hpp` | `bundle_state` |
 | `register_kernel.hpp` | `register_kernel<Name, Shape, Kernel>()`, by which a launch makes its kernel known |
 | `kernel_registration.hpp` | `KernelRegistration`, the object behind it |

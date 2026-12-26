@@ -36,5 +36,5 @@ using namespace SushiSYCL::Runtime;
 
 static_assert(are_distinct(K_CHAR_VECTOR_WIDTH.name(), K_SHORT_VECTOR_WIDTH.name(),
                            K_INT_VECTOR_WIDTH.name(), K_LONG_VECTOR_WIDTH.name(),
-                           K_FLOAT_VECTOR_WIDTH.name(), K_DOUBLE_VECTOR_WIDTH.name(),
-                           K_HALF_VECTOR_WIDTH.name()));
+                           K_LONG_LONG_VECTOR_WIDTH.name(), K_FLOAT_VECTOR_WIDTH.name(),
+                           K_DOUBLE_VECTOR_WIDTH.name(), K_HALF_VECTOR_WIDTH.name()));

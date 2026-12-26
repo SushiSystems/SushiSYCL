@@ -46,6 +46,7 @@ TEST(Medium_VectorQueries, HoldTheSameBytesOfEveryType)
     EXPECT_EQ(cpu.get_info<question::native_vector_width_short>() * sizeof(short), bytes);
     EXPECT_EQ(cpu.get_info<question::native_vector_width_int>() * sizeof(int), bytes);
     EXPECT_EQ(cpu.get_info<question::native_vector_width_long>() * sizeof(long), bytes);
+    EXPECT_EQ(cpu.get_info<question::native_vector_width_long_long>() * sizeof(long long), bytes);
     EXPECT_EQ(cpu.get_info<question::native_vector_width_float>() * sizeof(float), bytes);
     EXPECT_EQ(cpu.get_info<question::native_vector_width_double>() * sizeof(double), bytes);
     EXPECT_EQ(cpu.get_info<question::native_vector_width_half>() * 2, bytes);
@@ -62,6 +63,8 @@ TEST(Medium_VectorQueries, PreferTheWidthTheDeviceHas)
               cpu.get_info<question::native_vector_width_int>());
     EXPECT_EQ(cpu.get_info<question::preferred_vector_width_long>(),
               cpu.get_info<question::native_vector_width_long>());
+    EXPECT_EQ(cpu.get_info<question::preferred_vector_width_long_long>(),
+              cpu.get_info<question::native_vector_width_long_long>());
     EXPECT_EQ(cpu.get_info<question::preferred_vector_width_float>(),
               cpu.get_info<question::native_vector_width_float>());
     EXPECT_EQ(cpu.get_info<question::preferred_vector_width_double>(),

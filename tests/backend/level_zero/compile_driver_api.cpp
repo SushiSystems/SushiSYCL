@@ -88,6 +88,8 @@ static_assert(static_cast<int>(K_API_VERSION) == int{ZE_API_VERSION_1_7});
 static_assert(static_cast<int>(K_INIT_GPU_ONLY) == int{ZE_INIT_FLAG_GPU_ONLY});
 static_assert(static_cast<int>(K_DEVICE_GPU) == int{ZE_DEVICE_TYPE_GPU});
 static_assert(static_cast<int>(K_DEVICE_INTEGRATED) == int{ZE_DEVICE_PROPERTY_FLAG_INTEGRATED});
+static_assert(static_cast<int>(K_DEVICE_CORRECTS) == int{ZE_DEVICE_PROPERTY_FLAG_ECC});
+static_assert(static_cast<int>(K_FLOAT_DIVIDES) == int{ZE_DEVICE_FP_FLAG_ROUNDED_DIVIDE_SQRT});
 static_assert(static_cast<int>(K_MODULE_FP16) == int{ZE_DEVICE_MODULE_FLAG_FP16});
 static_assert(static_cast<int>(K_MODULE_FP64) == int{ZE_DEVICE_MODULE_FLAG_FP64});
 static_assert(static_cast<int>(K_MODULE_ATOMIC64) == int{ZE_DEVICE_MODULE_FLAG_INT64_ATOMICS});

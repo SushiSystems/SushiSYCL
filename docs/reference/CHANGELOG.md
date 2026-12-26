@@ -6,6 +6,7 @@
 - 2026-12-26 — cuda: Fixed `info::device::local_mem_size` telling 48 KB on every NVIDIA GPU; it tells the most a group may have, 99 KB on SM 8.6, and every kernel is allowed that much (`modules/backend/cuda/`).
 - 2026-12-26 — shuffle_groups: Changed `any_of_group`, `all_of_group` and `none_of_group` to ask a sub-group of a GPU with one instruction in place of five shuffles (`modules/device/`).
 - 2026-12-26 — spec_headers: Added tests in which Vulkan and a queue share a buffer and its semaphores on one GPU; all nine pass on an RTX 3080 Ti (`test_bindless_images/`).
+- 2026-12-27 — devices: Added the device descriptors of SYCL 2020 that were missing, such as those for floating-point features, images, partitions and `long long`, and `create_sub_devices` (`modules/api/devices/`).
 - 2026-12-26 — devices: Added `max_clock_frequency` and the native and preferred vector widths of a device (`device_queries.hpp`, `vector_queries.hpp`).
 - 2026-12-26 — intel_descriptors: Added `memory_clock_rate` and `memory_bus_width` with their aspects, which is version 6 of the extension (`memory_descriptors.hpp`).
 - 2026-12-26 — plugin_loader: Fixed plugins being unloaded while a library they use still held memory; one stays loaded until the process ends (`plugin_folder.cpp`).

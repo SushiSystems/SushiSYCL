@@ -11,6 +11,7 @@ sushisycl_add_module_tests(
     SOURCES
         compile_bundle_state.cpp
         compile_kernel_queries.cpp
+        test_built_in_kernels.cpp
         test_bundle_record.cpp
         test_kernel_access.cpp
         test_kernel_registration.cpp

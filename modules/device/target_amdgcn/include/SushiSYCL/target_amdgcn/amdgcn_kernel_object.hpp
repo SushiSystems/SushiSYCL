@@ -1,0 +1,39 @@
+/**************************************************************************/
+/* amdgcn_kernel_object.hpp                                               */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file amdgcn_kernel_object.hpp
+ * @brief Holds how large the object of a kernel may be; its plugin tells a program the same.
+ * @author Mustafa Garip
+ * @see modules/device/target_amdgcn/README.md
+ */
+
+#pragma once
+
+#include <cstddef>
+
+namespace SushiSYCL::TargetAmdgcn
+{
+    /// @brief Counts the bytes of the largest kernel object an AMD GPU takes.
+    inline constexpr std::size_t K_AMDGCN_KERNEL_OBJECT_BYTES = 4096;
+} // namespace SushiSYCL::TargetAmdgcn

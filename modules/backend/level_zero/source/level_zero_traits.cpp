@@ -37,6 +37,7 @@
 #include <vector>
 
 #include <SushiSYCL/target_contract/architecture_number.hpp>
+#include <SushiSYCL/target_spirv/spirv_kernel_object.hpp>
 
 #include "importable_kinds.hpp"
 
@@ -126,6 +127,21 @@ namespace SushiSYCL::LevelZeroBackend
             return frequency == 0 ? K_SECOND : (K_SECOND + frequency - 1) / frequency;
         }
 
+        /// @brief Returns the numbers of the bits @p flags holds; Level Zero counts the features of
+        /// arithmetic as `FloatFeature` does.
+        std::vector<std::uint64_t> features_of(std::uint32_t flags)
+        {
+            std::vector<std::uint64_t> features;
+            for (std::uint64_t feature = 0; flags >> feature != 0; ++feature)
+            {
+                if ((flags >> feature & 1) != 0)
+                {
+                    features.push_back(feature);
+                }
+            }
+            return features;
+        }
+
         /// @brief Returns whether @p capabilities hold every bit of @p wanted.
         bool has_all(std::uint32_t capabilities, std::uint32_t wanted) noexcept
         {
@@ -179,6 +195,12 @@ namespace SushiSYCL::LevelZeroBackend
         traits.has_fp16 = has_all(module.flags, K_MODULE_FP16);
         traits.has_fp64 = has_all(module.flags, K_MODULE_FP64);
         traits.has_atomic64 = has_all(module.flags, K_MODULE_ATOMIC64);
+        traits.kernel_object_bytes = std::min<std::uint64_t>(
+            module.argument_bytes, TargetSpirv::K_SPIRV_KERNEL_OBJECT_BYTES);
+        traits.half_features = features_of(module.float_flags[0]);
+        traits.single_features = features_of(module.float_flags[1]);
+        traits.double_features = features_of(module.float_flags[2] & ~K_FLOAT_DIVIDES);
+        traits.corrects_errors = has_all(properties.flags, K_DEVICE_CORRECTS);
         traits.shares_host_memory = has_all(properties.flags, K_DEVICE_INTEGRATED);
         traits.has_shared_memory = has_all(access.shared, K_ACCESS_READ_WRITE);
         traits.has_concurrent_shared_memory =

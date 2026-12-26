@@ -48,6 +48,9 @@ namespace SushiSYCL::Runtime
     /// @brief Asks how many `long`s one instruction of a work-item computes with.
     inline constexpr DeviceQuery<std::uint64_t> K_LONG_VECTOR_WIDTH{"vector_width_long"};
 
+    /// @brief Asks how many `long long`s one instruction of a work-item computes with.
+    inline constexpr DeviceQuery<std::uint64_t> K_LONG_LONG_VECTOR_WIDTH{"vector_width_long_long"};
+
     /// @brief Asks how many `float`s one instruction of a work-item computes with.
     inline constexpr DeviceQuery<std::uint64_t> K_FLOAT_VECTOR_WIDTH{"vector_width_float"};
 

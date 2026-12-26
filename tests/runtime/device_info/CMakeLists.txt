@@ -11,4 +11,5 @@ sushisycl_add_module_tests(
         compile_device_kind.cpp
         compile_vector_queries.cpp
         test_device_facts.cpp
-        test_device_query.cpp)
+        test_device_query.cpp
+        test_float_features.cpp)

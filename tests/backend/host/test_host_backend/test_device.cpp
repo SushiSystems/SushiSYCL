@@ -72,6 +72,7 @@ TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
     EXPECT_EQ(ask(device, K_CACHE_SIZE).value(), K_TEST_CACHE);
     EXPECT_EQ(ask(device, K_CACHE_LINE_SIZE).value(), 64U);
     EXPECT_TRUE(ask(device, K_HOST_UNIFIED_MEMORY).value());
+    EXPECT_FALSE(ask(device, K_CORRECTS_MEMORY_ERRORS).value());
     EXPECT_EQ(ask(device, K_SUB_GROUP_SIZES).value(), std::vector<std::uint64_t>{32});
     EXPECT_EQ(ask(device, K_MAX_SUB_GROUPS).value() * 32,
               ask(device, K_MAX_WORK_GROUP_SIZE).value());

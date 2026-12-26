@@ -39,6 +39,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
+#include <SushiSYCL/target_amdgcn/amdgcn_kernel_object.hpp>
 #include <SushiSYCL/target_contract/architecture_number.hpp>
 
 #include "fake_hip.hpp"
@@ -89,6 +90,14 @@ TEST(Small_HipBackend, NamesTheArchitectureWithoutItsFeatures)
     EXPECT_EQ(ask(*platforms[0].devices.at(0), K_DEVICE_VERSION).value(), "gfx1036");
     EXPECT_EQ(ask(*platforms[0].devices.at(0), K_DEVICE_ARCHITECTURE).value(),
               SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Amd, 10, 3, 6));
+}
+
+TEST(Small_HipBackend, TellsTheKernelObjectItsKernelsMayHave)
+{
+    auto backend = fake_backend();
+    const std::vector<Platform> platforms = backend.find_platforms();
+    EXPECT_EQ(ask(*platforms.at(0).devices.at(0), K_MAX_KERNEL_OBJECT_SIZE).value(),
+              SushiSYCL::TargetAmdgcn::K_AMDGCN_KERNEL_OBJECT_BYTES);
 }
 
 TEST(Small_HipBackend, TellsOneDeviceFromAnother)

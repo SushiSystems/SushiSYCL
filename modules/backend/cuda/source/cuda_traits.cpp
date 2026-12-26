@@ -36,6 +36,7 @@
 #include <SushiSYCL/cuda_interface/device_traits.hpp>
 #include <SushiSYCL/gpu_driver/platform_handles.hpp>
 #include <SushiSYCL/target_contract/architecture_number.hpp>
+#include <SushiSYCL/target_nvptx/nvptx_kernel_object.hpp>
 
 #include "cuda_vendor.hpp"
 
@@ -78,6 +79,7 @@ namespace SushiSYCL::CudaBackend
             architecture_number(ArchitectureFamily::Nvidia, architecture, revision);
         traits.half_product_edge =
             architecture >= K_FIRST_MATRIX_ARCHITECTURE ? K_MATRIX_FRAGMENT_EDGE : 0;
+        traits.kernel_object_bytes = TargetNvptx::K_NVPTX_KERNEL_OBJECT_BYTES;
         traits.local_memory_bytes = local_memory_of(api, device);
         traits.timer_step_ns = 500;
         traits.semaphore_kinds = {GpuBackend::platform_binary_kind()};

@@ -11,6 +11,7 @@ sushisycl_add_module_tests(
         sushisycl_module_intel_device_info
         sushisycl_module_logging
         sushisycl_module_runtime_root
+        sushisycl_module_target_amdgcn
     SOURCES
         compile_driver_api.cpp
         test_hip_backend/test_devices.cpp

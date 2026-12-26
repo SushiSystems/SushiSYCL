@@ -134,6 +134,7 @@ namespace SushiSYCL::GpuBackend
                 .set(Runtime::K_SHORT_VECTOR_WIDTH, std::uint64_t{1})
                 .set(Runtime::K_INT_VECTOR_WIDTH, std::uint64_t{1})
                 .set(Runtime::K_LONG_VECTOR_WIDTH, std::uint64_t{1})
+                .set(Runtime::K_LONG_LONG_VECTOR_WIDTH, std::uint64_t{1})
                 .set(Runtime::K_FLOAT_VECTOR_WIDTH, std::uint64_t{1})
                 .set(Runtime::K_DOUBLE_VECTOR_WIDTH, std::uint64_t{traits.has_fp64 ? 1U : 0U})
                 .set(Runtime::K_HALF_VECTOR_WIDTH, std::uint64_t{traits.has_fp16 ? 1U : 0U});
@@ -149,6 +150,15 @@ namespace SushiSYCL::GpuBackend
                 numbers.push_back(static_cast<std::uint64_t>(kind));
             }
             return numbers;
+        }
+
+        /// @brief Adds the features of the types the device computes with to @p facts.
+        void add_float_features(Runtime::DeviceFacts& facts, const GpuTraits& traits)
+        {
+            const std::vector<std::uint64_t> none;
+            facts.set(Runtime::K_HALF_FEATURES, traits.has_fp16 ? traits.half_features : none)
+                .set(Runtime::K_SINGLE_FEATURES, traits.single_features)
+                .set(Runtime::K_DOUBLE_FEATURES, traits.has_fp64 ? traits.double_features : none);
         }
 
         /// @brief Adds what the device takes from other interfaces to @p facts.
@@ -195,6 +205,8 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_CACHE_SIZE, traits.cache_bytes)
             .set(Runtime::K_CACHE_LINE_SIZE, K_CACHE_LINE_BYTES)
             .set(Runtime::K_MAX_ALLOCATION_SIZE, traits.allocation_bytes)
+            .set(Runtime::K_MAX_KERNEL_OBJECT_SIZE, traits.kernel_object_bytes)
+            .set(Runtime::K_CORRECTS_MEMORY_ERRORS, traits.corrects_errors)
             .set(Runtime::K_TIMER_RESOLUTION, traits.timer_step_ns)
             .set(Runtime::K_HOST_UNIFIED_MEMORY, traits.shares_host_memory)
             .set(Runtime::K_MAX_WORK_GROUP_SIZE, traits.group_items)
@@ -230,6 +242,7 @@ namespace SushiSYCL::GpuBackend
         add_identity(facts, traits);
         add_memory_speed(facts, traits);
         add_vector_widths(facts, traits);
+        add_float_features(facts, traits);
         add_imports(facts, traits);
         if (traits.units)
         {

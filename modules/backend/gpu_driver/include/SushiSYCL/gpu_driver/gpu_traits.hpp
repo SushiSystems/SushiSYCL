@@ -37,6 +37,7 @@
 #include <vector>
 
 #include <SushiSYCL/device_info/device_facts.hpp>
+#include <SushiSYCL/device_info/float_features.hpp>
 #include <SushiSYCL/external_resources/external_memory_kind.hpp>
 #include <SushiSYCL/external_resources/external_semaphore_kind.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
@@ -52,6 +53,16 @@ namespace SushiSYCL::GpuBackend
             std::uint64_t slice_subslices = 0; /**< Counts the subslices of a slice. */
             std::uint64_t slices = 0;          /**< Counts the slices. */
     };
+
+    /// @brief Returns the features of `half` a GPU has that does not tell them: its instructions
+    /// round to the nearest number alone.
+    [[nodiscard]] inline std::vector<std::uint64_t> gpu_half_features()
+    {
+        return {static_cast<std::uint64_t>(Runtime::FloatFeature::Denormals),
+                static_cast<std::uint64_t>(Runtime::FloatFeature::InfinityAndNaN),
+                static_cast<std::uint64_t>(Runtime::FloatFeature::RoundToNearest),
+                static_cast<std::uint64_t>(Runtime::FloatFeature::FusedMultiplyAdd)};
+    }
 
     /// @brief Holds what the driver tells about one GPU.
     struct GpuTraits
@@ -78,10 +89,18 @@ namespace SushiSYCL::GpuBackend
             std::array<std::uint64_t, 3> group_sizes{};       /**< Limits them per dimension. */
             std::vector<std::uint64_t> sub_group_sizes{32}; /**< Lists the sizes of a sub-group. */
             std::uint64_t half_product_edge = 0;            /**< Is `K_HALF_PRODUCT_EDGE`. */
+            std::uint64_t kernel_object_bytes = 0;          /**< Limits what a kernel captures. */
+            std::vector<std::uint64_t> half_features =
+                gpu_half_features(); /**< Lists what `half` keeps, as `FloatFeature`. */
+            std::vector<std::uint64_t> single_features =
+                Runtime::ieee_single_features(); /**< Lists what `float` keeps. */
+            std::vector<std::uint64_t> double_features =
+                Runtime::ieee_double_features(); /**< Lists what `double` keeps. */
             std::uint64_t timer_step_ns = 0;                /**< Is the step of its events. */
             bool has_fp16 = true;                           /**< Computes with 16-bit numbers. */
             bool has_fp64 = true;                           /**< Computes with `double`. */
             bool has_atomic64 = true;                       /**< Updates 8 bytes atomically. */
+            bool corrects_errors = false;                   /**< Has memory that does. */
             bool shares_host_memory = false;                /**< Has no memory of its own. */
             bool has_shared_memory = false;                 /**< Offers shared USM. */
             bool has_concurrent_shared_memory = false;      /**< Reaches it beside the host. */

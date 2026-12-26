@@ -37,16 +37,9 @@
 
 #include <SushiSYCL/devices/device.hpp>
 
-namespace question = sycl::info::device;
+#include "host_device.hpp"
 
-namespace
-{
-    /// @brief Returns the device of the host backend.
-    sycl::device host_device()
-    {
-        return sycl::device::get_devices(sycl::info::device_type::cpu).front();
-    }
-} // namespace
+namespace question = sycl::info::device;
 
 TEST(Medium_DeviceQueries, DescribeTheHost)
 {
@@ -62,6 +55,16 @@ TEST(Medium_DeviceQueries, DescribeTheHost)
               cpu.get_info<question::max_mem_alloc_size>());
     EXPECT_EQ(cpu.get_info<question::mem_base_addr_align>(), 1024U);
     EXPECT_TRUE(cpu.get_info<question::host_unified_memory>());
+}
+
+TEST(Medium_DeviceQueries, TellThatTheHostTakesAnyKernel)
+{
+    const sycl::device cpu = host_device();
+    EXPECT_TRUE(cpu.get_info<question::is_available>());
+    EXPECT_FALSE(cpu.get_info<question::error_correction_support>());
+    EXPECT_GE(cpu.get_info<question::max_parameter_size>(), 1024U);
+    EXPECT_EQ(cpu.get_info<question::backend_version>(),
+              cpu.get_info<question::driver_version>());
 }
 
 TEST(Medium_DeviceQueries, TellHowLargeItsWorkGroupsMayBe)

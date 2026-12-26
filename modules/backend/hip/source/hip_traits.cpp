@@ -36,6 +36,7 @@
 
 #include <SushiSYCL/cuda_interface/device_traits.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_architecture.hpp>
+#include <SushiSYCL/target_amdgcn/amdgcn_kernel_object.hpp>
 
 #include "hip_semaphore_kinds.hpp"
 #include "hip_vendor.hpp"
@@ -62,6 +63,7 @@ namespace SushiSYCL::HipBackend
         traits.vendor_id = 0x1002;
         traits.version = read_hip_architecture(api, device);
         traits.architecture = TargetAmdgcn::amdgcn_architecture(traits.version.c_str());
+        traits.kernel_object_bytes = TargetAmdgcn::K_AMDGCN_KERNEL_OBJECT_BYTES;
         traits.timer_step_ns = 1000;
         traits.semaphore_kinds = hip_semaphore_kinds();
         return traits;

@@ -68,6 +68,13 @@ namespace sycl
                     static constexpr const char* K_QUERY = "vector_width_long";
             };
 
+            /// @brief Asks how many `long long`s a register of a work-item holds.
+            struct native_vector_width_long_long
+                : SushiSYCL::Api::NumberQuestion<native_vector_width_long_long, std::uint32_t>
+            {
+                    static constexpr const char* K_QUERY = "vector_width_long_long";
+            };
+
             /// @brief Asks how many `float`s a register of a work-item holds.
             struct native_vector_width_float
                 : SushiSYCL::Api::NumberQuestion<native_vector_width_float, std::uint32_t>
@@ -115,6 +122,13 @@ namespace sycl
                 : SushiSYCL::Api::NumberQuestion<preferred_vector_width_long, std::uint32_t>
             {
                     static constexpr const char* K_QUERY = "vector_width_long";
+            };
+
+            /// @brief Asks how many `long long`s a kernel does best to put in a vector.
+            struct preferred_vector_width_long_long
+                : SushiSYCL::Api::NumberQuestion<preferred_vector_width_long_long, std::uint32_t>
+            {
+                    static constexpr const char* K_QUERY = "vector_width_long_long";
             };
 
             /// @brief Asks how many `float`s a kernel does best to put in a vector.

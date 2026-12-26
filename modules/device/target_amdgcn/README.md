@@ -11,6 +11,8 @@ What the device pass for an AMD GPU compiles a kernel against.
   number of the oldest GPU of its family.
 - `SushiSYCL/target_amdgcn/amdgcn_generic_architectures.hpp`: the generic architectures and the GPUs
   their code objects run on. The compiler and the `hip` plugin read it; no kernel does.
+- `SushiSYCL/target_amdgcn/amdgcn_kernel_object.hpp`: the largest kernel object. The `hip` plugin
+  tells a program the same number.
 - `SushiSYCL/target_amdgcn/current_target.hpp`: makes `AmdgcnTarget` the `CurrentTarget` of a pass.
   The driver names this header.
 

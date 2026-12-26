@@ -12,6 +12,7 @@ sushisycl_add_module_tests(
         sushisycl_module_intel_device_info
         sushisycl_module_logging
         sushisycl_module_runtime_root
+        sushisycl_module_target_spirv
     SOURCES
         compile_driver_api.cpp
         compile_level_zero_status.cpp

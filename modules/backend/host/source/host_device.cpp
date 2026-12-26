@@ -44,6 +44,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/float_features.hpp>
 #include <SushiSYCL/device_info/vector_queries.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
 #include <SushiSYCL/group_progress/progress_queries.hpp>
@@ -128,9 +129,22 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_SHORT_VECTOR_WIDTH, bytes / sizeof(short))
                 .set(Runtime::K_INT_VECTOR_WIDTH, bytes / sizeof(int))
                 .set(Runtime::K_LONG_VECTOR_WIDTH, bytes / sizeof(long))
+                .set(Runtime::K_LONG_LONG_VECTOR_WIDTH, bytes / sizeof(long long))
                 .set(Runtime::K_FLOAT_VECTOR_WIDTH, bytes / sizeof(float))
                 .set(Runtime::K_DOUBLE_VECTOR_WIDTH, bytes / sizeof(double))
                 .set(Runtime::K_HALF_VECTOR_WIDTH, bytes / K_HALF_BYTES);
+        }
+
+        /// @brief Adds the features of the types a CPU computes with to @p facts; `half` is computed
+        /// as `float` and rounded, which is no fused operation.
+        void add_float_features(Runtime::DeviceFacts& facts)
+        {
+            facts
+                .set(Runtime::K_HALF_FEATURES, numbers_of({Runtime::FloatFeature::Denormals,
+                                                           Runtime::FloatFeature::InfinityAndNaN,
+                                                           Runtime::FloatFeature::RoundToNearest}))
+                .set(Runtime::K_SINGLE_FEATURES, Runtime::ieee_single_features())
+                .set(Runtime::K_DOUBLE_FEATURES, Runtime::ieee_double_features());
         }
 
         /// @brief Returns the answers for @p cpu.
@@ -151,6 +165,8 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_CACHE_SIZE, cpu.cache_bytes)
                 .set(Runtime::K_CACHE_LINE_SIZE, cpu.cache_line_bytes)
                 .set(Runtime::K_MAX_ALLOCATION_SIZE, largest_allocation_of(cpu))
+                .set(Runtime::K_MAX_KERNEL_OBJECT_SIZE, std::numeric_limits<std::size_t>::max())
+                .set(Runtime::K_CORRECTS_MEMORY_ERRORS, false)
                 .set(Runtime::K_TIMER_RESOLUTION, clock_resolution())
                 .set(Runtime::K_HOST_UNIFIED_MEMORY, true)
                 .set(Runtime::K_MAX_WORK_GROUP_SIZE, K_LARGEST_GROUP)
@@ -180,6 +196,7 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_ASPECT_USM_ATOMIC_SHARED, true)
                 .set(Runtime::K_ASPECT_USM_SYSTEM, true);
             add_vector_widths(facts, cpu.vector_bytes);
+            add_float_features(facts);
             return facts;
         }
     } // namespace
