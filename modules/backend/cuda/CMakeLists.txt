@@ -18,6 +18,6 @@ sushisycl_add_module(
         cuda_traits.cpp
         usable_cuda_code.cpp
     DEPENDS backend_interface cuda_interface device_image dynamic_library gpu_driver status
-    PRIVATE_DEPENDS logging target_contract version)
+    PRIVATE_DEPENDS logging target_contract target_nvptx version)
 
 sushisycl_add_plugin(MODULE cuda ENTRY plugin_entry.cpp)

@@ -34,6 +34,8 @@
 #include <array>
 #include <string_view>
 
+#include "target_names.hpp"
+
 namespace SushiSYCL::Compiler
 {
     namespace
@@ -45,22 +47,6 @@ namespace SushiSYCL::Compiler
         constexpr std::array<std::string_view, 5> K_FORWARDING_OPTIONS{
             "-Xclang", "-Xpreprocessor", "-Xassembler", "-Xlinker", "-mllvm"};
 
-        /// @brief Returns the names a comma separates in @p list, without the empty ones.
-        std::vector<std::string> split_names(std::string_view list)
-        {
-            std::vector<std::string> names;
-            while (!list.empty())
-            {
-                const std::string_view name = list.substr(0, list.find(','));
-                if (!name.empty())
-                {
-                    names.emplace_back(name);
-                }
-                list.remove_prefix(std::min(name.size() + 1, list.size()));
-            }
-            return names;
-        }
-
         /// @brief Takes one argument that is an option of its own, not the value of another.
         void take_option(const std::string& argument, SyclOptions& options)
         {
@@ -71,7 +57,7 @@ namespace SushiSYCL::Compiler
             else if (argument.starts_with(K_TARGETS_OPTION))
             {
                 options.targets =
-                    split_names(std::string_view(argument).substr(K_TARGETS_OPTION.size()));
+                    split_target_names(std::string_view(argument).substr(K_TARGETS_OPTION.size()));
             }
             else if (argument == K_LINE_TABLES_OPTION)
             {

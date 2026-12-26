@@ -43,6 +43,28 @@
 
 namespace SushiSYCL::Compiler
 {
+    namespace
+    {
+        /// @brief Runs the `ptxas` in @p tools over the PTX of @p build and returns the cubin.
+        ToolOutput assemble_cubin(const DeviceBuild& build, const std::string& tools,
+                                  ProcessRunner& runner, FileStore& files)
+        {
+            const NvptxArchitecture& architecture = *find_nvptx_architecture(build.target_name);
+            const std::string cubin_path = build.code_path + ".cubin";
+            Command assemble{tools + "/bin/ptxas",
+                             {"-m64", "-arch=" + std::string(architecture.processor), "-O3"},
+                             false};
+            if (build.has_line_tables)
+            {
+                assemble.arguments.emplace_back("-lineinfo");
+            }
+            assemble.arguments.insert(
+                assemble.arguments.end(),
+                {"-o", files.path_for_tools(cubin_path), files.path_for_tools(build.code_path)});
+            return run_tool(assemble, cubin_path, runner, files);
+        }
+    } // namespace
+
     NvptxCompiler::NvptxCompiler(std::string tools) : tools_(std::move(tools))
     {
     }
@@ -95,7 +117,6 @@ namespace SushiSYCL::Compiler
     DeviceCode NvptxCompiler::finish(const DeviceBuild& build, ProcessRunner& runner,
                                      FileStore& files) const
     {
-        const NvptxArchitecture& architecture = *find_nvptx_architecture(build.target_name);
         ToolOutput ptx = read_output(build.code_path, files);
         if (!ptx.is_ready())
         {
@@ -116,23 +137,15 @@ namespace SushiSYCL::Compiler
             }
         }
 
-        const std::string cubin_path = build.code_path + ".cubin";
-        Command assemble{tools_ + "/bin/ptxas",
-                         {"-m64", "-arch=" + std::string(architecture.processor), "-O3"},
-                         false};
-        if (build.has_line_tables)
+        if (!is_generic_nvptx_target(build.target_name))
         {
-            assemble.arguments.emplace_back("-lineinfo");
+            ToolOutput cubin = assemble_cubin(build, tools_, runner, files);
+            if (!cubin.is_ready())
+            {
+                return stopped_by(cubin);
+            }
+            code.blocks.push_back({{'C', 'U', 'B', 'N'}, std::move(cubin.bytes)});
         }
-        assemble.arguments.insert(
-            assemble.arguments.end(),
-            {"-o", files.path_for_tools(cubin_path), files.path_for_tools(build.code_path)});
-        ToolOutput cubin = run_tool(assemble, cubin_path, runner, files);
-        if (!cubin.is_ready())
-        {
-            return stopped_by(cubin);
-        }
-        code.blocks.push_back({{'C', 'U', 'B', 'N'}, std::move(cubin.bytes)});
         code.blocks.push_back({{'P', 'T', 'X', ' '}, std::move(ptx.bytes)});
         return code;
     }

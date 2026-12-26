@@ -112,7 +112,7 @@ namespace SushiSYCL::Compiler
     {
         const ProcessOutcome ended = program_->wait();
         program_.reset();
-        CompileOutcome outcome{ended.exit_code, ended.problem, {}, {}};
+        CompileOutcome outcome{ended.exit_code, ended.problem, {}, {}, {}};
         outcome.messages =
             plain_lines(files_.read(folder_.path_of(K_MESSAGES_NAME)).value_or(""));
         if (outcome.is_stopped())

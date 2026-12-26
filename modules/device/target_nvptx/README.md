@@ -9,6 +9,8 @@ What the device pass for an NVIDIA GPU compiles a kernel against.
   numbers through clang's `__hmma_m16n16k16` built-ins, which every GPU from SM 7.0 on has.
 - `SushiSYCL/target_nvptx/nvptx_sizes.hpp`: `NvptxSizes`, which leaves the block size a kernel fixes
   as a comment in the PTX. `sushisycl++` turns it into `.reqntid`.
+- `SushiSYCL/target_nvptx/nvptx_generic_name.hpp`: splits the name of a target such as
+  `nvidia_gpu_sm_75-generic`. The compiler and the `cuda` plugin read it, and no kernel does.
 - `SushiSYCL/target_nvptx/current_target.hpp`: makes `NvptxTarget` the `CurrentTarget` of a pass.
   The driver names this header.
 

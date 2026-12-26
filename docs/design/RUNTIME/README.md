@@ -337,7 +337,7 @@ is.
 | `foundation/logging` | foundation | The SushiLog front: `K_SUSHISYCL_LOG_PROJECT` and the macros; each module declares its category |
 | `foundation/status` | foundation | `Status`, the codes every layer returns, which of them are device-fatal, and `Result<T>` |
 | `runtime/backend_interface` | runtime | The plugin interfaces and the entry point's ABI version |
-| `runtime/plugin_loader` | runtime | Finding and loading the plugins |
+| `runtime/plugin_loader` | runtime | Finding and loading the plugins, for the runtime and for `sushisycl++`; it tells its caller what became of each |
 | `runtime/kernel_slots` | runtime | `KernelSlot`, the record a binary keeps per kernel; installed, since the launch templates fill it |
 | `runtime/kernel_registry` | runtime | Images by source, and resolution through the context's loader |
 | `runtime/submission` | runtime | Commands, the in-order queue and what it holds back, marks, points the host reaches, failure tracking |

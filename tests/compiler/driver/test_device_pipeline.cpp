@@ -43,6 +43,7 @@
 #include <SushiSYCL/driver/device_compiler.hpp>
 #include <SushiSYCL/driver/device_target.hpp>
 #include <SushiSYCL/driver/front_end.hpp>
+#include <SushiSYCL/driver/machine_devices.hpp>
 
 #include "../memory_files.hpp"
 #include "../scripted_runner.hpp"
@@ -64,6 +65,16 @@ namespace
             bool claims(std::string_view name) const noexcept override
             {
                 return name == spelling();
+            }
+
+            std::vector<std::string> portable_names() const override
+            {
+                return {};
+            }
+
+            std::vector<std::string> names_on(const std::vector<MachineDevice>&) const override
+            {
+                return {};
             }
 
             std::vector<std::string> host_pass_macros() const override

@@ -88,6 +88,20 @@ function(sushisycl_reads_headers_for_spirv front_end out)
     set(${out} ${reads} PARENT_SCOPE)
 endfunction()
 
+# Writes <file>, the sushisycl.toml of a sushisycl++. <plugins> is the folder of the runtime's plugins,
+# absolute or seen from the folder of the program.
+function(sushisycl_write_driver_settings file plugins)
+    file(CONFIGURE OUTPUT "${file}" CONTENT
+"# Read by sushisycl++ in the folder it lies in; the variables SY_FRONT_END, SY_NVIDIA_TOOLS,
+# SY_AMD_TOOLS and SY_PLUGINS come before it.
+format_version = 1
+front_end = '@SY_FRONT_END@'
+nvidia_tools = '@SY_NVIDIA_TOOLS@'
+amd_tools = '@SY_AMD_TOOLS@'
+plugins = '@plugins@'
+" @ONLY)
+endfunction()
+
 # Sets <out> to the path of the sushisycl++ this tree builds.
 function(sushisycl_driver_path out)
     set(${out} "${SUSHISYCL_DRIVER_FOLDER}/sushisycl++${CMAKE_EXECUTABLE_SUFFIX}" PARENT_SCOPE)

@@ -92,6 +92,20 @@ TEST(Small_UsableCudaCode, GivesALaterMajorVersionThePtxAlone)
     EXPECT_EQ(names_for(image_for_four(), 120), (Names{"ptx 86", "ptx 80", "ptx 75"}));
 }
 
+TEST(Small_UsableCudaCode, PutsThePtxOfAGenericTargetAfterACubin)
+{
+    const std::string_view text = "ptx 75 generic";
+    const Image image{false,
+                      {{"nvidia_gpu_sm_75-generic",
+                        {"kernel"},
+                        {{{'P', 'T', 'X', ' '}, std::as_bytes(std::span(text))}}},
+                       target_of("nvidia_gpu_sm_86", "cubin 86", "ptx 86")}};
+
+    EXPECT_EQ(names_for(image, 86), (Names{"cubin 86", "ptx 86", "ptx 75 generic"}));
+    EXPECT_EQ(names_for(image, 80), (Names{"ptx 75 generic"}));
+    EXPECT_EQ(names_for(image, 70), Names{});
+}
+
 TEST(Small_UsableCudaCode, GivesAnOlderGpuNothing)
 {
     EXPECT_EQ(names_for(image_for_four(), 61), Names{});

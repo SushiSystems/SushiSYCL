@@ -42,6 +42,7 @@
 #include <SushiSYCL/driver/process_runner.hpp>
 #include <SushiSYCL/driver/response_file.hpp>
 #include <SushiSYCL/driver/sycl_options.hpp>
+#include <SushiSYCL/driver/target_table.hpp>
 
 namespace SushiSYCL::Compiler
 {
@@ -55,7 +56,7 @@ namespace SushiSYCL::Compiler
             {
                 return refuse("cannot start '" + command.program + "': " + outcome.problem);
             }
-            return {outcome.exit_code, {}, {}, {}};
+            return {outcome.exit_code, {}, {}, {}, {}};
         }
 
         /// @brief Returns the user's own compile behind the words of its launcher, if it has one.
@@ -81,9 +82,9 @@ namespace SushiSYCL::Compiler
         }
     } // namespace
 
-    CompileDriver::CompileDriver(std::vector<const DeviceTarget*> targets, ProcessRunner& runner,
+    CompileDriver::CompileDriver(const TargetTable& targets, ProcessRunner& runner,
                                  FileStore& files, std::string device_headers)
-        : targets_(std::move(targets)),
+        : targets_(targets),
           runner_(runner),
           files_(files),
           device_headers_(std::move(device_headers))
@@ -97,6 +98,10 @@ namespace SushiSYCL::Compiler
         if (!line.problem.empty())
         {
             return refuse(line.problem);
+        }
+        if (!line.expanded_targets.empty())
+        {
+            return expand_targets(line.expanded_targets);
         }
         const FrontEnd front_end(first_named({line.front_end, line.compiler, default_front_end}),
                                  device_headers_);
@@ -136,7 +141,12 @@ namespace SushiSYCL::Compiler
         {
             return refuse("unknown SYCL option '" + options.unknown_option + "'");
         }
-        const ResolvedTargets targets = resolve_targets(options.targets);
+        if (options.targets.empty())
+        {
+            return refuse("-fsycl names no target; add -fsycl-targets= with one of: " +
+                          targets_.spellings());
+        }
+        const ResolvedTargets targets = targets_.resolve(options.targets);
         if (!targets.problem.empty())
         {
             return refuse(targets.problem);
@@ -149,51 +159,33 @@ namespace SushiSYCL::Compiler
             macros.insert(macros.end(), more.begin(), more.end());
             has_device_pass = has_device_pass || target.target->device_compiler() != nullptr;
         }
-        if (has_device_pass)
+        CompileOutcome outcome =
+            has_device_pass
+                ? DevicePipeline(front_end, runner_, files_)
+                      .compile(options.other_arguments, targets.targets, macros,
+                               options.has_device_line_tables)
+                : run_command(runner_,
+                              front_end.host_pass(options.other_arguments, {macros, {}, false}));
+        if (outcome.note.empty())
         {
-            return DevicePipeline(front_end, runner_, files_)
-                .compile(options.other_arguments, targets.targets, macros,
-                         options.has_device_line_tables);
+            outcome.note = targets.note;
         }
-        return run_command(runner_,
-                           front_end.host_pass(options.other_arguments, {macros, {}, false}));
+        return outcome;
     }
 
-    CompileDriver::ResolvedTargets
-    CompileDriver::resolve_targets(const std::vector<std::string>& names) const
+    CompileOutcome CompileDriver::expand_targets(const std::vector<std::string>& names) const
     {
-        ResolvedTargets resolved;
-        if (names.empty())
+        const ResolvedTargets targets = targets_.resolve(names);
+        if (!targets.problem.empty())
         {
-            resolved.problem =
-                "-fsycl names no target; add -fsycl-targets= with one of: " + supported_targets();
+            return refuse(targets.problem);
         }
-        for (const std::string& name : names)
+        CompileOutcome outcome;
+        outcome.note = targets.note;
+        for (const LineTarget& target : targets.targets)
         {
-            const auto target = std::ranges::find_if(targets_,
-                                                     [&name](const DeviceTarget* candidate)
-                                                     {
-                                                         return candidate->claims(name);
-                                                     });
-            if (target == targets_.end())
-            {
-                resolved.problem =
-                    "unknown target '" + name + "'; the targets are: " + supported_targets();
-                break;
-            }
-            resolved.targets.push_back({name, *target});
+            outcome.output += target.name + '\n';
         }
-        return resolved;
-    }
-
-    std::string CompileDriver::supported_targets() const
-    {
-        std::string list;
-        for (const DeviceTarget* const target : targets_)
-        {
-            list += list.empty() ? "" : ", ";
-            list += target->spelling();
-        }
-        return list;
+        return outcome;
     }
 } // namespace SushiSYCL::Compiler

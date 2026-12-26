@@ -5,6 +5,8 @@
 
 sushisycl_add_module_tests(
     MODULE amdgcn_target
+    LINK
+        sushisycl_module_target_contract
     SOURCES
         test_amdgcn_compiler.cpp
         test_amdgcn_target.cpp)

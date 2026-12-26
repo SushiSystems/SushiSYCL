@@ -30,6 +30,8 @@
 
 #include "compile_program.hpp"
 
+#include <filesystem>
+#include <memory>
 #include <optional>
 #include <ostream>
 
@@ -37,9 +39,14 @@
 #include <SushiSYCL/driver/compile_driver.hpp>
 #include <SushiSYCL/driver/system_file_store.hpp>
 #include <SushiSYCL/driver/system_process_runner.hpp>
+#include <SushiSYCL/driver/target_table.hpp>
 #include <SushiSYCL/host_target/host_target.hpp>
 #include <SushiSYCL/nvptx_target/nvptx_target.hpp>
+#include <SushiSYCL/plugin_loader/plugin_folder.hpp>
 #include <SushiSYCL/spirv_target/spirv_target.hpp>
+
+#include "backend_devices.hpp"
+#include "printed_plugin_report.hpp"
 
 namespace SushiSYCL::Compiler
 {
@@ -50,11 +57,17 @@ namespace SushiSYCL::Compiler
         {
             return program_folder.empty() ? "" : program_folder + "/sushisycl_device_headers";
         }
+
+        /// @brief Returns the path UTF-8 @p text names.
+        std::filesystem::path to_path(const std::string& text)
+        {
+            return {std::u8string(text.begin(), text.end())};
+        }
     } // namespace
 
     int compile_program(const std::vector<std::string>& arguments,
                         const std::string& program_folder, const VariableReader& read_variable,
-                        std::ostream& errors)
+                        std::ostream& output, std::ostream& errors)
     {
         SystemFileStore files;
         const std::optional<std::string> file =
@@ -71,11 +84,15 @@ namespace SushiSYCL::Compiler
         const NvptxTarget nvptx(settings.nvidia_tools);
         const AmdgcnTarget amdgcn(settings.amd_tools);
         const SpirvTarget spirv;
+        Runtime::PluginFolder plugins(to_path(program_folder) / to_path(settings.plugins),
+                                      std::make_unique<PrintedPluginReport>(errors));
+        BackendDevices devices(plugins);
+        const TargetTable targets({&host, &nvptx, &amdgcn, &spirv}, devices);
         SystemProcessRunner runner;
-        const CompileDriver driver({&host, &nvptx, &amdgcn, &spirv}, runner, files,
-                                   device_headers_of(program_folder));
+        const CompileDriver driver(targets, runner, files, device_headers_of(program_folder));
 
         const CompileOutcome outcome = driver.run(arguments, settings.front_end);
+        output << outcome.output;
         errors << outcome.messages;
         if (!outcome.problem.empty())
         {

@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace SushiSYCL::Compiler
@@ -41,9 +43,21 @@ namespace SushiSYCL::Compiler
             std::string_view processor;   /**< Names it to clang and `ptxas`. */
             std::string_view ptx_feature; /**< Chooses the version of the PTX. */
             std::string_view cuda_macro;  /**< Tells a source the architecture, as DPC++ does. */
+            std::uint64_t number;         /**< Is its `architecture_number`. */
     };
 
-    /// @brief Returns the architecture @p target_name names, or null for another name.
+    /// @brief Returns the architecture @p target_name names, generic or not, or null for another
+    /// name.
     [[nodiscard]] const NvptxArchitecture*
     find_nvptx_architecture(std::string_view target_name) noexcept;
+
+    /**
+     * @brief Returns the name of the target whose code runs best on the GPU numbered @p gpu.
+     * @return A generic name for a GPU of a newer generation than any architecture here, and an
+     *         empty one for a GPU older than all of them or of another vendor.
+     */
+    [[nodiscard]] std::string nvptx_target_for(std::uint64_t gpu);
+
+    /// @brief Returns whether the target @p target_name leaves its PTX to the driver of the GPU.
+    [[nodiscard]] bool is_generic_nvptx_target(std::string_view target_name) noexcept;
 } // namespace SushiSYCL::Compiler

@@ -19,6 +19,11 @@ standard header its target precompiles. A third names `second_kernel.cpp` in a s
 `precompiled_consumer.cpp` launches a kernel and includes no SYCL header. One program precompiles
 `<sycl/sycl.hpp>` with CMake's `target_precompile_headers()`, and another borrows that header. A third
 borrows it for one source, with `PRECOMPILED_FROM`, beside a source that takes a header of the target.
+
+`machine_consumer.cpp` launches a kernel on the default device. One program is compiled for
+`this-machine`, and one for `any-machine` where `sushisycl.toml` names the tools of NVIDIA and AMD. The
+project refuses a compile line that holds the word itself.
+
 The programs with a kernel are left out when the tree was built without `SY_FRONT_END`.
 
 `sy test --package` installs the build tree under `build/default-<type>/package-prefix/`, builds this project

@@ -32,6 +32,8 @@
 
 #include <utility>
 
+#include <SushiSYCL/driver/machine_devices.hpp>
+
 #include "nvptx_architecture.hpp"
 
 namespace SushiSYCL::Compiler
@@ -42,12 +44,32 @@ namespace SushiSYCL::Compiler
 
     std::string_view NvptxTarget::spelling() const noexcept
     {
-        return "nvidia_gpu_sm_<NN>";
+        return "nvidia_gpu_sm_<NN>, nvidia_gpu_sm_<NN>-generic";
     }
 
     bool NvptxTarget::claims(std::string_view name) const noexcept
     {
         return find_nvptx_architecture(name) != nullptr;
+    }
+
+    std::vector<std::string> NvptxTarget::portable_names() const
+    {
+        return {"nvidia_gpu_sm_75-generic"};
+    }
+
+    std::vector<std::string>
+    NvptxTarget::names_on(const std::vector<MachineDevice>& devices) const
+    {
+        std::vector<std::string> names;
+        for (const MachineDevice& device : devices)
+        {
+            std::string name = nvptx_target_for(device.architecture);
+            if (!name.empty())
+            {
+                names.push_back(std::move(name));
+            }
+        }
+        return names;
     }
 
     std::vector<std::string> NvptxTarget::host_pass_macros() const

@@ -100,7 +100,7 @@ int wmain(int count, wchar_t** words)
         arguments.push_back(to_utf8(words[index]));
     }
     return SushiSYCL::Compiler::compile_program(arguments, program_folder(), environment_variable,
-                                                std::cerr);
+                                                std::cout, std::cerr);
 }
 
 #endif

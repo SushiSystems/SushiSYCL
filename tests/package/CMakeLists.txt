@@ -160,4 +160,29 @@ if(TARGET SushiSYCL::Compiler AND SUSHISYCL_FRONT_END)
         unset(SUSHISYCL_DRIVER_LAUNCHER)
         set(CMAKE_CXX_COMPILER_LAUNCHER "${tree_launcher}")
     endforeach()
+
+    # add_word_consumer(<word> <test>)
+    #   Compiles a program for the targets <word> stands for and registers <test>, which runs it on
+    #   the default device. Its compile line holds the names of architectures and not the word.
+    function(add_word_consumer word test)
+        set(SUSHISYCL_TARGETS ${word})
+        string(MAKE_C_IDENTIFIER "sushisycl_${word}_consumer" program)
+        set(source "${CMAKE_CURRENT_BINARY_DIR}/${program}.cpp")
+        configure_file(machine_consumer.cpp "${source}" COPYONLY)
+        add_consumer(${program} 17 "${source}" ${test})
+        add_sycl_to_target(TARGET ${program})
+        get_target_property(options ${program} COMPILE_OPTIONS)
+        if("${options}" MATCHES "${word}" OR NOT "${options}" MATCHES "-fsycl-targets=host")
+            message(FATAL_ERROR "${program} is compiled with '${options}'.")
+        endif()
+    endfunction()
+
+    add_word_consumer(this-machine Medium_Package.RunsOnTheMachineItWasCompiledOn)
+
+    # Code for every GPU needs the tools of both vendors, which the settings of the driver name.
+    file(STRINGS "${package_root}/bin/sushisycl.toml" vendor_tools REGEX "^(nvidia|amd)_tools = '.+'")
+    list(LENGTH vendor_tools vendor_count)
+    if(vendor_count EQUAL 2)
+        add_word_consumer(any-machine Medium_Package.RunsWhenCompiledForAnyMachine)
+    endif()
 endif()

@@ -38,7 +38,7 @@ and that a person can still override it.
 | | `this-machine` | `any-machine` |
 | --- | --- | --- |
 | Compiled for | `host` and the GPUs of the machine that builds | `host`, the portable targets, and each card the project is tuned for |
-| Portable targets | None | `nvidia_gpu_sm_75` as PTX alone, the four generic AMD targets, `spir64` |
+| Portable targets | None | `nvidia_gpu_sm_75-generic`, the four generic AMD targets, `spir64` |
 | An NVIDIA card's code | PTX alone if phase 11 finds it faster over a day's work, else a cubin | A cubin for a tuned card, PTX for the others |
 | Taken by | Building, testing and running on the machine | A package that is given away |
 
@@ -49,7 +49,22 @@ relaxes arithmetic in other compilers, and `native` is SushiEngine's thread-pool
 **In the driver** both words stand in `-fsycl-targets=`, alone or beside names, as in
 `-fsycl-targets=any-machine,nvidia_gpu_sm_86`. Each target module states its own entries for a word
 behind `DeviceTarget`, so a new vendor adds its share without a change to the driver.
-`--print-targets` prints what a list stands for on this machine.
+`--expand-targets` prints what a list stands for on this machine. `--print-targets` is clang's own
+option and prints something else.
+
+**Ruling: the runtime's plugins name the GPUs of `this-machine`.** They are what a program will run
+on, with their floors for a driver and an architecture, so nothing is compiled for a GPU the runtime
+then refuses. `sushisycl++` loads them for that word alone. It holds no code of a backend, because a
+changed driver compiles every object again, and it loads no SushiLog, which each compile would pay
+for. The plugin loader therefore tells a report what it did, and the runtime logs that report.
+
+A GPU of this machine whose tools are missing is left out with a note: a Radeon inside a processor
+should not stop the build for the card beside it. `any-machine` promises every GPU, so there a
+missing tool stops the compile.
+
+The package test compiles one program per word. On 2026-12-26 both ran on the RTX 3080 Ti, the one for
+`any-machine` from the PTX of `sm_75`, and `this-machine` stood for `host` and `nvidia_gpu_sm_86` there.
+The Radeon of that machine was left out, because its driver is older than the hip plugin asks for.
 
 **Ruling: CMake asks once, and compile lines hold names of architectures.** The package expands the
 words when a tree is configured. Asking the GPU driver in every compile would cost each of them, and a
@@ -131,10 +146,10 @@ on each device it names, so a loading screen can call it.
 ## First level: one binary for every GPU
 
 **Proposed: a portable binary is a list of targets, and the drivers finish it.** Six entries reach
-every GPU SushiSYCL supports: one `nvidia_gpu_sm_<NN>` as low as the program's oldest card, the four
-generic AMD targets and `spir64`, with `host` beside them. SushiBLAS's preset `release-all` holds 28
-targets today, 14 of them RDNA architectures that the four generic targets cover. Each target
-compiles every device source again, so the list decides the build time.
+every GPU SushiSYCL supports: one `nvidia_gpu_sm_<NN>-generic` as low as the program's oldest card,
+the four generic AMD targets and `spir64`, with `host` beside them. SushiBLAS's preset `release-all`
+holds 28 targets today, 14 of them RDNA architectures that the four generic targets cover. Each
+target compiles every device source again, so the list decides the build time.
 
 Nothing is added to the user's machine. The word `any-machine` stands for the list, so no consumer
 keeps one of its own. Known architectures can stand beside the portable ones, and the
@@ -148,11 +163,12 @@ every member. Whether the HIP runtime of AMD's Windows driver loads version 6 is
 this review looked. The owner's Radeon answers it after a driver update.
 
 **PTX needs no cubin beside it.** An entry whose only purpose is to reach other GPUs is compiled by
-the driver anyway, so `ptxas` and the cubin are waste there. An entry of the list can therefore ask
-for PTX alone (phase 11). The same choice may shorten Debug builds: `trsm.cpp` of sushiblas has 148
-kernels, a test launches few of them, and `ptxas` takes about 20 s of `run_product_f32.cpp`. The
-driver then compiles the modules a test loads. The first run of a test pays for it, so phase 11
-measures a build and two test runs both ways before Debug takes it.
+the driver anyway, so `ptxas` and the cubin are waste there. The entry `nvidia_gpu_sm_<NN>-generic`
+therefore holds PTX alone (phase 11), under the suffix the AMD families have. The same choice may
+shorten Debug builds: `trsm.cpp` of sushiblas has 148 kernels, a test launches few of them, and
+`ptxas` takes about 20 s of `run_product_f32.cpp`. The driver then compiles the modules a test
+loads. The first run of a test pays for it, so phase 11 measures a build and two test runs both ways
+before Debug takes it.
 
 **Kept code is the program's own.** Today the driver's cache keeps what it compiled from PTX, and a
 driver update empties it. The plugin keeps the finished code itself, in a folder of the user's cache,

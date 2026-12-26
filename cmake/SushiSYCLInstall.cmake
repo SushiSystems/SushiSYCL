@@ -12,14 +12,20 @@ include(CMakePackageConfigHelpers)
 set(SY_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/SushiSYCL"
     CACHE STRING "Where the SushiSYCL CMake package files are installed")
 
+# Sets <out> to the installed folder of the plugins: that of the runtime library, bin/ on Windows and
+# lib/ elsewhere.
+function(sushisycl_installed_plugin_folder out)
+    set(${out} "${CMAKE_INSTALL_LIBDIR}" PARENT_SCOPE)
+    if(WIN32)
+        set(${out} "${CMAKE_INSTALL_BINDIR}" PARENT_SCOPE)
+    endif()
+endfunction()
+
 # Installs what the library loads while a program runs: the plugins, where the runtime looks for
-# them, and SushiLog. Windows looks for both in bin/, beside the DLL, and Linux in lib/.
+# them, and SushiLog.
 function(sushisycl_install_runtime_files)
     get_property(plugins GLOBAL PROPERTY SUSHISYCL_PLUGINS)
-    set(folder "${CMAKE_INSTALL_LIBDIR}")
-    if(WIN32)
-        set(folder "${CMAKE_INSTALL_BINDIR}")
-    endif()
+    sushisycl_installed_plugin_folder(folder)
     foreach(plugin IN LISTS plugins)
         install(TARGETS ${plugin} LIBRARY DESTINATION "${folder}")
     endforeach()
@@ -40,8 +46,15 @@ function(sushisycl_install_compiler)
     install(TARGETS sushisycl_cxx
         EXPORT SushiSYCLTargets
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-    install(FILES "${SUSHISYCL_DRIVER_FOLDER}/sushisycl.toml"
-        DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    # The installation may be moved, so the settings name its plugins from the program's folder.
+    sushisycl_installed_plugin_folder(plugins)
+    cmake_path(ABSOLUTE_PATH plugins BASE_DIRECTORY "${CMAKE_INSTALL_PREFIX}")
+    set(programs "${CMAKE_INSTALL_BINDIR}")
+    cmake_path(ABSOLUTE_PATH programs BASE_DIRECTORY "${CMAKE_INSTALL_PREFIX}")
+    cmake_path(RELATIVE_PATH plugins BASE_DIRECTORY "${programs}")
+    set(settings "${PROJECT_BINARY_DIR}/installed_settings/sushisycl.toml")
+    sushisycl_write_driver_settings("${settings}" "${plugins}")
+    install(FILES "${settings}" DESTINATION "${CMAKE_INSTALL_BINDIR}")
     install(DIRECTORY "${SUSHISYCL_DRIVER_FOLDER}/sushisycl_device_headers"
         DESTINATION "${CMAKE_INSTALL_BINDIR}")
     install(FILES

@@ -61,7 +61,7 @@ int main(int count, char** words)
 {
     return SushiSYCL::Compiler::compile_program(
         std::vector<std::string>(words + (count > 0 ? 1 : 0), words + count), program_folder(),
-        environment_variable, std::cerr);
+        environment_variable, std::cout, std::cerr);
 }
 
 #endif

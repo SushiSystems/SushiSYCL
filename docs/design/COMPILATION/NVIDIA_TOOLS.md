@@ -88,9 +88,11 @@ splits them across `cuda_nvcc` and `libnvvm`. The downloads come to 130 MB again
 Windows and 83 MB against 87 MB on Linux. The 12.9 `ptxas` covers `sm_86`, the one architecture
 the consumers name. A move to 13.x changes the pin and the component that holds libdevice.
 
-**Ruling: the NVIDIA target always runs `ptxas`.** A PTX-only image would move every kernel's
-compile to each user's first launch, and repeat it after every driver upgrade empties the cache. The
-PTX still travels with the cubin, for a GPU no cubin fits.
+**Ruling: `nvidia_gpu_sm_<NN>` runs `ptxas`, and `nvidia_gpu_sm_<NN>-generic` leaves its PTX to the
+driver.** PTX alone moves every kernel's compile to the first launch on each machine, so a card a
+program is tuned for gets a cubin, and the PTX travels with it for a GPU no cubin fits. An entry that
+is there to reach other GPUs is compiled by the driver either way, so a cubin beside it serves nobody
+(page PORTABLE_CODE).
 
 **Ruling: the PTX ISA version matches the `cuda` plugin's driver floor or the architecture's own
 minimum, whichever is higher.** The device `-cc1` line is derived from the host line, which names

@@ -39,7 +39,9 @@
 
 #include <SushiSYCL/driver/device_target.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
+#include <SushiSYCL/driver/target_table.hpp>
 
+#include "../listed_devices.hpp"
 #include "../memory_files.hpp"
 #include "../scripted_runner.hpp"
 
@@ -66,6 +68,16 @@ class NamedTarget final : public DeviceTarget
             return name == name_;
         }
 
+        std::vector<std::string> portable_names() const override
+        {
+            return {std::string(name_)};
+        }
+
+        std::vector<std::string> names_on(const std::vector<MachineDevice>&) const override
+        {
+            return {std::string(name_)};
+        }
+
         std::vector<std::string> host_pass_macros() const override
         {
             return {std::string(macro_)};
@@ -89,7 +101,7 @@ class Small_CompileDriver : public testing::Test
         CompileOutcome compile(const Line& line, const std::string& default_front_end = "")
         {
             files_.files["flags.rsp"] = "-fsycl -fsycl-targets=one";
-            return CompileDriver({&one_, &two_}, runner_, files_).run(line, default_front_end);
+            return CompileDriver(targets_, runner_, files_).run(line, default_front_end);
         }
 
         /// @brief Returns the one command the driver started, or an empty one.
@@ -109,9 +121,11 @@ class Small_CompileDriver : public testing::Test
                                {
                                    return ProcessOutcome{3, {}};
                                }};
-        MemoryFiles files_;                   /**< Holds the response file. */
-        NamedTarget one_{"one", "ONE_MACRO"}; /**< The first target of the table. */
-        NamedTarget two_{"two", "TWO_MACRO"}; /**< The second target of the table. */
+        MemoryFiles files_;                               /**< Holds the response file. */
+        NamedTarget one_{"one", "ONE_MACRO"};             /**< The first target of the table. */
+        NamedTarget two_{"two", "TWO_MACRO"};             /**< The second target of the table. */
+        ListedDevices devices_;                           /**< A machine without a GPU. */
+        TargetTable targets_{{&one_, &two_}, devices_}; /**< The table. */
 };
 
 TEST_F(Small_CompileDriver, HandsALineWithoutSyclToItsOwnCompilerUnchanged)
@@ -168,6 +182,25 @@ TEST_F(Small_CompileDriver, TakesTheDefaultFrontEndForALineTypedByHand)
     EXPECT_EQ(started().program, "default-clang++");
 }
 
+TEST_F(Small_CompileDriver, PrintsTheNamesAListStandsForWithoutAFrontEnd)
+{
+    const CompileOutcome outcome = compile({"--expand-targets", "two,any-machine"});
+
+    EXPECT_EQ(outcome.exit_code, 0);
+    EXPECT_EQ(outcome.output, "two\none\n");
+    EXPECT_TRUE(runner_.commands.empty());
+}
+
+TEST_F(Small_CompileDriver, HandsOnTheNoteAboutThisMachineWithACompile)
+{
+    const CompileOutcome outcome =
+        compile({"--launch", "c++", "-fsycl", "-fsycl-targets=this-machine", "a.cpp"});
+
+    EXPECT_TRUE(started_with("-DONE_MACRO"));
+    EXPECT_TRUE(started_with("-DTWO_MACRO"));
+    EXPECT_NE(outcome.note.find("no GPU"), std::string::npos) << outcome.note;
+}
+
 TEST(Small_CompileDriverFailure, NamesTheCompilerThatDoesNotStart)
 {
     MemoryFiles files;
@@ -176,7 +209,9 @@ TEST(Small_CompileDriverFailure, NamesTheCompilerThatDoesNotStart)
         {
             return ProcessOutcome{0, "no such file"};
         });
-    const CompileDriver driver({}, runner, files);
+    ListedDevices devices;
+    const TargetTable targets({}, devices);
+    const CompileDriver driver(targets, runner, files);
 
     const CompileOutcome outcome = driver.run({"--launch", "c++", "a.cpp"}, "");
 
@@ -213,6 +248,7 @@ INSTANTIATE_TEST_SUITE_P(
         RefusedLine{"UnknownTarget",
                     {"--launch", "c++", "-fsycl", "-fsycl-targets=one,three"},
                     "'three'; the targets are: one, two"},
+        RefusedLine{"UnknownTargetToExpand", {"--expand-targets", "three"}, "'three'"},
         RefusedLine{"NoTarget", {"--launch", "c++", "-fsycl", "a.cpp"}, "one, two"},
         RefusedLine{"UnknownOption",
                     {"--launch", "c++", "-fsycl", "-fsycl-targets=one", "-fsycl-device-only"},

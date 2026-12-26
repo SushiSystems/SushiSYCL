@@ -32,7 +32,14 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+#include <vector>
+
+#include <SushiSYCL/driver/machine_devices.hpp>
+
 using SushiSYCL::Compiler::HostTarget;
+
+using Names = std::vector<std::string>;
 
 TEST(Small_HostTarget, ClaimsItsOwnSpellingAndNoOtherName)
 {
@@ -43,4 +50,10 @@ TEST(Small_HostTarget, ClaimsItsOwnSpellingAndNoOtherName)
     EXPECT_FALSE(target.claims("hos"));
     EXPECT_FALSE(target.claims("host2"));
     EXPECT_FALSE(target.claims(""));
+}
+
+TEST(Small_HostTarget, IsPartOfEveryMachine)
+{
+    EXPECT_EQ(HostTarget().portable_names(), Names{"host"});
+    EXPECT_EQ(HostTarget().names_on({}), Names{"host"});
 }

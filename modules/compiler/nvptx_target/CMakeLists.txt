@@ -11,4 +11,5 @@ sushisycl_add_module(
         nvptx_target.cpp
         ptx_entries.cpp
         ptx_group_sizes.cpp
-    DEPENDS driver)
+    DEPENDS driver
+    PRIVATE_DEPENDS target_contract target_nvptx)

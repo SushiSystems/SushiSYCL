@@ -42,6 +42,7 @@ namespace SushiSYCL::Compiler
             std::string problem; /**< One line for the user; empty when a compiler ran. */
             std::string note; /**< One line of advice about a line that compiled; may be empty. */
             std::string messages; /**< What a compiler wrote that the user has not seen. */
+            std::string output;   /**< What the line asked for on the standard output. */
 
             /// @brief Returns whether the line goes no further.
             [[nodiscard]] bool is_stopped() const noexcept
@@ -53,6 +54,6 @@ namespace SushiSYCL::Compiler
     /// @brief Returns the outcome of a line that is not compiled further because of @p problem.
     [[nodiscard]] inline CompileOutcome refuse(std::string problem)
     {
-        return {1, std::move(problem), {}, {}};
+        return {1, std::move(problem), {}, {}, {}};
     }
 } // namespace SushiSYCL::Compiler

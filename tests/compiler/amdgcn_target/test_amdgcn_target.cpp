@@ -32,7 +32,17 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+#include <vector>
+
+#include <SushiSYCL/driver/machine_devices.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
+
+using SushiSYCL::architecture_number;
+using SushiSYCL::ArchitectureFamily;
 using SushiSYCL::Compiler::AmdgcnTarget;
+
+using Names = std::vector<std::string>;
 
 TEST(Small_AmdgcnTarget, ClaimsTheArchitecturesWithWavesOf32)
 {
@@ -56,6 +66,27 @@ TEST(Small_AmdgcnTarget, ClaimsTheGenericArchitecturesWithWavesOf32)
     EXPECT_TRUE(target.claims("amd_gpu_gfx12-generic"));
     EXPECT_FALSE(target.claims("amd_gpu_gfx9-generic"));
     EXPECT_FALSE(target.claims("amd_gpu_gfx10_3_generic"));
+}
+
+TEST(Small_AmdgcnTarget, NamesTheArchitectureOfEachGpuWithWavesOf32)
+{
+    const Names names = AmdgcnTarget("tools").names_on(
+        {{"hip", architecture_number(ArchitectureFamily::Amd, 10, 3, 6)},
+         {"hip", architecture_number(ArchitectureFamily::Amd, 9, 0, 10)},
+         {"cuda", architecture_number(ArchitectureFamily::Nvidia, 12, 0)},
+         {"hip", architecture_number(ArchitectureFamily::Amd, 12, 0, 1)},
+         {"hip", 0}});
+
+    EXPECT_EQ(names, (Names{"amd_gpu_gfx1036", "amd_gpu_gfx1201"}));
+}
+
+TEST(Small_AmdgcnTarget, CoversEveryFamilyOnceInAPortableProgram)
+{
+    const AmdgcnTarget target("tools");
+
+    EXPECT_EQ(target.portable_names(),
+              (Names{"amd_gpu_gfx10-1-generic", "amd_gpu_gfx10-3-generic", "amd_gpu_gfx11-generic",
+                     "amd_gpu_gfx12-generic"}));
 }
 
 TEST(Small_AmdgcnTarget, HasAPassOfItsOwn)

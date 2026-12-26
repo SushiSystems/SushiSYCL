@@ -30,7 +30,10 @@
 
 #pragma once
 
+#include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace SushiSYCL::Compiler
 {
@@ -40,4 +43,11 @@ namespace SushiSYCL::Compiler
      * @return An empty text for a name that is no `amd_gpu_` architecture with waves of 32.
      */
     [[nodiscard]] std::string_view amdgcn_architecture(std::string_view target_name) noexcept;
+
+    /// @brief Returns the name of the target for the GPU numbered @p gpu, or an empty one for a GPU
+    /// without waves of 32 or of another vendor.
+    [[nodiscard]] std::string amdgcn_target_for(std::uint64_t gpu);
+
+    /// @brief Returns the name of the target of every generic architecture, each once.
+    [[nodiscard]] std::vector<std::string> generic_amdgcn_targets();
 } // namespace SushiSYCL::Compiler

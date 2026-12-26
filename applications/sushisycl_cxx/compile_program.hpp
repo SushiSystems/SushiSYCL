@@ -39,14 +39,15 @@
 namespace SushiSYCL::Compiler
 {
     /**
-     * @brief Builds the target table and compiles as @p arguments say.
+     * @brief Compiles as @p arguments say and returns the exit code of the program.
      * @param arguments The arguments after the program's name, in UTF-8.
      * @param program_folder The folder that holds `sushisycl.toml` and the device headers.
      * @param read_variable Reads the environment variables that come before the file.
-     * @param errors Takes the line that says why no compiler ran.
-     * @return The exit code of the program.
+     * @param output Takes what the line asked to see, such as the names a list stands for.
+     * @param errors Takes the line that says why no compiler ran, and notes.
      */
     [[nodiscard]] int compile_program(const std::vector<std::string>& arguments,
                                       const std::string& program_folder,
-                                      const VariableReader& read_variable, std::ostream& errors);
+                                      const VariableReader& read_variable, std::ostream& output,
+                                      std::ostream& errors);
 } // namespace SushiSYCL::Compiler

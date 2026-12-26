@@ -46,6 +46,13 @@ namespace SushiSYCL::Compiler
             [[nodiscard]] std::string_view spelling() const noexcept override;
             [[nodiscard]] bool claims(std::string_view name) const noexcept override;
 
+            /// @brief Returns `spir64`, which the driver of every Intel GPU compiles.
+            [[nodiscard]] std::vector<std::string> portable_names() const override;
+
+            /// @brief Returns `spir64` when the Level Zero backend finds one of @p devices.
+            [[nodiscard]] std::vector<std::string>
+            names_on(const std::vector<MachineDevice>& devices) const override;
+
             /// @brief Returns no macro: a launch on the GPU needs only the name of its kernel.
             [[nodiscard]] std::vector<std::string> host_pass_macros() const override;
             [[nodiscard]] const DeviceCompiler* device_compiler() const noexcept override;

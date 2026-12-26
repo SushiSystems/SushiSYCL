@@ -42,6 +42,7 @@ namespace SushiSYCL::Compiler
             std::string front_end;    /**< The clang++ of a line that names none. */
             std::string nvidia_tools; /**< The folder with NVIDIA's `ptxas` and libdevice. */
             std::string amd_tools;    /**< The LLVM folder of AMD's ROCm. */
+            std::string plugins;      /**< The folder of the backends, from that of the program. */
     };
 
     /// @brief Holds the settings read from a file, or why it was refused.

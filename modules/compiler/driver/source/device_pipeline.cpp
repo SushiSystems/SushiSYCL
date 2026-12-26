@@ -402,6 +402,6 @@ namespace SushiSYCL::Compiler
         {
             return refuse("cannot start '" + command.program + "': " + outcome.problem);
         }
-        return {outcome.exit_code, {}, {}, {}};
+        return {outcome.exit_code, {}, {}, {}, {}};
     }
 } // namespace SushiSYCL::Compiler

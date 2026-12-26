@@ -48,6 +48,13 @@ namespace SushiSYCL::Compiler
             /// @brief Returns whether @p name is `host`.
             [[nodiscard]] bool claims(std::string_view name) const noexcept override;
 
+            /// @brief Returns `host`, whose code runs on every machine of the host's system.
+            [[nodiscard]] std::vector<std::string> portable_names() const override;
+
+            /// @brief Returns `host`: every machine has a CPU, whatever @p devices holds.
+            [[nodiscard]] std::vector<std::string>
+            names_on(const std::vector<MachineDevice>& devices) const override;
+
             /// @brief Returns the macro that makes a launch instantiate the host's copy of a kernel.
             [[nodiscard]] std::vector<std::string> host_pass_macros() const override;
 

@@ -43,6 +43,8 @@ namespace SushiSYCL::Compiler
                 passthrough_launcher; /**< Each `--passthrough-launcher` word, in order. */
             std::string
                 compiler; /**< The compiler after `--launch`; empty on a line typed by hand. */
+            std::vector<std::string>
+                expanded_targets; /**< The names `--expand-targets` lists; empty without it. */
             std::vector<std::string> arguments; /**< The arguments of the compile line. */
             std::string problem; /**< Says why the line was refused; empty when it was not. */
     };

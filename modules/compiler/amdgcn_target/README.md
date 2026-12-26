@@ -9,6 +9,8 @@ consumer includes its headers.
   `amd_gpu_gfx12-generic`.
 - `SushiSYCL/amdgcn_target/amdgcn_compiler.hpp`: `AmdgcnCompiler`, their device pass.
 
+`any-machine` holds the four generic names, and `this-machine` the architecture of each AMD GPU.
+
 The front end writes LLVM code. AMD's own clang reads that, links AMD's device libraries and writes an
 object, and `ld.lld` turns the object into a code object, which the image takes as `HSAC`. Its version
 is 5, which HIP 6 and later load, and 6 for a generic architecture, which has none older. Kernel names are read from the descriptors in the code object's
@@ -19,7 +21,7 @@ The tools come from the folder `amd_tools` names, a ROCm's `lib/llvm`: `clang` a
 front end's code.
 
 The module depends on `driver` for the interfaces `DeviceTarget` and `DeviceCompiler`, and its
-sources on `target_amdgcn` for the names of the generic architectures.
+sources on `target_amdgcn` and `target_contract` for the names and numbers of the architectures.
 
 The tests are in `tests/compiler/amdgcn_target/`. `docs/design/COMPILATION/AMD_TOOLS.md` holds the
 design.

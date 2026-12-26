@@ -34,14 +34,13 @@
 #include <vector>
 
 #include <SushiSYCL/driver/compile_outcome.hpp>
-#include <SushiSYCL/driver/device_pipeline.hpp>
 
 namespace SushiSYCL::Compiler
 {
-    class DeviceTarget;
     class FileStore;
     class FrontEnd;
     class ProcessRunner;
+    class TargetTable;
     struct LaunchLine;
     struct SyclOptions;
 
@@ -51,13 +50,13 @@ namespace SushiSYCL::Compiler
         public:
             /**
              * @brief Takes the target table and what the driver reaches the system through.
-             * @param targets The targets a line can name; each outlives the driver.
+             * @param targets The targets a line can name; it outlives the driver.
              * @param runner Starts the compilers; it outlives the driver.
              * @param files Holds what the compilers read and write; it outlives the driver.
              * @param device_headers The folder of the headers device passes read first, or empty.
              */
-            CompileDriver(std::vector<const DeviceTarget*> targets, ProcessRunner& runner,
-                          FileStore& files, std::string device_headers = {});
+            CompileDriver(const TargetTable& targets, ProcessRunner& runner, FileStore& files,
+                          std::string device_headers = {});
 
             CompileDriver(const CompileDriver&) = delete;
             CompileDriver& operator=(const CompileDriver&) = delete;
@@ -66,7 +65,7 @@ namespace SushiSYCL::Compiler
             ~CompileDriver() = default;
 
             /**
-             * @brief Compiles as @p arguments say.
+             * @brief Compiles as @p arguments say, or prints the targets a list stands for.
              * @param arguments The arguments of `sushisycl++`.
              * @param default_front_end The clang++ of a line that names none; empty for none.
              */
@@ -74,28 +73,18 @@ namespace SushiSYCL::Compiler
                                              const std::string& default_front_end) const;
 
         private:
-            /// @brief Holds the targets of a line, or why its target list was refused.
-            struct ResolvedTargets
-            {
-                    std::vector<LineTarget> targets; /**< The targets, in the line's order. */
-                    std::string problem;             /**< Empty when every name has a target. */
-            };
+            /// @brief Returns the names @p names stand for, one per line.
+            [[nodiscard]] CompileOutcome
+            expand_targets(const std::vector<std::string>& names) const;
 
             /// @brief Compiles a line whose @p options ask for SYCL.
             [[nodiscard]] CompileOutcome compile_sycl(const LaunchLine& line,
                                                       const FrontEnd& front_end,
                                                       const SyclOptions& options) const;
 
-            /// @brief Returns the targets @p names spell.
-            [[nodiscard]] ResolvedTargets
-            resolve_targets(const std::vector<std::string>& names) const;
-
-            /// @brief Returns the spelling of every target, for messages.
-            [[nodiscard]] std::string supported_targets() const;
-
-            std::vector<const DeviceTarget*> targets_; /**< The targets a line can name. */
-            ProcessRunner& runner_;                    /**< Starts the compilers. */
-            FileStore& files_;                         /**< Holds the files of a compile. */
-            std::string device_headers_;               /**< The headers device passes read first. */
+            const TargetTable& targets_; /**< The targets a line can name. */
+            ProcessRunner& runner_;      /**< Starts the compilers. */
+            FileStore& files_;           /**< Holds the files of a compile. */
+            std::string device_headers_; /**< The headers device passes read first. */
     };
 } // namespace SushiSYCL::Compiler

@@ -17,7 +17,8 @@ finds every function through `cuGetProcAddress_v2`, so it needs a driver of CUDA
 machine without one it lists no device and writes one `INFO` line.
 
 A GPU gets the newest cubin of its major version that is not newer than itself. Without one, the
-driver compiles the PTX of the image, newest first.
+driver compiles the PTX of the image, newest first. A target such as `nvidia_gpu_sm_75-generic` has PTX
+alone.
 
 A device works in its primary context, which the CUDA runtime uses too, so raw CUDA code of the same
 process can read this backend's memory. A call makes the context current only when another one is.
@@ -36,6 +37,7 @@ How streams, markers, memory, launches and graphs behave is in
 module with its log, copies of rows, and the nodes of a graph for copies and sets.
 
 The module depends on `backend_interface`, `cuda_interface`, `device_image`, `dynamic_library`,
-`gpu_driver` and `status`, and its sources on `logging`, `target_contract` and `version`.
+`gpu_driver` and `status`, and its sources on `logging`, `target_contract`, `target_nvptx` and
+`version`.
 
 The tests are in `tests/backend/cuda/`.

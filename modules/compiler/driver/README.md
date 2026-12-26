@@ -10,6 +10,9 @@ starts them (`docs/design/COMPILATION/README.md`).
 - `SushiSYCL/driver/device_target.hpp` and `device_compiler.hpp`: `DeviceTarget`, the interface of a
   target, and `DeviceCompiler`, what a target adds to a device pass and makes of its output. A new
   target is a module that implements both and one row in the table `compile_program()` builds.
+- `SushiSYCL/driver/target_table.hpp`: `TargetTable`, which finds the target of each name in a list and
+  what the words `this-machine` and `any-machine` stand for. `machine_devices.hpp`: `MachineDevices`,
+  the devices of the machine, which it asks for `this-machine` alone.
 - `SushiSYCL/driver/device_pipeline.hpp`: `DevicePipeline`, the passes of one source for the targets
   that have a device pass, and the host pass that takes their image.
 - `SushiSYCL/driver/object_host_pass.hpp`: `ObjectHostPass`, the host pass of an object, which runs
@@ -38,18 +41,21 @@ and on the operating system.
 ```
 sushisycl++ [--front-end <clang++>] [--passthrough-launcher <word>]... --launch <compiler> <arguments>
 sushisycl++ [--front-end <clang++>] <arguments>
+sushisycl++ --expand-targets <a>,<b>
 ```
 
 The first form is what a build system runs, with its own compiler after `--launch`. The second is
-typed by hand.
+typed by hand. The third compiles nothing and prints the names a list of targets stands for, one per
+line.
 
 | Option | Meaning |
 | --- | --- |
 | `--front-end` | The clang++ that compiles lines with `-fsycl`. Without it: the compiler after `--launch`, then the settings below |
 | `--passthrough-launcher` | One word put before the compiler of a line without `-fsycl`, such as `ccache`; repeated for a launcher of several words |
 | `--launch` | The compiler of the build follows, then its arguments |
+| `--expand-targets` | The list to print, with names and words as `-fsycl-targets=` takes them |
 | `-fsycl`, `-fno-sycl` | The last of the two decides whether the line is a SYCL line |
-| `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>`, `amd_gpu_gfx<N>-generic` and `spir64` exist |
+| `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host`, `nvidia_gpu_sm_<NN>`, `nvidia_gpu_sm_<NN>-generic`, `amd_gpu_gfx<NNNN>`, `amd_gpu_gfx<N>-generic` and `spir64` exist, and two words, below |
 | `-fsycl-device-line-tables` | Device code keeps the line of each instruction, for a profiler. `-g` alone keeps it in host code only |
 
 A line is refused, with exit code 1, for a target no module claims, for `-fsycl` without targets,
@@ -59,6 +65,15 @@ handed to and is never read as an option.
 
 Options are also found inside `@file` arguments, quoted as GNU tools quote them, which is what CMake
 writes for clang++ on every system. `--rsp-quoting=windows` with an `@file` is refused.
+
+| Word | Stands for |
+| --- | --- |
+| `this-machine` | `host` and one name for each GPU that the runtime's plugins find on the machine. A GPU whose tools `sushisycl.toml` does not name is left out, and a note says so |
+| `any-machine` | `host`, `nvidia_gpu_sm_75-generic`, the four generic names of AMD's families and `spir64`, whose code runs on every GPU SushiSYCL supports. The compile stops when tools are missing |
+
+A word may stand beside names, as in `any-machine,nvidia_gpu_sm_86`, and each target is compiled once.
+A build system writes the names `--expand-targets` prints on its lines and not the word, since a word
+means other GPUs on another machine and a compiler cache compares the text of lines.
 
 With a GPU target a line compiles one source. A line with several is refused, since each source gets
 an image of its own.
@@ -92,6 +107,7 @@ format_version = 1
 front_end = 'C:/llvm/bin/clang++.exe'
 nvidia_tools = 'C:/cuda'
 amd_tools = 'C:/rocm/lib/llvm'
+plugins = '.'
 ```
 
 | Key | Names | Variable that comes before it |
@@ -99,6 +115,7 @@ amd_tools = 'C:/rocm/lib/llvm'
 | `front_end` | The clang++ that compiles lines with `-fsycl` | `SY_FRONT_END` |
 | `nvidia_tools` | The folder with `ptxas` in `bin/` and libdevice in `nvvm/libdevice/` | `SY_NVIDIA_TOOLS` |
 | `amd_tools` | The `lib/llvm` folder of a ROCm | `SY_AMD_TOOLS` |
+| `plugins` | The folder of the runtime's plugins, seen from that of the program, for `this-machine` | `SY_PLUGINS` |
 
 Paths stand in single quotes, which leave a backslash alone. A key that is missing or empty names
 nothing, and a compile that needs it stops with one line that names both the key and the variable.

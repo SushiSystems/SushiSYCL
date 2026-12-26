@@ -32,7 +32,14 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+#include <vector>
+
+#include <SushiSYCL/driver/machine_devices.hpp>
+
 using SushiSYCL::Compiler::SpirvTarget;
+
+using Names = std::vector<std::string>;
 
 TEST(Small_SpirvTarget, ClaimsItsOwnSpellingAndNoOtherName)
 {
@@ -41,6 +48,14 @@ TEST(Small_SpirvTarget, ClaimsItsOwnSpellingAndNoOtherName)
     EXPECT_TRUE(target.claims("spir64"));
     EXPECT_FALSE(target.claims("spir64_gen"));
     EXPECT_FALSE(target.claims(""));
+}
+
+TEST(Small_SpirvTarget, ServesTheDevicesOfLevelZeroWhateverTheirArchitecture)
+{
+    EXPECT_EQ(SpirvTarget().names_on({{"cuda", 1}, {"level_zero", 0}, {"level_zero", 5}}),
+              Names{"spir64"});
+    EXPECT_EQ(SpirvTarget().names_on({{"cuda", 1}}), Names{});
+    EXPECT_EQ(SpirvTarget().portable_names(), Names{"spir64"});
 }
 
 TEST(Small_SpirvTarget, HasAPassOfItsOwn)

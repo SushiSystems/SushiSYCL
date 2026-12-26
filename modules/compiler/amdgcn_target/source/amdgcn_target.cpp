@@ -32,6 +32,8 @@
 
 #include <utility>
 
+#include <SushiSYCL/driver/machine_devices.hpp>
+
 #include "amdgcn_architecture.hpp"
 
 namespace SushiSYCL::Compiler
@@ -48,6 +50,26 @@ namespace SushiSYCL::Compiler
     bool AmdgcnTarget::claims(std::string_view name) const noexcept
     {
         return !amdgcn_architecture(name).empty();
+    }
+
+    std::vector<std::string> AmdgcnTarget::portable_names() const
+    {
+        return generic_amdgcn_targets();
+    }
+
+    std::vector<std::string>
+    AmdgcnTarget::names_on(const std::vector<MachineDevice>& devices) const
+    {
+        std::vector<std::string> names;
+        for (const MachineDevice& device : devices)
+        {
+            std::string name = amdgcn_target_for(device.architecture);
+            if (!name.empty())
+            {
+                names.push_back(std::move(name));
+            }
+        }
+        return names;
     }
 
     std::vector<std::string> AmdgcnTarget::host_pass_macros() const

@@ -16,6 +16,7 @@ sushisycl_add_module_tests(
         compile_device_compiler.cpp
         compile_device_target.cpp
         compile_file_store.cpp
+        compile_machine_devices.cpp
         compile_process_runner.cpp
         test_compile_driver.cpp
         test_dependency_file.cpp
@@ -35,6 +36,7 @@ sushisycl_add_module_tests(
         test_system_process_runner/test_arguments.cpp
         test_system_process_runner/test_running_program.cpp
         test_system_process_runner/test_signals_linux.cpp
+        test_target_table.cpp
         test_temporary_files.cpp)
 
 add_dependencies(sy_driver_tests sy_argument_writer)

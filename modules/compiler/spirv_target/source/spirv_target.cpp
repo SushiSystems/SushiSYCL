@@ -30,6 +30,10 @@
 
 #include <SushiSYCL/spirv_target/spirv_target.hpp>
 
+#include <algorithm>
+
+#include <SushiSYCL/driver/machine_devices.hpp>
+
 namespace SushiSYCL::Compiler
 {
     std::string_view SpirvTarget::spelling() const noexcept
@@ -40,6 +44,19 @@ namespace SushiSYCL::Compiler
     bool SpirvTarget::claims(std::string_view name) const noexcept
     {
         return name == spelling();
+    }
+
+    std::vector<std::string> SpirvTarget::portable_names() const
+    {
+        return {std::string(spelling())};
+    }
+
+    std::vector<std::string>
+    SpirvTarget::names_on(const std::vector<MachineDevice>& devices) const
+    {
+        constexpr std::string_view K_BACKEND = "level_zero";
+        const bool has_one = std::ranges::contains(devices, K_BACKEND, &MachineDevice::backend);
+        return has_one ? portable_names() : std::vector<std::string>{};
     }
 
     std::vector<std::string> SpirvTarget::host_pass_macros() const

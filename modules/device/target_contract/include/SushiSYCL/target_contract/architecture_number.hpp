@@ -60,6 +60,24 @@ namespace SushiSYCL
         return static_cast<ArchitectureFamily>(number >> 56);
     }
 
+    /// @brief Returns the major version of the architecture @p number names.
+    [[nodiscard]] constexpr std::uint64_t architecture_major(std::uint64_t number) noexcept
+    {
+        return number >> 32 & 0xFFFFFF;
+    }
+
+    /// @brief Returns the minor version of the architecture @p number names.
+    [[nodiscard]] constexpr std::uint64_t architecture_minor(std::uint64_t number) noexcept
+    {
+        return number >> 16 & 0xFFFF;
+    }
+
+    /// @brief Returns the revision of the architecture @p number names.
+    [[nodiscard]] constexpr std::uint64_t architecture_revision(std::uint64_t number) noexcept
+    {
+        return number & 0xFFFF;
+    }
+
     /// @brief Is the architecture @p Target compiles for, or 0 when the pass does not know it.
     template <typename Target, typename = void>
     inline constexpr std::uint64_t target_architecture_v = 0;

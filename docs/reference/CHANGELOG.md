@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-26 — driver: Added the targets `this-machine` and `any-machine` and the option `--expand-targets`, which prints the names a list stands for (`target_table.cpp`, `backend_devices.cpp`).
+- 2026-12-26 — package: Added `sushisycl_expand_targets()`, with which `SUSHISYCL_TARGETS` takes `this-machine` and `any-machine` (`cmake/SushiSYCLAddToTarget.cmake`).
+- 2026-12-26 — nvptx_target: Added targets such as `nvidia_gpu_sm_75-generic`, which hold PTX for that GPU and later ones and start no `ptxas` (`nvptx_generic_name.hpp`, `usable_cuda_code.cpp`).
 - 2026-12-26 — amdgcn_target: Added targets such as `amd_gpu_gfx10-3-generic`, whose code runs on every GPU of an AMD family (`amdgcn_generic_architectures.hpp`, `usable_hip_code.cpp`).
 - 2026-12-26 — docs: Added the build times of sushiblas's and sushiai's Debug trees beside DPC++ (`docs/design/COMPILATION/COMPILE_SPEED.md`).
 - 2026-12-26 — cli: Raised sushicore to 0.29.4, whose gate and target give SushiSYCL's kernels a memory gate and a shared header (`cli/pyproject.toml`).

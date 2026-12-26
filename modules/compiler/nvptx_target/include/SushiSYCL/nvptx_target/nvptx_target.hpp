@@ -39,7 +39,8 @@
 
 namespace SushiSYCL::Compiler
 {
-    /// @brief Claims the names `nvidia_gpu_sm_<NN>` and hands their sources to its compiler.
+    /// @brief Claims the names `nvidia_gpu_sm_<NN>`, generic or not, and hands their sources to its
+    /// compiler.
     class NvptxTarget final : public DeviceTarget
     {
         public:
@@ -48,6 +49,14 @@ namespace SushiSYCL::Compiler
 
             [[nodiscard]] std::string_view spelling() const noexcept override;
             [[nodiscard]] bool claims(std::string_view name) const noexcept override;
+
+            /// @brief Returns the one name whose PTX runs on every GPU from SM 7.5 on.
+            [[nodiscard]] std::vector<std::string> portable_names() const override;
+
+            /// @brief Returns a name for each NVIDIA GPU, generic for a generation newer than the
+            /// newest architecture known here.
+            [[nodiscard]] std::vector<std::string>
+            names_on(const std::vector<MachineDevice>& devices) const override;
 
             /// @brief Returns no macro: a launch on the GPU needs only the name of its kernel.
             [[nodiscard]] std::vector<std::string> host_pass_macros() const override;

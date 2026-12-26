@@ -27,5 +27,6 @@ sushisycl_add_module(
         system_file_store_windows.cpp
         system_process_runner_linux.cpp
         system_process_runner_windows.cpp
+        target_table.cpp
         temporary_files.cpp
     DEPENDS device_image)

@@ -95,6 +95,14 @@ function(sushisycl_launch_compiler target)
             "sushisycl_launch_compiler(${target}): PRECOMPILED_FROM needs SOURCES. A target whose "
             "sources are all compiled with SYCL takes a header with target_precompile_headers().")
     endif()
+    foreach(word IN ITEMS this-machine any-machine)
+        if(word IN_LIST ARG_TARGETS)
+            message(FATAL_ERROR
+                "sushisycl_launch_compiler(${target}): '${word}' stands for other names on another "
+                "machine, and a compiler cache tells lines apart by their text. Name what "
+                "sushisycl++ --expand-targets prints for it.")
+        endif()
+    endforeach()
     sushisycl_put_launcher_before(${target} "${ARG_DRIVER}" "${ARG_FRONT_END}")
 
     list(JOIN ARG_TARGETS "," targets)

@@ -36,6 +36,8 @@
 #include <string_view>
 #include <system_error>
 
+#include <SushiSYCL/target_nvptx/nvptx_generic_name.hpp>
+
 namespace SushiSYCL::CudaBackend
 {
     namespace
@@ -60,6 +62,7 @@ namespace SushiSYCL::CudaBackend
             {
                 return std::nullopt;
             }
+            name = name.substr(0, TargetNvptx::architecture_name_size(name.data(), name.size()));
             name.remove_prefix(K_PREFIX.size());
             int capability = 0;
             const auto [end, error] =

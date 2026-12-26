@@ -50,10 +50,11 @@ namespace SushiSYCL::Compiler
         };
 
         /// @brief Lists every setting.
-        constexpr std::array<Setting, 3> K_SETTINGS{{
+        constexpr std::array<Setting, 4> K_SETTINGS{{
             {"front_end", "SY_FRONT_END", &DriverSettings::front_end},
             {"nvidia_tools", "SY_NVIDIA_TOOLS", &DriverSettings::nvidia_tools},
             {"amd_tools", "SY_AMD_TOOLS", &DriverSettings::amd_tools},
+            {"plugins", "SY_PLUGINS", &DriverSettings::plugins},
         }};
 
         /// @brief Returns @p text without the spaces at its ends.

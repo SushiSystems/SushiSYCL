@@ -47,18 +47,20 @@ TEST(Small_DriverSettings, ReadsEverySetting)
                                                    "\r\n"
                                                    "front_end = 'C:\\llvm bin\\clang++.exe'\r\n"
                                                    "nvidia_tools = '/opt/nvidia'\n"
-                                                   "amd_tools = '/opt/rocm/lib/llvm'");
+                                                   "amd_tools = '/opt/rocm/lib/llvm'\n"
+                                                   "plugins = '../lib'");
 
     EXPECT_EQ(read.problem, "");
     EXPECT_EQ(read.settings.front_end, "C:\\llvm bin\\clang++.exe");
     EXPECT_EQ(read.settings.nvidia_tools, "/opt/nvidia");
     EXPECT_EQ(read.settings.amd_tools, "/opt/rocm/lib/llvm");
+    EXPECT_EQ(read.settings.plugins, "../lib");
 }
 
 TEST(Small_DriverSettings, LetsAVariableReplaceASetting)
 {
     const DriverSettings settings =
-        with_variables({"file-clang++", "file-nvidia", ""},
+        with_variables({"file-clang++", "file-nvidia", "", ""},
                        [](std::string_view name)
                        {
                            return std::string(name == "SY_NVIDIA_TOOLS" ? "variable-nvidia" : "");

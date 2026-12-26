@@ -42,6 +42,17 @@ namespace SushiSYCL::Compiler
         return name == spelling();
     }
 
+    std::vector<std::string> HostTarget::portable_names() const
+    {
+        return {std::string(spelling())};
+    }
+
+    std::vector<std::string>
+    HostTarget::names_on(const std::vector<MachineDevice>& /*devices*/) const
+    {
+        return portable_names();
+    }
+
     std::vector<std::string> HostTarget::host_pass_macros() const
     {
         return {"__SUSHISYCL_HOST_TARGET__"};

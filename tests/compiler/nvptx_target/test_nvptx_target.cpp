@@ -32,7 +32,19 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <SushiSYCL/driver/machine_devices.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
+
+using SushiSYCL::architecture_number;
+using SushiSYCL::ArchitectureFamily;
 using SushiSYCL::Compiler::NvptxTarget;
+
+using Names = std::vector<std::string>;
 
 TEST(Small_NvptxTarget, ClaimsTheArchitecturesItCanCompileFor)
 {
@@ -44,6 +56,64 @@ TEST(Small_NvptxTarget, ClaimsTheArchitecturesItCanCompileFor)
     EXPECT_FALSE(target.claims("nvidia_gpu_sm_"));
     EXPECT_FALSE(target.claims("host"));
 }
+
+TEST(Small_NvptxTarget, ClaimsAnArchitectureTheDriverFinishes)
+{
+    const NvptxTarget target("tools");
+
+    EXPECT_TRUE(target.claims("nvidia_gpu_sm_75-generic"));
+    EXPECT_FALSE(target.claims("nvidia_gpu_sm_60-generic"));
+    EXPECT_FALSE(target.claims("nvidia_gpu_sm_75-genericx"));
+}
+
+TEST(Small_NvptxTarget, ReachesEveryGpuFromTuringOnWithOnePortableName)
+{
+    const Names names = NvptxTarget("tools").portable_names();
+
+    EXPECT_EQ(names, Names{"nvidia_gpu_sm_75-generic"});
+    EXPECT_TRUE(NvptxTarget("tools").claims(names[0]));
+}
+
+/// @brief Holds a GPU and the name that compiles for it.
+struct GpuName
+{
+        std::string_view label;     /**< Names the row in the test's name. */
+        ArchitectureFamily family;  /**< Is the maker of the GPU. */
+        std::uint64_t major;        /**< Is the major number of its architecture. */
+        std::uint64_t minor;        /**< Is the minor one. */
+        std::vector<std::string> names; /**< Is the answer. */
+};
+
+/// @brief Asks for the name of one GPU per row.
+class Small_NvptxTargetName : public testing::TestWithParam<GpuName>
+{
+};
+
+TEST_P(Small_NvptxTargetName, IsTheNewestWhoseCodeTheGpuRuns)
+{
+    const GpuName& row = GetParam();
+
+    EXPECT_EQ(NvptxTarget("tools").names_on(
+                  {{"cuda", architecture_number(row.family, row.major, row.minor)}}),
+              row.names);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Small_Gpus, Small_NvptxTargetName,
+    testing::Values(
+        GpuName{"Known", ArchitectureFamily::Nvidia, 8, 6, {"nvidia_gpu_sm_86"}},
+        GpuName{"LaterMinorVersion", ArchitectureFamily::Nvidia, 12, 1, {"nvidia_gpu_sm_120"}},
+        GpuName{"LaterGeneration",
+                ArchitectureFamily::Nvidia,
+                13,
+                0,
+                {"nvidia_gpu_sm_120-generic"}},
+        GpuName{"OlderThanAll", ArchitectureFamily::Nvidia, 6, 1, {}},
+        GpuName{"OtherVendor", ArchitectureFamily::Amd, 10, 3, {}}),
+    [](const testing::TestParamInfo<GpuName>& row)
+    {
+        return std::string(row.param.label);
+    });
 
 TEST(Small_NvptxTarget, HasAPassOfItsOwn)
 {

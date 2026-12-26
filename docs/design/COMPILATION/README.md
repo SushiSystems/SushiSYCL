@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 5-14 to be verified
+**Status:** Open — phases 5-13 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -102,10 +102,11 @@ key that names the binary alone would launch either one's code for both. Every s
 an address of its own, `K_SOURCE_ANCHOR`, and the registry's key is the pair of that address and the
 name. Decided on 2026-12-24 under the owner's delegation.
 
-Four kinds of target exist: `host`, which needs no device pass, `nvidia_gpu_sm_<NN>`, compiled to PTX and to
-a cubin by `ptxas`, `amd_gpu_gfx<NNNN>` and the generic names of AMD's families, compiled to a code
-object, and `spir64`, compiled to SPIR-V. Each GPU target is a module behind `DeviceTarget` with payload kinds of its own. Any other
-name stops the compile with one line that names it and lists the supported ones.
+Four kinds of target exist: `host`, which needs no device pass, `nvidia_gpu_sm_<NN>`, compiled to
+PTX and, unless its name ends in `-generic`, to a cubin by `ptxas`, `amd_gpu_gfx<NNNN>` and the generic
+names of AMD's families, compiled to a code object, and `spir64`, compiled to SPIR-V. Each GPU target
+is a module behind `DeviceTarget` with payload kinds of its own. Two words stand for several of them
+(page PORTABLE_CODE). Any other name stops the compile with one line that lists the supported ones.
 
 **Ruling: one front end compiles for every target.** It parses the source for each device and, for
 AMD and SPIR-V, writes LLVM code. The vendor's own LLVM, or `llvm-spirv`, turns that into what the
@@ -295,17 +296,17 @@ format owned by `compiler/driver`.
 ### The consumer's CMake
 
 `find_package(SushiSYCL)` gives `SushiSYCL::SushiSYCL` (the runtime), `SushiSYCL::Compiler` (the
-driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>... [PRECOMPILED_FROM <d>]])`, the function sushicore's
-`SushiSyclTarget.cmake` already calls for every toolchain other than intel-llvm. It sets the
-target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end` and `--launch`, preserving any
+driver) and `add_sycl_to_target(TARGET <t> [SOURCES <s>... [PRECOMPILED_FROM <d>]])`, the function
+sushicore's `SushiSyclTarget.cmake` already calls for every toolchain other than intel-llvm. It sets
+the target's `CXX_COMPILER_LAUNCHER` to the driver with `--front-end` and `--launch`, preserving any
 existing `CMAKE_CXX_COMPILER_LAUNCHER` (such as `ccache`) via `--passthrough-launcher` for non-SYCL
-sources so compiler caching is never wiped out. A launcher that `SUSHISYCL_DRIVER_LAUNCHER` names runs
-the driver itself in place of the tree's, so sushicore's memory gate counts the passes of a source as
-one compile. A second call for the target keeps that launcher.
-The function adds `-fsycl` and `-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources and links
-the runtime. The link step needs nothing else, since no device link exists. SushiSYCL's own tests
-that hold kernels build the same way, against the driver built in the same tree
-(`cmake/SushiSYCLKernels.cmake`).
+sources so compiler caching is never wiped out. A launcher that `SUSHISYCL_DRIVER_LAUNCHER` names
+runs the driver itself in place of the tree's, so sushicore's memory gate counts the passes of a
+source as one compile. A second call for the target keeps that launcher. The function adds `-fsycl`
+and `-fsycl-targets=${SUSHISYCL_TARGETS}` to the listed sources, with the words in that list
+expanded, and links the runtime. The link step needs nothing else, since no device link exists.
+SushiSYCL's own tests that hold kernels build the same way, against the driver built in the same
+tree (`cmake/SushiSYCLKernels.cmake`).
 
 One installed build type serves every build type of a consumer, because all of them share one binary
 interface (sushicore pins it). The package therefore ignores a `CMAKE_MAP_IMPORTED_CONFIG_<TYPE>` that
@@ -360,10 +361,10 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED) | building |
 | 9 | Generic AMD targets: amd_gpu_gfx10-3-generic, gfx10-1-generic, gfx11-generic and gfx12-generic as code objects of version 6 (page PORTABLE_CODE). Done when: the kernel tests pass on the owner's Radeon from a generic image | built |
 | 10 | A spike of one parse for several GPUs (page PORTABLE_CODE). Done when: the page holds the build time of the kernel tests and of one sushiblas source for three GPUs, with one parse and with three, and says whether the route is taken | planned |
-| 11 | PTX without a cubin for an entry of the list that asks for it (page PORTABLE_CODE). Done when: the page holds the time of a Debug build of sushiblas and of its first and second test run, with and without cubins, and says which one Debug takes | planned |
+| 11 | PTX without a cubin for an entry of the list that asks for it (page PORTABLE_CODE). Done when: the page holds the time of a Debug build of sushiblas and of its first and second test run, with and without cubins, and says which one Debug takes | building |
 | 12 | Kept code: the cuda and level_zero plugins store what their driver finished and load it at the next start (page PORTABLE_CODE). Done when: a second start from PTX, with the cache of the driver off, takes as long as a start from cubins | planned |
 | 13 | A trial of launch values as constants (page PORTABLE_CODE). Done when: the page holds the time on the RTX 3080 Ti of one sushiblas GEMM kernel with its extents as constants and as launch values, and says whether a run-time compiler gets a phase | planned |
-| 14 | The words this-machine and any-machine for the targets of a build, expanded once per tree (page PORTABLE_CODE). Done when: the CMake package compiles a program for each word, its compile lines hold names of architectures alone, and the any-machine program runs on the RTX 3080 Ti | planned |
+| 14 | The words this-machine and any-machine for the targets of a build, expanded once per tree (page PORTABLE_CODE). Done when: the CMake package compiles a program for each word, its compile lines hold names of architectures alone, and the any-machine program runs on the RTX 3080 Ti | verified |
 
 ## Open questions
 

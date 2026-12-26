@@ -34,12 +34,24 @@
 #include <cstddef>
 
 #include <SushiSYCL/target_amdgcn/amdgcn_generic_architectures.hpp>
+#include <SushiSYCL/target_contract/architecture_number.hpp>
 
 namespace SushiSYCL::Compiler
 {
-    std::string_view amdgcn_architecture(std::string_view target_name) noexcept
+    namespace
     {
         constexpr std::string_view K_VENDOR = "amd_gpu_";
+
+        /// @brief Returns the hexadecimal digit a name of AMD's spells @p version with.
+        char digit_of(std::uint64_t version) noexcept
+        {
+            constexpr std::string_view K_DIGITS = "0123456789abcdef";
+            return K_DIGITS[version % K_DIGITS.size()];
+        }
+    } // namespace
+
+    std::string_view amdgcn_architecture(std::string_view target_name) noexcept
+    {
         constexpr std::string_view K_FAMILY = "gfx1";
         constexpr std::size_t K_LENGTH = 7;
         if (!target_name.starts_with(K_VENDOR))
@@ -60,5 +72,32 @@ namespace SushiSYCL::Compiler
                                                       return digit >= '0' && digit <= '9';
                                                   });
         return is_known ? architecture : std::string_view{};
+    }
+
+    std::string amdgcn_target_for(std::uint64_t gpu)
+    {
+        if (architecture_family(gpu) != ArchitectureFamily::Amd)
+        {
+            return {};
+        }
+        std::string name = std::string(K_VENDOR) + "gfx" + std::to_string(architecture_major(gpu));
+        name += digit_of(architecture_minor(gpu));
+        name += digit_of(architecture_revision(gpu));
+        return amdgcn_architecture(name).empty() ? std::string{} : name;
+    }
+
+    std::vector<std::string> generic_amdgcn_targets()
+    {
+        std::vector<std::string> names;
+        for (const TargetAmdgcn::GenericArchitecture& generic :
+             TargetAmdgcn::K_GENERIC_ARCHITECTURES)
+        {
+            const std::string name = std::string(K_VENDOR) + generic.name;
+            if (!std::ranges::contains(names, name))
+            {
+                names.push_back(name);
+            }
+        }
+        return names;
     }
 } // namespace SushiSYCL::Compiler

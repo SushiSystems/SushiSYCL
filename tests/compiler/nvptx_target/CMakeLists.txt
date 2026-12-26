@@ -5,6 +5,8 @@
 
 sushisycl_add_module_tests(
     MODULE nvptx_target
+    LINK
+        sushisycl_module_target_contract
     SOURCES
         test_nvptx_compiler.cpp
         test_nvptx_target.cpp)

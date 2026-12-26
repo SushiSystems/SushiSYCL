@@ -31,7 +31,10 @@
 #include <SushiSYCL/target_contract/architecture_number.hpp>
 
 using SushiSYCL::architecture_family;
+using SushiSYCL::architecture_major;
+using SushiSYCL::architecture_minor;
 using SushiSYCL::architecture_number;
+using SushiSYCL::architecture_revision;
 using SushiSYCL::ArchitectureFamily;
 
 namespace ArchitectureNumberChecks
@@ -52,6 +55,10 @@ static_assert(architecture_number(ArchitectureFamily::Amd, 9, 0, 10) <
               architecture_number(ArchitectureFamily::Amd, 9, 4, 0));
 static_assert(architecture_family(architecture_number(ArchitectureFamily::Intel, 12, 55, 8)) ==
               ArchitectureFamily::Intel);
+static_assert(architecture_major(architecture_number(ArchitectureFamily::Intel, 12, 55, 8)) == 12);
+static_assert(architecture_minor(architecture_number(ArchitectureFamily::Intel, 12, 55, 8)) == 55);
+static_assert(architecture_revision(architecture_number(ArchitectureFamily::Intel, 12, 55, 8)) ==
+              8);
 static_assert(architecture_family(0) == ArchitectureFamily::Unknown);
 static_assert(SushiSYCL::target_architecture_v<ArchitectureNumberChecks::Named> ==
               ArchitectureNumberChecks::Named::K_ARCHITECTURE);

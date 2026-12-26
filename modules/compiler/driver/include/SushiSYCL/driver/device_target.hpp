@@ -37,6 +37,7 @@
 namespace SushiSYCL::Compiler
 {
     class DeviceCompiler;
+    struct MachineDevice;
 
     /// @brief Describes what one kind of target asks of a compile.
     class DeviceTarget
@@ -49,6 +50,13 @@ namespace SushiSYCL::Compiler
 
             /// @brief Returns whether @p name on a compile line means this target.
             [[nodiscard]] virtual bool claims(std::string_view name) const noexcept = 0;
+
+            /// @brief Returns the names whose code runs on every device of this kind.
+            [[nodiscard]] virtual std::vector<std::string> portable_names() const = 0;
+
+            /// @brief Returns the names that compile for those of @p devices that are of this kind.
+            [[nodiscard]] virtual std::vector<std::string>
+            names_on(const std::vector<MachineDevice>& devices) const = 0;
 
             /// @brief Returns the macros the host pass defines when the line names this target.
             [[nodiscard]] virtual std::vector<std::string> host_pass_macros() const = 0;

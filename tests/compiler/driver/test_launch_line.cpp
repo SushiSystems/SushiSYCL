@@ -70,6 +70,14 @@ TEST(Small_LaunchLine, LeavesWhatFollowsTheCompilerAlone)
     EXPECT_EQ(line.arguments, (Words{"--launch", "x"}));
 }
 
+TEST(Small_LaunchLine, SplitsTheListOfTargetsToExpand)
+{
+    const LaunchLine line = parse_launch_line({"--expand-targets", "this-machine,,host"});
+
+    EXPECT_EQ(line.expanded_targets, (Words{"this-machine", "host"}));
+    EXPECT_EQ(line.problem, "");
+}
+
 /// @brief Runs one line whose last option lacks its value per row.
 class Small_LaunchLineRefusal : public testing::TestWithParam<Words>
 {
@@ -82,4 +90,6 @@ TEST_P(Small_LaunchLineRefusal, NamesTheOptionWithoutAValue)
 
 INSTANTIATE_TEST_SUITE_P(Small_Options, Small_LaunchLineRefusal,
                          testing::Values(Words{"--front-end"}, Words{"--launch"},
-                                         Words{"--passthrough-launcher"}, Words{"--launch", ""}));
+                                         Words{"--passthrough-launcher"}, Words{"--launch", ""},
+                                         Words{"--expand-targets"},
+                                         Words{"--expand-targets", ","}));

@@ -2,6 +2,8 @@
 
 - `test_compile_driver.cpp`: which command a line starts, through a runner that records commands and
   starts nothing, and one row per refused line.
+- `test_target_table.cpp`: what `this-machine` and `any-machine` stand for, over a machine whose devices
+  the test lists, and what is said about a GPU that is left out.
 - `test_launch_line.cpp`, `test_sycl_options.cpp`, `test_response_file.cpp`, `test_front_end.cpp`: the
   parts of a line. The quoting rows were checked against clang 23 reading the same files.
 - `test_system_process_runner/`: real processes. `test_arguments.cpp` starts `sy_argument_writer` and
@@ -21,11 +23,11 @@
 - `test_system_file_store.cpp`: real files, with names outside ASCII and paths over the length Windows
   takes.
 - `compile_device_target.cpp`, `compile_device_compiler.cpp`, `compile_process_runner.cpp`,
-  `compile_file_store.cpp`: the interfaces can be deleted through. `compile_compile_outcome.cpp`: a new
-  outcome reports success.
+  `compile_file_store.cpp`, `compile_machine_devices.cpp`: the interfaces can be deleted through.
+  `compile_compile_outcome.cpp`: a new outcome reports success.
 
 | Helper | Holds |
 | --- | --- |
 | `argument_writer.hpp` | The program `sy_argument_writer`, which writes its arguments to a file, with an entry point per platform |
 | `minimal_objects.hpp` | The smallest ELF and COFF objects with a section for an image |
-| `../scripted_runner.hpp`, `../memory_files.hpp` | A runner that answers from a list and files in memory, which the tests of the targets share |
+| `../scripted_runner.hpp`, `../memory_files.hpp`, `../listed_devices.hpp` | A runner that answers from a list, files in memory and a machine with the devices a test lists, which the tests of the targets share |

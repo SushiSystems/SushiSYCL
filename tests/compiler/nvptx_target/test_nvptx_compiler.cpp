@@ -173,6 +173,26 @@ TEST_F(Small_NvptxCompiler, GivesPtxasTheNamesATooLongPathOpensBy)
     EXPECT_EQ(runner_.commands[0].arguments.back(), "long:x.ptx");
 }
 
+TEST_F(Small_NvptxCompiler, LeavesThePtxOfAGenericTargetToTheDriver)
+{
+    files_.files["x.ptx"] = K_PTX;
+    const DeviceCode code = NvptxCompiler("tools").finish(
+        {"nvidia_gpu_sm_86-generic", "clang++", "x.ptx", false}, runner_, files_);
+
+    EXPECT_TRUE(runner_.commands.empty());
+    EXPECT_EQ(code.kernel_names, (std::vector<std::string>{"_ZTS4Fill", "_ZTS4Copy"}));
+    ASSERT_EQ(code.blocks.size(), 1U);
+    EXPECT_EQ(code.blocks[0].kind, (PayloadKind{'P', 'T', 'X', ' '}));
+    EXPECT_EQ(code.blocks[0].bytes, K_PTX);
+}
+
+TEST_F(Small_NvptxCompiler, CompilesAGenericTargetWithTheOptionsOfItsArchitecture)
+{
+    const NvptxCompiler compiler("tools");
+    EXPECT_EQ(compiler.pass_options("nvidia_gpu_sm_86-generic", false).arguments,
+              compiler.pass_options("nvidia_gpu_sm_86", false).arguments);
+}
+
 TEST_F(Small_NvptxCompiler, RunsNoToolForCodeWithoutAKernel)
 {
     EXPECT_TRUE(finish(".version 8.0\n").kernel_names.empty());
