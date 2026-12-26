@@ -8,5 +8,9 @@ sushisycl_add_module_tests(
     LINK
         sushisycl_module_target_contract
     SOURCES
-        test_nvptx_compiler.cpp
+        test_nvptx_compiler/test_generated_code.cpp
+        test_nvptx_compiler/test_tool_lines.cpp
         test_nvptx_target.cpp)
+
+target_compile_definitions(sy_nvptx_target_tests PRIVATE
+    SY_KERNEL_FRONT_END="${SUSHISYCL_KERNEL_FRONT_END}")

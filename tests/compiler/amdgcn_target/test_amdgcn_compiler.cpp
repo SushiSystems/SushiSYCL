@@ -123,6 +123,13 @@ TEST_F(Small_AmdgcnCompiler, CompilesForTheNamedArchitectureInWavesOf32)
     EXPECT_TRUE(std::ranges::contains(options.arguments, "-mcode-object-version=5"));
 }
 
+TEST_F(Small_AmdgcnCompiler, RemovesCopiesOfStructsInTheFrontEndsPass)
+{
+    // The same option on the line of AMD's compiler, which runs later, removes none.
+    const PassOptions options = AmdgcnCompiler("rocm").pass_options("amd_gpu_gfx1036", false);
+    EXPECT_TRUE(std::ranges::contains(options.arguments, "-enable-memcpyopt-without-libcalls"));
+}
+
 TEST_F(Small_AmdgcnCompiler, GivesAGenericArchitectureTheVersionAndTheLibraryItNeeds)
 {
     const PassOptions options =

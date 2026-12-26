@@ -66,6 +66,9 @@ namespace SushiSYCL::Compiler
                              "static",
                              "-mframe-pointer=all",
                              "-ffine-grained-bitfield-accesses",
+                             // Inlines functions of up to the cost NVIDIA's pass does.
+                             "-mllvm",
+                             "-inline-threshold=11000",
                              "-fno-threadsafe-statics",
                              "-Wspir-compat",
                              "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_spirv/"

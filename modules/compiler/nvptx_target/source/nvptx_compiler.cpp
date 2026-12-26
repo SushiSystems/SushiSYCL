@@ -87,6 +87,12 @@ namespace SushiSYCL::Compiler
                              "-fnative-half-type",
                              "-fno-threadsafe-statics",
                              "-no-integrated-as",
+                             // Without a memcpy to call, LLVM leaves its pass over copies out.
+                             "-mllvm",
+                             "-enable-memcpyopt-without-libcalls",
+                             // For NVIDIA, LLVM inlines functions of eleven times this cost.
+                             "-mllvm",
+                             "-inline-threshold=1000",
                              std::string(architecture.cuda_macro),
                              "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_nvptx/"
                              "current_target.hpp>"};

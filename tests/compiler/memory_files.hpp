@@ -25,7 +25,7 @@
  * @file memory_files.hpp
  * @brief Declares a file store in memory for the tests of the compiler driver.
  * @author Mustafa Garip
- * @see tests/compiler/memory_files.hpp/README.md
+ * @see tests/compiler/driver/README.md
  */
 
 #pragma once

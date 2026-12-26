@@ -105,7 +105,10 @@ namespace SushiSYCL::Compiler
         options.arguments = machine_options(amdgcn_architecture(name));
         // AMD's compiler optimises for the GPU; this level inlines and lowers local memory.
         options.arguments.insert(options.arguments.end(),
-                                 {"-O1", "-fno-threadsafe-statics",
+                                 {"-O1",
+                                  // Without a memcpy to call, LLVM leaves its pass over copies out.
+                                  "-mllvm", "-enable-memcpyopt-without-libcalls",
+                                  "-fno-threadsafe-statics",
                                   "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_amdgcn/"
                                   "current_target.hpp>"});
         if (has_line_tables)

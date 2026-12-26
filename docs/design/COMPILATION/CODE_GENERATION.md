@@ -25,7 +25,9 @@ and DPC++ do with these settings and records the ones every SushiSYCL device pas
   `-ffp-contract=on`. It sets its own CPU, PTX version, relocation model and frame-pointer mode,
   and leaves out the host's `-fms-volatile`. Above `-O0` it forces the kernel lambda inline: the
   driver passes `-fno-sycl-force-inline-kernel-lambda` at `-O0` only. It links device code across
-  the program (`-fgpu-rdc`).
+  the program (`-fgpu-rdc`). For NVIDIA alone it passes `-enable-memcpyopt-without-libcalls`, which
+  turns on LLVM's pass over memory copies; the pass is off where no `memcpy` can be called, which is
+  every GPU of NVIDIA and AMD.
 - **LLVM's NVPTX back end** lowers a `byval` kernel parameter in one of three ways
   ([NVPTXLowerArgs.cpp](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Target/NVPTX/NVPTXLowerArgs.cpp)).
   When it can trace every use as a read, the uses load straight from parameter space. A grid
@@ -78,9 +80,9 @@ bits of a fused expression; the consumers' large tests on the RTX 3080 Ti (FIRST
 4) show whether any test depends on the unfused rounding.
 
 **Ruling: denormals, division and square root keep clang's defaults.** The pass adds no flag for
-them. A medium test of COMPILATION phase 3 checks that a `float` division compiles to `div.rn.f32`
-with no `.ftz`, which matches nvcc's defaults. A user's `-ffast-math` still reaches the device
-through the base line.
+them. A medium test compiles a `float` division and finds `div.rn.f32` and no `.ftz`, which matches
+nvcc's defaults (`test_nvptx_compiler/test_generated_code.cpp`). A user's `-ffast-math` still
+reaches the device through the base line.
 
 **Ruling: the kernel body is inlined into its entry point at every level.** Every shape of a launch
 calls the kernel object through `call_kernel()` (`direct/commands`), in a statement marked
@@ -89,9 +91,29 @@ between the entry point and that call is marked `[[gnu::always_inline]]`. One fu
 the mark is enough to lose this for a large kernel: the optimiser kept 56 of the 66 kernels of
 `run_product_c128.cpp` behind a call. With the whole way marked its device pass takes 12.8 s where it
 took 28.3 s, and `ptxas` 5.6 s where it took 16.1 s. The object's fields are then read from parameter
-space where they arrive, as DPC++ arranges with `-fsycl-force-inline-kernel-lambda`. A medium test of
-COMPILATION phase 3 compiles a kernel whose object holds 64 bytes of captures and finds no `.local`
-declaration in its PTX.
+space where they arrive, as DPC++ arranges with `-fsycl-force-inline-kernel-lambda`.
+
+**Ruling: a value of a kernel stays in registers wherever LLVM can keep it there.** Private memory
+of a GPU is memory, and an access of it costs one. LLVM's defaults left it in 30 of the 100 kernels
+of sushiblas's `trsv.cpp` and in 35 of the 148 of `trsm.cpp`, for two reasons, and the device passes
+set two options against them.
+
+- *A struct that is copied before its fields are read.* LLVM's pass over memory copies is off for a
+  GPU. An address chosen at run time, as in `by_row ? square.column : square.row`, can then point
+  into the copy, and the struct stays in memory. `-enable-memcpyopt-without-libcalls` turns the pass
+  on for NVIDIA, and for AMD in the front end's pass. For SPIR-V it changes nothing.
+- *A member function too long to inline.* The call takes the address of the kernel object, so each
+  work-item first copies all captures into private memory, 216 bytes in `trsm.cpp`. DPC++ does the
+  same. `-inline-threshold=1000` raises LLVM's limit of 250, and LLVM multiplies either by 11 for
+  NVIDIA. At 400 half of the copies stay; from 500 to 20,000 the PTX of both files is the same.
+  SPIR-V has no such factor, so its pass gets 11,000. AMD's compiler inlines these functions itself.
+  A function marked `noinline`, or one that calls itself, still costs the copy.
+
+With both, no kernel of `trsv.cpp` holds private memory. Five of `trsm.cpp` do, as with DPC++: they
+fill and read an array of more than eight elements in a loop. The PTX keeps its size, 7.3 MB and
+11.8 MB, and the pass its time. For `amd_gpu_gfx1036` two of four `trsv` kernels are rid of private
+memory, and the other two keep registers there that AMD's compiler had no room for. No Intel GPU has
+run the new SPIR-V. Medium tests compile both cases for NVIDIA and the second one for SPIR-V.
 
 **Ruling: a shape names the kernel's call once.** An inlined body is copied to each place that calls
 it, so a shape with two paths to the kernel would double its code. The shapes compute the indices of

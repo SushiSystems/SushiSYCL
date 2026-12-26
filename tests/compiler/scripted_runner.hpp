@@ -25,7 +25,7 @@
  * @file scripted_runner.hpp
  * @brief Declares a process runner that starts nothing for the tests of the compiler driver.
  * @author Mustafa Garip
- * @see tests/compiler/scripted_runner.hpp/README.md
+ * @see tests/compiler/driver/README.md
  */
 
 #pragma once

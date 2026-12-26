@@ -31,3 +31,4 @@
 | `argument_writer.hpp` | The program `sy_argument_writer`, which writes its arguments to a file, with an entry point per platform |
 | `minimal_objects.hpp` | The smallest ELF and COFF objects with a section for an image |
 | `../scripted_runner.hpp`, `../memory_files.hpp`, `../listed_devices.hpp` | A runner that answers from a list, files in memory and a machine with the devices a test lists, which the tests of the targets share |
+| `../generated_code.hpp`, `../kernel_sources.hpp` | A fixture that starts the clang++ which compiles this tree's kernels and reads the code it writes, and the kernels it compiles, for the tests of the targets; without such a clang++ they are skipped |

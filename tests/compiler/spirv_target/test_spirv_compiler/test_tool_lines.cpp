@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_spirv_compiler.cpp                                                */
+/* test_tool_lines.cpp                                                    */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_spirv_compiler.cpp
+ * @file test_tool_lines.cpp
  * @brief Tests the way from LLVM code to a SPIR-V module.
  * @author Mustafa Garip
  * @see tests/compiler/spirv_target/README.md
@@ -37,8 +37,8 @@
 #include <string>
 #include <vector>
 
-#include "../memory_files.hpp"
-#include "../scripted_runner.hpp"
+#include "../../memory_files.hpp"
+#include "../../scripted_runner.hpp"
 
 using SushiSYCL::Compiler::Command;
 using SushiSYCL::Compiler::DeviceCode;
