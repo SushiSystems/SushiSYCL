@@ -52,6 +52,20 @@ namespace sycl
             {
                     static constexpr const char* K_QUERY = "max_mem_bandwidth";
             };
+
+            /// @brief Asks for the highest frequency of the memory's clock, in MHz.
+            struct memory_clock_rate
+                : SushiSYCL::Extension::OptionalNumber<memory_clock_rate, std::uint32_t>
+            {
+                    static constexpr const char* K_QUERY = "memory_clock_rate";
+            };
+
+            /// @brief Asks for the width of the bus to the memory, in bits.
+            struct memory_bus_width
+                : SushiSYCL::Extension::OptionalNumber<memory_bus_width, std::uint32_t>
+            {
+                    static constexpr const char* K_QUERY = "memory_bus_width";
+            };
         } // namespace ext::intel::info::device
     } // namespace sushisycl_v0
 } // namespace sycl

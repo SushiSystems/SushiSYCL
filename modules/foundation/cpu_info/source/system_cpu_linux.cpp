@@ -35,6 +35,8 @@
 #include <charconv>
 #include <cstddef>
 #include <fstream>
+#include <locale>
+#include <sstream>
 #include <string_view>
 #include <system_error>
 
@@ -133,6 +135,33 @@ namespace SushiSYCL::Detail
             return 0;
         }
         return static_cast<std::uint64_t>(pages) * static_cast<std::uint64_t>(page_size);
+    }
+
+    std::uint32_t read_clock_mhz()
+    {
+        constexpr std::uint64_t K_KILOHERTZ_PER_MEGAHERTZ = 1000;
+        const std::uint64_t kilohertz =
+            parse_size(read_word("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"));
+        if (kilohertz != 0)
+        {
+            return static_cast<std::uint32_t>(kilohertz / K_KILOHERTZ_PER_MEGAHERTZ);
+        }
+        // A virtual machine often has no cpufreq; the kernel then tells the present frequency alone.
+        std::istringstream present(read_cpuinfo_field("cpu MHz"));
+        double megahertz = 0;
+        present.imbue(std::locale::classic());
+        return present >> megahertz ? static_cast<std::uint32_t>(megahertz) : 0;
+    }
+
+    std::uint32_t read_vector_bytes()
+    {
+        // The kernel lists the instructions a program may use, so a set it turned off is not there.
+        const std::string features = read_cpuinfo_field("flags") + " ";
+        if (features.contains(" avx512f "))
+        {
+            return K_AVX512_VECTOR_BYTES;
+        }
+        return features.contains(" avx2 ") ? K_AVX2_VECTOR_BYTES : K_LEAST_VECTOR_BYTES;
     }
 } // namespace SushiSYCL::Detail
 

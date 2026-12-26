@@ -64,6 +64,8 @@ namespace SushiSYCL
                 .hardware_threads = std::max(1U, std::thread::hardware_concurrency()),
                 .memory_bytes = Detail::read_memory_bytes(),
                 .cache_bytes = cache.bytes,
-                .cache_line_bytes = cache.line_bytes};
+                .cache_line_bytes = cache.line_bytes,
+                .clock_mhz = Detail::read_clock_mhz(),
+                .vector_bytes = Detail::read_vector_bytes()};
     }
 } // namespace SushiSYCL

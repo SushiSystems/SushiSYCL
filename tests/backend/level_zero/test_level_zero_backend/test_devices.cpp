@@ -101,6 +101,25 @@ TEST(Small_LevelZeroBackend, CountsThePartsOfAGpu)
     EXPECT_FALSE(ask(device, K_ASPECT_FREE_MEMORY).value());
 }
 
+TEST(Small_LevelZeroBackend, TellsTheSlowestClockAndTheNarrowestBusOfItsMemories)
+{
+    auto backend = fake_level_zero_backend();
+    level_zero_record().device.clock_rate = 2400;
+    level_zero_record().memories.resize(2);
+    level_zero_record().memories[0].clock_rate = 2000;
+    level_zero_record().memories[0].bus_width = 256;
+    level_zero_record().memories[0].bytes = 4096;
+    level_zero_record().memories[1].clock_rate = 2500;
+    level_zero_record().memories[1].bus_width = 64;
+    level_zero_record().memories[1].bytes = 1024;
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_EQ(ask(device, K_MAX_CLOCK_FREQUENCY).value(), 2400U);
+    EXPECT_EQ(ask(device, K_MEMORY_CLOCK_RATE).value(), 2000U);
+    EXPECT_EQ(ask(device, K_MEMORY_BUS_WIDTH).value(), 64U);
+    EXPECT_EQ(ask(device, K_GLOBAL_MEMORY_SIZE).value(), 5120U);
+}
+
 TEST(Small_LevelZeroBackend, SaysWhenAGpuHasNoDouble)
 {
     auto backend = fake_level_zero_backend();

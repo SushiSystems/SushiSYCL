@@ -58,6 +58,7 @@
 #include <SushiSYCL/devices/device_selector.hpp>
 #include <SushiSYCL/devices/memory_queries.hpp>
 #include <SushiSYCL/devices/platform.hpp>
+#include <SushiSYCL/devices/vector_queries.hpp>
 #include <SushiSYCL/events/event.hpp>
 #include <SushiSYCL/events/profiling_queries.hpp>
 #include <SushiSYCL/exceptions/errc.hpp>

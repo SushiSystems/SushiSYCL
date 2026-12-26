@@ -59,6 +59,8 @@ struct LevelZeroRecord
         std::map<std::string, int> failures; /**< Names the calls that fail, and with what. */
         std::uint32_t api_version = SushiSYCL::LevelZeroBackend::K_API_VERSION; /**< Is offered. */
         SushiSYCL::LevelZeroBackend::DeviceProperties device;                   /**< Is the GPU. */
+        /// @brief Lists the memories of the GPU.
+        std::vector<SushiSYCL::LevelZeroBackend::DeviceMemoryProperties> memories;
         std::uint32_t graphics = 0;                          /**< Is the version of the GPU. */
         std::uint32_t module_flags = 7;                      /**< Says what kernels may use. */
         SushiSYCL::LevelZeroBackend::QueueDescription queue; /**< Is the last list's queue. */
@@ -219,9 +221,14 @@ inline void add_fake_device(SushiSYCL::LevelZeroBackend::LevelZeroApi& api)
         properties->flags = level_zero_record().module_flags;
         return 0;
     };
-    api.device_get_memory_properties = [](void*, std::uint32_t* count, DeviceMemoryProperties*)
+    api.device_get_memory_properties =
+        [](void*, std::uint32_t* count, DeviceMemoryProperties* memories)
     {
-        *count = 0;
+        *count = static_cast<std::uint32_t>(level_zero_record().memories.size());
+        if (memories != nullptr)
+        {
+            std::ranges::copy(level_zero_record().memories, memories);
+        }
         return 0;
     };
     api.device_get_memory_access = [](void*, DeviceMemoryAccess* access)

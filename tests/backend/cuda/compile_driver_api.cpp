@@ -69,6 +69,11 @@ static_assert(int{CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK} ==
               static_cast<int>(CudaAttribute::LocalMemory));
 static_assert(int{CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT} ==
               static_cast<int>(CudaAttribute::ComputeUnits));
+static_assert(int{CU_DEVICE_ATTRIBUTE_CLOCK_RATE} == static_cast<int>(CudaAttribute::ClockRate));
+static_assert(int{CU_DEVICE_ATTRIBUTE_MEMORY_CLOCK_RATE} ==
+              static_cast<int>(CudaAttribute::MemoryClockRate));
+static_assert(int{CU_DEVICE_ATTRIBUTE_GLOBAL_MEMORY_BUS_WIDTH} ==
+              static_cast<int>(CudaAttribute::MemoryBusWidth));
 static_assert(int{CU_DEVICE_ATTRIBUTE_INTEGRATED} == static_cast<int>(CudaAttribute::IsIntegrated));
 static_assert(int{CU_DEVICE_ATTRIBUTE_L2_CACHE_SIZE} == static_cast<int>(CudaAttribute::CacheSize));
 static_assert(int{CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR} ==

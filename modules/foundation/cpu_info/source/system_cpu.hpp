@@ -57,4 +57,20 @@ namespace SushiSYCL::Detail
 
     /// @brief Returns the size of the physical memory in bytes, or 0.
     [[nodiscard]] std::uint64_t read_memory_bytes();
+
+    /// @brief Returns the highest frequency of the first processor in MHz, or 0.
+    [[nodiscard]] std::uint32_t read_clock_mhz();
+
+    /// @brief Counts the bytes of the vector registers of SSE2 and Advanced SIMD, which every
+    /// processor of the two instruction sets has.
+    inline constexpr std::uint32_t K_LEAST_VECTOR_BYTES = 16;
+
+    /// @brief Counts the bytes of the vector registers of AVX2.
+    inline constexpr std::uint32_t K_AVX2_VECTOR_BYTES = 32;
+
+    /// @brief Counts the bytes of the vector registers of AVX-512.
+    inline constexpr std::uint32_t K_AVX512_VECTOR_BYTES = 64;
+
+    /// @brief Returns the size of the largest vector registers programs may use here, in bytes.
+    [[nodiscard]] std::uint32_t read_vector_bytes();
 } // namespace SushiSYCL::Detail

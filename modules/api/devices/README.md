@@ -5,7 +5,7 @@ Platforms, devices, contexts and selectors.
 | Header | Holds |
 | --- | --- |
 | `device.hpp`, `platform.hpp`, `context.hpp` | The three classes of SYCL |
-| `device_queries.hpp`, `memory_queries.hpp` | The questions `device::get_info` answers |
+| `device_queries.hpp`, `memory_queries.hpp`, `vector_queries.hpp` | The questions `device::get_info` answers |
 | `device_question.hpp` | What a question is built from |
 | `aspect.hpp`, `device_type.hpp`, `backend.hpp` | The enumerations a program names features, kinds and backends with |
 | `device_selector.hpp` | `default_selector_v`, `gpu_selector_v`, `cpu_selector_v`, `accelerator_selector_v` and `aspect_selector` |
@@ -42,8 +42,11 @@ device answers. `device::ext_oneapi_architecture_is` is declared here and define
 memory of another device, such as `device::ext_oneapi_enable_peer_access`, are defined in
 `modules/extension/peer_memory/` in the same way.
 
-Not declared yet are the questions about vector widths, floating-point features, images, built-in
-kernels, the clock's frequency and the partition of a device.
+The preferred width of a vector is the native one on every device. On a GPU it is 1, because a work-item
+computes with one number and the GPU widens over the sub-group.
+
+Not declared yet are the questions about floating-point features, images, built-in kernels and the
+partition of a device.
 
 The module depends on `atomics`, `exceptions`, `index_space`, `properties`, `status` and `version`,
 and its source on `backend_interface`, `device_info`, `library_boundary` and `runtime_root`.

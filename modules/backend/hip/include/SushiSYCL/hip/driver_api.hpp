@@ -42,6 +42,7 @@ namespace SushiSYCL::HipBackend
     /// @brief Names a property of a device.
     enum class HipAttribute : int
     {
+        ClockRate = 5,            /**< hipDeviceAttributeClockRate */
         HasConcurrentAccess = 9,  /**< hipDeviceAttributeConcurrentManagedAccess */
         LaunchesTogether = 10,    /**< hipDeviceAttributeCooperativeLaunch */
         HasHostAtomics = 15,      /**< hipDeviceAttributeHostNativeAtomicSupported */
@@ -52,6 +53,8 @@ namespace SushiSYCL::HipBackend
         GroupSizeY = 27,          /**< hipDeviceAttributeMaxBlockDimY */
         GroupSizeZ = 28,          /**< hipDeviceAttributeMaxBlockDimZ */
         GroupItems = 56,          /**< hipDeviceAttributeMaxThreadsPerBlock */
+        MemoryBusWidth = 59,      /**< hipDeviceAttributeMemoryBusWidth */
+        MemoryClockRate = 60,     /**< hipDeviceAttributeMemoryClockRate */
         ComputeUnits = 63,        /**< hipDeviceAttributeMultiprocessorCount */
         ReachesSystemMemory = 65, /**< hipDeviceAttributePageableMemoryAccess */
         LocalMemory = 74,         /**< hipDeviceAttributeMaxSharedMemoryPerBlock */

@@ -46,6 +46,14 @@ namespace SushiSYCL::Runtime
     /// @brief Asks whether `K_FREE_MEMORY` has an answer.
     inline constexpr DeviceQuery<bool> K_ASPECT_FREE_MEMORY{"aspect::ext_intel_free_memory"};
 
+    /// @brief Asks whether `K_MEMORY_CLOCK_RATE` has an answer.
+    inline constexpr DeviceQuery<bool> K_ASPECT_MEMORY_CLOCK_RATE{
+        "aspect::ext_intel_memory_clock_rate"};
+
+    /// @brief Asks whether `K_MEMORY_BUS_WIDTH` has an answer.
+    inline constexpr DeviceQuery<bool> K_ASPECT_MEMORY_BUS_WIDTH{
+        "aspect::ext_intel_memory_bus_width"};
+
     /// @brief Asks whether `K_UNIT_WIDTH` has an answer.
     inline constexpr DeviceQuery<bool> K_ASPECT_UNIT_WIDTH{"aspect::ext_intel_gpu_eu_simd_width"};
 

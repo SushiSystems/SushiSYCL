@@ -49,6 +49,8 @@ namespace SushiSYCL
                 cache_bytes{}; /**< Holds the size of the largest cache one thread reaches, or 0
                                               when the system does not say. */
             std::uint64_t cache_line_bytes{}; /**< Holds the size of its lines, or 0. */
+            std::uint32_t clock_mhz{};        /**< Holds its highest frequency, or 0. */
+            std::uint32_t vector_bytes{};     /**< Holds the size of a vector register. */
     };
 
     /// @brief Reads the CPU of this machine from the operating system.

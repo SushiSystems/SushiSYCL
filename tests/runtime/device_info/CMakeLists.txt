@@ -9,5 +9,6 @@ sushisycl_add_module_tests(
         compile_core_aspects.cpp
         compile_core_queries.cpp
         compile_device_kind.cpp
+        compile_vector_queries.cpp
         test_device_facts.cpp
         test_device_query.cpp)

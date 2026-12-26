@@ -16,7 +16,7 @@ each one by its feature-test macro or by `__has_include`:
 | `sycl_ext_oneapi_peer_access` | sushiruntime: `ext_oneapi_can_access_peer`, `ext_oneapi_enable_peer_access` |
 | `sycl_ext_oneapi_bindless_images`, external memory part | sushiruntime: `import_external_memory`, `map_external_linear_memory`, `unmap_external_linear_memory`, `release_external_memory`, `supports_importing_handle_type`, the aspect `ext_oneapi_external_memory_import` |
 | `sycl_ext_oneapi_bindless_images`, external semaphore part | sushiruntime's planned phase 2b: a Vulkan timeline semaphore waited on and signalled in a queue, in place of a host wait |
-| `sycl_ext_intel_device_info` | sushiruntime: `uuid`, `pci_address`, `free_memory`, behind `SYCL_EXT_INTEL_DEVICE_INFO` at 2 and at 5 |
+| `sycl_ext_intel_device_info` | sushiruntime: `uuid`, `pci_address`, `free_memory`, behind `SYCL_EXT_INTEL_DEVICE_INFO` at 2 and at 5; sushiblas: `memory_clock_rate`, `memory_bus_width` |
 | `sycl_ext_oneapi_device_architecture` | sushiblas: the device's `architecture` |
 | `sycl_ext_oneapi_forward_progress`, `sycl_ext_oneapi_root_group` | sushiblas: `work_group_progress_capabilities`, `use_root_sync`, `max_num_work_groups` (queried via `get_kernel_id` and `get_kernel_bundle<executable>` in `ticketed_launch.hpp`) |
 | `sycl_ext_oneapi_kernel_properties` | sushiblas: `get(properties_tag)` on kernel objects |

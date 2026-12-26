@@ -100,6 +100,9 @@ namespace SushiSYCL::CudaInterface
         return status == Status::Ok ? std::optional<std::uint64_t>(free) : std::nullopt;
     }
 
+    /// @brief Turns the kilohertz of both drivers into the megahertz of SYCL.
+    inline constexpr std::uint64_t K_KILOHERTZ_PER_MEGAHERTZ = 1000;
+
     /// @brief Reads the traits both vendors' drivers tell about the device @p device, driven by
     /// @p driver_version; the vendor adds its name and its architecture.
     template <Vendor Type>
@@ -124,6 +127,9 @@ namespace SushiSYCL::CudaInterface
         traits.uuid = read_uuid<Type>(api, device);
         traits.tells_free_memory = true;
         traits.compute_units = ask(Attribute::ComputeUnits);
+        traits.clock_mhz = ask(Attribute::ClockRate) / K_KILOHERTZ_PER_MEGAHERTZ;
+        traits.memory_clock_mhz = ask(Attribute::MemoryClockRate) / K_KILOHERTZ_PER_MEGAHERTZ;
+        traits.memory_bus_bits = ask(Attribute::MemoryBusWidth);
         traits.memory_bytes = memory;
         traits.allocation_bytes = memory;
         traits.cache_bytes = ask(Attribute::CacheSize);

@@ -35,4 +35,4 @@
 #include <SushiSYCL/intel_descriptors/unit_descriptors.hpp>
 
 /// @brief Is the version of `sycl_ext_intel_device_info` SushiSYCL has.
-#define SYCL_EXT_INTEL_DEVICE_INFO 5
+#define SYCL_EXT_INTEL_DEVICE_INFO 6

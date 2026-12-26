@@ -39,12 +39,20 @@
 namespace descriptors = sycl::ext::intel::info::device;
 
 static_assert(SushiSYCL::Runtime::K_FREE_MEMORY.name() == descriptors::free_memory::K_QUERY);
+static_assert(SushiSYCL::Runtime::K_MEMORY_CLOCK_RATE.name() ==
+              descriptors::memory_clock_rate::K_QUERY);
+static_assert(SushiSYCL::Runtime::K_MEMORY_BUS_WIDTH.name() ==
+              descriptors::memory_bus_width::K_QUERY);
 
 TEST(Medium_MemoryDescriptors, NeedTheirAspects)
 {
     const sycl::device cpu = sycl::device::get_devices(sycl::info::device_type::cpu).front();
     EXPECT_FALSE(cpu.has(sycl::aspect::ext_intel_free_memory));
     EXPECT_FALSE(cpu.has(sycl::aspect::ext_intel_max_mem_bandwidth));
+    EXPECT_FALSE(cpu.has(sycl::aspect::ext_intel_memory_clock_rate));
+    EXPECT_FALSE(cpu.has(sycl::aspect::ext_intel_memory_bus_width));
     EXPECT_EQ(refusal_of<descriptors::free_memory>(), sycl::errc::feature_not_supported);
     EXPECT_EQ(refusal_of<descriptors::max_mem_bandwidth>(), sycl::errc::feature_not_supported);
+    EXPECT_EQ(refusal_of<descriptors::memory_clock_rate>(), sycl::errc::feature_not_supported);
+    EXPECT_EQ(refusal_of<descriptors::memory_bus_width>(), sycl::errc::feature_not_supported);
 }

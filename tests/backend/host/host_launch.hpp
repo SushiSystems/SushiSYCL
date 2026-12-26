@@ -53,7 +53,8 @@ inline constexpr std::array<std::uint64_t, 3> K_ONE_ITEM{1, 1, 1};
 /// @brief Describes a CPU with @p threads hardware threads.
 inline SushiSYCL::CpuInfo test_cpu(std::uint32_t threads)
 {
-    return {"Test CPU", "AuthenticAMD", "x86_64", threads, K_TEST_MEMORY, K_TEST_CACHE, 64};
+    return {"Test CPU", "AuthenticAMD", "x86_64", threads, K_TEST_MEMORY, K_TEST_CACHE, 64,
+            4700, 32};
 }
 
 /// @brief Returns an open context of a host device with @p threads workers.

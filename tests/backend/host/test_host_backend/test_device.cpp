@@ -38,6 +38,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/vector_queries.hpp>
 #include <SushiSYCL/target_host/host_target.hpp>
 
 #include "host_launch.hpp"
@@ -78,6 +79,18 @@ TEST(Small_HostBackend, AnswersWithTheFactsOfItsCpu)
               SushiSYCL::TargetHost::HostTarget::K_RANGE_GROUP_SIZE);
     EXPECT_EQ(ask(device, K_RANGE_GROUP_COUNT).value(), 24U);
     EXPECT_TRUE(ask(device, K_ASPECT_USM_SHARED).value());
+}
+
+TEST(Small_HostBackend, CountsTheNumbersARegisterOfItsCpuHolds)
+{
+    SushiSYCL::HostBackend::HostBackend backend(test_cpu(1));
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_EQ(ask(device, K_MAX_CLOCK_FREQUENCY).value(), 4700U);
+    EXPECT_EQ(ask(device, K_CHAR_VECTOR_WIDTH).value(), 32U);
+    EXPECT_EQ(ask(device, K_FLOAT_VECTOR_WIDTH).value(), 8U);
+    EXPECT_EQ(ask(device, K_DOUBLE_VECTOR_WIDTH).value(), 4U);
+    EXPECT_EQ(ask(device, K_HALF_VECTOR_WIDTH).value(), 16U);
 }
 
 TEST(Small_HostBackend, NamesNoVendorItHasNoNumberFor)

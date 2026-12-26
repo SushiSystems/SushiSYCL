@@ -61,6 +61,9 @@ namespace SushiSYCL::Runtime
     /// @brief Asks how many units of the device compute at once.
     inline constexpr DeviceQuery<std::uint64_t> K_MAX_COMPUTE_UNITS{"max_compute_units"};
 
+    /// @brief Asks for the highest frequency of the device's clock, in MHz, or 0.
+    inline constexpr DeviceQuery<std::uint64_t> K_MAX_CLOCK_FREQUENCY{"max_clock_frequency"};
+
     /// @brief Asks for the size of a pointer of the device, in bits.
     inline constexpr DeviceQuery<std::uint64_t> K_ADDRESS_BITS{"address_bits"};
 

@@ -30,4 +30,4 @@
 
 #include <SushiSYCL/intel_descriptors/intel_descriptors.hpp>
 
-static_assert(SYCL_EXT_INTEL_DEVICE_INFO == 5);
+static_assert(SYCL_EXT_INTEL_DEVICE_INFO == 6);

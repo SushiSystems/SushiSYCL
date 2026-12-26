@@ -44,6 +44,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/vector_queries.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
 #include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/logging/log.hpp>
@@ -119,6 +120,19 @@ namespace SushiSYCL::HostBackend
                                MemoryScope::Device, MemoryScope::System});
         }
 
+        /// @brief Adds how many numbers of each type a register of @p bytes bytes holds to @p facts.
+        void add_vector_widths(Runtime::DeviceFacts& facts, std::uint64_t bytes)
+        {
+            constexpr std::uint64_t K_HALF_BYTES = 2;
+            facts.set(Runtime::K_CHAR_VECTOR_WIDTH, bytes)
+                .set(Runtime::K_SHORT_VECTOR_WIDTH, bytes / sizeof(short))
+                .set(Runtime::K_INT_VECTOR_WIDTH, bytes / sizeof(int))
+                .set(Runtime::K_LONG_VECTOR_WIDTH, bytes / sizeof(long))
+                .set(Runtime::K_FLOAT_VECTOR_WIDTH, bytes / sizeof(float))
+                .set(Runtime::K_DOUBLE_VECTOR_WIDTH, bytes / sizeof(double))
+                .set(Runtime::K_HALF_VECTOR_WIDTH, bytes / K_HALF_BYTES);
+        }
+
         /// @brief Returns the answers for @p cpu.
         Runtime::DeviceFacts facts_of(const CpuInfo& cpu)
         {
@@ -131,6 +145,7 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_DEVICE_ARCHITECTURE, TargetHost::HostTarget::K_ARCHITECTURE)
                 .set(Runtime::K_DRIVER_VERSION, std::string(K_VERSION_STRING))
                 .set(Runtime::K_MAX_COMPUTE_UNITS, std::uint64_t{cpu.hardware_threads})
+                .set(Runtime::K_MAX_CLOCK_FREQUENCY, std::uint64_t{cpu.clock_mhz})
                 .set(Runtime::K_ADDRESS_BITS, std::uint64_t{sizeof(void*) * CHAR_BIT})
                 .set(Runtime::K_GLOBAL_MEMORY_SIZE, cpu.memory_bytes)
                 .set(Runtime::K_CACHE_SIZE, cpu.cache_bytes)
@@ -164,6 +179,7 @@ namespace SushiSYCL::HostBackend
                 .set(Runtime::K_ASPECT_USM_SHARED, true)
                 .set(Runtime::K_ASPECT_USM_ATOMIC_SHARED, true)
                 .set(Runtime::K_ASPECT_USM_SYSTEM, true);
+            add_vector_widths(facts, cpu.vector_bytes);
             return facts;
         }
     } // namespace

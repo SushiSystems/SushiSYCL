@@ -159,6 +159,14 @@ namespace sycl
                         static constexpr const char* K_QUERY = "max_compute_units";
                 };
 
+                /// @brief Asks for the highest frequency of the clock, in MHz; 0 is one the system
+                /// hides.
+                struct max_clock_frequency
+                    : SushiSYCL::Api::NumberQuestion<max_clock_frequency, std::uint32_t>
+                {
+                        static constexpr const char* K_QUERY = "max_clock_frequency";
+                };
+
                 /// @brief Asks for the size of a pointer, in bits.
                 struct address_bits : SushiSYCL::Api::NumberQuestion<address_bits, std::uint32_t>
                 {

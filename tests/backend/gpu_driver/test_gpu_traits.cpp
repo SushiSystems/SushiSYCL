@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/vector_queries.hpp>
 #include <SushiSYCL/external_resources/external_resource_queries.hpp>
 #include <SushiSYCL/group_progress/progress_guarantee.hpp>
 #include <SushiSYCL/group_progress/progress_queries.hpp>
@@ -91,6 +92,30 @@ TEST(Small_GpuTraits, HasAnAspectForWhatTheDriverTellsAlone)
     EXPECT_FALSE(answer(facts, K_ASPECT_FREE_MEMORY));
     EXPECT_FALSE(facts.find(K_ASPECT_DEVICE_UUID.name()).has_value());
     EXPECT_FALSE(facts.find(K_ASPECT_PCI_DEVICE_ID.name()).has_value());
+}
+
+TEST(Small_GpuTraits, TellsTheSpeedOfTheMemoryWhenTheDriverKnowsIt)
+{
+    GpuTraits traits;
+    EXPECT_FALSE(gpu_facts(traits).find(K_ASPECT_MEMORY_CLOCK_RATE.name()).has_value());
+    EXPECT_FALSE(gpu_facts(traits).find(K_ASPECT_MEMORY_BUS_WIDTH.name()).has_value());
+    traits.memory_clock_mhz = 9501;
+    traits.memory_bus_bits = 384;
+    const DeviceFacts facts = gpu_facts(traits);
+    EXPECT_TRUE(answer(facts, K_ASPECT_MEMORY_CLOCK_RATE));
+    EXPECT_TRUE(answer(facts, K_ASPECT_MEMORY_BUS_WIDTH));
+    EXPECT_EQ(answer(facts, K_MEMORY_CLOCK_RATE), 9501U);
+    EXPECT_EQ(answer(facts, K_MEMORY_BUS_WIDTH), 384U);
+}
+
+TEST(Small_GpuTraits, HasNoVectorOfATypeItHasNot)
+{
+    GpuTraits traits;
+    traits.has_fp64 = false;
+    const DeviceFacts facts = gpu_facts(traits);
+    EXPECT_EQ(answer(facts, K_FLOAT_VECTOR_WIDTH), 1U);
+    EXPECT_EQ(answer(facts, K_HALF_VECTOR_WIDTH), 1U);
+    EXPECT_EQ(answer(facts, K_DOUBLE_VECTOR_WIDTH), 0U);
 }
 
 TEST(Small_GpuTraits, NeedsBothConcurrentAccessAndHostAtomicsToUpdateSharedMemoryAtOnce)

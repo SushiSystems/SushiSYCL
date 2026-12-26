@@ -60,6 +60,23 @@ TEST(Medium_CpuInfo, DescribesThisMachine)
     EXPECT_TRUE(cpu.architecture == "x86_64" || cpu.architecture == "aarch64") << cpu.architecture;
 }
 
+TEST(Medium_CpuInfo, TellsTheClockInMegahertzOrNot)
+{
+    const std::uint32_t clock = SushiSYCL::read_cpu_info().clock_mhz;
+    if (clock == 0)
+    {
+        GTEST_SKIP() << "the system does not tell the frequency";
+    }
+    EXPECT_GE(clock, 100U);
+    EXPECT_LE(clock, 20000U);
+}
+
+TEST(Medium_CpuInfo, HasVectorsAtLeastAsWideAsTheInstructionSetPromises)
+{
+    const std::uint32_t bytes = SushiSYCL::read_cpu_info().vector_bytes;
+    EXPECT_TRUE(bytes == 16 || bytes == 32 || bytes == 64) << bytes;
+}
+
 TEST(Medium_CpuInfo, KnowsASensibleCacheOrNone)
 {
     const SushiSYCL::CpuInfo cpu = SushiSYCL::read_cpu_info();

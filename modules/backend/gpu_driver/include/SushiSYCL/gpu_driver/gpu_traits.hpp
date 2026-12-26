@@ -67,7 +67,10 @@ namespace SushiSYCL::GpuBackend
             std::optional<std::array<std::uint8_t, 16>> uuid; /**< Names this one device. */
             std::optional<IntelUnits> units;                  /**< Counts an Intel GPU's parts. */
             std::uint64_t compute_units = 0;                  /**< Counts its processors. */
+            std::uint64_t clock_mhz = 0;                      /**< Is its frequency, or 0. */
             std::uint64_t memory_bytes = 0;                   /**< Counts its memory. */
+            std::uint64_t memory_clock_mhz = 0;               /**< Is its memory's, or 0. */
+            std::uint64_t memory_bus_bits = 0;                /**< Is the bus to it, or 0. */
             std::uint64_t allocation_bytes = 0;               /**< Limits one allocation. */
             std::uint64_t cache_bytes = 0;                    /**< Counts its last cache. */
             std::uint64_t local_memory_bytes = 0;             /**< Counts a group's local memory. */

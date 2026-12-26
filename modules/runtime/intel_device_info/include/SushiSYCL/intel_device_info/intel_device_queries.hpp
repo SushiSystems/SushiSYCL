@@ -50,6 +50,12 @@ namespace SushiSYCL::Runtime
     /// @brief Asks how many bytes of device memory are free now.
     inline constexpr DeviceQuery<std::uint64_t> K_FREE_MEMORY{"free_memory"};
 
+    /// @brief Asks for the highest frequency of the memory's clock, in MHz.
+    inline constexpr DeviceQuery<std::uint64_t> K_MEMORY_CLOCK_RATE{"memory_clock_rate"};
+
+    /// @brief Asks for the width of the bus to the memory, in bits.
+    inline constexpr DeviceQuery<std::uint64_t> K_MEMORY_BUS_WIDTH{"memory_bus_width"};
+
     /// @brief Asks for the width of the arithmetic of an execution unit.
     inline constexpr DeviceQuery<std::uint64_t> K_UNIT_WIDTH{"gpu_eu_simd_width"};
 

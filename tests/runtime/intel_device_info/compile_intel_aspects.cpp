@@ -38,4 +38,6 @@ static_assert(are_distinct(K_ASPECT_PCI_ADDRESS.name(), K_ASPECT_PCI_DEVICE_ID.n
                            K_ASPECT_DEVICE_UUID.name(), K_ASPECT_FREE_MEMORY.name(),
                            K_ASPECT_UNIT_WIDTH.name(), K_ASPECT_UNIT_THREADS.name(),
                            K_ASPECT_UNITS.name(), K_ASPECT_SUBSLICE_UNITS.name(),
-                           K_ASPECT_SLICE_SUBSLICES.name(), K_ASPECT_SLICES.name()));
+                           K_ASPECT_SLICE_SUBSLICES.name(), K_ASPECT_SLICES.name(),
+                           K_ASPECT_MEMORY_CLOCK_RATE.name(),
+                           K_ASPECT_MEMORY_BUS_WIDTH.name()));

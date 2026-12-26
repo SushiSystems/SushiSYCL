@@ -82,6 +82,9 @@ enum class FakeAttribute : int
     GroupSizeZ,          /**< Is the largest group along the slowest dimension. */
     LocalMemory,         /**< Counts the bytes of local memory. */
     ComputeUnits,        /**< Counts the processors. */
+    ClockRate,           /**< Is the clock in kilohertz. */
+    MemoryClockRate,     /**< Is the clock of the memory in kilohertz. */
+    MemoryBusWidth,      /**< Is the bus to the memory in bits. */
     CacheSize,           /**< Counts the bytes of the cache. */
     IsIntegrated,        /**< Says that the memory is the host's. */
     HasManagedMemory,    /**< Says that shared memory exists. */

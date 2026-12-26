@@ -47,10 +47,12 @@ namespace SushiSYCL::Detail
 {
     namespace
     {
+        /// @brief Names the registry key of the first processor.
+        constexpr const char* K_KEY = "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0";
+
         /// @brief Returns the text @p value of the first processor's registry key, or nothing.
         std::string read_processor_value(const char* value)
         {
-            constexpr const char* K_KEY = "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0";
             DWORD size = 0;
             if (RegGetValueA(HKEY_LOCAL_MACHINE, K_KEY, value, RRF_RT_REG_SZ, nullptr, nullptr,
                              &size) != ERROR_SUCCESS)
@@ -121,6 +123,27 @@ namespace SushiSYCL::Detail
         MEMORYSTATUSEX status{};
         status.dwLength = sizeof(status);
         return GlobalMemoryStatusEx(&status) != FALSE ? status.ullTotalPhys : 0;
+    }
+
+    std::uint32_t read_clock_mhz()
+    {
+        DWORD frequency = 0;
+        DWORD size = sizeof(frequency);
+        return RegGetValueA(HKEY_LOCAL_MACHINE, K_KEY, "~MHz", RRF_RT_REG_DWORD, nullptr,
+                            &frequency, &size) == ERROR_SUCCESS
+                   ? frequency
+                   : 0;
+    }
+
+    std::uint32_t read_vector_bytes()
+    {
+        if (IsProcessorFeaturePresent(PF_AVX512F_INSTRUCTIONS_AVAILABLE) != FALSE)
+        {
+            return K_AVX512_VECTOR_BYTES;
+        }
+        return IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE) != FALSE
+                   ? K_AVX2_VECTOR_BYTES
+                   : K_LEAST_VECTOR_BYTES;
     }
 } // namespace SushiSYCL::Detail
 

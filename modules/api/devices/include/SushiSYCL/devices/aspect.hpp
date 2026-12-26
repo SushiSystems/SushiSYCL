@@ -69,6 +69,8 @@ namespace sycl
             ext_intel_device_info_uuid,           /**< It tells its UUID. */
             ext_intel_free_memory,                /**< It tells how much memory is free. */
             ext_intel_device_id,                  /**< It tells the number of its model. */
+            ext_intel_memory_clock_rate,          /**< It tells the clock of its memory. */
+            ext_intel_memory_bus_width,           /**< It tells the bus of its memory. */
             ext_oneapi_external_memory_import,    /**< It takes memory of Vulkan. */
             ext_oneapi_external_semaphore_import, /**< It takes semaphores of Vulkan. */
             ext_oneapi_graph,                     /**< Its graphs take other commands later. */
@@ -111,6 +113,8 @@ namespace SushiSYCL::Api
         "aspect::ext_intel_device_info_uuid",
         "aspect::ext_intel_free_memory",
         "aspect::ext_intel_device_id",
+        "aspect::ext_intel_memory_clock_rate",
+        "aspect::ext_intel_memory_bus_width",
         "aspect::ext_oneapi_external_memory_import",
         "aspect::ext_oneapi_external_semaphore_import",
         "aspect::ext_oneapi_graph",

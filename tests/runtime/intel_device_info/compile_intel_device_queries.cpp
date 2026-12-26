@@ -37,4 +37,5 @@ using namespace SushiSYCL::Runtime;
 static_assert(are_distinct(K_PCI_ADDRESS.name(), K_PCI_DEVICE_ID.name(), K_DEVICE_UUID.name(),
                            K_FREE_MEMORY.name(), K_UNIT_WIDTH.name(), K_UNIT_THREADS.name(),
                            K_UNITS.name(), K_SUBSLICE_UNITS.name(), K_SLICE_SUBSLICES.name(),
-                           K_SLICES.name()));
+                           K_SLICES.name(), K_MEMORY_CLOCK_RATE.name(),
+                           K_MEMORY_BUS_WIDTH.name()));

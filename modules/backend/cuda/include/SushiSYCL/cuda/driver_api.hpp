@@ -59,8 +59,11 @@ namespace SushiSYCL::CudaBackend
         GroupCountY = 6,          /**< CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y */
         GroupCountZ = 7,          /**< CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z */
         LocalMemory = 8,          /**< CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK */
+        ClockRate = 13,           /**< CU_DEVICE_ATTRIBUTE_CLOCK_RATE */
         ComputeUnits = 16,        /**< CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT */
         IsIntegrated = 18,        /**< CU_DEVICE_ATTRIBUTE_INTEGRATED */
+        MemoryClockRate = 36,     /**< CU_DEVICE_ATTRIBUTE_MEMORY_CLOCK_RATE */
+        MemoryBusWidth = 37,      /**< CU_DEVICE_ATTRIBUTE_GLOBAL_MEMORY_BUS_WIDTH */
         CacheSize = 38,           /**< CU_DEVICE_ATTRIBUTE_L2_CACHE_SIZE */
         ArchitectureMajor = 75,   /**< CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR */
         ArchitectureMinor = 76,   /**< CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR */

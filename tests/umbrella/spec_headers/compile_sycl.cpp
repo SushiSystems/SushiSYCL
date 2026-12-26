@@ -30,7 +30,7 @@
 
 #include <sycl/sycl.hpp>
 
-static_assert(SYCL_EXT_INTEL_DEVICE_INFO == 5);
+static_assert(SYCL_EXT_INTEL_DEVICE_INFO == 6);
 static_assert(SYCL_EXT_ONEAPI_DEVICE_ARCHITECTURE == 1);
 static_assert(SYCL_EXT_ONEAPI_ENQUEUE_BARRIER == 1);
 static_assert(SYCL_EXT_ONEAPI_FORWARD_PROGRESS == 1);

@@ -53,6 +53,18 @@ TEST_F(Small_CudaInterface, TraitsNameTheSlowestDimensionFirst)
     EXPECT_EQ(traits.driver_version, "12.6");
 }
 
+TEST_F(Small_CudaInterface, TraitsCountTheClocksInMegahertz)
+{
+    fake_record().attributes = {{static_cast<int>(FakeAttribute::ClockRate), 1665000},
+                                {static_cast<int>(FakeAttribute::MemoryClockRate), 9501000},
+                                {static_cast<int>(FakeAttribute::MemoryBusWidth), 384}};
+    const auto traits = read_traits<FakeVendor>(*api_, 0, "12.6");
+
+    EXPECT_EQ(traits.clock_mhz, 1665U);
+    EXPECT_EQ(traits.memory_clock_mhz, 9501U);
+    EXPECT_EQ(traits.memory_bus_bits, 384U);
+}
+
 TEST_F(Small_CudaInterface, TraitsAreEmptyWhereTheDriverRefusesTheQuestion)
 {
     fake_record().failures = {{"device_get_uuid", 1}, {"device_get_pci_bus_id", 1}};

@@ -62,16 +62,24 @@ namespace SushiSYCL::LevelZeroBackend
             return properties;
         }
 
-        /// @brief Returns the bytes of all memories of @p device.
-        std::uint64_t memory_of(const LevelZeroApi& api, void* device)
+        /// @brief Adds what the driver tells about the memories of @p device to @p traits: all
+        /// their bytes, and the slowest clock and the narrowest bus among them.
+        void read_memories(const LevelZeroApi& api, void* device, GpuBackend::GpuTraits& traits)
         {
-            std::uint64_t bytes = 0;
-            for (const DeviceMemoryProperties& memory :
-                 list_of<DeviceMemoryProperties>(api.device_get_memory_properties, device))
+            const std::vector<DeviceMemoryProperties> memories =
+                list_of<DeviceMemoryProperties>(api.device_get_memory_properties, device);
+            if (memories.empty())
             {
-                bytes += memory.bytes;
+                return;
             }
-            return bytes;
+            traits.memory_clock_mhz =
+                std::ranges::min(memories, {}, &DeviceMemoryProperties::clock_rate).clock_rate;
+            traits.memory_bus_bits =
+                std::ranges::min(memories, {}, &DeviceMemoryProperties::bus_width).bus_width;
+            for (const DeviceMemoryProperties& memory : memories)
+            {
+                traits.memory_bytes += memory.bytes;
+            }
         }
 
         /// @brief Returns the bytes of the largest cache of @p device.
@@ -155,7 +163,8 @@ namespace SushiSYCL::LevelZeroBackend
                         .slices = properties.slices};
         traits.compute_units = std::uint64_t{properties.subslice_units} *
                                properties.slice_subslices * properties.slices;
-        traits.memory_bytes = memory_of(api, device);
+        traits.clock_mhz = properties.clock_rate;
+        read_memories(api, device, traits);
         traits.allocation_bytes = properties.allocation_bytes;
         traits.cache_bytes = cache_of(api, device);
         traits.local_memory_bytes = compute.local_memory_bytes;

@@ -36,6 +36,7 @@
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
 #include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
+#include <SushiSYCL/device_info/vector_queries.hpp>
 #include <SushiSYCL/external_resources/external_resource_queries.hpp>
 #include <SushiSYCL/group_progress/progress_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_aspects.hpp>
@@ -110,6 +111,34 @@ namespace SushiSYCL::GpuBackend
             }
         }
 
+        /// @brief Adds the clock of the memory and the bus to it to @p facts.
+        void add_memory_speed(Runtime::DeviceFacts& facts, const GpuTraits& traits)
+        {
+            if (traits.memory_clock_mhz != 0)
+            {
+                facts.set(Runtime::K_MEMORY_CLOCK_RATE, traits.memory_clock_mhz)
+                    .set(Runtime::K_ASPECT_MEMORY_CLOCK_RATE, true);
+            }
+            if (traits.memory_bus_bits != 0)
+            {
+                facts.set(Runtime::K_MEMORY_BUS_WIDTH, traits.memory_bus_bits)
+                    .set(Runtime::K_ASPECT_MEMORY_BUS_WIDTH, true);
+            }
+        }
+
+        /// @brief Adds the widths of vectors to @p facts: 1, since a GPU computes with one number of
+        /// a work-item and widens over the sub-group, and 0 for a type it has not.
+        void add_vector_widths(Runtime::DeviceFacts& facts, const GpuTraits& traits)
+        {
+            facts.set(Runtime::K_CHAR_VECTOR_WIDTH, std::uint64_t{1})
+                .set(Runtime::K_SHORT_VECTOR_WIDTH, std::uint64_t{1})
+                .set(Runtime::K_INT_VECTOR_WIDTH, std::uint64_t{1})
+                .set(Runtime::K_LONG_VECTOR_WIDTH, std::uint64_t{1})
+                .set(Runtime::K_FLOAT_VECTOR_WIDTH, std::uint64_t{1})
+                .set(Runtime::K_DOUBLE_VECTOR_WIDTH, std::uint64_t{traits.has_fp64 ? 1U : 0U})
+                .set(Runtime::K_HALF_VECTOR_WIDTH, std::uint64_t{traits.has_fp16 ? 1U : 0U});
+        }
+
         /// @brief Returns the numbers of @p kinds.
         template <typename Kind>
         std::vector<std::uint64_t> numbers_of(const std::vector<Kind>& kinds)
@@ -160,6 +189,7 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_DEVICE_ARCHITECTURE, traits.architecture)
             .set(Runtime::K_DRIVER_VERSION, traits.driver_version)
             .set(Runtime::K_MAX_COMPUTE_UNITS, traits.compute_units)
+            .set(Runtime::K_MAX_CLOCK_FREQUENCY, traits.clock_mhz)
             .set(Runtime::K_ADDRESS_BITS, std::uint64_t{64})
             .set(Runtime::K_GLOBAL_MEMORY_SIZE, traits.memory_bytes)
             .set(Runtime::K_CACHE_SIZE, traits.cache_bytes)
@@ -198,6 +228,8 @@ namespace SushiSYCL::GpuBackend
             .set(Runtime::K_SUB_GROUP_PROGRESS,
                  static_cast<std::uint64_t>(traits.sub_group_progress));
         add_identity(facts, traits);
+        add_memory_speed(facts, traits);
+        add_vector_widths(facts, traits);
         add_imports(facts, traits);
         if (traits.units)
         {

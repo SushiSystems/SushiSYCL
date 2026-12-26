@@ -36,6 +36,7 @@ static_assert(are_distinct(
     SushiSYCL::Runtime::K_DEVICE_KIND.name(), SushiSYCL::Runtime::K_DEVICE_NAME.name(),
     SushiSYCL::Runtime::K_DEVICE_VENDOR.name(), SushiSYCL::Runtime::K_DRIVER_VERSION.name(),
     SushiSYCL::Runtime::K_MAX_COMPUTE_UNITS.name(), SushiSYCL::Runtime::K_ADDRESS_BITS.name(),
+    SushiSYCL::Runtime::K_MAX_CLOCK_FREQUENCY.name(),
     SushiSYCL::Runtime::K_GLOBAL_MEMORY_SIZE.name(),
     SushiSYCL::Runtime::K_MAX_ALLOCATION_SIZE.name(), SushiSYCL::Runtime::K_TIMER_RESOLUTION.name(),
     SushiSYCL::Runtime::K_MAX_WORK_GROUP_SIZE.name(),
