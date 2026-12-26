@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 5-10 to be verified
+**Status:** Open — phases 5-13 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -102,9 +102,9 @@ key that names the binary alone would launch either one's code for both. Every s
 an address of its own, `K_SOURCE_ANCHOR`, and the registry's key is the pair of that address and the
 name. Decided on 2026-12-24 under the owner's delegation.
 
-Five targets exist: `host`, which needs no device pass, `nvidia_gpu_sm_<NN>`, compiled to PTX and to
-a cubin by `ptxas`, `amd_gpu_gfx<NNNN>`, compiled to a code object, and `spir64`, compiled to
-SPIR-V. Each GPU target is a module behind `DeviceTarget` with payload kinds of its own. Any other
+Four kinds of target exist: `host`, which needs no device pass, `nvidia_gpu_sm_<NN>`, compiled to PTX and to
+a cubin by `ptxas`, `amd_gpu_gfx<NNNN>` and the generic names of AMD's families, compiled to a code
+object, and `spir64`, compiled to SPIR-V. Each GPU target is a module behind `DeviceTarget` with payload kinds of its own. Any other
 name stops the compile with one line that names it and lists the supported ones.
 
 **Ruling: one front end compiles for every target.** It parses the source for each device and, for
@@ -358,8 +358,11 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 6 | The AMD target: device pass, AMD's clang and device libraries, `ld.lld`, code objects in the image (page AMD_TOOLS) | built |
 | 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | built |
 | 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED) | building |
-| 9 | Generic AMD targets: amd_gpu_gfx10-3-generic, gfx10-1-generic, gfx11-generic and gfx12-generic as code objects of version 6 (page PORTABLE_CODE). Done when: the kernel tests pass on the owner's Radeon from a generic image | planned |
+| 9 | Generic AMD targets: amd_gpu_gfx10-3-generic, gfx10-1-generic, gfx11-generic and gfx12-generic as code objects of version 6 (page PORTABLE_CODE). Done when: the kernel tests pass on the owner's Radeon from a generic image | built |
 | 10 | A spike of one parse for several GPUs (page PORTABLE_CODE). Done when: the page holds the build time of the kernel tests and of one sushiblas source for three GPUs, with one parse and with three, and says whether the route is taken | planned |
+| 11 | PTX without a cubin for an entry of the list that asks for it (page PORTABLE_CODE). Done when: the page holds the time of a Debug build of sushiblas and of its first and second test run, with and without cubins, and says which one Debug takes | planned |
+| 12 | Kept code: the cuda and level_zero plugins store what their driver finished and load it at the next start (page PORTABLE_CODE). Done when: a second start from PTX, with the cache of the driver off, takes as long as a start from cubins | planned |
+| 13 | A trial of launch values as constants (page PORTABLE_CODE). Done when: the page holds the time on the RTX 3080 Ti of one sushiblas GEMM kernel with its extents as constants and as launch values, and says whether a run-time compiler gets a phase | planned |
 
 ## Open questions
 
@@ -370,8 +373,8 @@ SushiSYCL takes at most as long as on intel-llvm.
    other. The kernel tests for three GPUs and the host, with the memory of a step beside the time of
    the build, decide it (page COMPILE_SPEED).
 3. Should the CMake package use CMake 4.5's SYCL language once it leaves experimental status?
-4. Does a compiler in the running program, in the manner of AdaptiveCpp SSCP, get a phase? Page
-   PORTABLE_CODE proposes a list of portable targets first and a plugin only after phase 10.
+4. Does a compiler in the running program, in the manner of AdaptiveCpp SSCP, get a phase? Phase 13
+   measures the one gain the portable targets cannot give (page PORTABLE_CODE).
 5. How does a compiler cache wrap the driver? `gpu-development` admits a host-and-device object to
    the cache only after a trial shows two cached builds produce identical slices.
 6. Does a kernel in SPIR-V that computes in `double` reach an Intel GPU without 64-bit numbers? Arc
@@ -380,9 +383,8 @@ SushiSYCL takes at most as long as on intel-llvm.
 7. Do generic targets such as `gfx11-generic` load through the HIP runtime of AMD's Windows driver?
    Phase 9 builds them, and the owner's Radeon answers it. They need code object version 6 and
    cost some speed, which sushiblas's kernels measure.
-8. Does the SPIR-V target need native binaries from `ocloc`, or a cache of its own? Either removes
-   the compile at first launch; `ocloc` comes with Intel's GPU driver, and the Linux driver already
-   caches compiled kernels. The consumers' first and later launch times on an Intel GPU decide.
+8. Does the SPIR-V target need native binaries from `ocloc` beside the kept code of phase 12? They
+   remove the first compile too. The consumers' launch times on an Intel GPU decide.
 9. The translator or LLVM's SPIR-V back end? DPC++ and AdaptiveCpp use the translator, the back end
    has been an official LLVM target since LLVM 20, and the clang 23 nightly holds both. The
    consumers' kernels compiled through each and run on an Intel GPU decide.

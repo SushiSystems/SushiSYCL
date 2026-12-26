@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-26 — amdgcn_target: Added targets such as `amd_gpu_gfx10-3-generic`, whose code runs on every GPU of an AMD family (`amdgcn_generic_architectures.hpp`, `usable_hip_code.cpp`).
 - 2026-12-26 — docs: Added the build times of sushiblas's and sushiai's Debug trees beside DPC++ (`docs/design/COMPILATION/COMPILE_SPEED.md`).
 - 2026-12-26 — cli: Raised sushicore to 0.29.4, whose gate and target give SushiSYCL's kernels a memory gate and a shared header (`cli/pyproject.toml`).
 - 2026-12-26 — events: Fixed two events without a command comparing equal when neither was a copy of the other (`ended_event_number.hpp`).

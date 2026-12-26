@@ -42,7 +42,7 @@ namespace SushiSYCL::Compiler
 
     std::string_view AmdgcnTarget::spelling() const noexcept
     {
-        return "amd_gpu_gfx<NNNN>";
+        return "amd_gpu_gfx<NNNN>, amd_gpu_gfx<N>-generic";
     }
 
     bool AmdgcnTarget::claims(std::string_view name) const noexcept

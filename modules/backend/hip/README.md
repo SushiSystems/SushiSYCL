@@ -17,9 +17,11 @@ The plugin builds with no file from AMD. It loads HIP 7 or HIP 6 at run time: `a
 either it lists no device and writes one `INFO` line. HIP 5, whose library is `amdhip64.dll`, is not
 loaded, since its device properties are laid out differently; a newer AMD driver replaces it.
 
-A code object runs on the architecture it was compiled for and on no other, so a program is compiled
-with `amd_gpu_gfx<NNNN>` for each architecture it runs on. The kernels need sub-groups of 32
-work-items, as RDNA GPUs have; a GPU with waves of 64 is not listed.
+A code object runs on the architecture it was compiled for, or on every GPU of a generic one. So a
+program is compiled with `amd_gpu_gfx<NNNN>` for the GPUs it is tuned for and with names such as
+`amd_gpu_gfx10-3-generic` for the rest of their families. A GPU gets the code of its own architecture
+first. The kernels need sub-groups of 32 work-items, as RDNA GPUs have; a GPU with waves of 64 is not
+listed.
 
 A device tells its architecture, its UUID and its PCI address when it is listed. Its free memory is
 asked from HIP at every question, and the thread's current device stays what it was.

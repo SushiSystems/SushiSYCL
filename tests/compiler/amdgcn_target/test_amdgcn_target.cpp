@@ -46,6 +46,18 @@ TEST(Small_AmdgcnTarget, ClaimsTheArchitecturesWithWavesOf32)
     EXPECT_FALSE(target.claims("gfx1036"));
 }
 
+TEST(Small_AmdgcnTarget, ClaimsTheGenericArchitecturesWithWavesOf32)
+{
+    const AmdgcnTarget target("tools");
+
+    EXPECT_TRUE(target.claims("amd_gpu_gfx10-1-generic"));
+    EXPECT_TRUE(target.claims("amd_gpu_gfx10-3-generic"));
+    EXPECT_TRUE(target.claims("amd_gpu_gfx11-generic"));
+    EXPECT_TRUE(target.claims("amd_gpu_gfx12-generic"));
+    EXPECT_FALSE(target.claims("amd_gpu_gfx9-generic"));
+    EXPECT_FALSE(target.claims("amd_gpu_gfx10_3_generic"));
+}
+
 TEST(Small_AmdgcnTarget, HasAPassOfItsOwn)
 {
     EXPECT_NE(AmdgcnTarget("tools").device_compiler(), nullptr);

@@ -57,7 +57,8 @@ TEST(Small_CompileProgram, PrintsOneLineAndFailsForAnUnknownTarget)
 
     EXPECT_EQ(exit_code, 1);
     EXPECT_EQ(errors.str(), "sushisycl++: error: unknown target 'moon'; the targets are: host, "
-                            "nvidia_gpu_sm_<NN>, amd_gpu_gfx<NNNN>, spir64\n");
+                            "nvidia_gpu_sm_<NN>, amd_gpu_gfx<NNNN>, "
+                            "amd_gpu_gfx<N>-generic, spir64\n");
 }
 
 TEST(Medium_CompileProgram, NamesAFrontEndThatDoesNotExist)

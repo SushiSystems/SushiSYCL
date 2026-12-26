@@ -1,6 +1,7 @@
 # tests/backend/hip
 
-- `test_usable_hip_code.cpp`: a code object is given to its own architecture and to no other.
+- `test_usable_hip_code.cpp`: a GPU gets the code objects of its own architecture first and those of
+  its generic architecture after them, and no other.
 - `test_hip_driver/test_calls.cpp`: what is HIP's own in a launch and a copy of rows; the current
   device, a device HIP refuses, the memory of another device, and semaphores only where the device
   lists them.

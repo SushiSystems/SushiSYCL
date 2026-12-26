@@ -6,16 +6,35 @@ Device-agnostic has three meanings here, each harder than the one before: one bi
 every supported GPU, one parse of the source for all of them, and code generated in the running
 program for the device it finds.
 
-## What a binary does today on a GPU it does not name
+## The goal
 
-| Vendor | What the image holds | On another GPU of the vendor |
-| --- | --- | --- |
-| NVIDIA | A cubin and PTX per architecture | The driver compiles the PTX for any GPU of the same or a higher compute capability |
-| Intel | One SPIR-V module | The driver compiles it for every GPU |
-| AMD | A code object per architecture | Nothing runs |
+The owner decided on 2026-12-26 that SushiSYCL is to be hardware-agnostic and the fastest at it. A
+build can be checked against that in four points:
 
-So NVIDIA and Intel are covered with the compiler their display driver already holds, and AMD is
-the gap. A binary with `nvidia_gpu_sm_75`, `spir64` and `host` runs on the owner's `sm_86` card. Its
+1. **One binary runs on every GPU SushiSYCL supports,** whether its list names the GPU or not.
+2. **Kernels run at least as fast as DPC++'s** on a GPU the list names. FIRST_RELEASE phase 6
+   measures it with sushiblas; nothing has measured it yet.
+3. **A user waits for a compile once, at the installation.** Code a driver finishes is finished once
+   per machine, and kept.
+4. **A build takes at most as long as DPC++'s** for the same list of targets (page COMPILE_SPEED).
+
+**Ruling: a GPU takes the first of three kinds of code that fits it.** Native code comes first,
+compiled for its architecture at build time. Kept code comes second: portable code that the driver of
+this machine has finished once, stored on disk. Portable code comes last, and what the driver makes of
+it is kept from then on. So a tuned GPU loses nothing to the portable entries beside its own, and a
+GPU nobody named pays once.
+
+| Vendor | Native | Portable | Kept |
+| --- | --- | --- | --- |
+| NVIDIA | A cubin per compute capability | PTX, for the same capability and higher ones | Phase 12, the cubin that `cuLinkComplete` returns |
+| Intel | None | One SPIR-V module for every GPU | Phase 12, the binary that `zeModuleGetNativeBinary` returns |
+| AMD | A code object per architecture | A code object per family (phase 9) | Nothing to keep, both are machine code |
+
+## What a binary does on a GPU it does not name
+
+The driver of NVIDIA compiles the PTX of a lower capability, and Intel's compiles SPIR-V, each with
+the compiler the display driver holds. AMD's has none that SushiSYCL can hand code to, so its generic
+architectures cover the families. A binary with `nvidia_gpu_sm_75`, `spir64` and `host` runs on the owner's `sm_86` card. Its
 134 kernel test cases passed there from PTX on 2026-12-25. `spir64` has not run on an Intel GPU.
 
 ## Measured: PTX the driver compiles
@@ -63,7 +82,13 @@ on each device it names, so a loading screen can call it.
   `gfx10-1-generic` runs on `gfx1010` to `gfx1013`, `gfx10-3-generic` on `gfx1030` to `gfx1036`,
   `gfx11-generic` on `gfx1100` to `gfx1103` and `gfx1150` to `gfx1154`, `gfx12-generic` on `gfx1200`
   and `gfx1201`. They need code object version 6 and "may not perform as well". LLVM lists no
-  restriction for `gfx10-3-generic` and `gfx12-generic`, and several for the other two.
+  restriction for `gfx10-3-generic` and `gfx12-generic`, and several for the other two. ROCm's
+  [page on portability](https://rocm.docs.amd.com/projects/llvm-project/en/latest/conceptual/code-portability.html)
+  says they are defined so that no significant difference in speed remains.
+- **Code a driver hands back.** [`cuLinkComplete`](https://docs.nvidia.com/cuda/archive/13.3.1/cuda-driver-api/group__CUDA__MODULE.html)
+  returns the cubin it made, which `cuModuleLoadData` takes again. Level Zero has
+  `zeModuleGetNativeBinary`. Whether an Intel binary outlives a driver update was not found in its
+  specification.
 - **AMD's SPIR-V** ([ROCm](https://rocm.docs.amd.com/projects/llvm-project/en/latest/conceptual/spirv.html),
   [ROCm blog](https://rocm.blogs.amd.com/software-tools-optimization/spir-v-rocm/README.html)).
   `amdgcnspirv` is one module for every AMD GPU, finished on the user's machine by `amd_comgr` and
@@ -84,10 +109,27 @@ Nothing is added to the user's machine, and the list needs no new option of the 
 names it, as SushiBLAS's presets do. Known architectures can stand beside the portable ones, and the
 runtime takes the native code first, which it does for NVIDIA today.
 
-The missing part is AMD: the generic names, code object version 6 for them, and the choice of a
-generic object after the native one in the `hip` plugin. Phase 9 builds it. Whether the HIP runtime
-of AMD's Windows driver loads version 6 is not documented where this review looked. The owner's
-Radeon answers it after a driver update.
+AMD's part is phase 9: the generic names, code object version 6 for them, and the choice of a generic
+object after the native one in the `hip` plugin. The table of families is one header,
+`amdgcn_generic_architectures.hpp`, which the compiler and the plugin both read. A kernel in generic
+code sees the architecture number of the oldest GPU of the family, so a test for "at least" holds on
+every member. Whether the HIP runtime of AMD's Windows driver loads version 6 is not documented where
+this review looked. The owner's Radeon answers it after a driver update.
+
+**PTX needs no cubin beside it.** An entry whose only purpose is to reach other GPUs is compiled by
+the driver anyway, so `ptxas` and the cubin are waste there. An entry of the list can therefore ask
+for PTX alone (phase 11). The same choice may shorten Debug builds: `trsm.cpp` of sushiblas has 148
+kernels, a test launches few of them, and `ptxas` takes about 20 s of `run_product_f32.cpp`. The
+driver then compiles the modules a test loads. The first run of a test pays for it, so phase 11
+measures a build and two test runs both ways before Debug takes it.
+
+**Kept code is the program's own.** Today the driver's cache keeps what it compiled from PTX, and a
+driver update empties it. The plugin keeps the finished code itself, in a folder of the user's cache,
+under a digest of the portable code, the architecture and, where the code depends on it, the version
+of the driver. A file that does not fit its digest or its version is dropped and written again. The
+folder has a limit in size. `get_kernel_bundle` finishes and keeps every kernel it names, so an
+installer or a loading screen can call it. Phase 12 builds this in a module below the `cuda` and
+`level_zero` plugins, and only if a trial shows what a kept cubin saves over the driver's cache.
 
 **What it costs in speed.** A kernel that chooses instructions by `__SYCL_CUDA_ARCH__` is compiled
 for the capability in the list. Five headers of SushiBLAS do, for the tensor cores of `sm_75` and
@@ -134,5 +176,9 @@ one of that order to save list entries that its build machine can pay.
 **Proposed: ahead-of-time code stays the default, and a run-time compiler is a plugin if it comes.** A
 binary without the plugin loses nothing. The plugin would be a payload kind for the IR and one
 library the runtime opens when no other code fits, in the way it opens a backend. The runtime itself
-links no LLVM. It gets a phase only if phase 10 takes the route and a consumer needs what the first
-level cannot give, such as kernels specialised on launch values that measure faster in sushiblas.
+links no LLVM.
+
+The one thing it gives that the first level cannot is a kernel compiled for the values it is launched
+with. Phase 13 measures that without building any of it: one GEMM kernel of sushiblas with its extents
+and strides as constants of the source, beside the same kernel that reads them at launch. If the
+difference on the GPU is small, the plugin is dropped, and otherwise it gets a phase.

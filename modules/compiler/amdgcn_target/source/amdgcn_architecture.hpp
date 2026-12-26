@@ -35,8 +35,9 @@
 namespace SushiSYCL::Compiler
 {
     /**
-     * @brief Returns the architecture @p target_name names, such as `gfx1036`.
-     * @return An empty text for a name that is no `amd_gpu_gfx<NNNN>` with waves of 32.
+     * @brief Returns the architecture @p target_name names, such as `gfx1036` or
+     *        `gfx10-3-generic`.
+     * @return An empty text for a name that is no `amd_gpu_` architecture with waves of 32.
      */
     [[nodiscard]] std::string_view amdgcn_architecture(std::string_view target_name) noexcept;
 } // namespace SushiSYCL::Compiler

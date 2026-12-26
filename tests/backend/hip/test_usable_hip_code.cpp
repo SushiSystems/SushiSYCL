@@ -32,38 +32,64 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <span>
 #include <string_view>
 
 using SushiSYCL::DeviceImage::Image;
+using SushiSYCL::DeviceImage::ImageTarget;
 using SushiSYCL::HipBackend::usable_hip_code;
 
 namespace
 {
-    constexpr std::string_view K_CODE = "code object";
+    constexpr std::string_view K_NATIVE = "code for one GPU";
+    constexpr std::string_view K_GENERIC = "code for a family of GPUs";
 
-    /// @brief Returns an image for `gfx1036` alone.
-    Image image_for_gfx1036()
+    /// @brief Returns the entry of @p code compiled for @p target.
+    ImageTarget compiled_for(std::string_view target, std::string_view code)
     {
-        return {false,
-                {{"amd_gpu_gfx1036",
-                  {"kernel"},
-                  {{{'H', 'S', 'A', 'C'}, std::as_bytes(std::span(K_CODE))}}}}};
+        return {target, {"kernel"}, {{{'H', 'S', 'A', 'C'}, std::as_bytes(std::span(code))}}};
+    }
+
+    /// @brief Returns the text the bytes @p code hold.
+    std::string_view text_of(std::span<const std::byte> code)
+    {
+        return {reinterpret_cast<const char*>(code.data()), code.size()};
     }
 } // namespace
 
 TEST(Small_UsableHipCode, GivesTheArchitectureItsCodeObject)
 {
-    const Image image = image_for_gfx1036();
+    const Image image{false, {compiled_for("amd_gpu_gfx1036", K_NATIVE)}};
     const auto codes = usable_hip_code(image, "gfx1036");
     ASSERT_EQ(codes.size(), 1U);
-    EXPECT_EQ(codes[0].size(), K_CODE.size());
+    EXPECT_EQ(text_of(codes[0]), K_NATIVE);
 }
 
 TEST(Small_UsableHipCode, GivesAnotherArchitectureNothing)
 {
-    const Image image = image_for_gfx1036();
+    const Image image{false, {compiled_for("amd_gpu_gfx1036", K_NATIVE)}};
     EXPECT_TRUE(usable_hip_code(image, "gfx1030").empty());
     EXPECT_TRUE(usable_hip_code(image, "gfx103").empty());
     EXPECT_TRUE(usable_hip_code(image, "").empty());
+}
+
+TEST(Small_UsableHipCode, GivesEveryGpuOfAFamilyItsGenericCode)
+{
+    const Image image{false, {compiled_for("amd_gpu_gfx10-3-generic", K_GENERIC)}};
+    ASSERT_EQ(usable_hip_code(image, "gfx1030").size(), 1U);
+    ASSERT_EQ(usable_hip_code(image, "gfx1036").size(), 1U);
+    EXPECT_TRUE(usable_hip_code(image, "gfx1013").empty());
+    EXPECT_TRUE(usable_hip_code(image, "gfx1100").empty());
+}
+
+TEST(Small_UsableHipCode, PutsTheCodeOfTheGpuItselfBeforeTheGenericCode)
+{
+    const Image image{false,
+                      {compiled_for("amd_gpu_gfx10-3-generic", K_GENERIC),
+                       compiled_for("amd_gpu_gfx1036", K_NATIVE)}};
+    const auto codes = usable_hip_code(image, "gfx1036");
+    ASSERT_EQ(codes.size(), 2U);
+    EXPECT_EQ(text_of(codes[0]), K_NATIVE);
+    EXPECT_EQ(text_of(codes[1]), K_GENERIC);
 }

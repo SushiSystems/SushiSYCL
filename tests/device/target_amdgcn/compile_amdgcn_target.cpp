@@ -42,10 +42,16 @@
 
 using Target = SushiSYCL::TargetAmdgcn::AmdgcnTarget;
 
+#if defined(__gfx10_3_generic__)
+constexpr std::uint64_t K_STEPPING = 0;
+#else
+constexpr std::uint64_t K_STEPPING = 6;
+#endif
+
 static_assert(SushiSYCL::is_target_intrinsics_v<Target>);
 static_assert(SushiSYCL::has_launch_place_v<Target>);
-static_assert(Target::K_ARCHITECTURE ==
-              SushiSYCL::architecture_number(SushiSYCL::ArchitectureFamily::Amd, 10, 3, 6));
+static_assert(Target::K_ARCHITECTURE == SushiSYCL::architecture_number(
+                                            SushiSYCL::ArchitectureFamily::Amd, 10, 3, K_STEPPING));
 
 /// @brief Uses the group and the place of a work-item.
 __attribute__((sycl_device)) void use_places(int* results, std::uint64_t* places)

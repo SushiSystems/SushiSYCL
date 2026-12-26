@@ -48,10 +48,41 @@ namespace SushiSYCL::TargetAmdgcn
     }
 
     /**
+     * @brief Returns the number of the generic architecture whose name after `gfx` is @p text,
+     *        such as `10_3_generic`, or 0.
+     *
+     * It is the number of the oldest GPU of the family, so code asks it for what every member has.
+     */
+    [[nodiscard]] constexpr std::uint64_t generic_architecture_number(const char* text) noexcept
+    {
+        constexpr char K_ENDING[] = "_generic";
+        std::uint64_t major = 0;
+        while (digit_value(*text) < 10)
+        {
+            major = major * 10 + digit_value(*text++);
+        }
+        std::uint64_t minor = 0;
+        if (text[0] == '_' && digit_value(text[1]) < 10)
+        {
+            minor = digit_value(text[1]);
+            text += 2;
+        }
+        for (const char expected : K_ENDING)
+        {
+            if (*text++ != expected)
+            {
+                return 0;
+            }
+        }
+        return major == 0 ? 0 : architecture_number(ArchitectureFamily::Amd, major, minor);
+    }
+
+    /**
      * @brief Returns the number of the architecture @p name names, such as `gfx1036`, or 0.
      *
      * The last digit is the stepping, the one before it the minor version, both hexadecimal; the
-     * decimal digits before them are the major version.
+     * decimal digits before them are the major version. A generic name is spelled with underscores,
+     * as clang's `__amdgcn_processor__` has it.
      */
     [[nodiscard]] constexpr std::uint64_t amdgcn_architecture(const char* name) noexcept
     {
@@ -64,6 +95,10 @@ namespace SushiSYCL::TargetAmdgcn
         while (digit_value(digits[count]) < 16)
         {
             ++count;
+        }
+        if (digits[count] == '_')
+        {
+            return generic_architecture_number(digits);
         }
         if (digits[count] != '\0' || count < 3)
         {

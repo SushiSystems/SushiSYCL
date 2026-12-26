@@ -10,4 +10,5 @@ sushisycl_add_module(
         amdgcn_compiler.cpp
         amdgcn_target.cpp
         code_object_kernels.cpp
-    DEPENDS driver)
+    DEPENDS driver
+    PRIVATE_DEPENDS target_amdgcn)

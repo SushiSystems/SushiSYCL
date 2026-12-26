@@ -60,7 +60,7 @@ and `ld.lld`. SushiSYCL takes that pipeline, as it took DPC++'s for NVIDIA (page
 AdaptiveCpp's generic flow and ROCm's `amdgcnspirv` finish the compile on the user's machine;
 COMPILATION's review sets that route aside, and its reasons hold for AMD as they do for NVIDIA. An
 AMD GPU has no PTX to fall back on, so a code object must exist for each architecture a program runs
-on; generic targets are Open question 7.
+on, or for the family it is in (page PORTABLE_CODE).
 
 DPC++ uses the device libraries that the installed ROCm distributes, and Codeplay's users lost
 HIP 5.5 and later when those changed.
@@ -82,8 +82,9 @@ reads `clang` and `ld.lld` from its `bin/` and four files from `amdgcn/bitcode/`
 architecture. LLVM reads code of its own version and of older ones, so the ROCm's LLVM is as new as
 the front end's or newer; ROCm 10.1.0 holds a 24. sushicore already provisions that ROCm on Windows.
 
-**Ruling: the code object has version 5.** HIP 6 and later load it, which is the `hip` plugin's
-floor (BACKENDS).
+**Ruling: the code object has version 5, and 6 for a generic architecture.** HIP 6 and later load
+version 5, which is the `hip` plugin's floor (BACKENDS). Generic architectures exist from version 6
+on alone.
 
 **Ruling: the AMD target covers RDNA GPUs in wave32 in phase 6.** RDNA GPUs (`gfx10*`, `gfx11*`,
 `gfx12*`) run with `-target-feature +wavefrontsize32` (32-lane sub-groups), matching the owner's

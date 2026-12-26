@@ -43,3 +43,8 @@ static_assert(amdgcn_architecture("") == 0);
 static_assert(amdgcn_architecture("gfx10") == 0);
 static_assert(amdgcn_architecture("gfx1036:xnack-") == 0);
 static_assert(amdgcn_architecture("sm_86") == 0);
+static_assert(amdgcn_architecture("gfx10_3_generic") == amdgcn_architecture("gfx1030"));
+static_assert(amdgcn_architecture("gfx11_generic") == amdgcn_architecture("gfx1100"));
+static_assert(amdgcn_architecture("gfx_generic") == 0);
+static_assert(amdgcn_architecture("gfx10_3_gene") == 0);
+static_assert(amdgcn_architecture("gfx10_3_generic_strict") == 0);

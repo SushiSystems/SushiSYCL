@@ -38,8 +38,8 @@
 
 namespace SushiSYCL::HipBackend
 {
-    /// @brief Returns the code objects of @p image for the architecture @p architecture, such as
-    /// `gfx1036`; a code object runs on the architecture it was compiled for and on no other.
+    /// @brief Returns the code objects of @p image that run on the architecture @p architecture,
+    /// such as `gfx1036`: those compiled for it, then those of the generic architecture it is in.
     [[nodiscard]] std::vector<GpuBackend::CodeBytes>
     usable_hip_code(const DeviceImage::Image& image, std::string_view architecture);
 } // namespace SushiSYCL::HipBackend

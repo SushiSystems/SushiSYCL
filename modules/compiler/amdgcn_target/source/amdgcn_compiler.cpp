@@ -36,6 +36,7 @@
 
 #include <SushiSYCL/driver/device_tool.hpp>
 #include <SushiSYCL/driver/process_runner.hpp>
+#include <SushiSYCL/target_amdgcn/amdgcn_generic_architectures.hpp>
 
 #include "amdgcn_architecture.hpp"
 #include "code_object_kernels.hpp"
@@ -44,6 +45,15 @@ namespace SushiSYCL::Compiler
 {
     namespace
     {
+        /// @brief Returns the version of the code object: 6 for a generic architecture, which has
+        /// none older, and 5 otherwise, which HIP 6 loads.
+        std::string code_object_version(std::string_view architecture)
+        {
+            return TargetAmdgcn::is_generic_architecture(architecture.data(), architecture.size())
+                       ? "6"
+                       : "5";
+        }
+
         /// @brief Returns the options both compilers need to agree on.
         std::vector<std::string> machine_options(std::string_view architecture)
         {
@@ -53,7 +63,7 @@ namespace SushiSYCL::Compiler
                     std::string(architecture),
                     "-target-feature",
                     "+wavefrontsize32",
-                    "-mcode-object-version=5",
+                    "-mcode-object-version=" + code_object_version(architecture),
                     "-mrelocation-model",
                     "pic",
                     "-pic-level",
@@ -71,10 +81,10 @@ namespace SushiSYCL::Compiler
             command.arguments.insert(command.arguments.end(),
                                      {"-O3", "-emit-obj", "-vectorize-loops", "-vectorize-slp",
                                       "-mllvm", "-amdgpu-internalize-symbols"});
-            const std::string number(architecture.substr(std::string_view("gfx").size()));
+            const std::string version(architecture.substr(std::string_view("gfx").size()));
             for (const std::string& library :
                  {std::string("ocml"), std::string("oclc_unsafe_math_off"),
-                  std::string("oclc_finite_only_off"), "oclc_isa_version_" + number})
+                  std::string("oclc_finite_only_off"), "oclc_isa_version_" + version})
             {
                 command.arguments.insert(
                     command.arguments.end(),

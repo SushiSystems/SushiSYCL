@@ -39,7 +39,8 @@
 
 namespace SushiSYCL::Compiler
 {
-    /// @brief Claims the names `amd_gpu_gfx<NNNN>` and hands their sources to its compiler.
+    /// @brief Claims `amd_gpu_gfx<NNNN>` and the generic names, and hands their sources to its
+    /// compiler.
     class AmdgcnTarget final : public DeviceTarget
     {
         public:

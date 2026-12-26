@@ -33,6 +33,8 @@
 #include <algorithm>
 #include <cstddef>
 
+#include <SushiSYCL/target_amdgcn/amdgcn_generic_architectures.hpp>
+
 namespace SushiSYCL::Compiler
 {
     std::string_view amdgcn_architecture(std::string_view target_name) noexcept
@@ -45,6 +47,10 @@ namespace SushiSYCL::Compiler
             return {};
         }
         const std::string_view architecture = target_name.substr(K_VENDOR.size());
+        if (TargetAmdgcn::is_generic_architecture(architecture.data(), architecture.size()))
+        {
+            return architecture;
+        }
         // GPUs before gfx10 have waves of 64 alone; their numbers have three digits.
         const bool is_known = architecture.starts_with(K_FAMILY) &&
                               architecture.size() == K_LENGTH &&

@@ -49,7 +49,7 @@ typed by hand.
 | `--passthrough-launcher` | One word put before the compiler of a line without `-fsycl`, such as `ccache`; repeated for a launcher of several words |
 | `--launch` | The compiler of the build follows, then its arguments |
 | `-fsycl`, `-fno-sycl` | The last of the two decides whether the line is a SYCL line |
-| `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64` exist |
+| `-fsycl-targets=<a>,<b>` | The targets, required with `-fsycl`; the last one on the line counts. `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>`, `amd_gpu_gfx<N>-generic` and `spir64` exist |
 | `-fsycl-device-line-tables` | Device code keeps the line of each instruction, for a profiler. `-g` alone keeps it in host code only |
 
 A line is refused, with exit code 1, for a target no module claims, for `-fsycl` without targets,

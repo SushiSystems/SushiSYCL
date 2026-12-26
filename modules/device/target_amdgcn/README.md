@@ -7,7 +7,10 @@ What the device pass for an AMD GPU compiles a kernel against.
   are clang's built-ins. The others come from `ocml`, AMD's device library, which the driver links
   into the code object.
 - `SushiSYCL/target_amdgcn/amdgcn_architecture.hpp`: `amdgcn_architecture()`, the number of a name
-  such as `gfx1036`, or 0 for a text of another form.
+  such as `gfx1036`, or 0 for a text of another form. A generic name such as `gfx10_3_generic` has the
+  number of the oldest GPU of its family.
+- `SushiSYCL/target_amdgcn/amdgcn_generic_architectures.hpp`: the generic architectures and the GPUs
+  their code objects run on. The compiler and the `hip` plugin read it; no kernel does.
 - `SushiSYCL/target_amdgcn/current_target.hpp`: makes `AmdgcnTarget` the `CurrentTarget` of a pass.
   The driver names this header.
 

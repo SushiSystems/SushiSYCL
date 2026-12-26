@@ -12,7 +12,8 @@ line is in `modules/compiler/driver/README.md`.
 - `device_headers/wchar.h`: what a device pass reads in place of Microsoft's `<wchar.h>`. It hands
   that header on without the x86 vector intrinsics; elsewhere it only hands the system's on.
 
-The target table holds `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` and `spir64`.
+The target table holds `host`, `nvidia_gpu_sm_<NN>`, `amd_gpu_gfx<NNNN>` with the generic names of
+AMD's families, and `spir64`.
 
 `sy build` puts the program in `build/<tree>/applications/`, with a `sushisycl.toml` that holds the
 paths the tree was configured with and the folder `sushisycl_device_headers/`. The CMake package

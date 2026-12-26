@@ -91,12 +91,13 @@ namespace
 class Small_AmdgcnCompiler : public testing::Test
 {
     protected:
-        /// @brief Finishes the pass; each tool writes `result_` and ends with `exit_code_`.
-        DeviceCode finish()
+        /// @brief Finishes the pass for @p target; each tool writes `result_` and ends with
+        /// `exit_code_`.
+        DeviceCode finish(const std::string& target = "amd_gpu_gfx1036")
         {
             files_.files["x.bc"] = "BC";
-            return AmdgcnCompiler("rocm").finish({"amd_gpu_gfx1036", "clang++", "x.bc", false},
-                                                 runner_, files_);
+            return AmdgcnCompiler("rocm").finish({target, "clang++", "x.bc", false}, runner_,
+                                                 files_);
         }
 
         std::string result_ = code_object(); /**< What the tools write. */
@@ -119,6 +120,20 @@ TEST_F(Small_AmdgcnCompiler, CompilesForTheNamedArchitectureInWavesOf32)
     EXPECT_EQ(options.output_action, "-emit-llvm-bc");
     EXPECT_TRUE(std::ranges::contains(options.arguments, "gfx1036"));
     EXPECT_TRUE(std::ranges::contains(options.arguments, "+wavefrontsize32"));
+    EXPECT_TRUE(std::ranges::contains(options.arguments, "-mcode-object-version=5"));
+}
+
+TEST_F(Small_AmdgcnCompiler, GivesAGenericArchitectureTheVersionAndTheLibraryItNeeds)
+{
+    const PassOptions options =
+        AmdgcnCompiler("rocm").pass_options("amd_gpu_gfx10-3-generic", false);
+    EXPECT_TRUE(std::ranges::contains(options.arguments, "gfx10-3-generic"));
+    EXPECT_TRUE(std::ranges::contains(options.arguments, "-mcode-object-version=6"));
+
+    EXPECT_EQ(finish("amd_gpu_gfx10-3-generic").problem, "");
+    EXPECT_TRUE(has_argument(runner_.commands[0], "-mcode-object-version=6"));
+    EXPECT_TRUE(has_argument(runner_.commands[0],
+                             "rocm/amdgcn/bitcode/oclc_isa_version_10-3-generic.bc"));
 }
 
 TEST_F(Small_AmdgcnCompiler, NamesTheSettingOfMissingTools)
