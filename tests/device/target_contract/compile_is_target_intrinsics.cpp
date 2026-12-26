@@ -65,6 +65,8 @@ namespace TargetIntrinsicsChecks
             template <typename Value, typename Combine>
             static Value reduce(GroupScope scope, const Value& value, Combine combine);
 
+            static bool any(GroupScope scope, bool value);
+
             template <typename Value, typename Combine>
             static Value inclusive_scan(GroupScope scope, const Value& value, Combine combine);
 

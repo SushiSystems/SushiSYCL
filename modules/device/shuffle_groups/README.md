@@ -4,9 +4,12 @@ The group algorithms of every target whose sub-groups pass 32-bit words between 
 AMD and Intel GPUs. Its header compiles from C++17 on.
 
 `SushiSYCL/shuffle_groups/shuffle_groups.hpp` declares `ShuffleGroups<Target>`. A target derives from
-it and gets `select`, `reduce`, `inclusive_scan` and `exclusive_scan` over a `GroupScope`. It gives:
+it and gets `select`, `reduce`, `any`, `inclusive_scan` and `exclusive_scan` over a `GroupScope`. It
+gives:
 
 - `shuffle(word, lane)`, the word that lane of the sub-group passes.
+- `any_lane(value)`, whether the value is true for a lane of the sub-group, which a GPU answers with
+  one instruction.
 - `local_linear_id()`, `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()` and
   `sub_group_size()`.
 - `barrier(scope, visibility)` and `static_local<Size, Alignment>()`.

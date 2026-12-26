@@ -120,6 +120,33 @@ TEST_P(Small_ShuffleGroups, ReduceJoinsEachSubGroupInOrder)
     }
 }
 
+TEST_P(Small_ShuffleGroups, AnyIsTrueForTheWholeWorkGroupOfOneWorkItem)
+{
+    const std::uint64_t last = GetParam() - 1;
+    const std::vector<int> answers = results_in_group(
+        GetParam(),
+        [last](std::uint64_t item)
+        {
+            const bool has_last = ShuffledHost::any(GroupScope::WorkGroup, item == last);
+            const bool has_next = ShuffledHost::any(GroupScope::WorkGroup, item == last + 1);
+            return has_last && !has_next ? 1 : 0;
+        });
+    EXPECT_EQ(answers, std::vector<int>(GetParam(), 1));
+}
+
+TEST_P(Small_ShuffleGroups, AnyIsTrueForTheSubGroupOfOneWorkItemAlone)
+{
+    const std::uint64_t last = GetParam() - 1;
+    const std::vector<int> answers = results_in_group(
+        GetParam(),
+        [last](std::uint64_t item)
+        {
+            const bool has_last = ShuffledHost::any(GroupScope::SubGroup, item == last);
+            return has_last == (item / K_LANES == last / K_LANES) ? 1 : 0;
+        });
+    EXPECT_EQ(answers, std::vector<int>(GetParam(), 1));
+}
+
 TEST_P(Small_ShuffleGroups, InclusiveScanEndsAtTheWorkItem)
 {
     const std::vector<Neighbours> runs = results_in_group(

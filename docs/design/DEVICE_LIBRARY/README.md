@@ -158,7 +158,7 @@ FIRST_RELEASE checks that with sushiblas's tests.
 | Constants | `K_MAX_KERNEL_PARAM_BYTES`, the largest kernel object a launch passes: 4,352 on NVIDIA, 4,096 on AMD, 2,048 in SPIR-V |
 | Sub-group | `sub_group_id()`, `sub_group_count()`, `sub_group_local_id()`, `sub_group_size()`, `sub_group_max_size()` |
 | Synchronisation | `barrier(group, scope)`, `fence(order, scope)` |
-| Group algorithms | `select(group, x, source)`, `reduce(group, x, op)`, `inclusive_scan(group, x, op)`, `exclusive_scan(group, x, first, op)` |
+| Group algorithms | `select(group, x, source)`, `reduce(group, x, op)`, `any(group, x)`, `inclusive_scan(group, x, op)`, `exclusive_scan(group, x, first, op)` |
 | Atomics | `atomic_load`, `atomic_store`, `atomic_exchange`, `atomic_compare_exchange`, `atomic_add`, `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or`, `atomic_xor`, each with an `AtomicAccess`: order, scope and memory |
 | Range groups | `K_RANGE_GROUP_SIZE`, the work-items of a group that serves a plain range: 1 on the host, whose compiler then vectorises the loop over a part, and 256 on a GPU |
 | Local memory | `dynamic_local_base()`, `static_local<Size, Align>()` |
@@ -184,7 +184,9 @@ launch turns that into the `nd_item` (API). A read of an id is then a read of a 
 no call reaches the thread's state, and on a GPU the special registers are read once at the entry.
 
 The group algorithms belong to the target and not to shared code over shuffles. A GPU reduces with
-shuffles in a sub-group and through local memory in a work-group. On the host, one thread holds
+shuffles in a sub-group and through local memory in a work-group. Whether a value is true for one of
+its lanes it learns with one instruction, `vote.sync`, a ballot or `OpGroupNonUniformAny`, so `any`
+is a primitive beside `reduce`, whose five shuffles would answer the same. On the host, one thread holds
 every value of the group, so one pass over the values is the whole reduction, and shuffles would
 only add fiber switches.
 

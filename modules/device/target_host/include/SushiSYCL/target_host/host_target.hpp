@@ -140,6 +140,16 @@ namespace SushiSYCL::TargetHost
                 return exchange(scope, value, fold)[0];
             }
 
+            /// @brief Returns whether @p value is true for a work-item of @p scope.
+            [[nodiscard]] static bool any(GroupScope scope, bool value)
+            {
+                return reduce(scope, value,
+                              [](bool left, bool right)
+                              {
+                                  return left || right;
+                              });
+            }
+
             /// @brief Returns the values up to that of the calling work-item, combined in order.
             template <typename Value, typename Combine>
             [[nodiscard]] static Value inclusive_scan(GroupScope scope, const Value& value,

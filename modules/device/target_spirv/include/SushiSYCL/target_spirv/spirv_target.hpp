@@ -140,5 +140,11 @@ namespace SushiSYCL::TargetSpirv
                 return __spirv_GroupNonUniformShuffle(spirv_scope(GroupScope::SubGroup), word,
                                                       lane);
             }
+
+            /// @brief Returns whether @p value is true for a lane of the sub-group.
+            [[nodiscard]] static bool any_lane(bool value)
+            {
+                return __spirv_GroupNonUniformAny(spirv_scope(GroupScope::SubGroup), value);
+            }
     };
 } // namespace SushiSYCL::TargetSpirv

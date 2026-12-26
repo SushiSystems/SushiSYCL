@@ -81,7 +81,8 @@ int use_group(SushiSYCL::GroupScope scope, int value)
     auto* const sized = static_cast<int*>(Target::dynamic_local_base());
     fixed[Target::sub_group_id() % 16] = value;
     sized[0] = value;
-    return Target::select(scope, value, 0) + Target::reduce(scope, value, UsedSum{}) +
+    const int found = Target::any(scope, value == 0) ? 1 : 0;
+    return found + Target::select(scope, value, 0) + Target::reduce(scope, value, UsedSum{}) +
            Target::inclusive_scan(scope, value, UsedSum{}) +
            Target::exclusive_scan(scope, value, 1, UsedSum{}) + fixed[0] + sized[0];
 }

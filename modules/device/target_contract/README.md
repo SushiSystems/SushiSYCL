@@ -31,6 +31,7 @@ A target is a type with static functions:
 - `barrier(group, visibility)` and `fence(order, visibility)`.
 - `select`, `reduce`, `inclusive_scan` and `exclusive_scan` over a `GroupScope`. A reduction
   combines from the first work-item to the last.
+- `any` over a `GroupScope`, whether a value is true for one of its work-items.
 - `dynamic_local_base()` and `static_local<Size, Alignment>()`.
 - `atomic_load`, `atomic_store`, `atomic_exchange`, `atomic_compare_exchange`, `atomic_add`,
   `atomic_min`, `atomic_max`, `atomic_and`, `atomic_or` and `atomic_xor`, each with an

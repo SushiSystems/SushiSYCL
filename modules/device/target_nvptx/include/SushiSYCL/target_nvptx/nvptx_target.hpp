@@ -152,7 +152,7 @@ namespace SushiSYCL::TargetNvptx
                 }
                 else
                 {
-                    __nvvm_bar_warp_sync(sub_group_mask());
+                    __nvvm_bar_warp_sync(K_EVERY_LANE);
                 }
                 if (is_wider)
                 {
@@ -163,12 +163,22 @@ namespace SushiSYCL::TargetNvptx
             /// @brief Returns the word the lane @p lane of the sub-group passes.
             [[nodiscard]] static std::uint32_t shuffle(std::uint32_t word, std::uint32_t lane)
             {
-                return static_cast<std::uint32_t>(__nvvm_shfl_sync_idx_i32(
-                    sub_group_mask(), static_cast<int>(word), static_cast<int>(lane),
-                    static_cast<int>(K_SUB_GROUP_SIZE - 1)));
+                return static_cast<std::uint32_t>(
+                    __nvvm_shfl_sync_idx_i32(K_EVERY_LANE, static_cast<int>(word),
+                                             static_cast<int>(lane),
+                                             static_cast<int>(K_SUB_GROUP_SIZE - 1)));
+            }
+
+            /// @brief Returns whether @p value is true for a lane of the sub-group.
+            [[nodiscard]] static bool any_lane(bool value)
+            {
+                return __nvvm_vote_any_sync(K_EVERY_LANE, value);
             }
 
         private:
+            /// @brief Names every lane of a warp; an instruction waits for none that has no thread.
+            static constexpr std::uint32_t K_EVERY_LANE = ~std::uint32_t{0};
+
             /// @brief Returns the count a special register holds.
             [[nodiscard]] static std::uint32_t count(int value) noexcept
             {
@@ -180,12 +190,6 @@ namespace SushiSYCL::TargetNvptx
             {
                 return count(__nvvm_read_ptx_sreg_ntid_x()) * count(__nvvm_read_ptx_sreg_ntid_y()) *
                        count(__nvvm_read_ptx_sreg_ntid_z());
-            }
-
-            /// @brief Returns one bit for each work-item of the sub-group.
-            [[nodiscard]] static std::uint32_t sub_group_mask() noexcept
-            {
-                return ~std::uint32_t{0} >> (K_SUB_GROUP_SIZE - sub_group_size());
             }
     };
 } // namespace SushiSYCL::TargetNvptx

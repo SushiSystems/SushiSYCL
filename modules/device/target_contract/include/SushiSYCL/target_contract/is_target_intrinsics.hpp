@@ -88,16 +88,18 @@ namespace SushiSYCL
     template <typename Target, typename = void>
     inline constexpr bool has_group_algorithms_v = false;
 
-    /// @brief Asks for a selection, a reduction and the two scans, each over either scope.
+    /// @brief Asks for a selection, a reduction, a vote and the two scans, each over either scope.
     template <typename Target>
     inline constexpr bool has_group_algorithms_v<
         Target,
         std::void_t<decltype(Target::select(GroupScope{}, 0, std::uint64_t{})),
                     decltype(Target::reduce(GroupScope{}, 0, ContractCombine{})),
+                    decltype(Target::any(GroupScope{}, true)),
                     decltype(Target::inclusive_scan(GroupScope{}, 0, ContractCombine{})),
                     decltype(Target::exclusive_scan(GroupScope{}, 0, 0, ContractCombine{}))>> =
         std::is_same_v<decltype(Target::select(GroupScope{}, 0, std::uint64_t{})), int> &&
         std::is_same_v<decltype(Target::reduce(GroupScope{}, 0, ContractCombine{})), int> &&
+        std::is_same_v<decltype(Target::any(GroupScope{}, true)), bool> &&
         std::is_same_v<decltype(Target::inclusive_scan(GroupScope{}, 0, ContractCombine{})), int> &&
         std::is_same_v<decltype(Target::exclusive_scan(GroupScope{}, 0, 0, ContractCombine{})),
                        int>;

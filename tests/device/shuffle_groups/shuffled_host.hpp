@@ -80,6 +80,11 @@ struct ShuffledHost : SushiSYCL::ShuffleGroups<ShuffledHost>
             return Host::select(SushiSYCL::GroupScope::SubGroup, word, lane);
         }
 
+        static bool any_lane(bool value)
+        {
+            return Host::any(SushiSYCL::GroupScope::SubGroup, value);
+        }
+
         template <std::size_t Size, std::size_t Alignment>
         static void* static_local()
         {

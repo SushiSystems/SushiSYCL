@@ -75,6 +75,9 @@ extern __attribute__((sycl_device)) void __spirv_MemoryBarrier(int scope, int se
 extern __attribute__((sycl_device)) void __spirv_ControlBarrier(int scope, int visibility,
                                                                 int semantics) noexcept;
 
+/// @brief Returns whether @p value is true for a work-item of the group @p scope.
+extern __attribute__((sycl_device)) bool __spirv_GroupNonUniformAny(int scope, bool value) noexcept;
+
 /// @brief Returns the @p word of the work-item @p lane of the group @p scope.
 extern __attribute__((sycl_device)) std::uint32_t
 __spirv_GroupNonUniformShuffle(int scope, std::uint32_t word, std::uint32_t lane) noexcept;

@@ -159,6 +159,12 @@ namespace SushiSYCL::TargetAmdgcn
                 return __builtin_amdgcn_ds_bpermute(lane * sizeof(std::uint32_t), word);
             }
 
+            /// @brief Returns whether @p value is true for a lane of the sub-group.
+            [[nodiscard]] static bool any_lane(bool value)
+            {
+                return __builtin_amdgcn_ballot_w32(value) != 0;
+            }
+
         private:
             /// @brief Returns the count a register holds.
             [[nodiscard]] static constexpr std::uint32_t count(std::uint32_t value) noexcept

@@ -49,6 +49,7 @@ __attribute__((sycl_device)) void use_instructions(std::uint32_t* word, std::int
     __spirv_AtomicStore(word, 1, 0, __spirv_GroupNonUniformShuffle(3, *word, 0U));
     *wide = __spirv_AtomicSMin(wide, 1, 0, std::int64_t{4});
     *word += __spirv_AtomicCompareExchange(word, 1, 0, 0, 1U, 2U);
+    *word += __spirv_GroupNonUniformAny(3, *word == 0) ? 1U : 0U;
     __spirv_MemoryBarrier(2, 0x110);
     __spirv_ControlBarrier(2, 2, 0x110);
 }

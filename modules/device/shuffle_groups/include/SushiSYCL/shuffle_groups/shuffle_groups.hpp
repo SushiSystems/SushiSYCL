@@ -76,18 +76,17 @@ namespace SushiSYCL
             [[nodiscard, gnu::always_inline]] static Value
             reduce(GroupScope scope, const Value& value, Combine combine)
             {
-                const Value part = reduce_lanes(value, combine);
-                const std::uint32_t count = Target::sub_group_count();
-                if (scope == GroupScope::SubGroup || count == 1)
-                {
-                    return part;
-                }
-                auto* const slots = slots_for<Value, Target::K_MAX_SUB_GROUPS>();
-                publish(slots, part, 0);
-                wait();
-                const Value total = combine_slots(slots, count, part, combine);
-                wait();
-                return total;
+                return combine_parts(scope, reduce_lanes(value, combine), combine);
+            }
+
+            /// @brief Returns whether @p value is true for a work-item of @p scope.
+            [[nodiscard, gnu::always_inline]] static bool any(GroupScope scope, bool value)
+            {
+                return combine_parts(scope, Target::any_lane(value),
+                                     [](bool left, bool right)
+                                     {
+                                         return left || right;
+                                     });
             }
 
             /// @brief Returns the values up to that of the calling work-item, combined in order.
@@ -218,6 +217,25 @@ namespace SushiSYCL
                         store(total, combine(previous, total));
                     }
                 }
+                return total;
+            }
+
+            /// @brief Returns the parts of the sub-groups of @p scope combined in their order.
+            /// @pre The lanes of a sub-group give the same @p part.
+            template <typename Value, typename Combine>
+            [[nodiscard, gnu::always_inline]] static Value
+            combine_parts(GroupScope scope, const Value& part, Combine combine)
+            {
+                const std::uint32_t count = Target::sub_group_count();
+                if (scope == GroupScope::SubGroup || count == 1)
+                {
+                    return part;
+                }
+                auto* const slots = slots_for<Value, Target::K_MAX_SUB_GROUPS>();
+                publish(slots, part, 0);
+                wait();
+                const Value total = combine_slots(slots, count, part, combine);
+                wait();
                 return total;
             }
 

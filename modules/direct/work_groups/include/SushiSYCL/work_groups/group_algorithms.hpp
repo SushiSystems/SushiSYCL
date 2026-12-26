@@ -83,13 +83,9 @@ namespace SushiSYCL
 
     /// @brief Returns whether @p value is true for a work-item of the group.
     template <typename Group, std::enable_if_t<names_group_v<Group>, int> = 0>
-    [[nodiscard]] bool any_of(Group group, bool value)
+    [[nodiscard]] bool any_of(Group, bool value)
     {
-        return reduce(group, value,
-                      [](bool left, bool right)
-                      {
-                          return left || right;
-                      });
+        return CurrentTarget::any(Group::K_SCOPE, value);
     }
 
     /// @brief Returns whether @p value is true for every work-item of the group.
