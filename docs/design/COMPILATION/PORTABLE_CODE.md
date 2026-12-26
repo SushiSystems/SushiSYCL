@@ -83,6 +83,20 @@ the compiler the display driver holds. AMD's has none that SushiSYCL can hand co
 architectures cover the families. A binary with `nvidia_gpu_sm_75`, `spir64` and `host` runs on the owner's `sm_86` card. Its
 134 kernel test cases passed there from PTX on 2026-12-25. `spir64` has not run on an Intel GPU.
 
+## GPUs left out
+
+**Ruling: older GPUs stay a limit for now.** The owner decided it on 2026-12-26; a program runs on the
+CPU where it finds none of the GPUs above. What each group would need:
+
+| GPUs | What stands in the way |
+| --- | --- |
+| GeForce GTX 900 and 10 (`sm_52`, `sm_61`) | PTX has no memory order before `sm_70`. LLVM refuses an ordered load or store there and drops the order of an ordered `fetch_add` without a word, so the device library has to set `membar` itself |
+| Vega and Instinct (`gfx9*`) | They run waves of 64 alone and the kernels are written for 32. AMD's compiler has a generic `gfx9` target. Whether the HIP of AMD's Windows driver for Vega is new enough was not found out |
+| Intel before Gen12 | The SPIR-V fits, but Intel moved them to a driver branch of its own, which looks older than Level Zero 1.7 |
+
+Kernels with `half`, `double`, group functions and relaxed atomics compiled for `sm_52` and `sm_61` in a
+trial on that day, and `ptxas` of CUDA 12.6 took the PTX. CUDA 13 compiles for neither.
+
 ## Measured: PTX the driver compiles
 
 SushiSYCL's kernel tests on the RTX 3080 Ti under Windows, driver 621.47, Debug build, nine test
