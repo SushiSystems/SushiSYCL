@@ -78,6 +78,19 @@ TEST(Small_Accessor, IsEqualToItsCopies)
     EXPECT_EQ(hash(copy), hash(first));
 }
 
+TEST(Small_Accessor, HasThePropertyItWasMadeWith)
+{
+    using sycl::property::no_init;
+    sycl::buffer<int> buffer(4);
+    const accessor made(buffer, sycl::range<1>(2), sycl::no_init);
+    const accessor plain(buffer);
+    EXPECT_TRUE(made.has_property<no_init>());
+    EXPECT_FALSE(made.has_property<sycl::property::buffer::use_host_ptr>());
+    EXPECT_FALSE(plain.has_property<no_init>());
+    EXPECT_NO_THROW(static_cast<void>(made.get_property<no_init>()));
+    EXPECT_THROW(static_cast<void>(plain.get_property<no_init>()), sycl::exception);
+}
+
 TEST(Small_Accessor, ExchangesWhatItReaches)
 {
     sycl::buffer<int> buffer(4);

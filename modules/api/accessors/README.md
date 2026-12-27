@@ -9,6 +9,7 @@
 | `accessed_elements.hpp` | `AccessedElements`, the members both have: indices, iterators, sizes |
 | `element_iterator.hpp` | `ElementIterator`, which walks a block inside a larger one |
 | `accessor_arguments.hpp` | What a constructor checks and whether it needs the data |
+| `accessor_properties.hpp` | `AccessorProperties`, the answer of `has_property` and `get_property` |
 | `accessor_parts.hpp` | `AccessorParts`, what a queue reads from an accessor |
 
 An accessor is trivially copyable and holds the address of the data, so a kernel uses it like a

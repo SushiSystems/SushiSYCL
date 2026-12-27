@@ -86,6 +86,17 @@ TEST_F(Small_HostAccessor, WritesTheOneElement)
     EXPECT_EQ(number, 5);
 }
 
+TEST_F(Small_HostAccessor, HasThePropertyItWasMadeWith)
+{
+    using sycl::property::no_init;
+    const host_accessor made(buffer, sycl::write_only, sycl::no_init);
+    const host_accessor plain(buffer);
+    EXPECT_TRUE(made.has_property<no_init>());
+    EXPECT_FALSE(plain.has_property<no_init>());
+    EXPECT_NO_THROW(static_cast<void>(made.get_property<no_init>()));
+    EXPECT_THROW(static_cast<void>(plain.get_property<no_init>()), sycl::exception);
+}
+
 TEST_F(Small_HostAccessor, IsTheSameAsItsCopies)
 {
     host_accessor held(buffer);

@@ -10,5 +10,6 @@ sushisycl_add_module_tests(
         test_accessor.cpp
         test_accessor_arguments.cpp
         test_accessor_parts.cpp
+        test_accessor_properties.cpp
         test_element_iterator.cpp
         test_host_accessor.cpp)

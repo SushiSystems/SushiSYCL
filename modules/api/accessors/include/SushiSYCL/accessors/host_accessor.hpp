@@ -43,6 +43,7 @@
 #include <SushiSYCL/access_modes/no_init.hpp>
 #include <SushiSYCL/accessors/accessed_elements.hpp>
 #include <SushiSYCL/accessors/accessor_arguments.hpp>
+#include <SushiSYCL/accessors/accessor_properties.hpp>
 #include <SushiSYCL/buffers/access_kind.hpp>
 #include <SushiSYCL/buffers/buffer.hpp>
 #include <SushiSYCL/buffers/shared_buffer_access.hpp>
@@ -167,7 +168,7 @@ namespace sycl
                                          !(std::is_same_v<Other, DataT> && OtherMode == AccessMode),
                                      int> = 0>
                 host_accessor(const host_accessor<Other, Dimensions, OtherMode>& other) noexcept
-                    : Base(other), held_(other.held_)
+                    : Base(other), held_(other.held_), properties_(other.properties_)
                 {
                 }
 
@@ -175,6 +176,21 @@ namespace sycl
                 void swap(host_accessor& other) noexcept
                 {
                     std::swap(*this, other);
+                }
+
+                /// @brief Returns whether the accessor was made with a @p Property.
+                template <typename Property>
+                [[nodiscard]] bool has_property() const noexcept
+                {
+                    return properties_.template has<Property>();
+                }
+
+                /// @brief Returns the @p Property the accessor was made with.
+                /// @throws exception with `errc::invalid` when it was made without one.
+                template <typename Property>
+                [[nodiscard]] Property get_property() const
+                {
+                    return properties_.template get<Property>();
                 }
 
                 /// @brief Writes @p value to the one element.
@@ -222,7 +238,7 @@ namespace sycl
                 host_accessor(const buffer<Element, K_BUFFER_DIMENSIONS, Allocator>& data,
                               const Extent& shape, const Place& offset,
                               const property_list& properties, Made /*made*/)
-                    : Base(nullptr, data.get_range(), shape, offset)
+                    : Base(nullptr, data.get_range(), shape, offset), properties_(properties)
                 {
                     static_assert(std::is_same_v<std::remove_const_t<Element>, Value>,
                                   "An accessor has the element type of its buffer.");
@@ -237,6 +253,7 @@ namespace sycl
                 }
 
                 std::shared_ptr<SushiSYCL::Api::HostAccess> held_;
+                SushiSYCL::Api::AccessorProperties properties_;
         };
 
         template <typename T, int Dimensions, typename AllocatorT, typename Tag,
