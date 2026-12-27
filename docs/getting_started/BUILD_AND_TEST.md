@@ -15,6 +15,15 @@ Every build and test goes through `sy`; do not call CMake, Ninja or CTest yourse
 `--dry-run` shows what it would do and changes nothing. `sy doctor` reports what a build needs and
 whether it is there.
 
+## sy devices
+
+Lists the GPUs and the processor with the level of each, `off`, `build`, `use` or `share`, and changes one:
+`sy devices 3080 main`, or `sy devices --choose` for all of them in one view. The choice is kept in
+`devices.txt` under `~/.sushisystems` and holds for every Sushi program of the machine.
+[sushicore's page](https://github.com/SushiSystems/SushiCore/blob/main/source/sushicore/devices/README.md) describes the levels and the names.
+SushiSYCL's own tests compile their kernels for the processor and for `SY_GPU_TARGETS`, whatever the
+levels say, and a program built with it sees every device, `off` or not. `SY_DEVICE_FILTER` narrows what it sees.
+
 ## sy build
 
 Asks for a built SushiLog package first, and builds one when there is none for this compiler; the

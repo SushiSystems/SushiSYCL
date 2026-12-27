@@ -16,9 +16,10 @@ from typing import Any, Optional
 
 import typer
 from sushicore.clean_command import register_clean_command
-from sushicore.command_surface import register_records_commands
+from sushicore.command_surface import register_devices_command, register_records_commands
 from sushicore.docs_bundle import register_docs_commands
 from sushicore.entry import run as run_app
+from sushicore.machine_device_chooser import machine_device_chooser
 from sushicore.provision.commands import ModuleProvision, register_provision_commands
 from sushicore.provision.package_command import register_package_command
 from sushicore.root_options import register_root_options
@@ -235,6 +236,8 @@ def _module_provision(panel: str) -> ModuleProvision:
 
 register_package_command(app, _module_provision(K_PANEL))
 register_provision_commands(app, _module_provision(K_ENVIRONMENT_PANEL))
+register_devices_command(app, machine_device_chooser(K_PROGRAM, console, setup=""),
+                         program=K_PROGRAM, panel=K_ENVIRONMENT_PANEL)
 
 register_docs_commands(
     app,

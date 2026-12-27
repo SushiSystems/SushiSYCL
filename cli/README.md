@@ -2,7 +2,7 @@
 
 The `sy` command line interface. `sushisycl/cli.py` parses the commands `build`, `test`, `bench`,
 `run`, `clean` and `check`, and a module of `sushisycl/services/` does the work of each. It also registers
-sushicore's shared `package`, `setup`, `doctor`, `link` and `unlink`. The `docs` group, with its one
+sushicore's shared `package`, `setup`, `doctor`, `link`, `unlink` and `devices`. The `docs` group, with its one
 command `bundle`, the config loader, the console, the process runner and the CMake driver come from
 sushicore, at the version `pyproject.toml` pins. `tests/` is the pytest suite:
 `cd cli && python -m pytest tests -q`.
