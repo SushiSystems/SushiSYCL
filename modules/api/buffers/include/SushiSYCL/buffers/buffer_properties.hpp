@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <mutex>
 #include <type_traits>
 #include <utility>
 
@@ -48,6 +49,30 @@ namespace sycl
                 /// when that is `const`.
                 class use_host_ptr
                 {
+                };
+
+                /**
+                 * @brief Shares the memory a buffer was made over with the program through a mutex.
+                 *
+                 * The mutex is locked while a command or a host accessor uses the buffer. A thread
+                 * that locks it finds the data of the buffer in that memory and may change it.
+                 */
+                class use_mutex
+                {
+                    public:
+                        /// @brief Names @p mutex, which outlives the buffer and its accessors.
+                        use_mutex(std::mutex& mutex) noexcept : mutex_(&mutex)
+                        {
+                        }
+
+                        /// @brief Returns the mutex.
+                        [[nodiscard]] std::mutex* get_mutex_ptr() const noexcept
+                        {
+                            return mutex_;
+                        }
+
+                    private:
+                        std::mutex* mutex_;
                 };
 
                 /// @brief Refuses commands on devices outside one context.
@@ -74,6 +99,12 @@ namespace sycl
         /// @brief Is true for the property.
         template <>
         struct is_property<property::buffer::use_host_ptr> : std::true_type
+        {
+        };
+
+        /// @brief Is true for the property.
+        template <>
+        struct is_property<property::buffer::use_mutex> : std::true_type
         {
         };
 

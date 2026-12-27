@@ -78,8 +78,8 @@ AMD_TOOLS and INTEL_TOOLS).
 **What v0.1.0 leaves out.** Images and samplers, non-executable kernel bundles (`input`/`object`,
 `compile`, `link`, `build`, `use_kernel_bundle`), specialization constants, native handles
 (`get_native`, `make_*`, `interop_handle`), `sycl::stream`, `ext::oneapi::bfloat16`,
-`group_barrier(root_group)`, `host_task` and accessors inside graphs, `property::buffer::use_mutex`,
-the split headers of revision 13 (API phase 8), macOS, and any claim of SYCL conformance.
+`group_barrier(root_group)`, `host_task` and accessors inside graphs, the split headers of revision
+13 (API phase 8), macOS, and any claim of SYCL conformance.
 
 **The consumers keep C++17 and change only where they name an implementation.** Their code that
 tests `SYCL_IMPLEMENTATION_*` gains a SushiSYCL branch; sushiruntime tests

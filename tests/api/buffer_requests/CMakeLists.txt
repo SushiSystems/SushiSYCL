@@ -9,4 +9,5 @@ sushisycl_add_module_tests(
         compile_buffer_access.cpp
         compile_buffer_request.cpp
         compile_final_data_callbacks.cpp
-        compile_host_memory_callbacks.cpp)
+        compile_host_memory_callbacks.cpp
+        compile_host_mutex_callbacks.cpp)

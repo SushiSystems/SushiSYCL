@@ -35,7 +35,9 @@
 namespace property = sycl::property::buffer;
 
 static_assert(sycl::is_property_v<property::use_host_ptr>);
+static_assert(sycl::is_property_v<property::use_mutex>);
 static_assert(sycl::is_property_v<property::context_bound>);
 static_assert(sycl::is_property_of_v<property::use_host_ptr, sycl::buffer<int, 2>>);
+static_assert(sycl::is_property_of_v<property::use_mutex, sycl::buffer<int, 2>>);
 static_assert(sycl::is_property_of_v<property::context_bound, sycl::buffer<int, 2>>);
 static_assert(!sycl::is_property_of_v<property::use_host_ptr, int>);

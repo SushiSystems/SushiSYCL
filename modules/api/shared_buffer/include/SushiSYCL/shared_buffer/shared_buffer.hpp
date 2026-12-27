@@ -33,6 +33,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -42,6 +43,8 @@
 #include <SushiSYCL/shared_buffer/buffer_copies.hpp>
 #include <SushiSYCL/shared_buffer/earlier_users.hpp>
 #include <SushiSYCL/shared_buffer/final_data.hpp>
+#include <SushiSYCL/shared_buffer/guarded_data.hpp>
+#include <SushiSYCL/shared_buffer/mutex_use.hpp>
 #include <SushiSYCL/shared_buffer/region_access.hpp>
 #include <SushiSYCL/shared_buffer/region_map.hpp>
 #include <SushiSYCL/shared_queue/drainable.hpp>
@@ -59,13 +62,15 @@ namespace SushiSYCL::Api
      * Any thread may call it. The one who creates it holds the first share; the last one to give its
      * share back hands the buffer to the retired ones, which let its commands finish.
      */
-    class SharedBuffer final : public Drainable
+    class SharedBuffer final : public Drainable, public GuardedData
     {
         public:
             /// @brief Creates the buffer @p request describes; the callbacks belong to it once it has
             /// been created.
             /// @param retired Takes the buffer over at its end and outlives it.
-            SharedBuffer(const BufferRequest& request, RetiredObjects& retired);
+            /// @param keeper Holds the mutex that guards the data, or is null.
+            SharedBuffer(const BufferRequest& request, RetiredObjects& retired,
+                         std::shared_ptr<MutexKeeper> keeper = nullptr);
 
             SharedBuffer(const SharedBuffer&) = delete;
             SharedBuffer& operator=(const SharedBuffer&) = delete;
@@ -73,6 +78,7 @@ namespace SushiSYCL::Api
             SharedBuffer& operator=(SharedBuffer&&) = delete;
 
             /// @brief Waits for the commands that use the buffer and frees the copies.
+            /// @pre `end` was called, if a mutex guards the data.
             ~SharedBuffer() override;
 
             /// @brief Takes a share.
@@ -80,6 +86,11 @@ namespace SushiSYCL::Api
 
             /// @brief Gives a share back.
             void release() noexcept;
+
+            /// @brief Waits until the mutex that guards the data is locked, if there is one, and
+            /// keeps it so while the result lives.
+            /// @pre The calling thread holds no lock of a buffer.
+            [[nodiscard]] MutexUse begin_use() const;
 
             /// @brief Keeps other threads from using the buffer.
             void lock();
@@ -113,7 +124,8 @@ namespace SushiSYCL::Api
             void enable_final_data(bool is_enabled);
 
             /**
-             * @brief Hands over the final data and waits for commands that use the program's memory.
+             * @brief Hands over the final data and waits for commands that use the program's memory
+             *        or its mutex.
              *
              * @return `Status::SelfWait` when one of them is behind the host task that calls.
              * @pre No further command gets the buffer.
@@ -121,6 +133,10 @@ namespace SushiSYCL::Api
             [[nodiscard]] Status end();
 
             [[nodiscard]] DrainState drain_state() override;
+
+            void list_users(EarlierUsers& users) override;
+
+            void hand_over() override;
 
         private:
             using Missing = MissingBytes<AccessUser>;
@@ -145,16 +161,30 @@ namespace SushiSYCL::Api
                                           SharedQueue* queue, std::vector<AccessUser>& replaced);
 
             /// @brief Lists every user of the buffer in @p users.
+            /// @pre The lock is held.
             void list_all(EarlierUsers& users);
+
+            /// @brief Returns whether commands or data of the buffer are left to wait for.
+            [[nodiscard]] bool has_work_left();
+
+            /// @brief Returns whether the memory of the program lacks a use since the last call.
+            [[nodiscard]] bool take_news();
+
+            /// @brief Does what `end` says while the mutex is locked.
+            [[nodiscard]] Status finish();
 
             RetiredObjects& retired_;
             ByteRange all_;
             bool is_memory_lent_;
+            bool has_host_data_;
             std::atomic<std::uint32_t> shares_{1};
             std::mutex mutex_;
             BufferCopies copies_;
             RegionMap<AccessUser> regions_;
             FinalData final_data_;
+            std::shared_ptr<MutexKeeper> keeper_;
             bool was_written_ = false;
+            // Says whether somebody has used the data since it was last handed over.
+            bool was_used_ = false;
     };
 } // namespace SushiSYCL::Api

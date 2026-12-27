@@ -7,6 +7,7 @@
 - `test_access_list.cpp`: the address of a part, and the search for stand-ins in an object.
 - `test_buffer_part.cpp`, `test_buffer_owner.cpp`, `test_buffer_share.cpp`: who keeps a buffer.
 - `test_buffer_plan.cpp`, `test_host_memory.cpp`: when the allocator of the program is asked.
+- `test_host_mutex.cpp`: the callbacks lock and unlock the mutex of the program.
 - `test_data_destination.cpp`: the places for the final data.
 - `test_owned_request.cpp`, `test_shared_buffer_access.cpp`: who destroys the callbacks, and the
   exported functions.

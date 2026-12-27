@@ -39,6 +39,7 @@
 #include <SushiSYCL/event_tickets/event_reference.hpp>
 #include <SushiSYCL/shared_buffer/access_user.hpp>
 #include <SushiSYCL/shared_buffer/earlier_users.hpp>
+#include <SushiSYCL/shared_buffer/mutex_use.hpp>
 #include <SushiSYCL/shared_buffer/shared_buffer.hpp>
 #include <SushiSYCL/status/result.hpp>
 
@@ -54,7 +55,8 @@ namespace SushiSYCL::Api
     {
         public:
             /**
-             * @brief Locks the buffers of @p accesses and brings their data for a command of @p queue.
+             * @brief Locks the buffers of @p accesses, and before them the mutexes that guard their
+             *        data, and brings the data for a command of @p queue.
              *
              * @param accesses Outlive the object, as do the buffers they name.
              * @param others Names what the command waits for beside them, for this call only.
@@ -90,6 +92,7 @@ namespace SushiSYCL::Api
             Dependencies dependencies_;
             // Letting go of a user may run code of the program, so it follows the unlocking.
             std::vector<AccessUser> replaced_;
+            std::vector<MutexUse> uses_;
             std::vector<std::unique_lock<SharedBuffer>> locks_;
     };
 } // namespace SushiSYCL::Api

@@ -15,6 +15,8 @@
   host task that would otherwise run too early.
 - `test_queue/test_buffers.cpp`: kernels, host tasks, reductions, host accessors, sub-buffers,
   placeholders and four threads that share buffers, compiled in both modes.
+- `test_queue/test_buffer_mutex.cpp`: kernels, host accessors and the program itself change the
+  numbers of one buffer behind a mutex, from one thread and from three.
 - `test_queue/test_buffer_copies.cpp`: 300 copies between random blocks against a loop over their
   elements, copies with pointers and `std::shared_ptr`, fills and `update_host`, in both modes.
 - `test_queue/test_profiling.cpp`: the times of kernels, copies, fills and host tasks, a wait that

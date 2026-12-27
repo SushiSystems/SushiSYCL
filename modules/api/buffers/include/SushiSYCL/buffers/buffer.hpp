@@ -536,6 +536,13 @@ namespace sycl
         {
         };
 
+        /// @brief Is true: a buffer may share its data with the program through a mutex.
+        template <typename T, int Dimensions, typename AllocatorT>
+        struct is_property_of<property::buffer::use_mutex, buffer<T, Dimensions, AllocatorT>>
+            : std::true_type
+        {
+        };
+
         /// @brief Is true: a buffer may be bound to a context.
         template <typename T, int Dimensions, typename AllocatorT>
         struct is_property_of<property::buffer::context_bound, buffer<T, Dimensions, AllocatorT>>

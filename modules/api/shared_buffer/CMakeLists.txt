@@ -12,6 +12,8 @@ sushisycl_add_module(
         earlier_users.cpp
         final_data.cpp
         host_access.cpp
+        mutex_keeper.cpp
+        mutex_keepers.cpp
         shared_buffer.cpp
     DEPENDS buffer_requests event_tickets shared_queue status submission usm
     PRIVATE_DEPENDS backend_interface logging)

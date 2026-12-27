@@ -34,6 +34,7 @@
 
 #include <SushiSYCL/buffer_requests/final_data_callbacks.hpp>
 #include <SushiSYCL/buffer_requests/host_memory_callbacks.hpp>
+#include <SushiSYCL/buffer_requests/host_mutex_callbacks.hpp>
 
 namespace SushiSYCL::Api
 {
@@ -51,5 +52,6 @@ namespace SushiSYCL::Api
                                                   once the buffer has ended. */
             HostMemoryCallbacks host_memory; /**< Allocates the host's copy when there is none. */
             FinalDataCallbacks final_data;   /**< Takes the data at the end. */
+            HostMutexCallbacks host_mutex;   /**< Guards the host's copy, or names no mutex. */
     };
 } // namespace SushiSYCL::Api

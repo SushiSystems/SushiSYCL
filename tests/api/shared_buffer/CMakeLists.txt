@@ -13,6 +13,7 @@ sushisycl_add_module_tests(
         sushisycl_module_target_host
     SOURCES
         compile_byte_range.cpp
+        compile_guarded_data.cpp
         compile_memory_id.cpp
         compile_region_access.cpp
         test_access_user.cpp
@@ -21,6 +22,10 @@ sushisycl_add_module_tests(
         test_earlier_users.cpp
         test_final_data.cpp
         test_host_access.cpp
+        test_mutex_keeper.cpp
+        test_mutex_keepers.cpp
+        test_mutex_use.cpp
         test_region_map.cpp
         test_shared_buffer/test_data.cpp
-        test_shared_buffer/test_end.cpp)
+        test_shared_buffer/test_end.cpp
+        test_shared_buffer/test_mutex.cpp)

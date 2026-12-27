@@ -34,10 +34,16 @@
 #include <cstring>
 #include <memory>
 #include <optional>
+#include <utility>
 
+#include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
+#include <SushiSYCL/status/status_name.hpp>
+#include <SushiSYCL/submission/host_point.hpp>
 #include <SushiSYCL/submission/stream_commands.hpp>
+
+#include "shared_buffer_log_category.hpp"
 
 namespace SushiSYCL::Api
 {
@@ -50,12 +56,15 @@ namespace SushiSYCL::Api
         }
     } // namespace
 
-    SharedBuffer::SharedBuffer(const BufferRequest& request, RetiredObjects& retired)
+    SharedBuffer::SharedBuffer(const BufferRequest& request, RetiredObjects& retired,
+                               std::shared_ptr<MutexKeeper> keeper)
         : retired_(retired),
           all_{0, request.size},
           is_memory_lent_(request.is_memory_lent),
+          has_host_data_(request.host_data != nullptr),
           copies_(request),
-          regions_(request.size)
+          regions_(request.size),
+          keeper_(std::move(keeper))
     {
         if (request.host_data != nullptr)
         {
@@ -64,6 +73,10 @@ namespace SushiSYCL::Api
         if (request.read_only != nullptr)
         {
             regions_.start_in(K_READ_ONLY_MEMORY);
+        }
+        if (keeper_ != nullptr)
+        {
+            keeper_->add(*this);
         }
         // The callbacks belong to the buffer only once nothing can go wrong any more.
         copies_.take_over(request.host_memory);
@@ -91,6 +104,11 @@ namespace SushiSYCL::Api
         {
             retired_.retire(std::unique_ptr<SharedBuffer>(this));
         }
+    }
+
+    MutexUse SharedBuffer::begin_use() const
+    {
+        return MutexUse(keeper_);
     }
 
     void SharedBuffer::lock()
@@ -139,6 +157,7 @@ namespace SushiSYCL::Api
     {
         regions_.enter(region_access_of(access, queue), user, replaced);
         was_written_ = was_written_ || access.writes;
+        was_used_ = true;
     }
 
     void SharedBuffer::swap_final_data(FinalData& final_data)
@@ -154,6 +173,33 @@ namespace SushiSYCL::Api
     }
 
     Status SharedBuffer::end()
+    {
+        if (keeper_ == nullptr)
+        {
+            return finish();
+        }
+        Status finished = Status::Ok;
+        {
+            // The program may hold its mutex, so a buffer with nothing left to do lets it be.
+            const MutexUse use(has_work_left() ? keeper_ : nullptr);
+            finished = finish();
+        }
+        keeper_->remove(*this);
+        // A keeper that waits for the calling host task ends with the retired buffer instead.
+        if (finished != Status::SelfWait)
+        {
+            keeper_.reset();
+        }
+        return finished;
+    }
+
+    bool SharedBuffer::has_work_left()
+    {
+        const std::scoped_lock lock(mutex_);
+        return was_used_ || (was_written_ && final_data_.is_wanted());
+    }
+
+    Status SharedBuffer::finish()
     {
         std::vector<AccessUser> replaced;
         EarlierUsers users;
@@ -171,7 +217,7 @@ namespace SushiSYCL::Api
                                            users.add(user);
                                        });
             }
-            if (is_memory_lent_)
+            if (is_memory_lent_ || keeper_ != nullptr)
             {
                 list_all(users);
             }
@@ -194,6 +240,54 @@ namespace SushiSYCL::Api
                 latest = std::max(latest, user.drain_state());
             });
         return latest;
+    }
+
+    void SharedBuffer::list_users(EarlierUsers& users)
+    {
+        const std::scoped_lock lock(mutex_);
+        list_all(users);
+    }
+
+    void SharedBuffer::hand_over()
+    {
+        if (!take_news())
+        {
+            return;
+        }
+        Result<Runtime::HostPoint> change = Runtime::HostPoint::create({});
+        // The program may write every byte, so its time counts as an access of the host that writes.
+        const BufferAccess whole{this, 0, all_.size(), true, true, true};
+        std::vector<AccessUser> replaced;
+        EarlierUsers earlier;
+        Status brought = change.status();
+        {
+            const std::scoped_lock lock(mutex_);
+            if (brought == Status::Ok)
+            {
+                brought = prepare(whole, nullptr, earlier, replaced);
+            }
+            if (brought == Status::Ok)
+            {
+                const Runtime::Mark& changed = change.value().mark();
+                regions_.enter(region_access_of(whole, nullptr), AccessUser(changed, changed),
+                               replaced);
+            }
+        }
+        if (brought != Status::Ok)
+        {
+            SY_LOG_ERROR(K_SHARED_BUFFER_LOG_CATEGORY,
+                         "the data of a buffer did not reach the memory its mutex guards: {}",
+                         status_name(brought));
+            return;
+        }
+        static_cast<void>(earlier.wait_for_data());
+        change.value().reach(Status::Ok);
+    }
+
+    bool SharedBuffer::take_news()
+    {
+        const std::scoped_lock lock(mutex_);
+        return std::exchange(was_used_, false) && has_host_data_;
     }
 
     RegionAccess SharedBuffer::region_access_of(const BufferAccess& access,

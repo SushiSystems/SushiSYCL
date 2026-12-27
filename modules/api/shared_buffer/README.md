@@ -14,6 +14,9 @@ accessors.
 | `earlier_users.hpp` | `EarlierUsers`, whom a command waits for |
 | `command_accesses.hpp` | `CommandAccesses`, the buffers of one command, locked while it is given |
 | `host_access.hpp` | `HostAccess`, the time in which the host uses a buffer |
+| `mutex_keeper.hpp`, `mutex_keepers.hpp` | `MutexKeeper`, whose thread holds a mutex of the program, and `MutexKeepers`, which finds it |
+| `mutex_use.hpp` | `MutexUse`, the time in which such a mutex stays locked |
+| `guarded_data.hpp` | `GuardedData`, what a keeper knows of a buffer |
 
 ## A command
 
@@ -40,6 +43,11 @@ a memory of its own, from which the host's copy is made at the first need.
 One mutex guards a buffer. A thread that holds the lock of a buffer may take that of a queue, never
 the other way round. Letting go of a queue may run code of the program, so the users a command
 replaces are let go of after the buffers are unlocked.
+
+A buffer behind a mutex of the program has a `MutexKeeper`. A command and a `HostAccess` begin a
+`MutexUse` before they lock a buffer, and it returns once the keeper's thread has the mutex. The
+keeper takes its own lock before that of a buffer, so nobody calls it with a buffer locked. It waits
+for the users, calls `hand_over`, which moves the data to the program, and unlocks the mutex.
 
 ## Memory
 

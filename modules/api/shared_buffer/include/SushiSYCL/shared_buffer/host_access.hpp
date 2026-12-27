@@ -33,6 +33,7 @@
 #include <memory>
 
 #include <SushiSYCL/buffer_requests/buffer_access.hpp>
+#include <SushiSYCL/shared_buffer/mutex_use.hpp>
 #include <SushiSYCL/status/result.hpp>
 #include <SushiSYCL/submission/host_point.hpp>
 
@@ -62,13 +63,14 @@ namespace SushiSYCL::Api
             ~HostAccess();
 
         private:
-            /// @brief Takes a share of @p buffer.
+            /// @brief Takes a share of @p buffer, once the mutex that guards it is locked.
             HostAccess(SharedBuffer& buffer, Runtime::HostPoint begun, Runtime::HostPoint ended);
 
             /// @brief Brings the data and waits until it is there.
             [[nodiscard]] Status wait_for(const BufferAccess& access);
 
             SharedBuffer& buffer_;
+            MutexUse use_;
             Runtime::HostPoint begun_;
             Runtime::HostPoint ended_;
     };

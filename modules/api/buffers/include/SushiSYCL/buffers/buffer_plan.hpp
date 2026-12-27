@@ -40,6 +40,7 @@
 #include <SushiSYCL/buffers/buffer_properties.hpp>
 #include <SushiSYCL/buffers/data_destination.hpp>
 #include <SushiSYCL/buffers/host_memory.hpp>
+#include <SushiSYCL/buffers/host_mutex.hpp>
 #include <SushiSYCL/buffers/owned_request.hpp>
 #include <SushiSYCL/properties/property_list.hpp>
 
@@ -128,6 +129,12 @@ namespace SushiSYCL::Api
             {
                 request->size = count_ * sizeof(Element);
                 request->alignment = alignof(Element);
+                using UsesMutex = sycl::property::buffer::use_mutex;
+                if (properties_.has_property<UsesMutex>())
+                {
+                    request->host_mutex = host_mutex_callbacks(
+                        *properties_.get_property<UsesMutex>().get_mutex_ptr());
+                }
                 Part part = std::make_shared<const BufferPart>(*request, properties_);
                 request.release();
                 return part;

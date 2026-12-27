@@ -23,6 +23,12 @@ rules, the order of the locks and the costs. The SYCL types are in `api/buffers`
   ([embedded_pointer.hpp](https://github.com/AdaptiveCpp/AdaptiveCpp/blob/develop/include/hipSYCL/glue/embedded_pointer.hpp)).
   SushiSYCL does the same for placeholder accessors alone, since every other accessor knows its
   address when it is made.
+- **`property::buffer::use_mutex`.** The specification asks that the runtime hold the mutex while the
+  data is in use, and that the memory of the program have the contents of the buffer once it lets go.
+  [DPC++](https://github.com/intel/llvm/blob/sycl/sycl/include/sycl/properties/buffer_properties.hpp)
+  stores the mutex and returns it; its buffer sources never lock it.
+  [AdaptiveCpp](https://github.com/AdaptiveCpp/AdaptiveCpp/blob/develop/include/hipSYCL/sycl/buffer.hpp)
+  declares the property, and its buffer does not read it. SushiSYCL carries out both sentences.
 
 ## The choice
 
@@ -37,7 +43,7 @@ A reader waits for the copy in its memory to arrive, and a writer also waits for
 entries name a command by its queue and ticket, as a SYCL event does (README, Events), and hold a
 share of the queue. A command that is behind an earlier one in the same lane takes its place in the
 map, so a loop over one buffer keeps a map of constant size. No scheduler thread and no process-wide
-lock exist.
+lock exist; the one thread a buffer may bring is that of its mutex, below.
 
 **Ruling: a buffer has at most one copy per memory, and data moves only when a command needs it.**
 The memories are the host's, each device context's and, for a buffer over a `const` pointer, the
@@ -96,6 +102,36 @@ An accessor with `target::host_task` is an access from the host's memory: the ta
 data has arrived there. A host accessor made inside a host task throws `errc::invalid` when its data
 comes from that task.
 
+## A mutex of the program
+
+`property::buffer::use_mutex` lets a program use the memory it made a buffer over while the buffer
+lives. A thread that locks the mutex finds the data of the buffer there and may change it, and the
+next command sees the change.
+
+**Ruling: one thread per mutex locks and unlocks it.** C++ wants both from the same thread, and a
+command ends on no thread of the program. So a `MutexKeeper` owns a thread, and buffers with the
+same mutex share the keeper. It is no thread of the host tasks: a program may hold its mutex for
+long, and a pool with a limit would run dry. A program without the property starts no such thread,
+and each buffer of a command costs it the test of a null pointer.
+
+**Ruling: a use begins before the locks of the buffers.** `submit` and the constructor of a
+`host_accessor` wait until the keeper has the mutex, so a program that locks it after `submit`
+finds what the command wrote. The use of a command ends when the regions know the command, that of a
+host accessor with the accessor. When no use lasts, the keeper waits for all users of its buffers.
+If none came meanwhile, it brings the data to the memory of the program and unlocks.
+
+**Ruling: the program's time counts as an access of the host that writes every byte.** The library
+cannot see what the program changes, so no copy on a device stays current. The next command on a
+device pays for a transfer to it. Commands that follow each other without a gap keep the mutex locked
+and move nothing.
+
+The end of such a buffer waits for its commands and for the mutex, unless nobody has used the buffer
+since its data was handed over. The keeper leaves the mutex alone once the last buffer and the
+last accessor behind it are gone. A thread that holds the mutex and uses the buffer waits forever, as
+it would for any mutex it holds itself. A program that needs two such mutexes at once takes them
+with `std::scoped_lock`, since the library locks those of one command in an order it does not
+promise.
+
 ## Release
 
 A buffer made from a range alone returns from its destructor at once. When its last share is gone it
@@ -126,6 +162,7 @@ and any other one runs a small kernel.
 | Command group without an accessor | One branch |
 | Command group with `n` accessors, dependencies on its own in-order queue | `n` locks taken without contention, `n` region lookups and the allocations of its lists; no marker |
 | Dependency on another queue | One marker and one stream wait per queue |
+| Buffer with a mutex | A hand-over to the keeper's thread when the mutex was free, and a transfer each way around the program's time |
 | Placeholder accessor in a kernel | A search of the kernel object, which the target limits to `K_MAX_KERNEL_PARAM_BYTES` |
 
 None of it is measured yet; the launch benchmark (DIRECT) launches the same command group over a USM

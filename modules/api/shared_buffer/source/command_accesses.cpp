@@ -32,6 +32,8 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
+#include <utility>
 
 #include <SushiSYCL/logging/log.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
@@ -70,6 +72,14 @@ namespace SushiSYCL::Api
         std::ranges::sort(buffers, std::less<>());
         const auto same = std::ranges::unique(buffers);
         buffers.erase(same.begin(), same.end());
+        // A program may hold its mutex for long, so all of them come before the first lock.
+        for (const SharedBuffer* const buffer : buffers)
+        {
+            if (MutexUse use = buffer->begin_use(); use.has_mutex())
+            {
+                uses_.push_back(std::move(use));
+            }
+        }
         locks_.reserve(buffers.size());
         for (SharedBuffer* const buffer : buffers)
         {

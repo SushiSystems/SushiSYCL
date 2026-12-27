@@ -31,6 +31,7 @@ sushisycl_add_module_tests(
     KERNEL_SOURCES
         test_handler.cpp
         test_queue/test_buffer_copies.cpp
+        test_queue/test_buffer_mutex.cpp
         test_queue/test_buffers.cpp
         test_queue/test_groups.cpp
         test_queue/test_host_tasks.cpp
@@ -38,6 +39,7 @@ sushisycl_add_module_tests(
         test_queue/test_profiling.cpp
         test_queue/test_reductions.cpp
     GPU_SUITES
+        Medium_BufferBehindAMutex
         Medium_QueueBufferCopies
         Medium_QueueBuffers
         Medium_QueueGroups

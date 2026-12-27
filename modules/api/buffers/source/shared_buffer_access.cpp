@@ -37,6 +37,7 @@
 #include <SushiSYCL/shared_buffer/command_accesses.hpp>
 #include <SushiSYCL/shared_buffer/final_data.hpp>
 #include <SushiSYCL/shared_buffer/host_access.hpp>
+#include <SushiSYCL/shared_buffer/mutex_keepers.hpp>
 #include <SushiSYCL/shared_buffer/shared_buffer.hpp>
 #include <SushiSYCL/shared_queue/retired_objects.hpp>
 #include <SushiSYCL/shared_queue/shared_queue.hpp>
@@ -56,6 +57,13 @@ namespace SushiSYCL::Api
             static RetiredObjects* const buffers = new RetiredObjects;
             return *buffers;
         }
+
+        /// @brief Returns those who hold the mutexes of the program; it is never destroyed either.
+        MutexKeepers& mutex_keepers()
+        {
+            static MutexKeepers* const keepers = new MutexKeepers;
+            return *keepers;
+        }
     } // namespace
 
     Status create_buffer(const BufferRequest& request, SharedBuffer*& buffer) noexcept
@@ -65,7 +73,10 @@ namespace SushiSYCL::Api
                            {
                                RetiredObjects& retired = retired_buffers();
                                retired.collect();
-                               buffer = std::make_unique<SharedBuffer>(request, retired).release();
+                               buffer = std::make_unique<SharedBuffer>(
+                                            request, retired,
+                                            mutex_keepers().keeper_of(request.host_mutex))
+                                            .release();
                                return Status::Ok;
                            });
     }

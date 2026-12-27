@@ -65,7 +65,10 @@ namespace SushiSYCL::Api
     }
 
     HostAccess::HostAccess(SharedBuffer& buffer, Runtime::HostPoint begun, Runtime::HostPoint ended)
-        : buffer_(buffer), begun_(std::move(begun)), ended_(std::move(ended))
+        : buffer_(buffer),
+          use_(buffer.begin_use()),
+          begun_(std::move(begun)),
+          ended_(std::move(ended))
     {
         buffer_.retain();
     }

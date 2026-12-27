@@ -19,5 +19,6 @@ sushisycl_add_module_tests(
         test_buffer_share.cpp
         test_data_destination.cpp
         test_host_memory.cpp
+        test_host_mutex.cpp
         test_owned_request.cpp
         test_shared_buffer_access.cpp)
