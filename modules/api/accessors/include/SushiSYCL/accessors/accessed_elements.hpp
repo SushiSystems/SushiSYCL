@@ -106,12 +106,15 @@ namespace SushiSYCL::Api
                 return shape_;
             }
 
-            /// @brief Returns where the first element is in the buffer.
-            /// @pre The buffer has an element.
+            /// @brief Returns where the first element is in the buffer, 0 when that has no element.
             template <int Count = Dimensions, std::enable_if_t<(Count > 0), int> = 0>
             [[nodiscard]] sycl::id<Count> get_offset() const noexcept
             {
                 sycl::id<Count> offset;
+                if (extent_.size() == 0)
+                {
+                    return offset;
+                }
                 std::size_t rest = first_;
                 for (int dimension = Count - 1; dimension > 0; --dimension)
                 {

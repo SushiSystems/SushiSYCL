@@ -101,6 +101,12 @@ TEST_F(Small_HostAccessor, IsTheSameAsItsCopies)
     EXPECT_TRUE(copy == nothing);
 }
 
+TEST_F(Small_HostAccessor, HasNoOffsetWithoutElements)
+{
+    EXPECT_EQ((host_accessor<int, 2>().get_offset()), sycl::id<2>(0, 0));
+    EXPECT_EQ((host_accessor<int, 3>().get_offset()), sycl::id<3>(0, 0, 0));
+}
+
 TEST_F(Small_HostAccessor, RefusesElementsTheBufferLacks)
 {
     EXPECT_THROW(host_accessor(buffer, sycl::range<2>(3, 4), sycl::id<2>(0, 1)), sycl::exception);
