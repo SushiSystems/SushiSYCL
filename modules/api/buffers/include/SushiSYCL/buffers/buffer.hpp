@@ -320,8 +320,8 @@ namespace sycl
                  * @brief Copies the elements to @p destination at the end, if a command or the host
                  *        has written the buffer.
                  *
-                 * @tparam Destination An output iterator, a `std::weak_ptr`, or `std::nullptr_t` for
-                 *         no place at all.
+                 * @tparam Destination An output iterator, a `std::weak_ptr` or `std::shared_ptr`, whose
+                 *         memory may end earlier, or `std::nullptr_t` for no place at all.
                  */
                 template <typename Destination = std::nullptr_t>
                 void set_final_data(Destination destination = nullptr)
@@ -340,7 +340,7 @@ namespace sycl
                     }
                     else
                     {
-                        final_data = final_data_to(weak_destination(destination));
+                        final_data = final_data_to(weak_destination(std::weak_ptr(destination)));
                     }
                     SushiSYCL::Api::require(
                         SushiSYCL::Api::set_final_data(part_->buffer(), final_data),

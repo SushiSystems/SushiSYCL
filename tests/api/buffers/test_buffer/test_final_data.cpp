@@ -92,6 +92,17 @@ TEST(Small_BufferFinalData, GoesToWhatAWeakPointerNamesIfThatIsThere)
     EXPECT_EQ(*number, 10);
 }
 
+TEST(Small_BufferFinalData, GoesToTheArrayASharedPointerNames)
+{
+    const std::shared_ptr<int[]> numbers(new int[3]());
+    {
+        sycl::buffer<int> buffer(3);
+        buffer.set_final_data(numbers);
+        write_all(buffer);
+    }
+    EXPECT_EQ(Numbers(numbers.get(), numbers.get() + 3), (Numbers{10, 11, 12}));
+}
+
 TEST(Small_BufferFinalData, GoesNowhereWhenTheProgramSaysSo)
 {
     Numbers numbers(3);
