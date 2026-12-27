@@ -64,7 +64,8 @@ Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
   array, asynchronous copies and `local_accessor`.
 - `atomic_ref` works on integers and floating-point numbers, and a `parallel_for` takes any number
   of `sycl::reduction` objects, also over a `sycl::span`.
-- `vec` with its swizzles, `half` and the math functions of SYCL work in kernels and on the host.
+- `vec` with its swizzles, `half` and the math functions of SYCL work in kernels and on the host, and
+  so do those of `<cmath>` for `float` and `double`.
 - `host_task` runs C++ between the commands of a queue.
 - `sycl::buffer` and accessors order commands by the data they use and move that data between
   memories.

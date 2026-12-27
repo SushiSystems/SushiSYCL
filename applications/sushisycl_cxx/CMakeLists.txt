@@ -33,8 +33,10 @@ set_target_properties(sushisycl_cxx PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${SUSHISYCL_DRIVER_FOLDER}")
 
 # What device passes read before the headers of the system, in a folder beside the program.
-configure_file(device_headers/wchar.h
-    "${SUSHISYCL_DRIVER_FOLDER}/sushisycl_device_headers/wchar.h" COPYONLY)
+foreach(header IN ITEMS cmath wchar.h)
+    configure_file(device_headers/${header}
+        "${SUSHISYCL_DRIVER_FOLDER}/sushisycl_device_headers/${header}" COPYONLY)
+endforeach()
 
 # What the program finds its tools and the runtime's plugins by in the build tree.
 sushisycl_write_driver_settings("${SUSHISYCL_DRIVER_FOLDER}/sushisycl.toml"

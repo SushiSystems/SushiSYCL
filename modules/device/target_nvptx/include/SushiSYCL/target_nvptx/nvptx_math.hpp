@@ -110,6 +110,21 @@ namespace SushiSYCL::TargetNvptx
     }
 
 /// @brief Declares @p name for `float` and `double` as one instruction of the device.
+///
+/// The `__builtin_` form of these names calls the library's function, which calls this one.
+#define SUSHISYCL_ELEMENTWISE_INSTRUCTION(name)                                                    \
+    template <typename... Others>                                                                  \
+    [[nodiscard]] static float name(float first, Others... others) noexcept                        \
+    {                                                                                              \
+        return __builtin_elementwise_##name(first, others...);                                     \
+    }                                                                                              \
+    template <typename... Others>                                                                  \
+    [[nodiscard]] static double name(double first, Others... others) noexcept                      \
+    {                                                                                              \
+        return __builtin_elementwise_##name(first, others...);                                     \
+    }
+
+/// @brief Declares @p name for `float` and `double` as one instruction of the device.
 #define SUSHISYCL_INSTRUCTION(name)                                                                \
     template <typename... Others>                                                                  \
     [[nodiscard]] static float name(float first, Others... others) noexcept                        \
@@ -164,11 +179,11 @@ namespace SushiSYCL::TargetNvptx
             SUSHISYCL_INSTRUCTION(copysign)
             SUSHISYCL_INSTRUCTION(fabs)
             SUSHISYCL_INSTRUCTION(floor)
-            SUSHISYCL_INSTRUCTION(fma)
+            SUSHISYCL_ELEMENTWISE_INSTRUCTION(fma)
             SUSHISYCL_INSTRUCTION(fmax)
             SUSHISYCL_INSTRUCTION(fmin)
             SUSHISYCL_INSTRUCTION(rint)
-            SUSHISYCL_INSTRUCTION(sqrt)
+            SUSHISYCL_ELEMENTWISE_INSTRUCTION(sqrt)
             SUSHISYCL_INSTRUCTION(trunc)
 
             /// @brief Returns @p x raised to the power @p exponent.
@@ -201,5 +216,6 @@ namespace SushiSYCL::TargetNvptx
     };
 
 #undef SUSHISYCL_LIBDEVICE_FUNCTION
+#undef SUSHISYCL_ELEMENTWISE_INSTRUCTION
 #undef SUSHISYCL_INSTRUCTION
 } // namespace SushiSYCL::TargetNvptx

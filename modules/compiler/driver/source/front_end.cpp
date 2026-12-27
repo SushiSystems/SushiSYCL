@@ -116,6 +116,9 @@ namespace SushiSYCL::Compiler
         }
         append(line, options.target_arguments);
         line.push_back("-ffp-contract=" + options.contraction);
+        // Calls of the C library's math functions stay calls, and the device library answers them.
+        line.insert(line.end(),
+                    {"-fmath-errno", "-fno-builtin-lround", "-fno-builtin-lroundf"});
         if (!device_headers_.empty())
         {
             line.insert(line.end(), {"-internal-isystem", device_headers_});

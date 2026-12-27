@@ -12,6 +12,7 @@ sushisycl_add_module(
         atomics
         buffers
         device_copyable
+        device_math
         devices
         enqueue_functions
         events

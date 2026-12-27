@@ -14,6 +14,7 @@ from C++17 on and need no vector type; `modules/api/math/` applies them to `vec`
 | `blending_functions.hpp` | `Degrees`, `Radians`, `Mix`, `Step`, `Smoothstep`, `Sign` |
 | `choice_functions.hpp` | `Max`, `Min`, `Clamp`, `Bitselect` |
 | `integer_functions.hpp` | The integer functions, and `IntegerLike` and `ProductOf`, the integers they need |
+| `library_functions.hpp` | The names of `<cmath>`, such as `sin` and `powf`, for the kernels of a GPU |
 
 Each function is a struct without members whose call operator takes `float`, `double` or `Half`, or
 an integer. So it can be handed to a loop over the elements of a vector, and a new function is one
@@ -28,5 +29,15 @@ reads bits or computes with integers alone runs in the compiler too.
 
 `Clamp` of no number returns the lower end. `Rootn` corrects the power it starts from by one step of
 Newton's method, because 1 divided by the degree is rounded and the error grows with the number.
+
+`library_functions.hpp` lets a kernel call the math functions of `<cmath>` for `float` and `double`:
+`std::sin` then returns what `sycl::sin` returns. The device pass keeps each call of such a name
+(`docs/design/COMPILATION/CODE_GENERATION.md`), and the header defines the name over the structs
+above. It holds the functions a GPU has no instruction for and `sqrt` and `fma`, whose calls the pass
+keeps too; `floor`, `fabs`, `fmax` and the like need no definition. On Windows it also defines the
+functions through which Microsoft's headers compute `hypot` and `signbit`. Functions of
+`long double` and the special functions of C++17, such as `std::beta`, are not defined, and a kernel
+that calls one does not compile. `<sycl/sycl.hpp>` includes the header; it is empty outside a device
+pass.
 
 The module depends on `current_target`. The tests are in `tests/device/device_math/`.

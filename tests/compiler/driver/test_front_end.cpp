@@ -108,7 +108,8 @@ TEST(Small_FrontEnd, CompilesTheSourceOfAJobForADevice)
     EXPECT_EQ(FrontEnd("clang++").device_pass(job, options).arguments,
               (std::vector<std::string>{"-cc1", "-fsycl-is-device", "-aux-triple", "x86",
                                         "-aux-target-cpu", "x86-64", "-triple", "nvptx64",
-                                        "-ffp-contract=fast", "-std=c++17", "-S", "-o", "a.ptx",
+                                        "-ffp-contract=fast", "-fmath-errno", "-fno-builtin-lround",
+                                        "-fno-builtin-lroundf", "-std=c++17", "-S", "-o", "a.ptx",
                                         "-x", "c++", "a.cpp"}));
 }
 

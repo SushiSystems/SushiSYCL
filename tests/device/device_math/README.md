@@ -14,3 +14,5 @@
   ends of the larger types.
 - `test_choice_functions.cpp`: `Max`, `Min`, `Clamp` and `Bitselect`.
 - `compile_float_format.cpp`: the masks and exponents of each format.
+- `compile_library_functions.cpp`: the device passes of the three GPU targets find every function of
+  `<cmath>` that `library_functions.hpp` promises, with the standard library of the platform.

@@ -15,3 +15,12 @@ sushisycl_add_module_tests(
         test_integer_functions.cpp
         test_output_functions.cpp
         test_target_functions.cpp)
+
+sushisycl_add_device_checks(sy_device_math_checks
+    TARGETS nvidia_gpu_sm_86 amd_gpu_gfx1036 spir64
+    LINK
+        sushisycl_module_device_math
+        sushisycl_module_target_amdgcn
+        sushisycl_module_target_nvptx
+        sushisycl_module_target_spirv
+    SOURCES compile_library_functions.cpp)

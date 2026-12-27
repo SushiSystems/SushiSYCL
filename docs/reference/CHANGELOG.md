@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-27 — cli: Added `sy build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
+- 2026-12-27 — device_math: Added the math functions of `<cmath>` to kernels on a GPU, for `float` and `double`, where 77 of 116 such calls did not compile for NVIDIA (`library_functions.hpp`, `front_end.cpp`).
 - 2026-12-27 — workflows: Added a CI job that runs `sy conformance` on the host device on Linux and Windows (`ci.yml`).
 - 2026-12-27 — cli: Added `sy conformance`, which runs the buffer and accessor categories of Khronos's SYCL-CTS against an installed tree (`tests/package/conformance/`).
 - 2026-12-27 — memory_spaces: Changed `local_accessor::get_pointer` to return a `local_ptr`, as SYCL 2020 asks, where it returned a plain address (`local_accessor.hpp`).

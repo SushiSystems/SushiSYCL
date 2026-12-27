@@ -84,6 +84,18 @@ them. A medium test compiles a `float` division and finds `div.rn.f32` and no `.
 nvcc's defaults (`test_nvptx_compiler/test_generated_code.cpp`). A user's `-ffast-math` still
 reaches the device through the base line.
 
+**Ruling: a device pass keeps the calls of the C library's math functions (`-fmath-errno`).** Without
+the flag clang turns `std::sin` into LLVM's `llvm.sin`, for which the NVPTX back end has no code:
+of 116 pairs of a `<cmath>` function and a type, 77 did not compile. With it clang assumes that the
+function may set `errno`, so `sin` and `__builtin_sin`, the form GCC's library uses, both stay calls,
+and `device/device_math` defines them (DEVICE_LIBRARY). `floor`, `fabs` and the others that set no
+`errno` stay instructions. `sqrt` and `fma` become calls too, and their definitions one instruction
+again, because the targets write them as `__builtin_elementwise_sqrt` and `_fma`.
+`-fno-math-builtin` was set aside: it leaves `__builtin_sin` an intrinsic, so kernels would compile
+with Microsoft's library and fail with GCC's. `lround` alone needs more, since clang refuses that
+built-in in every SYCL device pass: `-fno-builtin-lround` makes it an ordinary function, and the
+driver's `<cmath>` turns the built-in GCC's library names into it.
+
 **Ruling: the kernel body is inlined into its entry point at every level.** Every shape of a launch
 calls the kernel object through `call_kernel()` (`direct/commands`), in a statement marked
 `[[clang::always_inline]]`, which the clang 23 nightly accepts in both passes, and each function

@@ -113,6 +113,12 @@ nowhere. NVPTX converts with `_Float16`, and clang 23 joins the conversions with
 between them: a sum of two `half` compiles to one `add.rn.f16`. `api/vector_types` specialises
 `std::numeric_limits<sycl::half>`.
 
+**The math of the standard library works in kernels.** SYCL 2020 promises `sycl::sin` in a kernel and
+not `std::sin`, but code that the host and a kernel share calls `std::sin`: sushiengine's headers hold
+about 1,600 such calls, and DPC++ compiles them. `device/device_math` defines the C library's names
+over its own functions, once for all GPU targets, so `std::sin` and `sycl::sin` are one function on
+a device. The functions of `long double` stay undefined, since no GPU has that type.
+
 **`joint_matrix` on the host.** The types and functions compile in the host pass, so a source that
 holds a matrix kernel still builds with `host` among its targets. The host device lists no matrix
 combination, and a matrix operation reached on it stops the program with one line naming the
@@ -259,7 +265,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |
 | `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries |
 | `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std |
-| `device/device_math` | device | The SYCL math functions over one number, and the 16-bit number, over the contract's primitives |
+| `device/device_math` | device | The SYCL math functions over one number, the 16-bit number, and the math names of the C library, over the contract's primitives |
 
 `backend/work_group_runner`, which implements `GroupServices`, belongs to BACKENDS. The SYCL
 types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to API; the
