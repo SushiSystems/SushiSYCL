@@ -113,9 +113,11 @@ intel-llvm, not in the form criterion 6 asks for. Build times are in COMPILATION
 **Where SYCL-CTS stands.** The six categories of criterion 1 ran in Release on Windows on
 2026-12-27, from the suite's sources of 2026-12-10: `buffer`, `accessor_basic`, `accessor_generic`,
 `accessor_placeholder`, `host_accessor` and `local_accessor`. All 2,639 cases pass on the host device
-and on the RTX 3080 Ti. No other category of the suite has run.
+and on the RTX 3080 Ti. No other category of the suite has run. `sy conformance` runs the six, and the
+job `conformance` of `ci.yml` runs them on the host device on `ubuntu-latest` and `windows-latest`,
+which have no GPU.
 
-| Set aside or changed in the copy | Why |
+| Set aside or changed by `tests/package/conformance/` | Why |
 | --- | --- |
 | The categories `accessor_legacy` and `image_accessor` | Targets SYCL 2020 deprecated; images |
 | One check of `buffer` for `target::constant_buffer` | Deprecated |
@@ -142,7 +144,7 @@ Decided under the owner's delegation.
   conformance. The specification's full feature set holds every core feature "with no exceptions",
   and v0.1.0 leaves out images, specialization constants and `sycl::stream`, so it claims none. It
   takes the suite's buffer and accessor tests as the check its consumers cannot give (criterion 1).
-  The suite is fetched by the job that runs it and is no part of the repository.
+  The suite is fetched by the command that runs it; the repository holds only the patch of the changes.
 - **SYCL-Bench** (Lal et al., Euro-Par 2020) and **SYCL-Bench 2020** (Crisci et al., IWOCL 2024)
   give an outside measure of runtime overhead. They are run against both toolchains for the release
   report and gate nothing.

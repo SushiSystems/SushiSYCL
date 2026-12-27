@@ -80,18 +80,35 @@ jobs:
     name: Windows (small, medium, package)
     timeout-minutes: 45
     runs-on: windows-latest
-    env:
-      SY_CXX: clang++
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-sy
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
       - name: sy build --type release
         run: sushisycl build --type release
       - name: sy test --type release --label small
         run: sushisycl test --type release --label small
       - name: sy test --type release --label medium --package
         run: sushisycl test --type release --label medium --package
+
+  # Khronos's conformance suite on the host device; no runner has a GPU.
+  conformance:
+    name: SYCL-CTS (buffers and accessors, ${{ matrix.os }})
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-sy
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        if: runner.os == 'Windows'
+      - name: sy build --type release -D SY_BUILD_TESTS=OFF
+        run: sushisycl build --type release -D SY_BUILD_TESTS=OFF
+      - name: sy conformance
+        run: sushisycl conformance
 
   sanitizers:
     name: ASan and UBSan (small, medium)
@@ -125,7 +142,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [checks, cli, linux, windows, sanitizers, thread-sanitizer]
+    needs: [checks, cli, linux, windows, conformance, sanitizers, thread-sanitizer]
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
