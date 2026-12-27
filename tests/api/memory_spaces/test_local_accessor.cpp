@@ -46,6 +46,8 @@
 using SushiSYCL::Api::LocalMemoryPlan;
 
 static_assert(std::is_trivially_copyable_v<sycl::local_accessor<int, 3>>);
+static_assert(std::is_same_v<decltype(sycl::local_accessor<int>().get_pointer()),
+                             sycl::local_ptr<int>>);
 
 TEST(Small_LocalAccessor, CountsItsElements)
 {
@@ -108,7 +110,7 @@ TEST(Small_LocalAccessor, IsAlignedAndApartFromTheOthers)
             SushiSYCL::barrier(SushiSYCL::WorkGroup());
             const double got = number;
             const bool is_aligned =
-                reinterpret_cast<std::uintptr_t>(number.get_pointer()) % alignof(double) == 0;
+                reinterpret_cast<std::uintptr_t>(number.get_pointer().get()) % alignof(double) == 0;
             return is_aligned && letters[2] == 'x' && got == 2.5 && block[{1, 2, 3}] == 9 ? 1 : 0;
         },
         group.size());
@@ -130,7 +132,8 @@ TEST(Small_LocalAccessor, ReachesOneElementInEveryWay)
             const auto pointer = block.get_multi_ptr<sycl::access::decorated::no>();
             const auto expected = static_cast<int>(other);
             return block[sycl::id<3>(other / 12, other / 4 % 3, other % 4)] == expected &&
-                           pointer[static_cast<std::ptrdiff_t>(other)] == expected
+                           pointer[static_cast<std::ptrdiff_t>(other)] == expected &&
+                           block.get_pointer() == pointer.get()
                        ? 1
                        : 0;
         },

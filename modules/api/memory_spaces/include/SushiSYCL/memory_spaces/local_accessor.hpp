@@ -161,14 +161,14 @@ namespace sycl
                 template <int Count = Dimensions, std::enable_if_t<Count == 0, int> = 0>
                 operator Element&() const noexcept
                 {
-                    return *get_pointer();
+                    return *data();
                 }
 
                 /// @brief Writes @p value to the one element.
                 template <int Count = Dimensions, std::enable_if_t<Count == 0, int> = 0>
                 const local_accessor& operator=(const Element& value) const
                 {
-                    *get_pointer() = value;
+                    *data() = value;
                     return *this;
                 }
 
@@ -177,7 +177,7 @@ namespace sycl
                 [[nodiscard]] Element& operator[](id<K_STORED_DIMENSIONS> index) const noexcept
                 {
                     static_assert(Dimensions > 0, "An accessor without dimensions has no index.");
-                    return get_pointer()[SushiSYCL::Api::linear_index(index, extent_)];
+                    return data()[SushiSYCL::Api::linear_index(index, extent_)];
                 }
 
                 /// @brief Returns what remains once the slowest dimension has the index @p index.
@@ -190,35 +190,33 @@ namespace sycl
                     {
                         counts[dimension] = extent_[dimension];
                     }
-                    return SushiSYCL::Api::ElementSlice<Element, Count>(get_pointer(),
+                    return SushiSYCL::Api::ElementSlice<Element, Count>(data(),
                                                                         counts)[index];
                 }
 
-                /// @brief Returns the address of the first element.
-                [[nodiscard]] Element* get_pointer() const noexcept
+                /// @brief Returns a pointer to the first element.
+                [[nodiscard]] local_ptr<Element> get_pointer() const noexcept
                 {
-                    return reinterpret_cast<Element*>(
-                        static_cast<std::byte*>(SushiSYCL::CurrentTarget::dynamic_local_base()) +
-                        offset_);
+                    return local_ptr<Element>(data());
                 }
 
                 /// @brief Returns a pointer to the first element.
                 template <access::decorated IsDecorated>
                 [[nodiscard]] accessor_ptr<IsDecorated> get_multi_ptr() const noexcept
                 {
-                    return accessor_ptr<IsDecorated>(get_pointer());
+                    return accessor_ptr<IsDecorated>(data());
                 }
 
                 /// @brief Returns the address of the first element.
                 [[nodiscard]] iterator begin() const noexcept
                 {
-                    return get_pointer();
+                    return data();
                 }
 
                 /// @brief Returns the address behind the last element.
                 [[nodiscard]] iterator end() const noexcept
                 {
-                    return get_pointer() + size();
+                    return data() + size();
                 }
 
                 /// @brief Returns the address of the first element.
@@ -273,6 +271,14 @@ namespace sycl
                 template <typename, int>
                 friend class local_accessor;
                 friend struct std::hash<local_accessor>;
+
+                /// @brief Returns the address of the first element.
+                [[nodiscard]] Element* data() const noexcept
+                {
+                    return reinterpret_cast<Element*>(
+                        static_cast<std::byte*>(SushiSYCL::CurrentTarget::dynamic_local_base()) +
+                        offset_);
+                }
 
                 Extent extent_;
                 std::size_t offset_ = 0;
