@@ -138,6 +138,17 @@ def test_test_refuses_zero_jobs(project):
     assert project.commands == []
 
 
+def test_conformance_passes_the_type_and_the_defines(project):
+    project.configure_tree("Debug")
+    (project.tree_of("Debug") / "conformance" / "Testing").mkdir(parents=True)
+
+    _invoke(project, "conformance", "--type", "debug", "-D", "SY_GPU_TARGETS=spir64")
+
+    configure = next(command for command in project.commands if "-S" in command)
+    assert "-DCMAKE_BUILD_TYPE=Debug" in configure
+    assert "-DSY_GPU_TARGETS=spir64" in configure
+
+
 def test_check_passes_report_and_rule(project):
     workspace = dataclasses.replace(
         project.workspace, checkers=lambda: ("sushicore.tools.logs.check_logging",),

@@ -43,6 +43,8 @@ function(sushisycl_find_sushicore_modules)
     set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${folder}" PARENT_SCOPE)
 endfunction()
 
+include("${CMAKE_CURRENT_LIST_DIR}/SushiSYCLGpuBackends.cmake")
+
 # Suite.Case names of the intermittent tests, each with its backlog entry.
 set(SY_QUARANTINED_TESTS "")
 
@@ -191,23 +193,6 @@ function(sushisycl_register_sized_tests program module)
     foreach(group IN LISTS groups)
         sushisycl_register_size_shards(${program} ${module} "${group}" ${ARGN})
     endforeach()
-endfunction()
-
-# Sets <out_vendor> and <out_backend> to the vendor of the GPU target <target> and to the backend
-# that runs its images.
-function(sushisycl_backend_of_target target out_vendor out_backend)
-    foreach(row IN ITEMS "nvidia_gpu_|nvidia|cuda" "amd_gpu_|amd|hip" "spir64|intel|level_zero")
-        string(REPLACE "|" ";" parts "${row}")
-        list(GET parts 0 prefix)
-        if(target MATCHES "^${prefix}")
-            list(GET parts 1 vendor)
-            list(GET parts 2 backend)
-            set(${out_vendor} ${vendor} PARENT_SCOPE)
-            set(${out_backend} ${backend} PARENT_SCOPE)
-            return()
-        endif()
-    endforeach()
-    message(FATAL_ERROR "SY_GPU_TARGETS: no backend runs the target '${target}'.")
 endfunction()
 
 # Registers the cases of <suites> once more for each vendor of SY_GPU_TARGETS, on its GPU: with the

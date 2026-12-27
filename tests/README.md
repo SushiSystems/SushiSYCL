@@ -100,4 +100,5 @@ a case in a shard. `GTEST_SHUFFLE` and `GTEST_RANDOM_SEED` of the calling enviro
 shard.
 
 `sy test --label small` runs one size; `sy test --package` also builds `tests/package/`, an
-out-of-tree consumer of the installed package.
+out-of-tree consumer of the installed package. `sy conformance` runs categories of Khronos's SYCL-CTS,
+which `tests/package/conformance/` fetches and describes.

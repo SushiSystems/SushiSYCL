@@ -1,0 +1,262 @@
+diff --git a/cmake/AddSYCLExecutable.cmake b/cmake/AddSYCLExecutable.cmake
+index 513b946..bf156cb 100644
+--- a/cmake/AddSYCLExecutable.cmake
++++ b/cmake/AddSYCLExecutable.cmake
+@@ -1,4 +1,4 @@
+-set (KNOWN_SYCL_IMPLEMENTATIONS "DPCPP;AdaptiveCpp;SimSYCL;ProtoSYCL")
++set (KNOWN_SYCL_IMPLEMENTATIONS "DPCPP;AdaptiveCpp;SimSYCL;ProtoSYCL;SushiSYCL")
+ if ("${SYCL_IMPLEMENTATION}" STREQUAL "" OR NOT ${SYCL_IMPLEMENTATION} IN_LIST KNOWN_SYCL_IMPLEMENTATIONS)
+     message(FATAL_ERROR
+         "The SYCL CTS requires specifying a SYCL implementation with "
+diff --git a/tests/accessor_basic/accessor_common.h b/tests/accessor_basic/accessor_common.h
+index bf3f10e..914344e 100644
+--- a/tests/accessor_basic/accessor_common.h
++++ b/tests/accessor_basic/accessor_common.h
+@@ -589,7 +589,7 @@ void check_zero_length_buffer_constructor(GetAccFunctorT get_accessor_functor) {
+           } else if constexpr (Target == sycl::target::device) {
+ // FIXME: re-enable when parallel_for_work_group is implemented in adaptivecpp
+ #if !SYCL_CTS_COMPILING_WITH_ADAPTIVECPP
+-            cgh.parallel_for_work_group(sycl::range(1), [=](sycl::group<1>) {
++            cgh.parallel_for(sycl::nd_range<1>(1, 1), [=](sycl::nd_item<1>) {
+               check_empty_accessor_constructor_post_conditions(
+                   acc, res_acc, check_iterator_methods);
+             });
+@@ -711,7 +711,7 @@ void check_zero_dim_constructor(GetAccFunctorT get_accessor_functor,
+           } else if constexpr (Target == sycl::target::device) {
+ // FIXME: re-enable when parallel_for_work_group is implemented in adaptivecpp
+ #if !SYCL_CTS_COMPILING_WITH_ADAPTIVECPP
+-            cgh.parallel_for_work_group(r, [=](sycl::group<1>) {
++            cgh.parallel_for(sycl::nd_range<1>(1, 1), [=](sycl::nd_item<1>) {
+               auto&& acc_instance =
+                   (detail::invoke_helper{modify_accessor} = ... = acc);
+               read_write_zero_dim_acc<DataT, AccessMode>(acc_instance, res_acc);
+@@ -834,8 +834,7 @@ void check_common_constructor(GetAccFunctorT get_accessor_functor,
+           } else if constexpr (Target == sycl::target::device) {
+ // FIXME: re-enable when parallel_for_work_group is implemented in adaptivecpp
+ #if !SYCL_CTS_COMPILING_WITH_ADAPTIVECPP
+-            cgh.parallel_for_work_group(
+-                sycl::range(1), [=](sycl::group<1>) {
++            cgh.parallel_for(sycl::nd_range<1>(1, 1), [=](sycl::nd_item<1>) {
+                   auto&& acc_instance =
+                       (detail::invoke_helper{modify_accessor} = ... = acc);
+                   if constexpr (0 != Dimension) {
+@@ -951,7 +950,7 @@ void check_no_init_prop(GetAccFunctorT get_accessor_functor) {
+           } else if (Target == sycl::target::device) {
+ // FIXME: re-enable when parallel_for_work_group is implemented in adaptivecpp
+ #if !SYCL_CTS_COMPILING_WITH_ADAPTIVECPP
+-            cgh.parallel_for_work_group(sycl::range(1), [=](sycl::group<1>) {
++            cgh.parallel_for(sycl::nd_range<1>(1, 1), [=](sycl::nd_item<1>) {
+               write_read_acc<DataT, Dimension, AccessMode>(acc, res_acc);
+             });
+ #endif  // !SYCL_CTS_COMPILING_WITH_ADAPTIVECPP
+diff --git a/tests/accessor_basic/accessor_iterator_requirement.cpp b/tests/accessor_basic/accessor_iterator_requirement.cpp
+index 9ba7f91..8c79301 100644
+--- a/tests/accessor_basic/accessor_iterator_requirement.cpp
++++ b/tests/accessor_basic/accessor_iterator_requirement.cpp
+@@ -81,7 +81,7 @@ inline auto fill_errors(std::tuple<ConstructAcc, GetIterator> ftuple) {
+       auto dummy_acc = std::get<0>(ftuple)(cgh, dummy_buf);
+       // obtain a unique kernel name using the accessor and iterator type
+       using kname = kernel_fill_errors<
+-          AccT, std::invoke_result_t<GetIterator, decltype(dummy_acc)&>>;
++          decltype(dummy_acc), std::invoke_result_t<GetIterator, decltype(dummy_acc)&>>;
+       if constexpr (std::is_same_v<decltype(dummy_acc), AccT>) {
+         cgh.single_task<kname>([=] { action(dummy_acc, res_acc, ftuple); });
+       } else if constexpr (std::is_same_v<decltype(dummy_acc), LocAccT>) {
+diff --git a/tests/accessor_generic/generic_accessor_api_common.h b/tests/accessor_generic/generic_accessor_api_common.h
+index 01882b2..31b3e71 100644
+--- a/tests/accessor_generic/generic_accessor_api_common.h
++++ b/tests/accessor_generic/generic_accessor_api_common.h
+@@ -63,7 +63,7 @@ inline constexpr sycl::target accessor_target_v<sycl::local_accessor<T, Dims>> =
+ template <typename T, int Dims, sycl::access_mode Mode>
+ inline constexpr sycl::target
+     accessor_target_v<sycl::host_accessor<T, Dims, Mode>> =
+-        sycl::target::host_buffer;
++        sycl::target::host_task;
+ 
+ template <typename T, typename AccT>
+ void test_accessor_ptr_host(AccT &accessor, T expected_data) {
+diff --git a/tests/accessor_generic/generic_accessor_semantics.cpp b/tests/accessor_generic/generic_accessor_semantics.cpp
+index 9b8bc42..a72f36f 100644
+--- a/tests/accessor_generic/generic_accessor_semantics.cpp
++++ b/tests/accessor_generic/generic_accessor_semantics.cpp
+@@ -93,7 +93,7 @@ DISABLED_FOR_TEST_CASE(AdaptiveCpp)
+       sycl::buffer<int> buffer_result{&result, sycl::range<1>{1}};
+       queue
+           .submit([&](sycl::handler& cgh) {
+-            auto acc_result = buffer_result.get_access(cgh);
++            auto acc_result = buffer_result.get_access<sycl::access_mode::read_write, sycl::target::host_task>(cgh);
+             sycl::accessor<int, 1, sycl::access_mode::read_write,
+                            sycl::target::host_task>
+                 t0{buffer, cgh};
+@@ -116,7 +116,7 @@ DISABLED_FOR_TEST_CASE(AdaptiveCpp)
+       sycl::buffer<int> buffer_result{&result, sycl::range<1>{1}};
+       queue
+           .submit([&](sycl::handler& cgh) {
+-            auto acc_result = buffer_result.get_access(cgh);
++            auto acc_result = buffer_result.get_access<sycl::access_mode::read_write, sycl::target::host_task>(cgh);
+             sycl::accessor<int, 1, sycl::access_mode::read_write,
+                            sycl::target::host_task>
+                 t0{buffer, cgh};
+@@ -139,7 +139,7 @@ DISABLED_FOR_TEST_CASE(AdaptiveCpp)
+       sycl::buffer<int> buffer_result{&result, sycl::range<1>{1}};
+       queue
+           .submit([&](sycl::handler& cgh) {
+-            auto acc_result = buffer_result.get_access(cgh);
++            auto acc_result = buffer_result.get_access<sycl::access_mode::read_write, sycl::target::host_task>(cgh);
+             sycl::accessor<int, 1, sycl::access_mode::read_write,
+                            sycl::target::host_task>
+                 t0{buffer, cgh};
+diff --git a/tests/buffer/buffer_api_common.h b/tests/buffer/buffer_api_common.h
+index 6ca8c69..9b45812 100644
+--- a/tests/buffer/buffer_api_common.h
++++ b/tests/buffer/buffer_api_common.h
+@@ -324,6 +324,7 @@ void test_buffer(util::logger& log, sycl::range<dims>& r, sycl::id<dims>& i) {
+     });
+ 
+     /* check the buffer returns the correct type of accessor */
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+     q.submit([&](sycl::handler& cgh) {
+       using kname = kernel_buffer_accessor_type<T, size, dims, alloc,
+                                                 sycl::access_mode::read,
+@@ -336,6 +337,7 @@ void test_buffer(util::logger& log, sycl::range<dims>& r, sycl::id<dims>& i) {
+           "sycl::buffer::get_access<read, constant_buffer>(handler&)");
+       cgh.single_task<kname>(empty_kernel());
+     });
++#endif
+ 
+     /* check the buffer returns the correct type of accessor */
+ #if SYCL_CTS_ENABLE_DEPRECATED_FEATURES_TESTS
+diff --git a/tests/buffer/buffer_destructors.cpp b/tests/buffer/buffer_destructors.cpp
+index 46b3ace..e6e6eb1 100644
+--- a/tests/buffer/buffer_destructors.cpp
++++ b/tests/buffer/buffer_destructors.cpp
+@@ -25,8 +25,7 @@ class buffer_dtors {
+ 
+     {
+       sycl::buffer<T, dims> buf(data.get(), r);
+-      sycl::accessor<T, dims, sycl::access_mode::read_write,
+-                         sycl::target::host_buffer>
++      sycl::host_accessor<T, dims, sycl::access_mode::read_write>
+           acc(buf);
+       for (int i = 0; i < size; ++i) acc[i] = static_cast<T>(i);
+     }
+diff --git a/tests/common/common.h b/tests/common/common.h
+index f58c3db..902a1e2 100644
+--- a/tests/common/common.h
++++ b/tests/common/common.h
+@@ -283,7 +283,11 @@ inline bool is_compiler_available(
+     const std::vector<sycl::device>& deviceList) {
+   bool compiler_available = true;
+   for (const auto& device : deviceList) {
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+     if (!device.get_info<sycl::info::device::is_compiler_available>()) {
++#else
++    if (!device.has(sycl::aspect::online_compiler)) {
++#endif
+       compiler_available = false;
+       break;
+     }
+@@ -298,7 +302,11 @@ inline bool is_linker_available(
+     const std::vector<sycl::device>& deviceList) {
+   bool linker_available = true;
+   for (const auto& device : deviceList) {
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+     if (!device.get_info<sycl::info::device::is_linker_available>()) {
++#else
++    if (!device.has(sycl::aspect::online_linker)) {
++#endif
+       linker_available = false;
+       break;
+     }
+diff --git a/tests/common/disabled_for_test_case.h b/tests/common/disabled_for_test_case.h
+index 73090cc..ca71b26 100644
+--- a/tests/common/disabled_for_test_case.h
++++ b/tests/common/disabled_for_test_case.h
+@@ -57,6 +57,8 @@
+ #define INTERNAL_CTS_SYCL_IMPL_SimSYCL ()
+ #elif SYCL_CTS_COMPILING_WITH_PROTOSYCL
+ #define INTERNAL_CTS_SYCL_IMPL_ProtoSYCL ()
++#elif SYCL_CTS_COMPILING_WITH_SUSHISYCL
++#define INTERNAL_CTS_SYCL_IMPL_SushiSYCL ()
+ #else
+ #error Unknown SYCL implementation
+ #endif
+diff --git a/tests/common/get_cts_string.h b/tests/common/get_cts_string.h
+index 8a46333..a1a3503 100644
+--- a/tests/common/get_cts_string.h
++++ b/tests/common/get_cts_string.h
+@@ -131,6 +131,7 @@ constexpr std::string_view for_mode() {
+  */
+ template <sycl::access::target Target>
+ constexpr std::string_view for_target() {
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+   if constexpr (Target == sycl::access::target::constant_buffer) {
+     return "constant_buffer";
+   } else if constexpr (Target == sycl::access::target::device) {
+@@ -150,6 +151,13 @@ constexpr std::string_view for_target() {
+   } else {
+     static_assert(Target != Target, "Unknown sycl::access::target type");
+   }
++#else
++  if constexpr (Target == sycl::target::device) {
++    return "device";
++  } else {
++    return "host_task";
++  }
++#endif
+ }
+ 
+ /** @brief Return string's description depending on the type of isPlaceHolder
+diff --git a/util/device_manager.cpp b/util/device_manager.cpp
+index ce6a796..aa9bac1 100644
+--- a/util/device_manager.cpp
++++ b/util/device_manager.cpp
+@@ -20,8 +20,10 @@ namespace util {
+ static std::string get_device_type_str(const sycl::device& d) {
+   const auto deviceType = d.get_info<sycl::info::device::device_type>();
+   switch (deviceType) {
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+     case sycl::info::device_type::host:
+       return "host";
++#endif
+     case sycl::info::device_type::cpu:
+       return "cpu";
+     case sycl::info::device_type::gpu:
+@@ -75,9 +77,11 @@ void device_manager::dump_info(const std::string& infoDumpFile) {
+   auto deviceVersionStr = chosenDevice.get_info<sycl::info::device::version>();
+   std::string deviceTypeStr;
+   switch (deviceType) {
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+     case sycl::info::device_type::host:
+       deviceTypeStr = "device_type::host";
+       break;
++#endif
+     case sycl::info::device_type::cpu:
+       deviceTypeStr = "device_type::cpu";
+       break;
+diff --git a/util/sycl_enums.h b/util/sycl_enums.h
+index 800f972..4c40967 100644
+--- a/util/sycl_enums.h
++++ b/util/sycl_enums.h
+@@ -44,6 +44,7 @@ CATCH_REGISTER_ENUM(sycl::memory_order, sycl::memory_order::relaxed,
+                     sycl::memory_order::acq_rel, sycl::memory_order::seq_cst,
+                     sycl::memory_order::acquire, sycl::memory_order::release)
+ 
++#if !SYCL_CTS_COMPILING_WITH_SUSHISYCL
+ CATCH_REGISTER_ENUM(sycl::target, sycl::target::device,
+                     sycl::target::constant_buffer, sycl::target::local,
+                     sycl::target::host_buffer, sycl::target::host_task)
+@@ -53,6 +54,13 @@ CATCH_REGISTER_ENUM(sycl::access_mode, sycl::access_mode::read,
+                     sycl::access_mode::discard_write,
+                     sycl::access_mode::discard_read_write,
+                     sycl::access_mode::atomic)
++#else
++CATCH_REGISTER_ENUM(sycl::target, sycl::target::device,
++                    sycl::target::host_task)
++
++CATCH_REGISTER_ENUM(sycl::access_mode, sycl::access_mode::read,
++                    sycl::access_mode::write, sycl::access_mode::read_write)
++#endif
+ 
+ CATCH_REGISTER_ENUM(sycl::aspect, sycl::aspect::cpu, sycl::aspect::gpu,
+                     sycl::aspect::accelerator, sycl::aspect::custom,

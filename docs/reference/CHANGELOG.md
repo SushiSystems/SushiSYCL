@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-27 — cli: Added `sy conformance`, which runs the buffer and accessor categories of Khronos's SYCL-CTS against an installed tree (`tests/package/conformance/`).
 - 2026-12-27 — memory_spaces: Changed `local_accessor::get_pointer` to return a `local_ptr`, as SYCL 2020 asks, where it returned a plain address (`local_accessor.hpp`).
 - 2026-12-27 — buffers: Added `property::buffer::use_mutex`; the library holds the mutex while it uses the data, and the program sees and changes it in between (`mutex_keeper.hpp`).
 - 2026-12-27 — accessors: Fixed `get_offset` of an accessor of several dimensions without elements dividing by zero (`accessed_elements.hpp`).

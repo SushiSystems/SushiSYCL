@@ -11,6 +11,9 @@ ported from third-party code, and the library links the C++ standard library, Th
 | Component | Where | Source | Version | Licence |
 | --- | --- | --- | --- | --- |
 | GoogleTest | Tests only, never shipped; `cmake/SushiSYCLTests.cmake` takes the vcpkg port `gtest` or the distribution's `libgtest-dev`, else fetches the release | https://github.com/google/googletest | The installed one is not pinned here, vcpkg port 1.17.0 was read; fetched: v1.14.0, archive SHA-256 `8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7` | BSD-3-Clause |
+| SYCL-CTS | Tests only, never shipped; `tests/package/conformance/CMakeLists.txt` fetches it for `sy conformance` and applies `sycl_cts.patch` | https://github.com/KhronosGroup/SYCL-CTS | Commit `bf70e65a62460e945390eeb25c5a267425476831` | Apache License 2.0 |
+| Catch2 | Submodule `vendor/Catch2` of SYCL-CTS, fetched with it | https://github.com/catchorg/Catch2 | The commit SYCL-CTS pins | BSL-1.0 |
+| OpenCL-Headers | Submodule `vendor/OpenCL-Headers` of SYCL-CTS, fetched with it | https://github.com/KhronosGroup/OpenCL-Headers | The commit SYCL-CTS pins | Apache License 2.0 |
 | SushiLog | Linked by `modules/foundation/logging`; `sy` builds or reuses its package as `cli/sushistack.deps.toml` pins it | https://github.com/SushiSystems/SushiLog | v0.5.3 | Apache License 2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | sushicore | `sy` command line; `cli/pyproject.toml` | https://github.com/SushiSystems/SushiCore | `>=0.31.0` | Apache License 2.0 |
 | typer | `sy` command line; `cli/pyproject.toml` | https://pypi.org/project/typer/ | `>=0.12` | MIT |

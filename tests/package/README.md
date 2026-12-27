@@ -26,6 +26,9 @@ project refuses a compile line that holds the word itself.
 
 The programs with a kernel are left out when the tree was built without `SY_FRONT_END`.
 
+`conformance/` is a second consumer, of its own command `sy conformance`: the categories of SYCL-CTS
+SushiSYCL answers to. Its README describes it.
+
 `sy test --package` installs the build tree under `build/default-<type>/package-prefix/`, builds this project
 in `build/default-<type>/package/` against it and runs the programs as tests. On Windows the
 installed `bin` folder is on their `PATH`, where a program there looks for its libraries.

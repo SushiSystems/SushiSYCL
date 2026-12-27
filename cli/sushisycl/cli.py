@@ -35,6 +35,7 @@ from .services import build as build_service
 from .services import build_trees as build_trees_service
 from .services import check as check_service
 from .services import clean_target as clean_target_service
+from .services import conformance as conformance_service
 from .services import run as run_service
 from .services import testing as testing_service
 from .services.build_type import BuildType
@@ -49,6 +50,9 @@ K_TYPE_HELP = ("Build type: debug | release | relwithdebinfo. Defaults to debug.
                "Each type has its own tree.")
 K_BENCH_TYPE_HELP = ("Build type of the programs: debug | release | relwithdebinfo. "
                      "Defaults to release, the type that ships.")
+
+K_CONFORMANCE_TYPE_HELP = ("Build type of the tree to test: debug | release | relwithdebinfo. "
+                           "Defaults to release.")
 
 _help_group = help_group(console.current)
 
@@ -172,6 +176,29 @@ def bench(
     with sy build --benchmarks --type release first; bench runs the release ones.
     """
     raise typer.Exit(bench_service.bench(type, scenario, list(ctx.args), workspace=ctx.obj))
+
+
+@app.command(
+    "conformance",
+    rich_help_panel=K_PANEL,
+    epilog="sy build --type release\n"
+           "sy conformance  # On the host device\n"
+           "sy conformance -D SY_GPU_TARGETS=nvidia_gpu_sm_86  # Also on that GPU",
+)
+def conformance(
+    ctx: typer.Context,
+    type: Optional[BuildType] = _type_option(K_CONFORMANCE_TYPE_HELP),
+    define: Optional[list[str]] = typer.Option(
+        None, "--define", "-D", metavar="VAR=VALUE",
+        help="Pass a CMake cache variable to tests/package/conformance, such as SY_GPU_TARGETS. "
+             "Repeatable."),
+) -> None:
+    """Run the buffer and accessor categories of Khronos's SYCL-CTS against a built tree.
+
+    The first run fetches the suite at the commit tests/package/conformance pins. Each category prints the
+    device it ran on and the cases it passed.
+    """
+    raise typer.Exit(conformance_service.conformance(type, define or (), workspace=ctx.obj))
 
 
 register_clean_command(

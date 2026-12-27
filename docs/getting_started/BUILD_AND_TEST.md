@@ -76,6 +76,19 @@ shards.
 `--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
 and runs its programs, each compiled once as C++17 and once as C++26.
 
+## sy conformance
+
+Runs the buffer and accessor categories of Khronos's SYCL-CTS against the release tree, which
+`sy build --type release` builds first. The first run fetches the suite from GitHub.
+
+```bash
+sy conformance                                      # on the host device
+sy conformance -D SY_GPU_TARGETS=nvidia_gpu_sm_86   # also on that GPU
+```
+
+Each category prints the device it ran on and the cases it passed. `tests/package/conformance/README.md`
+describes the project and what is changed in the suite.
+
 ## sy run
 
 Runs a program the tree already holds. It does not build first; without the tree it names

@@ -76,6 +76,8 @@ composes it. A compiler in `/usr/bin` or `/bin`, and one named without a path, a
 | --- | --- |
 | `build.py`, `cmake_steps.py` | `sy build`: when a tree needs a configure, the arguments of this machine, the two cmake steps |
 | `testing.py`, `package_check.py` | `sy test`, and the consumer of `sy test --package` |
+| `conformance.py`, `conformance_report.py` | `sy conformance`, and the reader of what the suite's programs reported |
+| `installed_consumer.py` | The install of a tree and the build of a project of `tests/` against it |
 | `bench.py`, `run.py`, `check.py` | `sy bench`, `sy run` and `sy check` |
 | `checkers.py`, `clean_target.py` | The shared checkers and their rules; what `sy clean` acts on |
 | `build_type.py`, `sanitizer.py`, `build_trees.py`, `tree_switches.py` | The types, the sanitizers, the tree of each pair, the switches of its contents |
@@ -90,7 +92,9 @@ gate of sushicore (`build_admission`) with the compiler cache. The compile takes
 the build.
 
 `sy test` leaves the quarantined tests out. `sy test --package` installs the tree, builds
-`tests/package/` against the install and runs its test. `sy build --benchmarks` turns on
+`tests/package/` against the install and runs its test. `sy conformance` does the same with
+`tests/package/conformance/`, the categories of SYCL-CTS, from the release tree, which it does not build; it
+fails when a program names no device or prints no summary. `sy build --benchmarks` turns on
 `SY_BUILD_BENCHMARKS`, and `sy bench` runs every `sy_bench_*` program in
 `build/default-release/benchmarks/Release/` in name order; `sy bench <name> -- <options>` runs the
 one of `applications/benchmarks/<name>/`, which stands at the top of the tree beside the runtime
