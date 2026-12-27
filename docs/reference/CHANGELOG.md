@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.30.0, whose commands know what a build is for (`cli/pyproject.toml`).
 - 2026-12-26 — driver: Fixed kernels keeping copied structs and their captures in private memory; every kernel of sushiblas's `trsv.cpp` holds its values in registers (`nvptx_compiler.cpp`, `amdgcn_compiler.cpp`, `spirv_compiler.cpp`).
 - 2026-12-26 — cuda: Fixed `info::device::local_mem_size` telling 48 KB on every NVIDIA GPU; it tells the most a group may have, 99 KB on SM 8.6, and every kernel is allowed that much (`modules/backend/cuda/`).
