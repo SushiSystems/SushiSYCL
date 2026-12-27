@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <type_traits>
 #include <vector>
 
@@ -56,6 +57,36 @@ TEST(Small_LocalAccessor, CountsItsElements)
     EXPECT_FALSE(numbers.empty());
     EXPECT_TRUE((sycl::local_accessor<int, 2>().empty()));
     EXPECT_EQ(group.size(), 12 * sizeof(int));
+}
+
+TEST(Small_LocalAccessor, HasTheHashOfItsCopies)
+{
+    using Numbers = sycl::local_accessor<int>;
+    LocalMemoryPlan group;
+    const Numbers first(3, group);
+    const Numbers second(3, group);
+    const Numbers copy = first;
+    EXPECT_EQ(std::hash<Numbers>()(copy), std::hash<Numbers>()(first));
+    EXPECT_NE(std::hash<Numbers>()(second), std::hash<Numbers>()(first));
+}
+
+TEST(Small_LocalAccessor, ConvertsToOneThatReadsTheSameElements)
+{
+    static_assert(
+        !std::is_convertible_v<sycl::local_accessor<const int>, sycl::local_accessor<int>>);
+    LocalMemoryPlan group;
+    const sycl::local_accessor<char> letters(3, group);
+    const sycl::local_accessor<int> numbers(2, group);
+    const auto answers = results_of_items(
+        1,
+        [&](sycl::nd_item<1>)
+        {
+            numbers[1] = 7;
+            const sycl::local_accessor<const int> read = numbers;
+            return read.size() == 2 && read.begin() == numbers.cbegin() && read[1] == 7 ? 1 : 0;
+        },
+        group.size());
+    EXPECT_EQ(std::ranges::count(answers, 1), 1);
 }
 
 TEST(Small_LocalAccessor, IsAlignedAndApartFromTheOthers)

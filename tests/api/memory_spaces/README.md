@@ -1,7 +1,7 @@
 # tests/api/memory_spaces
 
 - `test_local_accessor.cpp`: accessors of 0 to 3 dimensions share the memory of a group and do not
-  overlap.
+  overlap, and one converts to an accessor that only reads.
 - `test_group_local_memory.cpp`: a group shares an object, with and without arguments.
 - `compile_multi_ptr.cpp`: conversions between memories and the operators of a pointer.
 - `compile_multi_ptr_declaration.cpp`: a pointer that names no decoration is a `legacy` one.

@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <type_traits>
 #include <utility>
@@ -107,6 +108,16 @@ namespace sycl
                       offset_(group.reserve(extent.size() * sizeof(Element), alignof(Element)))
                 {
                     static_assert(Dimensions > 0, "An accessor without dimensions has no extent.");
+                }
+
+                /// @brief Stands for the memory of @p other and only reads it.
+                template <typename Other,
+                          std::enable_if_t<std::is_same_v<const Other, Element> &&
+                                               !std::is_same_v<Other, Element>,
+                                           int> = 0>
+                local_accessor(const local_accessor<Other, Dimensions>& other) noexcept
+                    : extent_(other.extent_), offset_(other.offset_)
+                {
                 }
 
                 /// @brief Exchanges what this and @p other stand for.
@@ -259,8 +270,23 @@ namespace sycl
                 }
 
             private:
+                template <typename, int>
+                friend class local_accessor;
+                friend struct std::hash<local_accessor>;
+
                 Extent extent_;
                 std::size_t offset_ = 0;
         };
     } // namespace sushisycl_v0
 } // namespace sycl
+
+/// @brief Hashes a local accessor, so that copies of it have the same hash.
+template <typename Element, int Dimensions>
+struct std::hash<sycl::local_accessor<Element, Dimensions>>
+{
+        std::size_t
+        operator()(const sycl::local_accessor<Element, Dimensions>& accessor) const noexcept
+        {
+            return std::hash<std::size_t>()(accessor.offset_);
+        }
+};

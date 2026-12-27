@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-27 — accessors: Fixed `get_offset` of an accessor of several dimensions without elements dividing by zero (`accessed_elements.hpp`).
+- 2026-12-27 — memory_spaces: Added the conversion of a `local_accessor` to one that only reads, and its `std::hash`, as SYCL 2020 asks (`local_accessor.hpp`).
 - 2026-12-27 — accessors: Added `has_property` and `get_property` to `accessor` and `host_accessor`, as SYCL 2020 asks (`accessor_properties.hpp`).
 - 2026-12-27 — buffers: Fixed `set_final_data` refusing a `std::shared_ptr`, which SYCL-CTS hands it (`buffer.hpp`).
 - 2026-12-27 — gpu_builtins: Fixed kernels that call `std::array::fill` failing in `ptxas` with Visual C++'s library, for want of a `memcmp` (`memory_comparison.hpp`).
