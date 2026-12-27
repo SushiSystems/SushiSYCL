@@ -109,6 +109,21 @@ sushiblas's Release tree builds too, and six of its benchmark programs ran besid
 of intel-llvm. The whole suites with the release 7.2.1 of the compiler, sushiai's vision tests, the
 large tests and Linux have not run. Build times are in COMPILATION, page COMPILE_SPEED.
 
+**Where SYCL-CTS stands.** The six categories of criterion 1 ran in Release on Windows on
+2026-12-27, from the suite's sources of 2026-12-10: `buffer`, `accessor_basic`, `accessor_generic`,
+`accessor_placeholder`, `host_accessor` and `local_accessor`. All 2,639 cases pass on the host device
+and on the RTX 3080 Ti. No other category of the suite has run.
+
+| Set aside or changed in the copy | Why |
+| --- | --- |
+| The categories `accessor_legacy` and `image_accessor` | Targets SYCL 2020 deprecated; images |
+| One check of `buffer` for `target::constant_buffer` | Deprecated |
+| `target::host_buffer` in two sources, now `host_accessor` and `target::host_task` | Deprecated |
+| Four uses of `parallel_for_work_group`, now an `nd_range` of one group | Hierarchical kernels are left out |
+| The names of deprecated targets, modes and device types in the suite's own output | Not declared |
+| Three host tasks of `accessor_generic` that write through an accessor for the device | A fault of the suite: a GPU's memory is no address for the host |
+| A kernel name in `accessor_iterator_requirement.cpp` | A fault of the suite: two kernels had one name |
+
 **The consumers' SushiSYCL jobs are to run on the runners their CI already uses,** GitHub's
 `windows-latest` and `ubuntu-latest`. No consumer has such a job yet. Each one is to compile for
 `nvidia_gpu_sm_86` and `host`, fetch the NVIDIA tools when the consumer's CLI provisions the
