@@ -32,6 +32,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
 
 #include "../../generated_code.hpp"
@@ -71,6 +72,18 @@ TEST_F(Medium_NvptxCode, CopiesNoCapturesForALongMemberFunction)
     ASSERT_EQ(ptx.problem, "");
     EXPECT_NE(ptx.text.find(".entry _Z3run6Kernel("), std::string::npos);
     EXPECT_EQ(ptx.text.find("__local_depot"), std::string::npos);
+}
+
+TEST_F(Medium_NvptxCode, EndsALoopWithABranchToItsStart)
+{
+    const GeneratedCode ptx = ptx_of(K_ADDRESS_BY_CAPTURE);
+
+    ASSERT_EQ(ptx.problem, "");
+    const std::size_t header = ptx.text.find("Inner Loop Header");
+    ASSERT_NE(header, std::string::npos);
+    const std::size_t start = ptx.text.rfind("$L__BB", header);
+    const std::string label = ptx.text.substr(start, ptx.text.find(':', start) - start);
+    EXPECT_NE(ptx.text.find("bra \t" + label + ";", header), std::string::npos) << label;
 }
 
 TEST_F(Medium_NvptxCode, RoundsADivisionAsIeeeAsksAndKeepsDenormals)

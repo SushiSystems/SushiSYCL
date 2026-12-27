@@ -154,6 +154,38 @@ ENTRY void run(Kernel kernel)
 }
 )";
 
+/// @brief Reads each value of a loop from one of two arrays, whichever a capture names.
+inline constexpr const char* K_ADDRESS_BY_CAPTURE = R"(
+struct Kernel
+{
+    bool is_held;
+    const double* held;
+    const double* stored;
+    const double* row;
+    double* sums;
+    long long first;
+    long long pitch;
+    long long step;
+
+    void operator()(int item) const
+    {
+        double sum = sums[item];
+        for (long long t = 0; t < 1024; ++t)
+        {
+            const double solved =
+                is_held ? held[(t - first) * pitch + item] : stored[t * step + item];
+            sum -= row[t] * solved;
+        }
+        sums[item] = sum;
+    }
+};
+
+ENTRY void run(Kernel kernel)
+{
+    [[clang::always_inline]] kernel(ITEM);
+}
+)";
+
 /// @brief Divides one number by another.
 inline constexpr const char* K_DIVISION = R"(
 ENTRY void run(float* quotient, float divisor)

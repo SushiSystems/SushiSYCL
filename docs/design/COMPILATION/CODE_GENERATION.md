@@ -115,6 +115,42 @@ fill and read an array of more than eight elements in a loop. The PTX keeps its 
 memory, and the other two keep registers there that AMD's compiler had no room for. No Intel GPU has
 run the new SPIR-V. Medium tests compile both cases for NVIDIA and the second one for SPIR-V.
 
+**Ruling: for NVIDIA, LLVM leaves the blocks of a kernel in their order.** LLVM's block placement
+often ends a loop so: leave when done, else fall into the first block, which stands below. In the
+solve of sushiblas's `trsm` in one block `ptxas` did not unroll such a loop, and each load waited
+for the last one. With that one line of the PTX turned into a branch to the start, and nothing else,
+it took eight steps a turn where it took two. `-disable-block-placement` turns the pass off, and two
+loads are then under way on average. In six sources of sushiblas the PTX holds as many divisions,
+`double` operations and selects as before and 4 % fewer branches, and the pass takes the same time.
+
+Three benchmark programs of sushiblas ran with and without the option on an idle RTX 3080 Ti,
+2026-12-27: `triangular` in three rounds, `sparse` in six and `gemm` in nine. The ratios are
+SushiSYCL's median time over DPC++'s from the same rounds; below 1 SushiSYCL is faster.
+
+| Program or row | Without | With | Ratio without | Ratio with |
+| --- | --- | --- | --- | --- |
+| `triangular`, geometric mean of 176 rows | | | 0.985 | 0.975 |
+| `gemm`, geometric mean of 83 rows | | | 0.969 | 0.971 |
+| `sparse`, geometric mean of 57 rows | | | 0.913 | 0.927 |
+| `trsm` in one block, FLOAT64 4096 | 5.64 s | 3.14 s | 2.18 | 1.25 |
+| `trsm` in one block, FLOAT32 4096 | 3.15 s | 1.78 s | 0.65 | 0.38 |
+| `trsm` in one block, FLOAT64 512 | 27.2 ms | 14.9 ms | 2.20 | 1.24 |
+| `trsm` in one block, 8 right sides, FLOAT64 4096 | 0.94 s | 1.00 s | 0.90 | 0.99 |
+| `sptrsv` FLOAT64 16384 | 5.63 ms | 6.02 ms | 0.99 | 1.10 |
+| `syr2k` FLOAT32 64 | 0.026 ms | 0.029 ms | 0.93 | 1.04 |
+
+Of the rows of `triangular` from 0.15 ms up, 43 took at least 5 % longer than DPC++'s without the
+option and 16 with it. The last three rows of the table are slower with it. The `trsm` of 8 right
+sides was slower in every round. The fastest rounds of `sptrsv` and `syr2k` were not, and DPC++'s
+program, which was the same in all rounds, moved by as much in two rows. The option changes the code
+of both kernels, so a cost there is not ruled out.
+
+A higher limit for turning short branches into selects (`-two-entry-phi-node-folding-threshold=16`)
+also unrolls that loop, and is refused. It runs both arms of more branches, so a rare arm of
+`double` operations costs its time at each step. On the RTX 3080 Ti `trsm` of 512 `double` rows in
+one block went from 26.2 ms to 13.5 ms, but `sum` over 2^24 `double` elements from 0.96 to 1.65 of
+DPC++'s time and `var` from 0.97 to 1.57.
+
 **Ruling: a shape names the kernel's call once.** An inlined body is copied to each place that calls
 it, so a shape with two paths to the kernel would double its code. The shapes compute the indices of
 each path first and join before the call.

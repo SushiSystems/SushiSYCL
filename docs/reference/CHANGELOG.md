@@ -11,6 +11,7 @@
 - 2026-12-27 — gpu_builtins: Fixed kernels that call `std::array::fill` failing in `ptxas` with Visual C++'s library, for want of a `memcmp` (`memory_comparison.hpp`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.30.0, whose commands know what a build is for (`cli/pyproject.toml`).
+- 2026-12-27 — nvptx_target: Changed the order of a kernel's blocks so that a loop ends with a branch to its start, which lets `ptxas` unroll it (`nvptx_compiler.cpp`).
 - 2026-12-26 — driver: Fixed kernels keeping copied structs and their captures in private memory; every kernel of sushiblas's `trsv.cpp` holds its values in registers (`nvptx_compiler.cpp`, `amdgcn_compiler.cpp`, `spirv_compiler.cpp`).
 - 2026-12-26 — cuda: Fixed `info::device::local_mem_size` telling 48 KB on every NVIDIA GPU; it tells the most a group may have, 99 KB on SM 8.6, and every kernel is allowed that much (`modules/backend/cuda/`).
 - 2026-12-26 — shuffle_groups: Changed `any_of_group`, `all_of_group` and `none_of_group` to ask a sub-group of a GPU with one instruction in place of five shuffles (`modules/device/`).

@@ -93,6 +93,9 @@ namespace SushiSYCL::Compiler
                              // For NVIDIA, LLVM inlines functions of eleven times this cost.
                              "-mllvm",
                              "-inline-threshold=1000",
+                             // ptxas unrolls only a loop whose last branch leads to its start.
+                             "-mllvm",
+                             "-disable-block-placement",
                              std::string(architecture.cuda_macro),
                              "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_nvptx/"
                              "current_target.hpp>"};

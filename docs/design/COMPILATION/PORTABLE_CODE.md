@@ -14,8 +14,8 @@ build can be checked against that in four points:
 1. **One binary runs on every GPU SushiSYCL supports,** whether its list names the GPU or not.
 2. **Kernels run at least as fast as DPC++'s** on a GPU the list names. FIRST_RELEASE phase 6
    measures it with sushiblas. On an RTX 3080 Ti each of its six benchmark programs takes 0.86 to
-   0.97 of DPC++'s device time in the geometric mean of its rows. The point is not reached: single
-   rows are slower. A `trsm` in one block over a 4096 x 4096 `double` matrix takes 2.2 times as long
+   0.98 of DPC++'s device time in the geometric mean of its rows. The point is not reached: single
+   rows are slower. A `trsm` in one block over a 4096 x 4096 `double` matrix takes 1.25 times as long
    by the wall clock, and a `trsv` of a column-major 4096 x 4096 `float` matrix about a tenth longer.
    No other GPU has been measured.
 3. **A user waits for a compile once, at the installation.** Code a driver finishes is finished once
