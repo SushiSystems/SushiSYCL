@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 5-13 to be verified
+**Status:** Open — phases 5-13, 15 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -114,12 +114,13 @@ device loads. A second front end for AMD would parse the same headers under othe
 `FrontEnd`s would have to agree on every flag.
 
 **Ruling: the NVIDIA tools come from pinned NVIDIA archives fetched at setup, and no CUDA
-installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. When a target is an
-NVIDIA GPU, `sy setup` takes both from CUDA 12.9's `cuda_nvcc` archive, takes `cuda.h` from
-`cuda_cudart` for the `cuda` plugin's declaration test, and checks each archive against its pinned
-SHA-256. The program's user needs only the display driver. The page [NVIDIA_TOOLS](NVIDIA_TOOLS.md)
-holds the review of how other implementations obtain these files, the pin, and the rule that sets
-the PTX version. The owner approved the dependency on 2026-12-19.
+installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. The fetch is not
+written yet (phase 5), so today `nvidia_tools` names an installed CUDA toolkit. `sy setup` is to
+take both files from CUDA 12.9's `cuda_nvcc` archive and `cuda.h` from `cuda_cudart` for the `cuda`
+plugin's declaration test, each checked against its pinned SHA-256. The program's user needs only
+the display driver. The page [NVIDIA_TOOLS](NVIDIA_TOOLS.md) holds the review of how other
+implementations obtain these files, the pin, and the rule that sets the PTX version. The owner
+approved the dependency on 2026-12-19.
 
 The pages [AMD_TOOLS](AMD_TOOLS.md) and [INTEL_TOOLS](INTEL_TOOLS.md) hold the reviews and rulings
 for the other two vendors; the plugins are in BACKENDS and the primitives in DEVICE_LIBRARY.
@@ -247,13 +248,12 @@ The slot dies with its binary, which the program unloads only after draining the
 its kernels.
 
 On Windows, host code uses the MSVC C++ ABI while NVPTX uses `-aux-triple x86_64-pc-windows-msvc`.
-Phase 3 runs a layout-verification test across both passes for `LaunchArgument` holding lambdas with
-multiple empty captures, `[[msvc::no_unique_address]]` members and `std::mdspan`, checking
-individual field offsets in addition to total size. The spike found one difference: on Windows the
-host pass ignores the standard `[[no_unique_address]]`, with a warning, and the device pass honours
-it, so the fields after such a member move while `sizeof` can stay the same. No consumer uses the
-attribute. Until the front end treats it alike in both passes, the driver turns that warning into an
-error for a source it compiles for a GPU.
+The spike of FIRST_RELEASE compared the offsets of a captured lambda's fields between the two; no
+test of the tree does. It found one difference: on Windows the host pass ignores the standard
+`[[no_unique_address]]`, with a warning, and the device pass honours it, so the fields after such a
+member move while `sizeof` can stay the same. No consumer uses the attribute. Until the front end
+treats it alike in both passes, the driver turns that warning into an error for a source it compiles
+for a GPU.
 
 ### The image format
 
@@ -287,11 +287,11 @@ needs no runtime library beside it, and the linker leaves the writer out of the 
 Without `--front-end` and `--launch`, the driver takes the front end from `SY_FRONT_END`, else from
 `sushisycl.toml` beside its executable, which the configure writes in the build tree and the install
 copies: `format_version = 1`, then a path in single quotes for each of `front_end` (the clang++),
-`nvidia_tools` (the directory holding `bin/ptxas` and `nvvm/libdevice/libdevice.10.bc`, written by
-`sy setup`, or a CUDA toolkit's root; page NVIDIA_TOOLS) and `amd_tools` (the `lib/llvm` folder of a
-ROCm; page AMD_TOOLS). `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` come before the file. A target whose
-tools are not named stops the compile with one line that names the setting. The file is a persistent
-format owned by `compiler/driver`.
+`nvidia_tools` (the directory holding `bin/ptxas` and `nvvm/libdevice/libdevice.10.bc`, such as a
+CUDA toolkit's root; page NVIDIA_TOOLS) and `amd_tools` (the `lib/llvm` folder of a ROCm; page
+AMD_TOOLS). `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` come before the file. A target whose tools are not
+named stops the compile with one line that names the setting. The file is a persistent format owned
+by `compiler/driver`.
 
 ### The consumer's CMake
 
@@ -355,16 +355,17 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | verified |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | verified |
 | 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | verified |
-| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | building |
+| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads. Missing: the fetch, which needs a pin in sushicore's toolchain table | building |
 | 6 | The AMD target: device pass, AMD's clang and device libraries, `ld.lld`, code objects in the image (page AMD_TOOLS) | built |
 | 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | built |
-| 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED) | building |
+| 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED). Missing: the three measurements under "Decided by measurement" there | building |
 | 9 | Generic AMD targets: amd_gpu_gfx10-3-generic, gfx10-1-generic, gfx11-generic and gfx12-generic as code objects of version 6 (page PORTABLE_CODE). Done when: the kernel tests pass on the owner's Radeon from a generic image | built |
 | 10 | A spike of one parse for several GPUs (page PORTABLE_CODE). Done when: the page holds the build time of the kernel tests and of one sushiblas source for three GPUs, with one parse and with three, and says whether the route is taken | planned |
-| 11 | PTX without a cubin for an entry of the list that asks for it (page PORTABLE_CODE). Done when: the page holds the time of a Debug build of sushiblas and of its first and second test run, with and without cubins, and says which one Debug takes | building |
+| 11 | PTX without a cubin for an entry of the list that asks for it (page PORTABLE_CODE). Done when: the page holds the time of a Debug build of sushiblas and of its first and second test run, with and without cubins, and says which one Debug takes. Missing: that measurement; the entry itself works | building |
 | 12 | Kept code: the cuda and level_zero plugins store what their driver finished and load it at the next start (page PORTABLE_CODE). Done when: a second start from PTX, with the cache of the driver off, takes as long as a start from cubins | planned |
 | 13 | A trial of launch values as constants (page PORTABLE_CODE). Done when: the page holds the time on the RTX 3080 Ti of one sushiblas GEMM kernel with its extents as constants and as launch values, and says whether a run-time compiler gets a phase | planned |
 | 14 | The words this-machine and any-machine for the targets of a build, expanded once per tree (page PORTABLE_CODE). Done when: the CMake package compiles a program for each word, its compile lines hold names of architectures alone, and the any-machine program runs on the RTX 3080 Ti | verified |
+| 15 | The assumption that SYCL ids fit in `int`: set by the driver, stated to the compiler, recorded in the image and checked at a launch (page CODE_GENERATION). Missing: all but the flag in the image format | building |
 
 ## Open questions
 

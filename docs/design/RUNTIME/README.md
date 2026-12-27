@@ -296,11 +296,11 @@ device.
 ### Failures
 
 Every unit returns a `Status` of `foundation/status`: `Ok`, `NoDevice`, `OutOfDeviceMemory`,
-`OutOfHostMemory`, `HostTaskFailed`, `SelfWait`, `TopologyMismatch`, `GraphMisuse`, `Unsupported`,
-`InvalidGroupSize`, `WeakerProgress`, `BackendFailure`, `KernelFault` and `DeviceLost`. The last two
-are device-fatal:
-the driver's context of the device is broken, every queue of the device reports the failure from
-then on, and no drain clears it. The rest are recoverable and belong to one queue.
+`OutOfHostMemory`, `HostTaskFailed`, `SelfWait`, `TopologyMismatch`, `GraphMisuse`, `ForeignObject`,
+`Unsupported`, `InvalidGroupSize`, `WeakerProgress`, `BackendFailure`, `KernelFault` and
+`DeviceLost`. The last two are device-fatal: the driver's context of the device is broken, every
+queue of the device reports the failure from then on, and no drain clears it. The rest are
+recoverable and belong to one queue.
 
 `GroupLimits` of `runtime/backend_interface` holds how large the work-groups of a device may be. The
 queue compares a launch with it before the launch is issued and answers `InvalidGroupSize`, so a

@@ -1,6 +1,6 @@
 # Extensions
 
-**Status:** Open — phases 1-4 to be verified
+**Status:** Open — phases 2-4 to be verified
 **About:** The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability
 **Modules:** `modules/extension/`, `modules/runtime/device_architecture/`, `modules/runtime/external_resources/`, `modules/runtime/group_progress/`, `modules/runtime/intel_device_info/`, `modules/runtime/matrix_products/`, `modules/runtime/peer_access/`
 
@@ -164,8 +164,8 @@ lists no product, and sushiblas takes its path without matrices there.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | built |
-| 2 | Device architecture, Intel device information, forward progress and root groups | built |
+| 1 | Enqueue functions, enqueue barrier, kernel properties and group local memory | verified |
+| 2 | Device architecture, Intel device information, forward progress, and launches whose groups all run at once | built |
 | 3 | Peer access, and memory and semaphores shared with Vulkan, on the three GPU backends (page EXTERNAL_RESOURCES) | built |
 | 4 | Property lists and joint_matrix on NVPTX | built |
 

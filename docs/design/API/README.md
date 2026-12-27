@@ -1,8 +1,8 @@
 # API
 
-**Status:** Shipped — 2026-12-24
+**Status:** Open — phases 5, 8 to be verified
 **About:** The public interface: the SYCL 2020 surface consumers include and the direct tier it launches through, its headers, names, errors, ABI namespace and language modes from C++17 to C++26
-**Modules:** `modules/direct/`, `modules/api/`, `modules/umbrella/`
+**Modules:** `modules/foundation/version/`, `modules/direct/`, `modules/api/`, `modules/umbrella/`
 
 ## Problem
 
@@ -48,11 +48,12 @@ out-of-order queues, `size_t` ids and exceptions. Phase 5 measures both the core
 the SYCL surface against bare `cuLaunchKernel`. The layers under the tier use nested namespaces,
 such as `SushiSYCL::Runtime` for the plugin interfaces of RUNTIME.
 
-**The `sycl/` tree only forwards.** `umbrella/spec_headers` holds `<sycl/sycl.hpp>`, the split
-headers of revision 13 and the extension headers at the paths their specifications give, such as
-`<sycl/ext/oneapi/experimental/graph.hpp>`. Each one includes the house headers that declare its
-names and declares nothing itself. The declarations live in modules named for what they hold, under
-the house include paths, inside `namespace sycl { inline namespace sushisycl_v0 { ... } }`.
+**The `sycl/` tree only forwards.** `umbrella/spec_headers` holds `<sycl/sycl.hpp>` and the
+extension headers at the paths their specifications give, such as
+`<sycl/ext/oneapi/experimental/graph.hpp>`. The split headers of revision 13 are phase 8. Each
+header includes the house headers that declare its names and declares nothing itself. The
+declarations live in modules named for what they hold, under the house include paths, inside
+`namespace sycl { inline namespace sushisycl_v0 { ... } }`.
 
 **The inline namespace is the ABI.** `sushisycl_v0` is part of every mangled SYCL name, so a binary
 built against one ABI cannot link against another by accident. A breaking release renames it.
@@ -83,10 +84,8 @@ from clang: `Result<T>` of `foundation/status` holds a value or a `Status`, and 
 **Ruling: no header guard changes layout, overload sets, mangled names or inline behaviour across
 language modes.** SushiSYCL's `.cpp` files compile as C++26 while consumers compile as C++17, so
 toggling `requires` constraints or member layouts by `__cplusplus` would break the one-definition
-rule across a program. A feature-test guard in a header may change syntax or diagnostic text only,
-specifically `SUSHISYCL_DELETE(reason)` in `foundation/diagnostics`, expanding to `= delete(reason)`
-when `__cpp_deleted_function >= 202403L` and `= delete` otherwise. `std::expected`, concepts, pack
-indexing and explicit object parameters live in SushiSYCL's C++26 `.cpp` sources.
+rule across a program. A feature-test guard in a header may change syntax or diagnostic text only. A
+feature C++17 lacks stays in the `.cpp` sources.
 
 **Ruling: one runtime library serves every build configuration of a consumer.** On Windows the
 layout of `std::string`, `std::vector` and `std::function` changes with `_ITERATOR_DEBUG_LEVEL`, and
@@ -95,14 +94,16 @@ for that reason. An exported function of SushiSYCL takes and returns only fixed-
 pointers with sizes, handles and its own plain structs, and each side frees what it allocated. The
 inline headers build the standard types and throw the exceptions inside the consumer's own code. A
 Debug consumer, with `/MD` as the Sushi repositories pin it or with `/MDd`, links the same
-`sushisycl` library as a Release one. A package test builds one consumer of each kind on Windows.
+`sushisycl` library as a Release one. `sy test --package` builds a consumer with `/MD`; no test
+builds one with `/MDd`.
 
 Contracts, reflection, expansion statements, `std::execution`, `std::simd`, `inplace_vector` and
 `function_ref` are missing from clang 23 and MSVC STL 17.14 today and are not used; a fixed-capacity
 vector of the runtime takes `inplace_vector`'s place. The four SYCL consumers stay on C++17 under
-both `intel-llvm` and SushiSYCL (FIRST_RELEASE). On Windows and Linux, across host and NVPTX passes,
-CI compiles every public header in all four modes, runs the kernel tests in C++17 and C++26, and
-links a program whose sources use different modes against the C++26 runtime.
+both `intel-llvm` and SushiSYCL (FIRST_RELEASE). The kernel tests compile and run in C++17 and in
+C++26, one program links both against the C++26 runtime, and the device passes check their sources
+in the same two modes. Nothing compiles the headers in C++20 or C++23 yet; criterion 1 of
+FIRST_RELEASE asks for it.
 
 ## Literature review
 
@@ -132,7 +133,7 @@ links a program whose sources use different modes against the C++26 runtime.
 - **DPC++'s id width.**
   [`-fsycl-id-queries-fit-in-int`](https://www.intel.com/content/www/us/en/docs/dpcpp-cpp-compiler/developer-guide-reference/2025-2/fsycl-id-queries-fit-in-int.html),
   on by default, tells the compiler that SYCL id queries fit in `int` while their type stays
-  `size_t`. The SYCL surface keeps that assumption, and `sushisycl++` honours the `-fno-` form.
+  `size_t`. COMPILATION phase 15 brings that assumption to SushiSYCL, which makes none today.
 - **CUDA's stream-ordered allocator**
   ([driver API](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__MALLOC__ASYNC.html))
   allocates and frees in a stream's order, as a queue's scratch memory does (RUNTIME). The PTX
@@ -149,9 +150,9 @@ links a program whose sources use different modes against the C++26 runtime.
 
 | Area | Implemented | Left out |
 | --- | --- | --- |
-| Platform, device, context, selectors | Every info query and aspect the consumers ask, and the rest of the specification's tables | `get_info` of a descriptor a backend cannot answer throws `errc::invalid` |
+| Platform, device, context, selectors | Every info query and aspect the consumers ask, and the rest of the specification's tables. `get_info` of a descriptor a backend cannot answer throws `errc::invalid` | The descriptors SYCL 2020 deprecated, `host_unified_memory` excepted, which sushiruntime asks |
 | Queue, handler, event | Submission, `single_task`, shortcuts, `depends_on`, `host_task`, `in_order`, `enable_profiling`, `wait`, `wait_and_throw` | `ext_oneapi_discard_events` (deprecated by its vendor), `sycl::stream` |
-| USM | `malloc_*`, `aligned_alloc_*`, `free`, `get_pointer_type`, `get_pointer_device`, `usm_allocator`, `memcpy`, `memset`, `fill`, `prefetch`, `mem_advise` | |
+| USM | `malloc_*`, `aligned_alloc_*`, `free`, `get_pointer_type`, `get_pointer_device`, `usm_allocator`, `memcpy`, `memset`, `fill`; `prefetch` and `mem_advise` keep their place in the order, and no backend acts on the hint | |
 | Index space | `range`, `id`, `item`, `nd_range` (validating divisibility, throwing `errc::nd_range` on mismatch), `nd_item`, `group`, `sub_group`; zero-size ranges return as no-ops without launching a zero grid | Hierarchical `parallel_for_work_group`, the offset of `nd_range`, which SYCL 2020 deprecated |
 | Kernel-side | `local_accessor`, `atomic_ref`, `atomic_fence`, group algorithms, `reduction`, `multi_ptr`, `address_space_cast`, `is_device_copyable` | |
 | Types and math | `half` with `std::numeric_limits<half>`, `vec` with swizzles, `marray`, `bit_cast`, the math builtins and `native::` | `ext::oneapi::bfloat16`, `half_precision::`, `SYCL_DEVICE_COPYABLE` (clang 23 cannot look into a lambda's captures) |
@@ -292,7 +293,7 @@ one has the same name in objects of both modes.
 | --- | --- | --- |
 | `umbrella/spec_headers` | umbrella | The `sycl/` tree: forwarding headers only |
 | `api/feature_macros` | api | The language and implementation macros |
-| `foundation/diagnostics` | foundation | `SUSHISYCL_DELETE`, the reason a deleted function gives from C++26 on |
+| `foundation/version` | foundation | The version numbers of the library, in its headers and as built |
 | `api/library_boundary` | api | Internal: what keeps an exception from leaving an exported function |
 | `api/exceptions` | api | `exception`, `errc`, `exception_list`, `async_handler`, the status-to-exception boundary |
 | `api/properties` | api | `property_list` and the property traits |
@@ -355,18 +356,19 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | verified |
 | 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | verified |
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
-| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` | verified |
+| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` (page DIRECT). Its numbers are recorded nowhere yet | built |
 | 6 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | verified |
 | 7 | `sycl::span`, and reductions over an array of variables | verified |
+| 8 | The split headers of revision 13 under `sycl/khr/split_headers/` | planned |
 
 ## Open questions
 
 1. When clang ships reflection and contracts, which checks move to them? The first candidate is
    a kernel object's members: each device-copyable, and none a reference, which today passes every
    check and faults on the GPU (page DIRECT).
-2. Does the lazy marker pay across both single-queue and multi-queue workloads? Phase 5 measures
-   eager against lazy markers on both sushiruntime's `chain` rows (skipping `cuEventRecord`) and a
-   two-queue double-buffered copy/compute pipeline (testing whether lazy markers serialise prefetch
-   behind compute).
+2. Does the lazy marker pay across both single-queue and multi-queue workloads? Nothing has compared
+   eager with lazy markers yet. The comparison takes both sushiruntime's `chain` rows (skipping
+   `cuEventRecord`) and a two-queue double-buffered copy/compute pipeline (testing whether lazy
+   markers serialise prefetch behind compute).
 3. Four in-order lanes for an out-of-order SYCL queue is a guess. A measurement with the consumers'
    out-of-order queues decides, and tells how many lanes their host tasks add.

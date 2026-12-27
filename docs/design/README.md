@@ -14,7 +14,7 @@ edges it needs, in the commit that creates it; a module that no table names need
 <!-- topics:begin -->
 | Topic | State | About |
 | --- | --- | --- |
-| [API](API/README.md) | Shipped | The public interface: the SYCL 2020 surface consumers include and the direct tier it launches through, its headers, names, errors, ABI namespace and language modes from C++17 to C++26 |
+| [API](API/README.md) | Open | The public interface: the SYCL 2020 surface consumers include and the direct tier it launches through, its headers, names, errors, ABI namespace and language modes from C++17 to C++26 |
 | [BACKENDS](BACKENDS/README.md) | Open | The plugins that execute work: cuda over the CUDA Driver API, hip over HIP for AMD GPUs, level_zero over Level Zero for Intel GPUs, and host over a worker pool with fibers for work-group barriers |
 | [COMPILATION](COMPILATION/README.md) | Open | How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package |
 | [DEVICE_LIBRARY](DEVICE_LIBRARY/README.md) | Open | The code a kernel runs: work-item queries, barriers, sub-groups, atomics, math, half and matrix fragments, written once per device target |

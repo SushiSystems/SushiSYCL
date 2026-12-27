@@ -138,9 +138,9 @@ exponential. Groups of 1,024 are 13 to 35 percent slower on those three. No othe
 | Copy, set | `cuMemcpyAsync`; `cuMemcpy2DAsync` per slice of a strided copy, whose slice is one row where its rows lie side by side; rows further apart than 2 GiB are copied one by one; `cuMemsetD8Async`, `cuMemsetD16Async`, `cuMemsetD32Async` |
 | Memory and semaphores shared with Vulkan | `cuImportExternalMemory`, `cuImportExternalSemaphore`, and a wait and a signal on the stream (EXTENSIONS, page EXTERNAL_RESOURCES) |
 | USM | `cuMemAlloc`, `cuMemAllocManaged`, `cuMemHostAlloc` with `CU_MEMHOSTALLOC_PORTABLE`; the context's own `AllocationTable` answers what a pointer is, which costs no call of the driver and is the same for every GPU plugin |
-| Prefetch, advice | `cuMemPrefetchAsync`, `cuMemAdvise` |
+| Prefetch, advice | Nothing: the queue takes the hint in its order and no plugin sees it |
 | Modules | `cuModuleLoadDataEx` on a cubin of the device's major version whose minor version is not above the device's, else on the PTX, which the driver compiles and caches; `cuModuleGetFunction`; `cuModuleUnload` when an image is unregistered |
-| Profiling | A timed marker before and after the command; `Marker::elapsed_since` calls `cuEventElapsedTime`; `Marker::reached_at`, behind SYCL `command_start`, adds the time since a reference event whose host time is known; a marker recorded more than 1 s after the last reference takes a new one, because the driver's 32-bit `float` of milliseconds is exact to 0.12 µs up to 2 s, and the API computes `command_end = command_start + elapsed_ns(start_event, end_event)` so durations stay accurate across long sessions |
+| Profiling | A timed marker before and after the command; `Marker::elapsed_since` calls `cuEventElapsedTime`; `Marker::reached_at`, behind SYCL `command_start`, adds the time since a reference event whose host time is known; a marker recorded more than 1 s after the last reference takes a new one, because the driver's 32-bit `float` of milliseconds is exact to 0.12 µs up to 2 s, and the API adds the elapsed time to the start to get `command_end`, so durations stay accurate across long sessions |
 
 Device information:
 
@@ -149,7 +149,7 @@ Device information:
 | Name, global memory, compute units | `cuDeviceGetName`, `cuDeviceTotalMem`, `CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT` |
 | Driver version | `cuDriverGetVersion` |
 | Architecture | The compute capability: 8.6 is `nvidia_gpu_sm_86` |
-| UUID, PCI address | `cuDeviceGetUuid_v2`; the PCI domain, bus and device attributes |
+| UUID, PCI address | `cuDeviceGetUuid`; the PCI domain, bus and device attributes |
 | Free memory | `cuMemGetInfo` in the primary context |
 | Local memory | `CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN` less `CU_DEVICE_ATTRIBUTE_RESERVED_SHARED_MEMORY_PER_BLOCK`; `cuFuncSetAttribute` allows each kernel that much when it is found, since a launch otherwise gets 48 KB at most |
 | Sub-group sizes | `{32}` |
@@ -251,7 +251,7 @@ or on the SYCL interface.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | building |
+| 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM. Missing: the measurement of four chunks per worker on the consumers' kernels | building |
 | 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | verified |
 | 3 | The hip plugin, run on the owner's integrated Radeon | built |
 | 4 | The level_zero plugin, run on an Intel GPU | built |

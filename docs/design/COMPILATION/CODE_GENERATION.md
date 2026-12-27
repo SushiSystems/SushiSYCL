@@ -148,20 +148,22 @@ kernel metadata, from which `llvm-spirv` would take the execution modes `LocalSi
 `SubgroupSize`, and the inline assembly of SPIR-V needs an extension INTEL_TOOLS leaves off. The
 entry calls an empty function whose template arguments are the size, and no optimiser removes the
 call: the function is marked `optnone`, so nothing is concluded from its body. The driver follows
-the calls from each entry point, writes the modes and leaves the calls out. No code was generated
-with it yet.
+the calls from each entry point, writes the modes and leaves the calls out. No Intel GPU has run the
+result yet.
 
 **Ruling: the target's properties are constants.** The architecture, the sub-group size where the
 hardware fixes it, and the parameter limit are `static constexpr` members of `CurrentTarget`, so
 `if constexpr` drops the code of other targets before the optimiser runs, in every language mode.
 
-**Ruling: SYCL ids are assumed to fit in `int`, in device code only.** The library states it with
-`__builtin_assume` where an id is read, as DPC++ does by default, so that division and remainder of
-an id can use 32-bit instructions; `-fno-sycl-id-queries-fit-in-int` removes the assumption. A
-device image belongs to one source, so sources with different flags cannot mix there. The linker
-merges a host pass's inline functions across sources, which could give one source the other's
-assumption, so host code makes none. The image records the assumption, and a launch whose range or
-its total exceeds `INT_MAX` then throws `errc::invalid` before it reaches the device.
+**Ruling: SYCL ids are to be assumed to fit in `int`, in device code only (phase 15).** Only the
+flag in the image format exists; no driver sets it, no kernel gets the assumption and no launch is
+checked. The library is to state it with `__builtin_assume` where an id is read, as DPC++ does by
+default, so that division and remainder of an id can use 32-bit instructions, and
+`-fno-sycl-id-queries-fit-in-int` is to remove it. A device image belongs to one source, so sources
+with different flags cannot mix there. The linker merges a host pass's inline functions across
+sources, which could give one source the other's assumption, so host code makes none. The image
+records the assumption, and a launch whose range or its total exceeds `INT_MAX` is then to throw
+`errc::invalid` before it reaches the device.
 
 **Ruling: a check that can run at compile time does.** The parameter size, device copyability, the
 rank of a group size and the operators a reduction accepts are `static_assert`s with a message that

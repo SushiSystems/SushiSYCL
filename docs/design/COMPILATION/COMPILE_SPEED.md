@@ -303,15 +303,15 @@ Building the light device file takes about as long as parsing its headers once, 
 processor time, and each source then saves 800 ms, so it pays from the second source of a target on.
 The file is 9 MB per GPU target (15 MB with the full `<intrin.h>`) and 14 MB for the host.
 
-**A header budget, held by a test.** The headers a kernel needs (`device/`, the `direct`
-modules, `api/index_space`, `api/atomics`, `api/group_algorithms`, `api/item_shapes`, `api/math` and
+**A header budget, held by a test.** The headers a kernel needs (`device/`, the `direct` modules,
+`api/index_space`, `api/atomics`, `api/group_algorithms`, `api/item_shapes`, `api/math` and
 `api/vector_types`) include `<cstdint>`, `<cstddef>`, `<type_traits>` and `<cmath>` and no other
 standard header. `<limits>`, `<string>`, `<vector>` and `<functional>` appear only in the headers
-whose interface names them, so the limits of `half` have a header of their own. The split
-headers of revision 13 follow the same line, so a source that includes the areas it uses parses less
-than one that includes `<sycl/sycl.hpp>`. `tools/tests/test_header_budget.py` follows
-the includes of each kernel-side header and fails when the list grows. It reads names and starts no
-compiler, so a busy CI runner cannot make it flaky.
+whose interface names them, so the limits of `half` have a header of their own. With the split
+headers of revision 13 (API phase 8) a source that includes the areas it uses would parse less than
+one that includes `<sycl/sycl.hpp>`. `tools/tests/test_header_budget.py` follows the includes of
+each kernel-side header and fails when the list grows. It reads names and starts no compiler, so a
+busy CI runner cannot make it flaky.
 
 **Little host code per kernel.** `sycl_kernel_launch<K>` fills one record (slot, address, size) and
 calls the runtime. Everything after that call is compiled once, in the runtime. Every kernel of a

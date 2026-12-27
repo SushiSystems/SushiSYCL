@@ -72,16 +72,17 @@ DPC++ falls short in how the files arrive: a toolkit installed system-wide, foun
 implementation reviewed here obtains them another way. Triton, XLA and CUDA.jl fetch pinned archives
 from NVIDIA and ask the user for nothing beyond the driver, and SushiSYCL takes their route.
 
-**Ruling: the NVIDIA tools are fetched at setup from two pinned CUDA 12.9 archives.** When a
-configured target is an NVIDIA GPU, `sy setup` fetches `cuda_nvcc` 12.9.86 and `cuda_cudart`
-12.9.79 for its platform from NVIDIA's redistribution server. It checks each archive against the
-pinned SHA-256, keeps `bin/ptxas`, `nvvm/libdevice/libdevice.10.bc` and `include/cuda.h` in the
-toolkit's own layout, and deletes the archives. In CUDA 12.6 the same three files take 21.8 MB:
-`ptxas.exe` 20.2 MB, `cuda.h` 1.1 MB, libdevice 0.5 MB. The pin holds the release, each
-component's version and each platform's SHA-256, copied from NVIDIA's manifest. It sits in
-sushicore's toolchain table beside the clang that sushicore provisions (FIRST_RELEASE). Every copy
-travels from NVIDIA's server to the machine that uses it and none is redistributed, so the licence's
-silence on `ptxas` does not matter. The owner approved the fetch on 2026-12-19.
+**Ruling: the NVIDIA tools are fetched at setup from two pinned CUDA 12.9 archives.** The fetch is
+not written yet; the end of this page says what stands in for it. When a configured target is an
+NVIDIA GPU, `sy setup` is to fetch `cuda_nvcc` 12.9.86 and `cuda_cudart` 12.9.79 for its platform
+from NVIDIA's redistribution server. It checks each archive against the pinned SHA-256, keeps
+`bin/ptxas`, `nvvm/libdevice/libdevice.10.bc` and `include/cuda.h` in the toolkit's own layout, and
+deletes the archives. In CUDA 12.6 the same three files take 21.8 MB: `ptxas.exe` 20.2 MB, `cuda.h`
+1.1 MB, libdevice 0.5 MB. The pin holds the release, each component's version and each platform's
+SHA-256, copied from NVIDIA's manifest. It sits in sushicore's toolchain table beside the clang that
+sushicore provisions (FIRST_RELEASE). Every copy travels from NVIDIA's server to the machine that
+uses it and none is redistributed, so the licence's silence on `ptxas` does not matter. The owner
+approved the fetch on 2026-12-19.
 
 12.9 is pinned and not 13.5 because one 12.9 archive holds both `ptxas` and libdevice, where 13.5
 splits them across `cuda_nvcc` and `libnvvm`. The downloads come to 130 MB against 104 MB on
@@ -107,6 +108,6 @@ operations no memory order.
 **An installed toolkit can stand in.** `nvidia_tools` in `sushisycl.toml`, or `SY_NVIDIA_TOOLS`,
 names the directory that holds the three files. A CUDA toolkit's root has the same layout, so the
 setting can point at one and the fetch is skipped on that machine. `nvidia_tools` in the CLI's
-configuration sets it for every tree `sy` configures. CI and the release use the pinned fetch.
-COMPILATION phase 5 holds both. The setting is written; the fetch waits for the pin in sushicore's
-toolchain table, which is another repository.
+configuration sets it for every tree `sy` configures. CI and the release are to use the pinned
+fetch. COMPILATION phase 5 holds both. The setting is written; the fetch waits for the pin in
+sushicore's toolchain table, which is another repository.

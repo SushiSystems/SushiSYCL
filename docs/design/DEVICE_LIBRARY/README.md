@@ -26,14 +26,14 @@ host target has to run all of this correctly, barriers and sub-groups included.
 ## Solution
 
 Each target is one header-only module that supplies the same set of primitives, a struct of static
-functions that meets the contract `TargetIntrinsics`: the place in the sub-group, the barrier and
-the group algorithms over either group, atomics by order and scope, fences, local memory, the math
-primitives and the matrix fragment operations. The SYCL kernel-side types (`nd_item`, `group`,
-`sub_group`, `atomic_ref`, the group algorithms, the math builtins) are written once, over
-`CurrentTarget`. The driver chooses the target by defining `__SUSHISYCL_TARGET_HEADER__` for each
-device pass, and one computed `#include` pulls it in, so a new target adds a module and a driver row
-and leaves every SYCL type as it is. Without the macro, in the host pass and in a source compiled
-without `-fsycl`, the include names the host target's header.
+functions that meets the contract `is_target_intrinsics_v` checks: the place in the sub-group, the
+barrier and the group algorithms over either group, atomics by order and scope, fences, local
+memory, the math primitives and the matrix fragment operations. The SYCL kernel-side types
+(`nd_item`, `group`, `sub_group`, `atomic_ref`, the group algorithms, the math builtins) are written
+once, over `CurrentTarget`. The driver chooses the target by defining `__SUSHISYCL_TARGET_HEADER__`
+for each device pass, and one computed `#include` pulls it in, so a new target adds a module and a
+driver row and leaves every SYCL type as it is. Without the macro, in the host pass and in a source
+compiled without `-fsycl`, the include names the host target's header.
 
 **NVPTX.** Ids and ranges read the PTX special registers through clang's `__nvvm_read_ptx_sreg_*`
 builtins. The work-group barrier is `__nvvm_bar_sync`, shuffles are `__nvvm_shfl_sync_*` with a
@@ -150,7 +150,7 @@ FIRST_RELEASE checks that with sushiblas's tests.
 
 ### The target contract
 
-`device/target_contract` declares what `TargetIntrinsics` asks of a target, as the C++17 trait
+`device/target_contract` declares what is asked of a target, as the C++17 trait
 `is_target_intrinsics_v<T>` (API, Solution). Its groups:
 
 | Group | Primitives |
@@ -251,7 +251,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | Module | Tier | Owns |
 | --- | --- | --- |
 | `foundation/fiber` | foundation | User-mode execution contexts, one adapter per platform |
-| `device/target_contract` | device | The contract `TargetIntrinsics` as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `MemorySpace`, `AtomicAccess`, `WorkItemPlace` |
+| `device/target_contract` | device | The contract of a target as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `MemorySpace`, `AtomicAccess`, `WorkItemPlace` |
 | `device/current_target` | device | `CurrentTarget`, the computed include of the target the driver names |
 | `device/gpu_builtins` | device | What clang gives every GPU target alike: scoped atomics, both kinds of local memory, 16-bit numbers |
 | `device/shuffle_groups` | device | Reductions and scans over the shuffles of a sub-group and the local memory of a work-group |
@@ -286,8 +286,7 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 3. Do the consumers' medium tests stay inside their 5 s budget on the host device? With
    `SwitchToFiber` on a Ryzen 5 7600X, a work-item costs about 1 ns without a barrier, 0.1 to 0.2 µs
    with one, and 0.04 to 0.09 µs for each further one (`sy bench`, groups of 64 to 1,024, other
-   programs running). The consumers' tests answer it once they build, which waits for the
-   toolchain table (FIRST_RELEASE).
+   programs running). sushiruntime, sushiblas and sushiai have run their tests on it; their times
+   have not been read against the budget (FIRST_RELEASE).
 4. How much `.shared` memory do unrolled loops add to the consumers' kernels that call
-   `group_local_memory_for_overwrite` in a loop? The PTX of those kernels, compiled in phase 1,
-   answers it.
+   `group_local_memory_for_overwrite` in a loop? The PTX of those kernels answers it.

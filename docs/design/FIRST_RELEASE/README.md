@@ -1,6 +1,6 @@
 # First release
 
-**Status:** Open — phases 1-8 to be verified
+**Status:** Open — phases 1-7 to be verified
 **About:** What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL
 **Modules:** none
 
@@ -60,69 +60,61 @@ whose order is fixed by their dependencies.
 7. **intel-llvm keeps working.** No consumer drops its intel-llvm build to adopt SushiSYCL; both
    toolchains build and pass the small and medium tests in each consumer's CI.
 
-The command and output of every run go in the `REPORT.md` of the release's work folder under
-`docs/agent/`, which the release proposal cites. A row that fails criterion 6 is a backlog entry
-that blocks the release, and its fix is a `perf` change with numbers.
+The command, the date and the result of every run go in the message of the commit that sets the
+state of the phase, and the release proposal cites them. A row that fails criterion 6 is a backlog
+entry that blocks the release, and its fix is a `perf` change with numbers.
 
-**What v0.1.0 contains.** COMPILATION phases 1 to 5 and 8, DEVICE_LIBRARY phases 1 to 3, API phases
-1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS phases
-1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
+**What v0.1.0 contains.** COMPILATION phases 1 to 5, 8 and 14, DEVICE_LIBRARY phases 1 to 3, API
+phases 1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
+phases 1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
 library on both, the `direct` launch and work-group layer, the SYCL interface over it (including
 buffers and accessors, `get_kernel_id`, `get_kernel_bundle<bundle_state::executable>` and
 `max_num_work_groups`), the runtime, the `cuda` and `host` plugins, the graph extension and the
-extensions EXTENSIONS lists, external semaphores among them. The AMD and Intel targets follow
-v0.1.0: COMPILATION phases 6 and 7, DEVICE_LIBRARY phases 4 and 5, BACKENDS phases 3 and 4
-(COMPILATION, pages AMD_TOOLS and INTEL_TOOLS).
+extensions EXTENSIONS lists, external semaphores among them. The AMD and Intel targets are written,
+and v0.1.0 promises nothing about them until a GPU of each maker has run their tests: COMPILATION
+phases 6, 7 and 9, DEVICE_LIBRARY phases 4 and 5, BACKENDS phases 3 and 4 (COMPILATION, pages
+AMD_TOOLS and INTEL_TOOLS).
 
 **What v0.1.0 leaves out.** Images and samplers, non-executable kernel bundles (`input`/`object`,
 `compile`, `link`, `build`, `use_kernel_bundle`), specialization constants, native handles
 (`get_native`, `make_*`, `interop_handle`), `sycl::stream`, `ext::oneapi::bfloat16`,
-`group_barrier(root_group)`, `host_task` and accessors inside
-graphs, backends other than `cuda` and `host`, SPIR-V, an upstream clang front end, macOS, and any
-claim of SYCL conformance.
+`group_barrier(root_group)`, `host_task` and accessors inside graphs, the split headers of revision
+13 (API phase 8), macOS, and any claim of SYCL conformance.
 
 **The consumers keep C++17 and change only where they name an implementation.** Their code that
 tests `SYCL_IMPLEMENTATION_*` gains a SushiSYCL branch; sushiruntime tests
 `SUSHISYCL_EXT_EXTERNAL_MEMORY` and `SUSHISYCL_EXT_EXTERNAL_SEMAPHORE` beside
 `SYCL_EXT_ONEAPI_BINDLESS_IMAGES`; sushiblas's default device targets follow the toolchain. Because
-`<sycl/sycl.hpp>` compiles cleanly from C++17 through C++26 (API), consumers stay on C++17 under
-every toolchain instead of splitting C++17 and C++26 modes across toolchains, while SushiSYCL
-verifies full C++26 compatibility in its own suite (criterion 1). Before step 3 starts, a recorded
-scan across the four consumer repositories confirms the scope assumptions (`SYCL_EXTERNAL`, images,
-`sycl::stream`, `bfloat16` and `joint_matrix` shapes). Each consumer edit is work in that consumer's
-own backlog, cited here by its ID once filed.
+`<sycl/sycl.hpp>` is written for C++17 through C++26 (API), consumers stay on C++17 under every
+toolchain instead of splitting C++17 and C++26 modes across toolchains, while SushiSYCL verifies
+full C++26 compatibility in its own suite (criterion 1). sushiruntime, sushiblas and sushiai compile
+whole, so none of them needs what v0.1.0 leaves out. sushiengine has not been compiled, and a scan
+of its sources for `SYCL_EXTERNAL`, images, `sycl::stream`, `bfloat16` and the shapes of
+`joint_matrix` comes before step 6. Each consumer edit is work in that consumer's own backlog, cited
+here by its ID once filed.
 
-**What the consumers still miss, read on 2026-12-24.** clang 23 parsed a sample of their SYCL
-sources with SushiSYCL's headers and the flags of their own builds; nothing was compiled to code,
-linked or run. Every source passed. The host pass took 30 sources of sushiruntime, its 5 with
-graphs, and 60 of sushiblas. The device passes for NVIDIA, AMD and Intel took 12 of sushiblas each,
-and those for NVIDIA and AMD 2 of sushiruntime. sushiai and sushiengine were not read.
+**Where sushiruntime stands.** Its CLI and CMake take `sushisycl` as a toolchain, from an installed
+package they are told of, so phase 2 did not wait for a release of SushiSYCL. The Debug tree for
+`nvidia_gpu_sm_86` and `host` builds on Windows. All 42 small and 43 medium test programs passed,
+with 713 cases of the medium ones run and 26 skipped, and so did the 6 large cases that need the RTX
+3080 Ti alone. The 4 that need an AMD GPU beside it were skipped, because the machine's driver is
+too old for HIP. The other large cases, Linux and the Release build have not run.
 
-**sushiruntime builds on SushiSYCL, read on 2026-12-25.** Its CLI and CMake take `sushisycl` as a
-toolchain, from an installed package it is told of, so phase 2 did not wait for phase 1. The Debug
-tree for `nvidia_gpu_sm_86` and `host` builds on Windows. All 42 small and 43 medium test programs
-pass, with 713 cases of the medium ones run and 26 skipped, and so do the 6 large cases that need
-the RTX 3080 Ti alone. The 4 that need an AMD GPU beside it were skipped, because the machine's
-driver is too old for HIP. The other large cases, Linux and the Release build were not run, and the
-changes are not in a release of sushiruntime. The build found three faults of SushiSYCL, now fixed:
-a Debug package no consumer that pins its binary interface could link, extension macros
-`<sycl/sycl.hpp>` did not define, and the kinds of handles of Linux on a GPU under Windows.
+**Where sushiblas and sushiai stand.** Their Debug trees for `nvidia_gpu_sm_86` and `host` build on
+Windows, and small and medium tests picked by suite passed: 8,760 cases of sushiblas with 68
+skipped, and 493 cases of sushiai. All small and medium cases of sushiblas ran once, on an earlier
+build of the driver with the clang 23 nightly: 19,330 of 19,414 passed, 83 were skipped, and one
+found two events without a command that compared equal, a fault of SushiSYCL that is fixed.
+sushiblas's Release tree builds too, and six of its benchmark programs ran beside the same programs
+of intel-llvm. The whole suites with the release 7.2.1 of the compiler, sushiai's vision tests, the
+large tests and Linux have not run. Build times are in COMPILATION, page COMPILE_SPEED.
 
-**sushiblas and sushiai build on SushiSYCL, read on 2026-12-26.** Their Debug trees for
-`nvidia_gpu_sm_86` and `host` build on Windows without an error, and small and medium tests picked
-by suite pass: 8,760 cases of sushiblas with 68 skipped, and 493 cases of sushiai. Earlier that day
-all small and medium cases of sushiblas ran on an earlier build of the driver with the clang 23
-nightly: 19,330 of 19,414 passed, 83 were skipped, and one found two events without a command that
-compared equal, now fixed. Not run are the whole suites with the release 7.2.1 of the compiler,
-sushiai's vision tests, the large tests, Linux and the Release build. Build times are in
-COMPILATION, page COMPILE_SPEED.
-
-**The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
-`windows-latest` and `ubuntu-latest`. Each job compiles for `nvidia_gpu_sm_86` and `host`, fetches
-the NVIDIA tools when the consumer's CLI provisions the `sushisycl` toolchain, caches their archives
-under their SHA-256, and runs the small and medium tests on the host device; `ptxas` needs no GPU.
-The large tests run on the RTX 3080 Ti (criterion 4). Decided on 2026-12-19 under the owner's
-delegation.
+**The consumers' SushiSYCL jobs are to run on the runners their CI already uses,** GitHub's
+`windows-latest` and `ubuntu-latest`. No consumer has such a job yet. Each one is to compile for
+`nvidia_gpu_sm_86` and `host`, fetch the NVIDIA tools when the consumer's CLI provisions the
+`sushisycl` toolchain, cache their archives under their SHA-256, and run the small and medium tests
+on the host device; `ptxas` needs no GPU. The large tests run on the RTX 3080 Ti (criterion 4).
+Decided under the owner's delegation.
 
 ## Literature review
 
@@ -186,8 +178,8 @@ loop. A graph pays it once: 100 chained kernels took 1.1 µs each as one CUDA gr
 one, 2.3 against 5.8 µs at 262,144 elements, and 63 against 65 µs at 4,194,304, where the kernel
 itself takes the time.
 
-Compile times are in COMPILATION, page COMPILE_SPEED. The spike has not compiled a consumer's kernel
-or a full SYCL header, since neither exists for SushiSYCL yet.
+Compile times are in COMPILATION, page COMPILE_SPEED. The spike compiled neither a consumer's kernel
+nor a full SYCL header.
 
 ### Order of the cross-repository work
 
@@ -213,14 +205,14 @@ holds the output of every criterion's run.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | sushicore offers the sushisycl toolchain from one toolchain table | built |
-| 2 | sushiruntime builds and passes its tests on SushiSYCL | building |
-| 3 | sushiblas builds and passes its tests on SushiSYCL | building |
-| 4 | sushiai builds and passes its tests on SushiSYCL | building |
+| 1 | sushicore offers the sushisycl toolchain from one toolchain table. `setup` installs it once SushiSYCL has a release; until then a path names a package | built |
+| 2 | sushiruntime builds and passes its tests on SushiSYCL. Missing: Linux, the Release build, the other large tests and its CI job | building |
+| 3 | sushiblas builds and passes its tests on SushiSYCL. Missing: the whole suite on the present compiler, the large tests, Linux and its CI job | building |
+| 4 | sushiai builds and passes its tests on SushiSYCL. Missing: the whole suite with the vision tests, the large tests, the Release build, Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison and the clean-build times meet criterion 6 | planned |
+| 6 | The performance comparison and the clean-build times meet criterion 6. Missing: runs in the form criterion 6 asks for, sushiruntime's `graph_runtimes`, the launch benchmark's five runs and the three clean Release builds | building |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
-| 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | built |
+| 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
 ## Open questions
 

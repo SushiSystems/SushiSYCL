@@ -84,10 +84,11 @@ The last column is SushiSYCL's median divided by DPC++'s; below 1 SushiSYCL take
 - The links are not measured by the benchmark. `sr build --report` prints them for one build; the page
   [COMPILE_SPEED](../design/COMPILATION/COMPILE_SPEED.md#sushiruntimes-debug-build) has those of
   each toolchain.
-- `test_dynamic.cpp` and `test_graph.cpp` gain nothing. In `sushisycl++` the host pass and the GPU's
-  take about half of the time each, and they run one after the other
+- `test_dynamic.cpp` and `test_graph.cpp` gain nothing here. In the version of `sushisycl++` these
+  runs measured, the host pass and the GPU's take about half of the time each, one after the other
   ([measured](../design/COMPILATION/COMPILE_SPEED.md#sushiruntimes-debug-build) on
-  `test_graph.cpp`). Phase 8 of [COMPILATION](../design/COMPILATION/README.md) is the work on compile
+  `test_graph.cpp`). The driver runs them side by side today, and the files were not timed again.
+  Phase 8 of [COMPILATION](../design/COMPILATION/README.md) is the work on compile
   speed.
 - No header is precompiled for the files with kernels on either side. `PRECOMPILED_FROM` of
   `add_sycl_to_target()` gives them one on SushiSYCL, and SushiRuntime does not use it.
