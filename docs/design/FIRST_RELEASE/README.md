@@ -100,14 +100,15 @@ with 713 cases of the medium ones run and 26 skipped, and so did the 6 large cas
 3080 Ti alone. The 4 that need an AMD GPU beside it were skipped, because the machine's driver is
 too old for HIP. The other large cases, Linux and the Release build have not run.
 
-**Where sushiblas and sushiai stand.** Their Debug trees for `nvidia_gpu_sm_86` and `host` build on
-Windows, and small and medium tests picked by suite passed: 8,760 cases of sushiblas with 68
-skipped, and 493 cases of sushiai. All small and medium cases of sushiblas ran once, on an earlier
-build of the driver with the clang 23 nightly: 19,330 of 19,414 passed, 83 were skipped, and one
-found two events without a command that compared equal, a fault of SushiSYCL that is fixed.
-sushiblas's Release tree builds too, and six of its benchmark programs ran beside the same programs
-of intel-llvm. The whole suites with the release 7.2.1 of the compiler, sushiai's vision tests, the
-large tests and Linux have not run. Build times are in COMPILATION, page COMPILE_SPEED.
+**Where sushiblas and sushiai stand.** Their Release trees for `nvidia_gpu_sm_86` and `host` build on
+Windows, and their whole small and medium suites passed on the host device on 2026-12-27 with the
+release 7.2.1 of the compiler: 19,567 cases of sushiblas with 83 skipped, and 12,313 of sushiai with
+99 skipped. sushiai's intel-llvm tree gives the same two counts. Its cases that read Darknet's own
+weights ran on the RTX 3080 Ti, and all 107 passed; on the host device one that trains takes up to
+two minutes, so the group has not finished there. Of sushiblas's large tests eight suites ran on the
+RTX 3080 Ti: 85 cases passed, and 118 were skipped. The other large tests of sushiblas, those of
+sushiai and Linux have not run. Benchmark programs of sushiblas ran beside the same programs of
+intel-llvm, not in the form criterion 6 asks for. Build times are in COMPILATION, page COMPILE_SPEED.
 
 **Where SYCL-CTS stands.** The six categories of criterion 1 ran in Release on Windows on
 2026-12-27, from the suite's sources of 2026-12-10: `buffer`, `accessor_basic`, `accessor_generic`,
@@ -222,8 +223,8 @@ holds the output of every criterion's run.
 | --- | --- | --- |
 | 1 | sushicore offers the sushisycl toolchain from one toolchain table. `setup` installs it once SushiSYCL has a release; until then a path names a package | built |
 | 2 | sushiruntime builds and passes its tests on SushiSYCL. Missing: Linux, the Release build, the other large tests and its CI job | building |
-| 3 | sushiblas builds and passes its tests on SushiSYCL. Missing: the whole suite on the present compiler, the large tests, Linux and its CI job | building |
-| 4 | sushiai builds and passes its tests on SushiSYCL. Missing: the whole suite with the vision tests, the large tests, the Release build, Linux and its CI job | building |
+| 3 | sushiblas builds and passes its tests on SushiSYCL. Missing: the other large tests, Linux and its CI job | building |
+| 4 | sushiai builds and passes its tests on SushiSYCL. Missing: the large tests, Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
 | 6 | The performance comparison and the clean-build times meet criterion 6. Missing: runs in the form criterion 6 asks for, sushiruntime's `graph_runtimes`, the launch benchmark's five runs and the three clean Release builds | building |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
