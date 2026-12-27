@@ -38,6 +38,7 @@ sy build --sanitize address   # ASan and UBSan, in build/asan-debug/
 sy build --sanitize thread    # ThreadSanitizer, in build/tsan-debug/
 sy build -D SY_BUILD_TESTS=OFF
 sy build -D SY_FRONT_END=<clang++>   # the clang that compiles sources with kernels
+sy build --keep-going         # after an error, go on with every step that does not need it
 sy build --report             # also times the edges and the memory the build used
 ```
 

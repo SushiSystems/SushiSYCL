@@ -16,7 +16,8 @@ from typing import Any, Optional
 
 import typer
 from sushicore.clean_command import register_clean_command
-from sushicore.command_surface import register_devices_command, register_records_commands
+from sushicore.command_surface import (K_KEEP_GOING_HELP, register_devices_command,
+                                       register_records_commands)
 from sushicore.docs_bundle import register_docs_commands
 from sushicore.entry import run as run_app
 from sushicore.machine_device_chooser import machine_device_chooser
@@ -98,6 +99,7 @@ def _lean_option() -> Any:
            "sy build --type release  # In build/default-release/\n"
            "sy build --benchmarks --type release  # Also build the benchmark programs\n"
            "sy build --sanitize address  # ASan and UBSan, in build/asan-debug/\n"
+           "sy build --keep-going  # Show the errors of independent sources in one run\n"
            "sy build --report  # Also time the edges and the memory the build used\n"
            "sy build --build-dir build/pkg-x --lean  # What a consumer's package build runs",
 )
@@ -114,6 +116,7 @@ def build(
              "When omitted the tree keeps its setting."),
     build_dir: Optional[str] = _build_dir_option(),
     lean: bool = _lean_option(),
+    keep_going: bool = typer.Option(False, "--keep-going", help=K_KEEP_GOING_HELP),
     report: bool = typer.Option(
         False, "--report",
         help="Print the edges, times and memory of this build and write build_report.json "
@@ -123,7 +126,8 @@ def build(
     raise typer.Exit(build_service.build(type, defines=define or (),
                                          sanitizer=sanitize, benchmarks=benchmarks,
                                          lean=lean, tree_path=build_dir,
-                                         report=report, workspace=ctx.obj))
+                                         keep_going=keep_going, report=report,
+                                         workspace=ctx.obj))
 
 
 @app.command(
