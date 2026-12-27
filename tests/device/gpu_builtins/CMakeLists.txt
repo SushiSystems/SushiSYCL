@@ -8,6 +8,7 @@ sushisycl_add_device_checks(sy_gpu_builtins_checks
     LINK sushisycl_module_gpu_builtins
     SOURCES
         compile_front_end_memory.cpp
+        compile_memory_comparison.cpp
         compile_native_half.cpp
         compile_scoped_operations.cpp
         compile_spaced_atomics.cpp

@@ -253,7 +253,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | `foundation/fiber` | foundation | User-mode execution contexts, one adapter per platform |
 | `device/target_contract` | device | The contract of a target as a trait, and the types it speaks in: `GroupScope`, `MemoryOrder`, `MemoryScope`, `MemorySpace`, `AtomicAccess`, `WorkItemPlace` |
 | `device/current_target` | device | `CurrentTarget`, the computed include of the target the driver names |
-| `device/gpu_builtins` | device | What clang gives every GPU target alike: scoped atomics, both kinds of local memory, 16-bit numbers |
+| `device/gpu_builtins` | device | What clang gives every GPU target alike: scoped atomics, both kinds of local memory, 16-bit numbers; and the `memcmp` the standard library calls |
 | `device/shuffle_groups` | device | Reductions and scans over the shuffles of a sub-group and the local memory of a work-group |
 | `device/target_nvptx` | device | The NVPTX primitives |
 | `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |

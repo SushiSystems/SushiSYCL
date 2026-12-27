@@ -32,6 +32,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <vector>
 
@@ -101,6 +102,26 @@ TEST(Medium_QueueKernels, SY_IN_MODE(RunASingleTaskOnce))
             })
         .wait();
     EXPECT_EQ(runs[0], 1);
+}
+
+TEST(Medium_QueueKernels, SY_IN_MODE(FillAnArrayOfTheStandardLibrary))
+{
+    sycl::queue queue;
+    SharedVector<int> sums = shared_vector<int>(queue, 4, 0);
+    int* const sum = sums.data();
+    queue
+        .parallel_for(sycl::range<1>(4),
+                      [=](sycl::id<1> index)
+                      {
+                          std::array<int, 5> numbers;
+                          numbers.fill(static_cast<int>(index[0]));
+                          for (const int number : numbers)
+                          {
+                              sum[index[0]] += number;
+                          }
+                      })
+        .wait();
+    EXPECT_EQ(std::vector<int>(sums.begin(), sums.end()), (std::vector<int>{0, 5, 10, 15}));
 }
 
 TEST(Medium_QueueKernels, SY_IN_MODE(RunBehindTheCommandsTheyDependOn))

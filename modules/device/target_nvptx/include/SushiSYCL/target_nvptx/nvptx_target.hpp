@@ -34,6 +34,7 @@
 #include <cstdint>
 
 #include <SushiSYCL/gpu_builtins/front_end_memory.hpp>
+#include <SushiSYCL/gpu_builtins/memory_comparison.hpp>
 #include <SushiSYCL/gpu_builtins/native_half.hpp>
 #include <SushiSYCL/gpu_builtins/scoped_operations.hpp>
 #include <SushiSYCL/gpu_builtins/spaced_atomics.hpp>
