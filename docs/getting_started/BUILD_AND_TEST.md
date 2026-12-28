@@ -55,9 +55,9 @@ tree. Benchmarks measure the type that ships: `sy build --benchmarks --type rele
 
 Builds when needed, then runs the tests. The quarantined ones are left out. Without a label it runs
 `small` and `medium`; `large` needs `--filter` or `--all`. CTest writes a JUnit file under the
-tree's `Testing` folder, and a repository that carries the shared budget reader prints one budget
-line after the run. A run with `--sanitize` judges no time limit, since the sanitizer slows every
-test; its oracle is the sanitizer's report.
+tree's `Testing` folder. After the run `sy test` prints one budget line, and it exits with 1 when a
+test broke its time limit. A run with `--sanitize` judges no time limit, since the sanitizer slows
+every test; its oracle is the sanitizer's report.
 
 ```bash
 sy test                                # small and medium
@@ -111,7 +111,7 @@ name, the pick runs.
 
 Says which build trees it would remove, with their sizes, and removes them only with `--yes`.
 Without it nothing is removed and the exit code is 2, so a script that expected the trees gone sees
-that they are not. `sy build` and `sy test` take no `--clean`: a build never removes a tree. One
+that they are not; with no tree to remove the code is 0. `sy build` and `sy test` take no `--clean`: a build never removes a tree. One
 configured with another generator, or for another source folder, is refused with a message that
 names `sy clean`, because CMake cannot change either in place.
 
@@ -174,11 +174,13 @@ Compiling kernels for a GPU takes the tools of its vendor. `nvidia_tools` and `a
 | --- | --- |
 | `SY_NVIDIA_TOOLS` | The folder that holds `ptxas` in `bin/` and libdevice in `nvvm/libdevice/`, such as a CUDA toolkit |
 | `SY_AMD_TOOLS` | The `lib/llvm` folder of a ROCm |
-| `SY_GPU_TARGETS` | The GPUs the tests are compiled for and run on, such as `nvidia_gpu_sm_86;amd_gpu_gfx1036;spir64`, the last for Intel; empty for none |
 
-`spir64`, the target of Intel's GPUs, needs no tool beside the front end.
+`SY_GPU_TARGETS` is a CMake variable and is not read from the environment. It names the GPUs the
+tests of one tree are compiled for and run on, and empty means none:
+`sy build -D "SY_GPU_TARGETS=nvidia_gpu_sm_86;amd_gpu_gfx1036;spir64"`. `spir64`, the target of
+Intel's GPUs, needs no tool beside the front end.
 
-The configure writes the first two and the front end into `sushisycl.toml` beside `sushisycl++`, in
+The configure writes both folders and the front end into `sushisycl.toml` beside `sushisycl++`, in
 `build/<tree>/applications/`, and `sy build` configures a tree again when they change. The
 environment variables `SY_FRONT_END`, `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` come before that file.
 

@@ -49,8 +49,9 @@ prerequisites and the PowerShell form of both ways, and
 
 ## Status
 
-Version 0.0.0; nothing is released. CI builds and tests every push on Windows, on Linux for
-x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
+Version 0.0.0; nothing is released. CI builds and tests every pull request and every push to
+`main` on Windows, on Linux for x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan
+and ThreadSanitizer.
 
 Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
 

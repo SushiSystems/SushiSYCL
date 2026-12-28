@@ -2,8 +2,8 @@
 
 SushiSYCL is a SYCL 2020 implementation in C++26 for the SYCL libraries of the Sushi stack. A
 program includes `<sycl/sycl.hpp>` and is compiled by `sushisycl++`. Devices, queues, kernels over a
-range or in work-groups, buffers and USM work on the CPU today; the root [`README.md`](../README.md)
-lists what is missing.
+range or in work-groups, buffers and USM work on the CPU and on an NVIDIA GPU; the root
+[`README.md`](../README.md) lists what is missing.
 
 ## Getting started
 
