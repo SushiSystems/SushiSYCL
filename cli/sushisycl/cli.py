@@ -219,7 +219,7 @@ register_clean_command(
     epilog="sy run  # Pick an example from a list\n"
            "sy run sy_version_tests\n"
            "sy run --pick --all  # Pick from every program, tests and benchmarks included\n"
-           "sy run sushisycl_tests -- --gtest_filter='Small_Version.*'  # Flags after -- go to it",
+           "sy run sy_version_tests -- --gtest_filter='Small_Version.*'  # Flags after -- go to it",
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
 def run(
