@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-28 — benchmarks: Measured the compile times again in Release and recorded the launch benchmark, with the raw output of both (`BENCHMARKS.md`).
+
 ## v0.0.1 — 2026-12-28
 
 - 2026-12-28 — deps: Raised `sushicore` to 0.31.1, which goes on after a build error with `--keep-going` (`cli/pyproject.toml`).

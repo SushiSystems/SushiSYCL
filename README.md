@@ -90,19 +90,20 @@ bundles in any other state.
 
 ## Benchmarks
 
-Compiling one file of SushiRuntime's Debug build on a Ryzen 5 7600X under Windows on 2026-12-25,
+Compiling one file of SushiRuntime 0.12.0, Release, on a Ryzen 5 7600X under Windows on 2026-12-28,
 beside DPC++ (clang 21). The numbers are processor time, medians of five, without the link that
 DPC++ needs for the GPU's code:
 
 | Source | DPC++ | SushiSYCL |
 | --- | --- | --- |
-| `runtime_context.cpp`, no kernel | 5.11 s | 4.17 s |
-| `runtime_probe_kernels.cpp`, the library's own kernels | 12.20 s | 6.88 s |
-| `test_dynamic.cpp`, test kernels | 27.58 s | 26.11 s |
-| `test_graph.cpp`, test kernels | 30.58 s | 31.09 s |
+| `runtime_context.cpp`, no kernel | 4.34 s | 4.00 s |
+| `runtime_probe_kernels.cpp`, the library's own kernels | 7.97 s | 2.88 s |
+| `test_dynamic.cpp`, test kernels | 22.56 s | 14.56 s |
+| `test_graph.cpp`, test kernels | 25.34 s | 16.86 s |
 
-[`docs/reference/BENCHMARKS.md`](docs/reference/BENCHMARKS.md) has the method, the flags of both and
-the reason the two test files gain nothing.
+Launching an empty kernel on an RTX 3080 Ti takes 4.23 µs through a `sycl::queue` and 3.90 µs through
+the CUDA driver's own function. [`docs/reference/BENCHMARKS.md`](docs/reference/BENCHMARKS.md) has the
+method, the flags of both compilers and every way to launch.
 
 ## Documentation
 

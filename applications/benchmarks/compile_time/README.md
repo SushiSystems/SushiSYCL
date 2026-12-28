@@ -39,8 +39,8 @@ SushiRuntime with both toolchains, from its checkout:
 
 ```bash
 sy bench compile_time -- \
-    --tree dpcpp=<SushiRuntime>/build/default-debug \
-    --tree sushisycl=<SushiRuntime>/build/sushisycl-debug \
+    --tree dpcpp=<SushiRuntime>/build/default-release \
+    --tree sushisycl=<SushiRuntime>/build/sushisycl-release \
     --launcher "sushisycl=<SushiSYCL>/bin/sushisycl++ --front-end <clang++ 23> --launch" \
     --source runtime_context.cpp \
     --source runtime_probe_kernels.cpp

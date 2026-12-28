@@ -84,8 +84,8 @@ and 37 MB. DPC++'s driver wrote none for a GPU target: its bundler refused the f
 
 ### SushiRuntime's Debug build
 
-One file of SushiRuntime compiled by each toolchain is in [BENCHMARKS](../../reference/BENCHMARKS.md),
-which `sy bench compile_time` measures. DPC++ compiles for `spir64` and `nvidia_gpu_sm_86`, SushiSYCL
+One file of SushiRuntime's Release build compiled by each toolchain is in
+[BENCHMARKS](../../reference/BENCHMARKS.md), which `sy bench compile_time` measures. DPC++ compiles for `spir64` and `nvidia_gpu_sm_86`, SushiSYCL
 for `nvidia_gpu_sm_86` and `host`, so both make code for the CPU and the GPU. The other numbers here
 are of the same machine and trees on 2026-12-25.
 
