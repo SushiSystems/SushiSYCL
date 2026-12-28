@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.0.1 — 2026-12-28
+
 - 2026-12-28 — deps: Raised `sushicore` to 0.31.1, which goes on after a build error with `--keep-going` (`cli/pyproject.toml`).
 - 2026-12-27 — cli: Added `sy build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
 - 2026-12-27 — device_math: Added the math functions of `<cmath>` to kernels on a GPU, for `float` and `double`, where 77 of 116 such calls did not compile for NVIDIA (`library_functions.hpp`, `front_end.cpp`).
