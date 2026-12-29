@@ -1,6 +1,6 @@
 # API
 
-**Status:** Open — phases 5, 8 to be verified
+**Status:** Open — phases 8 to be verified
 **About:** The public interface: the SYCL 2020 surface consumers include and the direct tier it launches through, its headers, names, errors, ABI namespace and language modes from C++17 to C++26
 **Modules:** `modules/foundation/version/`, `modules/direct/`, `modules/api/`, `modules/umbrella/`
 
@@ -356,7 +356,7 @@ launches and fills to `direct/launch` and `direct/memory_commands`.
 | 2 | SYCL devices, executable kernel bundles, queues, out-of-order lanes, events, handler, exceptions and USM: a USM kernel runs end to end in C++17, C++26 and C++17-to-C++26 link mode | verified |
 | 3 | SYCL kernel-side interface: index space, `local_accessor`, atomics, group algorithms, vector types, `half` with `numeric_limits`, math and `is_device_copyable` | verified |
 | 4 | SYCL reductions over `range` and `nd_range`: several in one kernel, any operator, empty ranges | verified |
-| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` (page DIRECT). Its numbers are recorded nowhere yet | built |
+| 5 | Launch benchmark: core launch path and SYCL `parallel_for` / `enqueue_functions` measured against bare `cuLaunchKernel` (page DIRECT), with the numbers in the manual's BENCHMARKS page | verified |
 | 6 | SYCL buffers, accessors, host accessors, explicit copies and buffer reductions | verified |
 | 7 | `sycl::span`, and reductions over an array of variables | verified |
 | 8 | The split headers of revision 13 under `sycl/khr/split_headers/` | planned |
