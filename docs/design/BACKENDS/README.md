@@ -196,12 +196,20 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 | USM | `hipMalloc`, `hipMallocManaged`, `hipHostMalloc` | `zeMemAllocDevice`, `zeMemAllocShared`, `zeMemAllocHost` |
 | Modules | `hipModuleLoadData` on the code object of the device's architecture | `zeModuleCreate` on the SPIR-V module |
 | Sub-group sizes | `{32}` on RDNA (CDNA wave64 deferred until hardware is available) | Device-reported (`{16, 32}` on Xe/Xe2), chosen by driver unless the kernel requests one |
-| Aspects | As `cuda`, by the device's properties | `fp16`, `fp64` and `atomic64` only where the device's module properties name them |
+| Aspects | As `cuda`, by the device's properties, with shared USM on every device (below) | `fp16`, `fp64` and `atomic64` only where the device's module properties name them |
 
 The `hip` plugin needs HIP 6 or later, the versions those two library names carry. The owner's
 AMD driver ships HIP 5.7 as `amdhip64.dll`, so phase 3 runs there after a driver update. Each plugin
 tests its declarations against the vendor's published headers, both open source, as `cuda` tests
 its own against `cuda.h`.
+
+**Ruling: shared USM is offered on every AMD GPU.** `hipDeviceAttributeManagedMemory` is 0 on Windows
+and on Linux without HMM, and there `hipMallocManaged`
+[behaves as `hipMallocHost`](https://rocm.docs.amd.com/projects/HIP/en/latest/how-to/hip_runtime_api/memory_management/unified_memory.html).
+Such memory keeps the promise of `usm_shared_allocations`: one address the host and the device both
+read and write. A kernel on a card reads it over PCIe, which is slower than memory that moves, and a
+program that needs the speed asks for device memory. The aspects for atomics and for system memory
+follow the driver's attributes. Decided on 2026-12-29 under the owner's delegation.
 
 ### host
 

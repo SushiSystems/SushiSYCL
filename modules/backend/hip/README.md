@@ -29,6 +29,14 @@ asked from HIP at every question, and the thread's current device stays what it 
 A graph becomes one graph of HIP, instantiated once, so a launch is one `hipGraphLaunch`
 (`source/hip_graphs.hpp`). An update sets nodes in place under the same conditions as in `cuda`.
 
+## Shared memory
+
+A device offers shared USM whether or not it moves managed pages. Without them HIP gives memory of the
+host in `hipMallocManaged`, which the GPU reads over the bus on a card and in place on an integrated
+GPU. The aspect for atomics in shared memory follows the driver's attributes.
+
+## The rest
+
 How streams, markers, memory, launches and graphs behave is in
 `modules/backend/gpu_driver/README.md`. HIP does not tell the size of a kernel's object, so a launch
 is not checked against it. The calls CUDA has too are in `modules/backend/cuda_interface/`.

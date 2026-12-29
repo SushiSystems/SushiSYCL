@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-29 — hip: Fixed `usm_shared_allocations` missing on AMD GPUs without managed pages, such as every one on Windows, where shared memory works from the host's memory (`hip_traits.cpp`).
 - 2026-12-28 — benchmarks: Measured the compile times again in Release and recorded the launch benchmark, with the raw output of both (`BENCHMARKS.md`).
 
 ## v0.0.1 — 2026-12-28

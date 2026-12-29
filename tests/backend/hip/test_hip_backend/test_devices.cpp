@@ -37,6 +37,7 @@
 
 #include <SushiSYCL/backend_interface/device.hpp>
 #include <SushiSYCL/device_architecture/architecture_query.hpp>
+#include <SushiSYCL/device_info/core_aspects.hpp>
 #include <SushiSYCL/device_info/core_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 #include <SushiSYCL/target_amdgcn/amdgcn_kernel_object.hpp>
@@ -119,6 +120,16 @@ TEST(Small_HipBackend, AsksForFreeMemoryOnTheDeviceAndPutsTheOldOneBack)
     EXPECT_EQ(ask(*platforms.at(0).devices.at(1), K_FREE_MEMORY).value(), 4096U);
     EXPECT_EQ(hip_record().current, 0);
     EXPECT_EQ(hip_record().calls_of("set_device"), 2U);
+}
+
+TEST(Small_HipBackend, OffersSharedMemoryOnAGpuWithoutManagedPages)
+{
+    auto backend = fake_backend();
+    hip_record().attributes[static_cast<int>(HipAttribute::HasManagedMemory)] = 0;
+    const std::vector<Platform> platforms = backend.find_platforms();
+    const Device& device = *platforms.at(0).devices.at(0);
+    EXPECT_TRUE(ask(device, K_ASPECT_USM_SHARED).value());
+    EXPECT_FALSE(ask(device, K_ASPECT_USM_ATOMIC_SHARED).value());
 }
 
 TEST(Small_HipBackend, LeavesOutAGpuWhoseWavesTheKernelsDoNotFit)

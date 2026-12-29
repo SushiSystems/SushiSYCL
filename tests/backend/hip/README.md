@@ -8,7 +8,7 @@
 - `test_hip_driver/test_graphs.cpp`: what a graph's copies and sets tell HIP, and which of them
   change in place.
 - `test_hip_backend/test_devices.cpp`: which devices are listed, and none without HIP or with waves
-  of 64; what a device answers about itself.
+  of 64; what a device answers about itself, shared memory without managed pages included.
 - `test_hip_backend/test_semaphores_linux.cpp`, `test_hip_backend/test_semaphores_windows.cpp`: no
   semaphore on Linux and binary ones on Windows, each compiled to nothing on the other.
 - `test_hip_library.cpp`: HIP is found on the machine, or the reason is told.
