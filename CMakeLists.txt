@@ -75,6 +75,9 @@ endif()
 
 if(SY_INSTALL)
     sushisycl_install_package()
+    if(PROJECT_IS_TOP_LEVEL)
+        include("${SY_CMAKE_DIR}/SushiSYCLPackaging.cmake")
+    endif()
 endif()
 
 if(SY_BUILD_TESTS)

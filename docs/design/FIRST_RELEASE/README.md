@@ -217,7 +217,21 @@ commit, and none runs against unreleased work of another:
 ### The release
 
 The release follows `versioning-and-release`: the owner approves the tag. The release report
-holds the output of every criterion's run.
+holds the output of every criterion's run. On 2026-12-30 the owner approved the tags and releases
+this work needs in sushisycl, sushicore, sushiruntime, sushiblas and sushiai. Nothing is pushed to
+sushiengine: it is built and tested on its own branch on the owner's Windows machine, and its Linux
+build and CI are named as missing in the release report.
+
+The consumers' runs use a published SushiSYCL, installed by their own `setup`, so the releases come
+in this order:
+
+| Step | Release | Why it comes here |
+| --- | --- | --- |
+| 1 | SushiSYCL v0.0.2 | The first with packages to download |
+| 2 | sushicore | Pins v0.0.2 and installs it, with the clang and the NVIDIA tools it needs |
+| 3 | SushiSYCL v0.1.0 | The consumers have passed criteria 3 to 7 on what step 2 installs |
+| 4 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
+| 5 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
 
 ## Phases
 

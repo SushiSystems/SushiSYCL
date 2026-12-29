@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-30 — workflows: Added the installed tree for Windows and Linux to every release, as an archive with its SHA-256; `sy package` writes the same one (`SushiSYCLPackaging.cmake`, `release.yml`).
 - 2026-12-29 — hip: Fixed waits on Windows ending well after a reset of the driver, with the commands before them never run; they answer `Status::DeviceLost` (`completion_tickets.hpp`).
 - 2026-12-29 — hip: Fixed `usm_shared_allocations` missing on AMD GPUs without managed pages, such as every one on Windows, where shared memory works from the host's memory (`hip_traits.cpp`).
 - 2026-12-28 — benchmarks: Measured the compile times again in Release and recorded the launch benchmark, with the raw output of both (`BENCHMARKS.md`).

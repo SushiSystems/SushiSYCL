@@ -37,6 +37,22 @@ SushiLog's own command, which it runs from the SushiLog checkout and which needs
 `sy setup` also writes the tools it finds to `cli/config.local.toml`, and `sy doctor` says what is
 missing. A SushiLog checkout beside this one is taken before the fetched one.
 
+### A released package, without a build
+
+From v0.0.2 on every [release](https://github.com/SushiSystems/SushiSYCL/releases) carries the
+installed tree for Windows and Linux on x86-64, each with a `.sha256` file beside it:
+
+| File | Runs on |
+| --- | --- |
+| `SushiSYCL-<version>-Windows-AMD64.zip` | Windows 10 and later, with the Visual C++ runtime |
+| `SushiSYCL-<version>-Linux-x86_64.tar.gz` | glibc 2.39 and later, such as Ubuntu 24.04 |
+
+Unpack it anywhere and name that folder in `CMAKE_PREFIX_PATH`; `find_package(SushiSYCL)` finds the
+rest. The package holds no compiler and no vendor's tools. Name the clang++, 23 or later, as
+`front_end` and the folder with NVIDIA's `ptxas` in its `bin` as `nvidia_tools` in the file
+`sushisycl.toml` beside `sushisycl++`. `sy package` writes the same archive from a checkout, in the folder
+`packages` of the build tree.
+
 ## With SushiHub
 
 ```bash
