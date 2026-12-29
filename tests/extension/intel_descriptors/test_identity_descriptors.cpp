@@ -32,8 +32,12 @@
 
 #include <gtest/gtest.h>
 
+#include <regex>
+#include <string>
+
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 
+#include "gpu_device_test.hpp"
 #include "missing_answer.hpp"
 
 namespace descriptors = sycl::ext::intel::info::device;
@@ -51,4 +55,16 @@ TEST(Medium_IdentityDescriptors, NeedTheirAspects)
     EXPECT_EQ(refusal_of<descriptors::pci_address>(), sycl::errc::feature_not_supported);
     EXPECT_EQ(refusal_of<descriptors::uuid>(), sycl::errc::feature_not_supported);
     EXPECT_EQ(refusal_of<descriptors::device_id>(), sycl::errc::feature_not_supported);
+}
+
+/// @brief Asks the GPU of the machine.
+using Large_IdentityDescriptors = GpuDeviceTest;
+
+TEST_F(Large_IdentityDescriptors, WriteThePciAddressWithDomainBusSlotAndFunction)
+{
+    ASSERT_TRUE(device().has(sycl::aspect::ext_intel_pci_address));
+    const std::string address = device().get_info<descriptors::pci_address>();
+    EXPECT_TRUE(std::regex_match(address,
+                                 std::regex("[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\\.[0-7]")))
+        << address;
 }

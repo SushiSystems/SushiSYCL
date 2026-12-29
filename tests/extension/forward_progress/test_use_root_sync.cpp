@@ -35,12 +35,14 @@
 #include <cstddef>
 
 #include <SushiSYCL/atomics/atomic_ref.hpp>
-#include <SushiSYCL/devices/device_selector.hpp>
 #include <SushiSYCL/exceptions/exception.hpp>
+#include <SushiSYCL/forward_progress/kernel_queue_queries.hpp>
+#include <SushiSYCL/kernel_bundles/find_kernel_bundle.hpp>
 #include <SushiSYCL/kernel_properties/embedded_properties.hpp>
 #include <SushiSYCL/queues/queue.hpp>
 
 #include "language_mode.hpp"
+#include "shared_vector.hpp"
 
 namespace experimental = sycl::ext::oneapi::experimental;
 
@@ -67,21 +69,32 @@ namespace
                 return experimental::properties{experimental::use_root_sync};
             }
     };
+
+    /// @brief Returns how many groups of one work-item the device of @p queue runs at once.
+    std::size_t groups_at_once(const sycl::queue& queue)
+    {
+        using experimental::info::kernel_queue_specific::max_num_work_groups;
+        return sycl::get_kernel_bundle<PassesTickets, sycl::bundle_state::executable>(
+                   queue.get_context())
+            .get_kernel<PassesTickets>()
+            .ext_oneapi_get_info<max_num_work_groups>(queue, sycl::range<1>(1));
+    }
 } // namespace
 
 TEST(Medium_UseRootSync, SY_IN_MODE(RunsEveryGroupAtOnce))
 {
-    sycl::queue queue{sycl::cpu_selector_v};
-    const std::size_t groups = queue.get_device().get_info<sycl::info::device::max_compute_units>();
-    int ticket = static_cast<int>(groups) - 1;
-    queue.parallel_for(sycl::nd_range<1>(groups, 1), PassesTickets{&ticket}).wait();
-    EXPECT_EQ(ticket, -1);
+    sycl::queue queue;
+    const std::size_t groups = groups_at_once(queue);
+    SharedVector<int> ticket = shared_vector(queue, 1, static_cast<int>(groups) - 1);
+    ASSERT_GT(groups, 1U);
+    queue.parallel_for(sycl::nd_range<1>(groups, 1), PassesTickets{ticket.data()}).wait_and_throw();
+    EXPECT_EQ(ticket[0], -1);
 }
 
 TEST(Medium_UseRootSync, SY_IN_MODE(RefusesMoreGroupsThanRunAtOnce))
 {
-    sycl::queue queue{sycl::cpu_selector_v};
-    const std::size_t groups = queue.get_device().get_info<sycl::info::device::max_compute_units>();
+    sycl::queue queue;
+    const std::size_t groups = groups_at_once(queue);
     int ticket = 0;
     try
     {

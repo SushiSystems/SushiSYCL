@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_if_architecture.cpp                                               */
+/* test_conditions.cpp                                                    */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_if_architecture.cpp
+ * @file test_conditions.cpp
  * @brief Tests which function of a chain runs in a pass for the host.
  * @author Mustafa Garip
  * @see tests/extension/architectures/README.md

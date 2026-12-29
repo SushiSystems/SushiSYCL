@@ -1,6 +1,6 @@
 # Device library
 
-**Status:** Open — phases 3-5 to be verified
+**Status:** Open — phases 4, 5 to be verified
 **About:** The code a kernel runs: work-item queries, barriers, sub-groups, atomics, math, half and matrix fragments, written once per device target
 **Modules:** `modules/device/`
 
@@ -277,7 +277,7 @@ types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to A
 | --- | --- | --- |
 | 1 | The target contract and the NVPTX primitives, with the math builtins over libdevice | verified |
 | 2 | The host primitives over fibers: barriers, sub-groups and local memory on the host | verified |
-| 3 | Matrix fragments on NVPTX for half by half into float | built |
+| 3 | Matrix fragments on NVPTX for half by half into float | verified |
 | 4 | The AMD primitives: ids, barriers, shuffles, atomics and math over the device libraries | built |
 | 5 | The SPIR-V primitives: ids, barriers, shuffles, atomics and math over OpenCL.std | built |
 

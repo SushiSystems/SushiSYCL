@@ -10,5 +10,6 @@
   with `errc::feature_not_supported`.
 - `test_kernel_queue_queries.cpp`: the host runs one group per thread at once, and none of a size it
   does not take.
-- `test_use_root_sync.cpp`: groups that wait for a group behind them end, and one group more than
-  runs at once is refused with `errc::nd_range`.
+- `test_use_root_sync.cpp`: on the host and on the GPUs of `SY_GPU_TARGETS`, as many groups as the
+  device runs at once end although each waits for the one behind it, and one group more is refused
+  with `errc::nd_range`.

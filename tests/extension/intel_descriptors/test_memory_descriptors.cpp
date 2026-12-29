@@ -32,8 +32,12 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
+
+#include <SushiSYCL/devices/device_queries.hpp>
 #include <SushiSYCL/intel_device_info/intel_device_queries.hpp>
 
+#include "gpu_device_test.hpp"
 #include "missing_answer.hpp"
 
 namespace descriptors = sycl::ext::intel::info::device;
@@ -55,4 +59,15 @@ TEST(Medium_MemoryDescriptors, NeedTheirAspects)
     EXPECT_EQ(refusal_of<descriptors::max_mem_bandwidth>(), sycl::errc::feature_not_supported);
     EXPECT_EQ(refusal_of<descriptors::memory_clock_rate>(), sycl::errc::feature_not_supported);
     EXPECT_EQ(refusal_of<descriptors::memory_bus_width>(), sycl::errc::feature_not_supported);
+}
+
+/// @brief Asks the GPU of the machine.
+using Large_MemoryDescriptors = GpuDeviceTest;
+
+TEST_F(Large_MemoryDescriptors, CountNoMoreFreeMemoryThanTheDeviceHas)
+{
+    ASSERT_TRUE(device().has(sycl::aspect::ext_intel_free_memory));
+    const std::uint64_t free_bytes = device().get_info<descriptors::free_memory>();
+    EXPECT_GT(free_bytes, 0U);
+    EXPECT_LE(free_bytes, device().get_info<sycl::info::device::global_mem_size>());
 }

@@ -15,4 +15,5 @@ sushisycl_add_module_tests(
         compile_progress_rules.cpp
         test_kernel_queue_queries.cpp
         test_progress_properties.cpp
-        test_use_root_sync.cpp)
+        test_use_root_sync.cpp
+    GPU_SUITES Medium_UseRootSync)

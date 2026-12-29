@@ -15,7 +15,9 @@ sushisycl_add_module_tests(
         compile_prefetch_hints.cpp
         compile_use.cpp
         test_matrix_combinations.cpp
-        test_matrix_fragment.cpp)
+        test_matrix_fragment.cpp
+    KERNEL_SOURCES test_joint_matrix_operations.cpp
+    GPU_SUITES Medium_JointMatrixOperations)
 
 sushisycl_add_device_checks(sy_matrix_checks
     TARGETS nvidia_gpu_sm_86 amd_gpu_gfx1036 spir64
