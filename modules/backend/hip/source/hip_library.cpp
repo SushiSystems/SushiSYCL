@@ -67,6 +67,7 @@ namespace SushiSYCL::HipBackend
                 .find(api.stream_destroy, "hipStreamDestroy")
                 .find(api.stream_synchronize, "hipStreamSynchronize")
                 .find(api.stream_wait_event, "hipStreamWaitEvent")
+                .find(api.stream_write_value_32, "hipStreamWriteValue32")
                 .find(api.event_create, "hipEventCreateWithFlags")
                 .find(api.event_destroy, "hipEventDestroy")
                 .find(api.event_record, "hipEventRecord")

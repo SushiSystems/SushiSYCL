@@ -190,7 +190,7 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 | --- | --- | --- |
 | Library | `amdhip64_7.dll` or `amdhip64_6.dll`; `libamdhip64.so.7` or `.so.6` | `ze_loader.dll`; `libze_loader.so.1` |
 | Stream | `hipStreamCreateWithFlags` with `hipStreamNonBlocking`, one per runtime queue | An in-order immediate command list per runtime queue, which needs Level Zero 1.7 |
-| Marker | A pooled `hipEvent_t`, created with `hipEventDisableTiming` unless the queue is timed | A place that takes a new event from a pool at each record, since an event is signalled once; a timed one comes with `zeCommandListAppendWriteGlobalTimestamp` |
+| Marker | A pooled `hipEvent_t`, created with `hipEventDisableTiming` unless the queue is timed; on Windows with a ticket before it (below) | A place that takes a new event from a pool at each record, since an event is signalled once; a timed one comes with `zeCommandListAppendWriteGlobalTimestamp` |
 | Ordered memory | `hipMallocAsync` and `hipFreeAsync`, offered where the device supports memory pools | None; deferred frees (RUNTIME) |
 | Launch | `hipModuleLaunchKernel`, the kernel object as its one parameter; HIP does not tell the size a kernel takes, so nothing is compared | `zeCommandListAppendLaunchKernel`, the kernel object as its first argument and dynamic local memory as its second; launches of one kernel take turns, since the kernel holds its arguments |
 | USM | `hipMalloc`, `hipMallocManaged`, `hipHostMalloc` | `zeMemAllocDevice`, `zeMemAllocShared`, `zeMemAllocHost` |
@@ -202,6 +202,17 @@ The `hip` plugin needs HIP 6 or later, the versions those two library names carr
 AMD driver ships HIP 5.7 as `amdhip64.dll`, so phase 3 runs there after a driver update. Each plugin
 tests its declarations against the vendor's published headers, both open source, as `cuda` tests
 its own against `cuda.h`.
+
+**Ruling: on Windows a wait of HIP is believed only with a ticket.** When Windows resets a GPU, its
+driver signals every fence, so HIP's waits return `hipSuccess` for commands that never ran. AMD
+[changed the PAL wait](https://github.com/ROCm/rocm-systems/pull/13197) on 2026-11-11 to ask whether
+the device still works; every release before it, 10.1.0 included, stays silent. The backend writes a
+number behind the commands with `hipStreamWriteValue32` and compares it after the wait
+(`modules/backend/hip/README.md`). Asking HIP's version instead was set aside, since a release branch
+cut before the change can carry a later build number. A copy the driver gives to its own copy engine
+is covered only as far as the engine and the ticket keep one order. The ticket is dropped once the
+oldest HIP the plugin loads tells the reset itself. Decided on 2026-12-29 under the owner's
+delegation; no reset was forced to see it work.
 
 **Ruling: shared USM is offered on every AMD GPU.** `hipDeviceAttributeManagedMemory` is 0 on Windows
 and on Linux without HMM, and there `hipMallocManaged`

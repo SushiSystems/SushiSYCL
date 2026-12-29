@@ -149,6 +149,8 @@ static_assert(SameCall<decltype(HipApi::stream_destroy), decltype(&hipStreamDest
 static_assert(
     SameCall<decltype(HipApi::stream_synchronize), decltype(&hipStreamSynchronize)>::value);
 static_assert(SameCall<decltype(HipApi::stream_wait_event), decltype(&hipStreamWaitEvent)>::value);
+static_assert(
+    SameCall<decltype(HipApi::stream_write_value_32), decltype(&hipStreamWriteValue32)>::value);
 static_assert(SameCall<decltype(HipApi::event_create), decltype(&hipEventCreateWithFlags)>::value);
 static_assert(SameCall<decltype(HipApi::event_destroy), decltype(&hipEventDestroy)>::value);
 static_assert(SameCall<decltype(HipApi::event_record), decltype(&hipEventRecord)>::value);

@@ -7,6 +7,8 @@
   lists them.
 - `test_hip_driver/test_graphs.cpp`: what a graph's copies and sets tell HIP, and which of them
   change in place.
+- `test_hip_driver/test_tickets.cpp`: a wait that HIP ends well without its ticket tells that the
+  device is lost, and one with the ticket ends well; which word a ticket goes to.
 - `test_hip_backend/test_devices.cpp`: which devices are listed, and none without HIP or with waves
   of 64; what a device answers about itself, shared memory without managed pages included.
 - `test_hip_backend/test_semaphores_linux.cpp`, `test_hip_backend/test_semaphores_windows.cpp`: no

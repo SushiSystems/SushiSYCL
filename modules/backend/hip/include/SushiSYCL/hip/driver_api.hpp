@@ -64,6 +64,7 @@ namespace SushiSYCL::HipBackend
     };
 
     inline constexpr int K_COPY_BY_ADDRESS = 4;       /**< hipMemcpyDefault */
+    inline constexpr unsigned K_WRITE_VALUE_DEFAULT = 0; /**< Writes the value as it is. */
     inline constexpr int K_PEER_ATOMICS = 2;          /**< hipDevP2PAttrNativeAtomicSupported */
     inline constexpr std::uintptr_t K_LAUNCH_END = 3; /**< HIP_LAUNCH_PARAM_END */
 
@@ -140,6 +141,8 @@ namespace SushiSYCL::HipBackend
                               std::size_t source_pitch, std::size_t width, std::size_t height,
                               int kind, void* stream)>
                 memcpy_2d_async;
+            NamedFunction<int(void* stream, void* pointer, std::uint32_t value, unsigned flags)>
+                stream_write_value_32;
 
             NamedFunction<int(void** module, const void* image)> module_load_data;
 

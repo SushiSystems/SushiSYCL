@@ -20,6 +20,7 @@ sushisycl_add_module_tests(
         test_hip_backend/test_semaphores_windows.cpp
         test_hip_driver/test_calls.cpp
         test_hip_driver/test_graphs.cpp
+        test_hip_driver/test_tickets.cpp
         test_hip_library.cpp
         test_usable_hip_code.cpp)
 

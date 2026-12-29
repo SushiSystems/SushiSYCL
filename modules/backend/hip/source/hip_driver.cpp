@@ -34,15 +34,36 @@
 
 #include <SushiSYCL/cuda_interface/shared_parts.hpp>
 
+#include "completion_tickets.hpp"
 #include "hip_graphs.hpp"
 #include "hip_modules.hpp"
 #include "hip_semaphore_kinds.hpp"
 #include "hip_streams.hpp"
 #include "hip_vendor.hpp"
+#include "hip_wait_check.hpp"
+#include "ticketed_events.hpp"
+#include "ticketed_streams.hpp"
 
 namespace SushiSYCL::HipBackend
 {
+    namespace
+    {
+        /// @brief Puts tickets behind what the streams and events of @p driver wait for.
+        void add_tickets(GpuBackend::GpuDriver& driver, std::shared_ptr<const HipDevice> device)
+        {
+            const auto tickets = std::make_shared<CompletionTickets>(std::move(device));
+            driver.streams = std::make_unique<TicketedStreams>(std::move(driver.streams), tickets);
+            driver.events = std::make_unique<TicketedEvents>(std::move(driver.events), tickets);
+        }
+    } // namespace
+
     Result<GpuBackend::GpuDriver> open_hip_driver(std::shared_ptr<const HipApi> api, int device)
+    {
+        return open_checked_hip_driver(std::move(api), device, hip_wait_check());
+    }
+
+    Result<GpuBackend::GpuDriver> open_checked_hip_driver(std::shared_ptr<const HipApi> api,
+                                                          int device, WaitCheck check)
     {
         const Result<std::shared_ptr<const HipDevice>> opened =
             HipDevice::open(std::move(api), device);
@@ -57,6 +78,10 @@ namespace SushiSYCL::HipBackend
         if (hip_semaphore_kinds().empty())
         {
             driver.external_semaphores = nullptr;
+        }
+        if (check == WaitCheck::Ticket)
+        {
+            add_tickets(driver, opened.value());
         }
         return driver;
     }

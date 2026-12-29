@@ -6,6 +6,7 @@
 sushisycl_add_module(
     NAME hip TIER backend INTERNAL
     SOURCES
+        completion_tickets.cpp
         hip_backend.cpp
         hip_context.cpp
         hip_driver.cpp
@@ -18,6 +19,10 @@ sushisycl_add_module(
         hip_semaphore_kinds_windows.cpp
         hip_streams.cpp
         hip_traits.cpp
+        hip_wait_check_linux.cpp
+        hip_wait_check_windows.cpp
+        ticketed_events.cpp
+        ticketed_streams.cpp
         usable_hip_code.cpp
     DEPENDS backend_interface cuda_interface device_image dynamic_library gpu_driver status
     PRIVATE_DEPENDS external_resources logging target_amdgcn version)

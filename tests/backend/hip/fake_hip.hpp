@@ -32,6 +32,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -50,6 +51,10 @@ struct HipRecord : FakeDriverRecord<SushiSYCL::HipBackend::HipTypes>
         SushiSYCL::HipBackend::HipCopyNode copy; /**< Is the last copy of rows of a graph. */
         std::size_t copied_bytes = 0;            /**< Counts the bytes of its last other copy. */
         SushiSYCL::HipBackend::HipSetNode set;   /**< Is the last set of a graph. */
+        std::vector<std::unique_ptr<std::byte[]>> host_blocks; /**< Holds the memory of the host. */
+        bool runs_commands = true;    /**< Says a value written in a stream arrives. */
+        void* written_word = nullptr; /**< Points to where the last value was to go. */
+        void* event = nullptr;        /**< Is the last event recorded or waited for. */
 };
 
 /// @brief Returns the record of the running test.
@@ -100,6 +105,49 @@ inline void add_fake_nodes(SushiSYCL::HipBackend::HipApi& api)
     };
 }
 
+/// @brief Fills in what waits for commands and what shows that they ran.
+inline void add_fake_waits(SushiSYCL::HipBackend::HipApi& api)
+{
+    api.mem_host_alloc = [](void** pointer, std::size_t size, unsigned)
+    {
+        hip_record().host_blocks.push_back(std::make_unique<std::byte[]>(size));
+        *pointer = hip_record().host_blocks.back().get();
+        return hip_record().answer("mem_host_alloc");
+    };
+    api.stream_write_value_32 = [](void*, void* pointer, std::uint32_t value, unsigned)
+    {
+        const int error = hip_record().answer("stream_write_value_32");
+        hip_record().written_word = pointer;
+        if (error == 0 && hip_record().runs_commands)
+        {
+            std::memcpy(pointer, &value, sizeof(value));
+        }
+        return error;
+    };
+    api.stream_synchronize = [](void*)
+    {
+        return hip_record().answer("stream_synchronize");
+    };
+    api.stream_wait_event = [](void*, void* event, unsigned)
+    {
+        hip_record().event = event;
+        return hip_record().answer("stream_wait_event");
+    };
+    api.event_record = [](void* event, void*)
+    {
+        hip_record().event = event;
+        return hip_record().answer("event_record");
+    };
+    api.event_synchronize = [](void*)
+    {
+        return hip_record().answer("event_synchronize");
+    };
+    api.event_destroy = [](void*)
+    {
+        return hip_record().answer("event_destroy");
+    };
+}
+
 /// @brief Clears the record and returns the functions that write to it, for one `gfx1036`.
 inline std::shared_ptr<const SushiSYCL::HipBackend::HipApi> fake_hip()
 {
@@ -111,6 +159,7 @@ inline std::shared_ptr<const SushiSYCL::HipBackend::HipApi> fake_hip()
     auto api = std::make_shared<HipApi>();
     add_fake_functions<hip_record>(*api);
     add_fake_nodes(*api);
+    add_fake_waits(*api);
     api->get_version = [](int* version)
     {
         *version = 60241133;

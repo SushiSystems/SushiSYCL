@@ -7,7 +7,7 @@ belongs to the plugin.
 | Header | Holds |
 | --- | --- |
 | `hip_backend.hpp` | `HipBackend`, which lists the GPUs of the machine as one platform |
-| `hip_driver.hpp` | `open_hip_driver()`, which returns the `GpuDriver` of one GPU |
+| `hip_driver.hpp` | `open_hip_driver()`, which returns the `GpuDriver` of one GPU, and `open_checked_hip_driver()`, which takes the check of its waits |
 | `usable_hip_code.hpp` | The code object of an image that fits a GPU |
 | `hip_library.hpp` | `load_hip_api()`, which finds HIP's functions |
 | `driver_api.hpp` | The types, numbers and functions of HIP that are called |
@@ -28,6 +28,25 @@ asked from HIP at every question, and the thread's current device stays what it 
 
 A graph becomes one graph of HIP, instantiated once, so a launch is one `hipGraphLaunch`
 (`source/hip_graphs.hpp`). An update sets nodes in place under the same conditions as in `cuda`.
+
+## A wait on Windows
+
+When Windows resets the GPU, HIP's waits return without an error although the commands before them
+never ran. On Windows the backend therefore writes a ticket, a number that grows by one, behind the
+commands and before each event with `hipStreamWriteValue32`, into a word of the host. A wait that
+returns while its ticket is missing answers `Status::DeviceLost` and writes one `ERROR` line; every
+later wait of that queue answers the same (RUNTIME, "Failures").
+
+| Part of `source/` | Does |
+| --- | --- |
+| `completion_tickets.hpp` | Holds the words, writes a ticket and compares it |
+| `ticketed_streams.hpp`, `ticketed_events.hpp` | Put a ticket behind each `synchronise` and before each event, around the calls of `cuda_interface` |
+| `hip_wait_check.hpp` | Says which platform needs tickets: Windows does, Linux does not |
+
+A word is used again once its last ticket has arrived, so a late write never lands in another wait's
+word. On the integrated Radeon of the owner's machine (`gfx1036`, HIP 7.16) a `synchronise` behind one
+set of 1 MB takes 94 µs in place of 88 µs, one on an idle stream 42 µs in place of 0.4 µs, and the
+time between two timed events stays the same.
 
 ## Shared memory
 

@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 
 #include <SushiSYCL/gpu_driver/gpu_driver.hpp>
@@ -38,8 +39,19 @@
 
 namespace SushiSYCL::HipBackend
 {
+    /// @brief Names what shows that a wait of HIP waited for its commands.
+    enum class WaitCheck : std::uint8_t
+    {
+        Driver, /**< The answer of the wait itself. */
+        Ticket, /**< A number the GPU writes behind the commands. */
+    };
+
     /// @brief Opens the device @p device of @p api; every call of the result makes the device
-    /// current on its thread first when another one is.
+    /// current on its thread first when another one is. Its waits are checked as the platform needs.
     [[nodiscard]] Result<GpuBackend::GpuDriver> open_hip_driver(std::shared_ptr<const HipApi> api,
                                                                 int device);
+
+    /// @brief Opens a device as `open_hip_driver` does, with waits checked by @p check.
+    [[nodiscard]] Result<GpuBackend::GpuDriver>
+    open_checked_hip_driver(std::shared_ptr<const HipApi> api, int device, WaitCheck check);
 } // namespace SushiSYCL::HipBackend
