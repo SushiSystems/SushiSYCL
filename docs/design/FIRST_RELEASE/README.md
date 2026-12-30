@@ -1,6 +1,6 @@
 # First release
 
-**Status:** Open — phases 1-7 to be verified
+**Status:** Open — phases 3-7 to be verified
 **About:** What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL
 **Modules:** none
 
@@ -106,12 +106,12 @@ of its sources for `SYCL_EXTERNAL`, images, `sycl::stream`, `bfloat16` and the s
 `joint_matrix` comes before step 6. Each consumer edit is work in that consumer's own backlog, cited
 here by its ID once filed.
 
-**Where sushiruntime stands.** Its CLI and CMake take `sushisycl` as a toolchain, from an installed
-package they are told of, so phase 2 did not wait for a release of SushiSYCL. The Debug tree for
-`nvidia_gpu_sm_86` and `host` builds on Windows. All 42 small and 43 medium test programs passed,
-with 713 cases of the medium ones run and 26 skipped, and so did the 6 large cases that need the RTX
-3080 Ti alone. The 4 that need an AMD GPU beside it were skipped, because the machine's driver is
-too old for HIP. The other large cases, Linux and the Release build have not run.
+**Where sushiruntime stands.** Its release v0.13.1 builds for `nvidia_gpu_sm_86` and `host` and
+passes its tests on SushiSYCL v0.0.3, which its own `setup` installs. In CI the small and medium
+programs passed on the host device on `ubuntu-latest` and `windows-latest` on 2026-12-30. On the
+owner's Windows machine the Release build passed the same day: 3,308 small and medium cases with 27
+skipped, and 14 large ones on the RTX 3080 Ti. Five large cases were skipped: one needs two GPUs, and
+four need an AMD GPU beside the RTX 3080 Ti, which the runtime does not drive on this machine.
 
 **Where sushiblas and sushiai stand.** Their Release trees for `nvidia_gpu_sm_86` and `host` build on
 Windows, and their whole small and medium suites passed on the host device on 2026-12-27 with the
@@ -253,8 +253,8 @@ in this order:
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | sushicore offers the sushisycl toolchain from one toolchain table. `setup` installs it once SushiSYCL has a release; until then a path names a package | built |
-| 2 | sushiruntime builds and passes its tests on SushiSYCL. Missing: Linux, the Release build, the other large tests and its CI job | building |
+| 1 | sushicore offers the sushisycl toolchain from one toolchain table. `setup` installs the release sushicore pins, and a path names a package in its place | verified |
+| 2 | sushiruntime builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 3 | sushiblas builds and passes its tests on SushiSYCL. Missing: the other large tests, Linux and its CI job | building |
 | 4 | sushiai builds and passes its tests on SushiSYCL. Missing: the large tests, Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
