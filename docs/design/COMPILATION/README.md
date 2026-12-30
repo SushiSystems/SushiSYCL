@@ -43,14 +43,15 @@ and a dropped option would change a kernel without a word.
 
 The front end is clang's own SYCL support, driven at the `-cc1` level. The library marks two
 function templates with `[[clang::sycl_kernel_entry_point(KernelName)]]`, in `direct/kernel_entry`:
-one for every launch, and one for plain ranges that fill their groups (BACKENDS). For a named SYCL
-kernel (`parallel_for<MyKernel>`), `KernelName` is `MyKernel` directly so
-`__builtin_sycl_unique_stable_name(MyKernel)` matches the device `.entry` symbol one to one for
-`sycl::get_kernel_id<MyKernel>()` (API); unnamed kernels use the launch argument's type as
-`KernelName`. In the device pass clang emits that function as a kernel entry point that takes the
-kernel object by value; in the host pass it replaces the body with a call to
-`sycl_kernel_launch<KernelName>(name, object)`, a template SushiSYCL defines. Both halves of that
-contract are SushiSYCL's own headers, so the runtime decides how a kernel is found and launched.
+one for plain ranges that fill their groups (BACKENDS), and one for every other launch. For a named
+SYCL kernel (`parallel_for<MyKernel>`), `KernelName` is `MyKernel` directly so
+`__builtin_sycl_unique_stable_name(MyKernel)` matches the device symbol of that second entry point
+for `sycl::get_kernel_id<MyKernel>()` (API); the one for full ranges is named `FullRange<MyKernel>`.
+Unnamed kernels use the launch argument's type as `KernelName`. In the device pass clang emits that
+function as a kernel entry point that takes the kernel object by value; in the host pass it replaces
+the body with a call to `sycl_kernel_launch<KernelName>(name, object)`, a template SushiSYCL
+defines. Both halves of that contract are SushiSYCL's own headers, so the runtime decides how a
+kernel is found and launched.
 
 Probe compiles with the intel/llvm clang 23 that sushicore provisions confirmed every piece the
 design relies on: the entry point emits `ptx_kernel void @_ZTS8MyKernel(ptr byval(...))`;
@@ -109,10 +110,10 @@ names of AMD's families, compiled to a code object, and `spir64`, compiled to SP
 is a module behind `DeviceTarget` with payload kinds of its own. Two words stand for several of them
 (page PORTABLE_CODE). Any other name stops the compile with one line that lists the supported ones.
 
-**Ruling: one front end compiles for every target.** It parses the source for each device and, for
-AMD and SPIR-V, writes LLVM code. The vendor's own LLVM, or `llvm-spirv`, turns that into what the
-device loads. A second front end for AMD would parse the same headers under other rules, and two
-`FrontEnd`s would have to agree on every flag.
+**Ruling: one front end compiles for every target.** It parses the source for each device and writes
+LLVM code. A second run of the same clang (NVIDIA), AMD's own LLVM or `llvm-spirv` turns that into
+what the device loads. A second front end for AMD would parse the same headers under other rules,
+and two `FrontEnd`s would have to agree on every flag.
 
 **Ruling: the NVIDIA tools come from pinned NVIDIA archives fetched at setup, and no CUDA
 installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. `sy setup` takes both
@@ -188,8 +189,9 @@ for the other two vendors; the plugins are in BACKENDS and the primitives in DEV
    `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES`, so every target enforces its own parameter limit.
 4. **The target's own tools.** `DeviceCompiler::finish` reads the names of the kernels and makes the
    forms the device loads. For NVIDIA a second run of clang writes PTX (page CODE_GENERATION) and
-   `ptxas` a cubin beside it, AMD's clang and `ld.lld` write a code object, `llvm-spirv` writes
-   SPIR-V. NVIDIA's names are read from the PTX, so a source without a kernel starts no `ptxas`.
+   `ptxas` adds a cubin. For AMD, AMD's clang and `ld.lld` write a code object, and `llvm-spirv`
+   writes SPIR-V. NVIDIA's names are read from the PTX, so a source without a kernel starts no
+   `ptxas`.
 5. **Image.** The `device_image` writer packs, per target, the names and the forms. If no target
    produced a kernel there is no image, and the driver prints one line that says so.
 6. **Host pass, beside steps 3 to 5.** The `-cc1` line of step 2, plus `-fsycl-is-host`,
@@ -350,11 +352,12 @@ through the driver itself, when the build has a front end.
 
 ### Cost per source
 
-One `-###` query, one device pass, one second run of clang and one `ptxas` per GPU architecture, one
-host pass. A line for `host` alone runs the host pass only. The intel-llvm route runs a host pass, a device pass per target, `sycl-post-link`, `llvm-spirv` for
-`spir64`, a wrapping step, and a device link per program. Page COMPILE_SPEED says where the time of
-a source goes. FIRST_RELEASE holds the comparison to a measurement: a consumer's clean build on
-SushiSYCL takes at most as long as on intel-llvm.
+One `-###` query, one device pass per GPU architecture and one host pass. An NVIDIA architecture
+adds a second run of clang and, unless it is a generic one, one `ptxas`. A line for `host` alone
+runs the host pass only. The intel-llvm route runs a host pass, a device pass per target,
+`sycl-post-link`, `llvm-spirv` for `spir64`, a wrapping step, and a device link per program. Page
+COMPILE_SPEED says where the time of a source goes. FIRST_RELEASE holds the comparison to a
+measurement: a consumer's clean build on SushiSYCL takes at most as long as on intel-llvm.
 
 ## Phases
 

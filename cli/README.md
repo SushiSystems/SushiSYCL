@@ -11,15 +11,16 @@ sushicore, at the version `pyproject.toml` pins. `tests/` is the pytest suite:
 ## config.py
 
 Configuration is layered, lowest precedence first: built-in defaults, `config.toml`,
-`config.local.toml`, then `SY_*` environment variables such as `SY_CXX`. SushiSYCL pins no
-toolchain: `sy` builds with the pinned `cxx`, else `bin/clang++` of the toolchain `llvm_root` names,
-else a clang++ on PATH, else CMake's platform default. A found compiler with a found ninja takes the
-Ninja generator; with no compiler CMake chooses its own. On Windows the configure is also handed the
-vcpkg tree of `vcpkg_root` as `CMAKE_PREFIX_PATH`, where `find_package` finds GoogleTest; without
-`vcpkg_root` it is the tree of the shared dependency root, when that holds one. `nvidia_tools` and
-`amd_tools` go to the cache variables `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` of every tree. Without
-`nvidia_tools` the first is the folder `sy setup` fetched NVIDIA's tools into; one with no folder at all
-leaves the tree's own value.
+`config.local.toml`, then `SY_*` environment variables such as `SY_CXX`. `sy setup --toolchain
+intel-llvm` installs the intel/llvm that `sushistack.deps.toml` pins. `sy` builds with the `cxx` of
+the configuration, else `bin/clang++` of the toolchain `llvm_root` names, else a clang++ on PATH,
+else CMake's platform default. A found compiler with a found ninja takes the Ninja generator; with
+no compiler CMake chooses its own. On Windows the configure is also handed the vcpkg tree of
+`vcpkg_root` as `CMAKE_PREFIX_PATH`, where `find_package` finds GoogleTest; without `vcpkg_root` it
+is the tree of the shared dependency root, when that holds one. `nvidia_tools` and `amd_tools` go to
+the cache variables `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` of every tree. Without `nvidia_tools` the
+first is the folder `sy setup` fetched NVIDIA's tools into. When neither exists, each tree keeps its
+own value.
 
 Inside a SushiHub workspace the workspace's shared configuration is layered into this one; it is
 where `llvm_root`, `vcpkg_root` and the tool paths come from. The
