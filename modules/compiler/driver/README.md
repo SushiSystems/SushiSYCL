@@ -96,8 +96,9 @@ GPU target as `<name>.<target>`; `-include-pch <name>` then gives each pass its 
 `CompileDriver` may be given a folder of headers that device passes read before those of the
 system. `sushisycl++` names `sushisycl_device_headers/` beside itself. The `<wchar.h>` in it keeps
 the x86 vector intrinsics out of a device pass on Windows, unless the source includes them by name
-(`docs/design/COMPILATION/COMPILE_SPEED.md`), and the `<cmath>` lets a kernel call `std::lround`
-with GCC's library (`docs/design/COMPILATION/CODE_GENERATION.md`).
+(`docs/design/COMPILATION/COMPILE_SPEED.md`). With GCC's library the `<cmath>` lets a kernel call
+`std::lround` (`docs/design/COMPILATION/CODE_GENERATION.md`) and the `<complex>` the functions of
+`std::complex` (`docs/design/DEVICE_LIBRARY/README.md`).
 
 ## Settings
 

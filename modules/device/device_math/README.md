@@ -14,6 +14,9 @@ from C++17 on and need no vector type; `modules/api/math/` applies them to `vec`
 | `blending_functions.hpp` | `Degrees`, `Radians`, `Mix`, `Step`, `Smoothstep`, `Sign` |
 | `choice_functions.hpp` | `Max`, `Min`, `Clamp`, `Bitselect` |
 | `integer_functions.hpp` | The integer functions, and `IntegerLike` and `ProductOf`, the integers they need |
+| `complex_functions.hpp` | `ComplexMultiply` and `ComplexDivide` over `ComplexParts`, with the results Annex G of C gives among infinities |
+| `scaled_functions.hpp` | `ScaledExp`, `ScaledCosh`, `ScaledSinh`: an exponential times a factor, which may fit where the exponential does not |
+| `complex_library.hpp` | The functions `std::complex` calls in the kernels of a GPU |
 | `library_functions.hpp` | The names of `<cmath>`, such as `sin` and `powf`, for the kernels of a GPU |
 
 Each function is a struct without members whose call operator takes `float`, `double` or `Half`, or
@@ -37,7 +40,13 @@ above. It holds the functions a GPU has no instruction for and `sqrt` and `fma`,
 keeps too; `floor`, `fabs`, `fmax` and the like need no definition. On Windows it also defines the
 functions through which Microsoft's headers compute `hypot` and `signbit`. Functions of
 `long double` and the special functions of C++17, such as `std::beta`, are not defined, and a kernel
-that calls one does not compile. `<sycl/sycl.hpp>` includes the header; it is empty outside a device
-pass.
+that calls one does not compile.
+
+`complex_library.hpp` lets a kernel compute with `std::complex<float>` and `std::complex<double>`.
+GCC's library leaves a product and a quotient to clang, which calls `__mulsc3`, `__divsc3` and their
+forms for `double`; Microsoft's calls `_Exp`, `_Cosh` and `_Sinh` with a factor. The other functions
+of `<complex>` come from those of `<cmath>`, with GCC's library through the `<complex>` of the driver
+(`applications/sushisycl_cxx/README.md`). `<sycl/sycl.hpp>` includes both headers; they are empty
+outside a device pass.
 
 The module depends on `current_target`. The tests are in `tests/device/device_math/`.

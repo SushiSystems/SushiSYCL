@@ -10,10 +10,12 @@ sushisycl_add_module_tests(
         test_bit_functions.cpp
         test_blending_functions.cpp
         test_choice_functions.cpp
+        test_complex_functions.cpp
         test_derived_functions.cpp
         test_half.cpp
         test_integer_functions.cpp
         test_output_functions.cpp
+        test_scaled_functions.cpp
         test_target_functions.cpp)
 
 sushisycl_add_device_checks(sy_device_math_checks
@@ -23,4 +25,6 @@ sushisycl_add_device_checks(sy_device_math_checks
         sushisycl_module_target_amdgcn
         sushisycl_module_target_nvptx
         sushisycl_module_target_spirv
-    SOURCES compile_library_functions.cpp)
+    SOURCES
+        compile_complex_library.cpp
+        compile_library_functions.cpp)

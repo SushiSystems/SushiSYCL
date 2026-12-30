@@ -29,7 +29,9 @@ sushisycl_add_module_tests(
     UNITY_SKIP ext/oneapi/test_bindless_images/shared_imports_windows.cpp
     KERNEL_SOURCES
         test_sycl/test_groups.cpp
+        test_sycl/test_library_complex.cpp
         test_sycl/test_library_math.cpp
         test_sycl/test_math.cpp
         test_sycl/test_programs.cpp
-    GPU_SUITES Medium_Sycl Medium_SyclGroups Medium_SyclLibraryMath Medium_SyclMath)
+    GPU_SUITES Medium_Sycl Medium_SyclGroups Medium_SyclLibraryComplex Medium_SyclLibraryMath
+               Medium_SyclMath)

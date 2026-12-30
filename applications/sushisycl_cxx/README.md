@@ -17,6 +17,8 @@ line is in `modules/compiler/driver/README.md`.
   that header on without the x86 vector intrinsics; elsewhere it only hands the system's on.
 - `device_headers/cmath`: the `<cmath>` of a device pass. GCC's calls clang's built-in `lround` by
   name, which clang refuses in a kernel; here the call goes to the function `lround` instead.
+- `device_headers/complex`: the `<complex>` of a device pass. GCC's calls functions of the C library,
+  such as `cexpf`, which no GPU has; here it computes them from those of `<cmath>`.
 
 The target table holds `host`, `nvidia_gpu_sm_<NN>` and `nvidia_gpu_sm_<NN>-generic`,
 `amd_gpu_gfx<NNNN>` with the generic names of AMD's families, and `spir64`.
