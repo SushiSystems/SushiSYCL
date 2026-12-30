@@ -33,7 +33,7 @@ set_target_properties(sushisycl_cxx PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${SUSHISYCL_DRIVER_FOLDER}")
 
 # What device passes read before the headers of the system, in a folder beside the program.
-foreach(header IN ITEMS cmath complex wchar.h)
+foreach(header IN ITEMS cmath wchar.h)
     configure_file(device_headers/${header}
         "${SUSHISYCL_DRIVER_FOLDER}/sushisycl_device_headers/${header}" COPYONLY)
 endforeach()

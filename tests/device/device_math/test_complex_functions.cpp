@@ -52,6 +52,13 @@ namespace
     }
 } // namespace
 
+TEST(Small_ComplexFunctions, ConjTurnsTheSignOfTheImaginaryPart)
+{
+    const Parts conjugate = DeviceMath::ComplexConj{}(Parts{1, 2});
+    EXPECT_EQ(conjugate.real, 1);
+    EXPECT_EQ(conjugate.imaginary, -2);
+}
+
 TEST(Small_ComplexFunctions, MultipliesFiniteNumbers)
 {
     const Parts product = ComplexMultiply{}(Parts{1, 2}, Parts{3, 4});

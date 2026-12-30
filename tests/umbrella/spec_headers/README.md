@@ -7,6 +7,9 @@
   turned to length 1, a sum of numbers of 16 bits, and a tuple a kernel carries. `sushisycl++`
   compiles them in C++17 and in C++26, and they link the built `sushisycl` library as a user's
   program does.
+- `test_sycl/test_complex_functions.cpp`: a kernel gets from each complex function of `device_math`
+  what the host's library returns. `std::complex` reaches them only on Linux, so this test runs them
+  on Windows too.
 - `test_sycl/test_groups.cpp`: a barrier, a reduction and two questions in a group whose last
   sub-group is not full, and a group that takes all the local memory its device tells.
 - `test_sycl/test_math.cpp`: every math function in a kernel, for `float` and `double`, against the
@@ -14,8 +17,8 @@
 - `test_sycl/test_library_math.cpp`: a kernel calls the functions of `<cmath>` for `float` and
   `double` and gets what the host's library returns.
 - `test_sycl/test_library_complex.cpp`: a kernel computes with `std::complex` of `float` and `double`
-  and gets what the host's library returns; it also multiplies and divides as GCC's library asks
-  clang for it, so Windows runs the code Linux needs.
+  and gets what the host's library returns. It also multiplies and divides as GCC's library asks
+  clang for it, on Windows too, once with an infinite operand.
 - `compile_sycl.cpp`: `<sycl/sycl.hpp>` alone defines the macro of every extension, so a program can
   ask before it includes the extension's header.
 - `ext/oneapi/`: the paths of the oneAPI extensions declare their names, one source for each.

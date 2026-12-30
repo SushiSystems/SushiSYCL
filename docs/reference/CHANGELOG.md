@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 2026-12-30 — device_math: Fixed `std::complex` in the kernels of a GPU: a quotient did not compile on Linux, nor `std::exp`, `std::pow` or a sine, cosine or tangent on Windows (`complex_library.hpp`).
+- 2026-12-30 — device_math: Fixed `std::complex` in the kernels of a GPU, where neither a product nor a quotient compiled on Linux, nor the exponential, trigonometric and hyperbolic functions on Windows (`complex_library.hpp`).
 
 ## v0.0.3 — 2026-12-30
 
