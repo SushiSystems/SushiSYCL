@@ -58,7 +58,7 @@ TEST(Medium_IdentityDescriptors, NeedTheirAspects)
 }
 
 /// @brief Asks the GPU of the machine.
-using Large_IdentityDescriptors = GpuDeviceTest;
+using Large_IdentityDescriptors = DescriptorChecks::GpuDeviceTest;
 
 TEST_F(Large_IdentityDescriptors, WriteThePciAddressWithDomainBusSlotAndFunction)
 {

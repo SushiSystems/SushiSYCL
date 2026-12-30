@@ -62,7 +62,7 @@ TEST(Medium_MemoryDescriptors, NeedTheirAspects)
 }
 
 /// @brief Asks the GPU of the machine.
-using Large_MemoryDescriptors = GpuDeviceTest;
+using Large_MemoryDescriptors = DescriptorChecks::GpuDeviceTest;
 
 TEST_F(Large_MemoryDescriptors, CountNoMoreFreeMemoryThanTheDeviceHas)
 {

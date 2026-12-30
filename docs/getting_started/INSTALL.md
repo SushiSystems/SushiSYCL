@@ -1,7 +1,7 @@
 # Install SushiSYCL
 
-SushiSYCL installs in two ways. Both give the same checkout and the same `sy` command, and
-neither needs the other: SushiHub is not required to build SushiSYCL, and a checkout made
+From source SushiSYCL installs in two ways, and a release also carries a built package (below). Both
+ways give the same checkout and the same `sy` command, and neither needs the other: SushiHub is not required to build SushiSYCL, and a checkout made
 without it joins a SushiHub workspace later without any change.
 
 ## Standalone
@@ -48,10 +48,17 @@ installed tree for Windows and Linux on x86-64, each with a `.sha256` file besid
 | `SushiSYCL-<version>-Linux-x86_64.tar.gz` | glibc 2.39 and later, such as Ubuntu 24.04 |
 
 Unpack it anywhere and name that folder in `CMAKE_PREFIX_PATH`; `find_package(SushiSYCL)` finds the
-rest. The package holds no compiler and no vendor's tools. Name the clang++, 23 or later, as
-`front_end` and the folder with NVIDIA's `ptxas` in its `bin` as `nvidia_tools` in the file
-`sushisycl.toml` beside `sushisycl++`. `sy package` writes the same archive from a checkout, in the folder
-`packages` of the build tree.
+rest. The package holds no compiler and no vendor's tools, so two things are left to name:
+
+- The clang++ that compiles kernels, 23 or later. A CMake project compiles them with its own compiler,
+  or with the one `-D SUSHISYCL_FRONT_END=<clang++>` names. A line that starts with `sushisycl++` and
+  names no compiler takes `front_end` in the file `sushisycl.toml` beside it.
+- For an NVIDIA GPU, a folder with `ptxas` in `bin/` and libdevice in `nvvm/libdevice/`, such as a
+  CUDA toolkit: `nvidia_tools` in the same file.
+
+After `sy build --type release`, `sy package` writes an archive of the same form into the folder
+`packages` of the build tree. It keeps the paths of the compiler and the tools that tree was
+configured with.
 
 ## With SushiHub
 

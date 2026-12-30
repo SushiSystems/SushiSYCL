@@ -113,7 +113,7 @@ plugins = '.'
 
 | Key | Names | Variable that comes before it |
 | --- | --- | --- |
-| `front_end` | The clang++ that compiles lines with `-fsycl` | `SY_FRONT_END` |
+| `front_end` | The clang++ that compiles lines with `-fsycl` and name neither a compiler nor `--front-end` | `SY_FRONT_END` |
 | `nvidia_tools` | The folder with `ptxas` in `bin/` and libdevice in `nvvm/libdevice/` | `SY_NVIDIA_TOOLS` |
 | `amd_tools` | The `lib/llvm` folder of a ROCm | `SY_AMD_TOOLS` |
 | `plugins` | The folder of the runtime's plugins, seen from that of the program, for `this-machine` | `SY_PLUGINS` |

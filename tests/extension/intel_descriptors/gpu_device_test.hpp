@@ -34,24 +34,27 @@
 
 #include <SushiSYCL/devices/device.hpp>
 
-/// @brief Holds the default device, and skips the test where it is no GPU.
-class GpuDeviceTest : public testing::Test
+namespace DescriptorChecks
 {
-    protected:
-        void SetUp() override
-        {
-            if (!device_.is_gpu())
+    /// @brief Holds the default device, and skips the test where it is no GPU.
+    class GpuDeviceTest : public testing::Test
+    {
+        protected:
+            void SetUp() override
             {
-                GTEST_SKIP() << "the default device is no GPU";
+                if (!device_.is_gpu())
+                {
+                    GTEST_SKIP() << "the default device is no GPU";
+                }
             }
-        }
 
-        /// @brief Returns the device the test asks.
-        [[nodiscard]] const sycl::device& device() const
-        {
-            return device_;
-        }
+            /// @brief Returns the device the test asks.
+            [[nodiscard]] const sycl::device& device() const
+            {
+                return device_;
+            }
 
-    private:
-        sycl::device device_;
-};
+        private:
+            sycl::device device_;
+    };
+} // namespace DescriptorChecks

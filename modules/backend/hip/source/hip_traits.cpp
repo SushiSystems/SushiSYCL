@@ -66,7 +66,7 @@ namespace SushiSYCL::HipBackend
         traits.kernel_object_bytes = TargetAmdgcn::K_AMDGCN_KERNEL_OBJECT_BYTES;
         traits.timer_step_ns = 1000;
         traits.semaphore_kinds = hip_semaphore_kinds();
-        // The attribute tells of moving pages; without them hipMallocManaged gives memory of the host.
+        // hipMallocManaged answers on every device, with managed pages or without.
         traits.has_shared_memory = true;
         return traits;
     }

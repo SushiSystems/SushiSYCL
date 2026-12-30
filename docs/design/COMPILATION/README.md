@@ -313,13 +313,14 @@ interface (sushicore pins it). The package therefore ignores a `CMAKE_MAP_IMPORT
 names other build types.
 
 **Ruling: a release carries the installed tree, and nobody builds SushiSYCL to use it.** The job
-`package` of `ci.yml` builds it on every push for Windows and Linux on x86-64, and `release.yml`
-attaches the archives of its own run with their SHA-256. A source build on each machine was the
+`package` of `ci.yml` builds it for Windows and Linux on x86-64 on every pull request and every push
+to `main`, and `release.yml` attaches the archives of its own run with their SHA-256. A source build on each machine was the
 other way. It takes a C++26 compiler and SushiLog's sources on a consumer's machine, and two
-machines then hold two different binaries under one version. The archive names no path of the
-machine that built it: `front_end` and `nvidia_tools` are empty in its `sushisycl.toml`, and the one
-who installs it fills them in. sushicore's `setup` does that for the consumers (FIRST_RELEASE). The
-Linux archive is built on Ubuntu 24.04, whose glibc 2.39 is the oldest it runs on.
+machines then hold two different binaries under one version. The archive of a release names no path of
+the machine that built it: `front_end` and `nvidia_tools` are empty in its `sushisycl.toml`, and the
+one who installs it fills them in. sushicore's `setup` is to do that for the consumers (FIRST_RELEASE).
+An archive that `sy package` writes on another machine keeps the paths its tree was configured with.
+The Linux archive is built on Ubuntu 24.04, whose glibc 2.39 is the oldest it runs on.
 
 CMake's own `target_precompile_headers(<t> PRIVATE <sycl/sycl.hpp>)` precompiles the header for every
 pass of a target whose sources all hold kernels, and `REUSE_FROM` lends it to targets with the same

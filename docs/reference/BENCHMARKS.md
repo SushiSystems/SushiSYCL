@@ -18,7 +18,7 @@ file without kernels the ranges overlap, and neither is ahead. A launch through 
 | Host OS | Windows 10 IoT Enterprise LTSC 2021, build 19044 |
 | SushiRuntime | 0.12.0 at `0b995e31`, Release: `-O3`, C++17 |
 | DPC++ | Intel LLVM clang++ 21.0.0 (`d5f649b`), `-fsycl-targets=spir64,nvidia_gpu_sm_86` |
-| SushiSYCL | `compile_time`: the Release package at `1895c2f`, which differs from 0.0.1 in the version number alone, `-fsycl-targets=nvidia_gpu_sm_86,host`, kernels read by clang++ 23.1.1 (`88b17fd`), other sources by the clang++ of the DPC++ row. `launch`: 0.0.1 |
+| SushiSYCL | `compile_time`: the Release package at `1895c2f`, whose code differs from 0.0.1 in the version number alone, `-fsycl-targets=nvidia_gpu_sm_86,host`, kernels read by clang++ 23.1.1 (`88b17fd`), other sources by the clang++ of the DPC++ row. `launch`: 0.0.1 |
 
 No other build or test ran beside the measurements. An editor and an idle browser were open.
 

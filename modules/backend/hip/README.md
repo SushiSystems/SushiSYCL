@@ -44,9 +44,9 @@ later wait of that queue answers the same (RUNTIME, "Failures").
 | `hip_wait_check.hpp` | Says which platform needs tickets: Windows does, Linux does not |
 
 A word is used again once its last ticket has arrived, so a late write never lands in another wait's
-word. On the integrated Radeon of the owner's machine (`gfx1036`, HIP 7.16) a `synchronise` behind one
-set of 1 MB takes 94 µs in place of 88 µs, one on an idle stream 42 µs in place of 0.4 µs, and the
-time between two timed events stays the same.
+word. The same calls made straight to HIP 7.16 on the integrated Radeon of the owner's machine
+(`gfx1036`, 2026-12-30, medians of 400) show the price: a wait behind one set of 1 MB in words of four
+bytes takes 0.44 ms in place of 0.35 ms, and one on an idle stream 42 µs in place of 0.4 µs.
 
 ## Shared memory
 

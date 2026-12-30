@@ -199,7 +199,10 @@ The owner's card runs under WDDM, the display driver model, and three things dif
 | Aspects | As `cuda`, by the device's properties, with shared USM on every device (below) | `fp16`, `fp64` and `atomic64` only where the device's module properties name them |
 
 The `hip` plugin needs HIP 6 or later, the versions those two library names carry. The owner's
-AMD driver ships HIP 5.7 as `amdhip64.dll`, so phase 3 runs there after a driver update. Each plugin
+AMD driver ships HIP 5.7 as `amdhip64.dll`, so phase 3 runs there after a driver update. HIP 7.16,
+which ROCm 10.1.0 brings, does run on that GPU with the driver as it is (probed on 2026-12-30), and
+the plugin does not find it: on Windows it looks for HIP in System32 alone, where AMD's driver puts it.
+Each plugin
 tests its declarations against the vendor's published headers, both open source, as `cuda` tests
 its own against `cuda.h`.
 

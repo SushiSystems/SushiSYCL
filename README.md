@@ -71,16 +71,19 @@ Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
 - `sycl::buffer` and accessors order commands by the data they use and move that data between
   memories.
 - Graphs record commands and replay them; on the GPU they are graphs of the driver.
-- The enqueue functions launch without an event, and a kernel can carry its own properties.
+- The enqueue functions launch without an event, and a kernel can carry its own properties, such as
+  that all its groups run at once.
+- `if_architecture_is` picks code for the processor or the GPU a kernel runs on.
 
-Tested on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray`, atomic
-pointers, executable kernel bundles and forward progress guarantees.
+Tested on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray` and atomic
+pointers.
 
-Buffers and semaphores of Vulkan are shared with a queue, tested on an RTX 3080 Ti under Windows.
+Tested on an RTX 3080 Ti under Windows alone: buffers and semaphores of Vulkan that a queue shares,
+and products of matrices with `joint_matrix`, for which the CPU has no units.
 
 The kernels of the tests compile for AMD GPUs and to SPIR-V for Intel GPUs. The HIP and Level Zero
-plugins, which launch them, have not met a GPU yet. Peer access and cooperative matrices are built and
-have not run on any GPU.
+plugins, which launch them, have not launched one on a GPU yet. Peer access, which takes two GPUs, is
+built and has not run on any.
 
 Left out: images and samplers, `sycl::stream`, specialization constants, native handles, and kernel
 bundles in any other state.
