@@ -61,6 +61,12 @@ AMD_TOOLS). nvcc does the same. A consumer's Debug build then runs the kernels i
 runs, so its Debug tests exercise the code that ships. SushiSYCL offers no unoptimised device build
 for a device debugger.
 
+The ruling does not reach the host device. Its kernels are compiled in the host pass with the code
+around them, and clang gives a source one level, so a Debug build runs them at `-O0`. In sushiblas's
+CI on Windows on 2026-12-30 all medium tests passed in Debug, but
+`Medium_FrameworkSimTest.DeepForwardPass` took 26.6 s against its limit of 5 s. A consumer that tests
+on the processor within time limits builds Release, as sushiblas's job does.
+
 **Ruling: a device pass writes line tables only when `-fsycl-device-line-tables` asks for them.** The
 host's `-g` does not ask, as in nvcc, where `-lineinfo` is an option of its own. A Debug build needs
 them for no stack trace, and they cost it much: on sushiblas's `run_product_c128.cpp` the PTX is

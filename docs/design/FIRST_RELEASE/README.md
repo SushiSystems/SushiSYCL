@@ -142,7 +142,8 @@ which have no GPU.
 | A kernel name in `accessor_iterator_requirement.cpp` | A fault of the suite: two kernels had one name |
 
 **The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
-`windows-latest` and `ubuntu-latest`. sushiruntime, sushiblas and sushiai have one each. It compiles
+`windows-latest` and `ubuntu-latest`. sushiruntime, sushiblas and sushiai have one each; that of
+sushiblas builds Release (COMPILATION, page CODE_GENERATION). It compiles
 for `nvidia_gpu_sm_86` and `host`, lets the consumer's `setup` fetch SushiSYCL, its clang++ and the
 NVIDIA tools, keeps them in a cache, and runs the small and medium tests on the host device; `ptxas`
 needs no GPU. A configure that leaves a GPU out only warns, so a step looks for the NVIDIA target in
