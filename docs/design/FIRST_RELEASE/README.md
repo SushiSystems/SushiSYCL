@@ -103,7 +103,7 @@ toolchain instead of splitting C++17 and C++26 modes across toolchains, while Su
 full C++26 compatibility in its own suite (criterion 1). sushiruntime, sushiblas and sushiai compile
 whole, so none of them needs what v0.1.0 leaves out. sushiengine has not been compiled, and a scan
 of its sources for `SYCL_EXTERNAL`, images, `sycl::stream`, `bfloat16` and the shapes of
-`joint_matrix` comes before step 6. Each consumer edit is work in that consumer's own backlog, cited
+`joint_matrix` comes before step 8 of the releases below. Each consumer edit is work in that consumer's own backlog, cited
 here by its ID once filed.
 
 **Where sushiruntime stands.** Its release v0.13.1 builds for `nvidia_gpu_sm_86` and `host` and
@@ -245,9 +245,11 @@ in this order:
 | 2 | sushicore | Pins v0.0.2 and installs it, with the clang and the NVIDIA tools it needs |
 | 3 | SushiSYCL v0.0.3 | Carries the `perf` changes the measurements of criterion 6 led to |
 | 4 | sushicore | Pins v0.0.3 |
-| 5 | SushiSYCL v0.1.0 | The consumers have passed criteria 3 to 7 on what step 4 installs |
-| 6 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
-| 7 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
+| 5 | SushiSYCL v0.0.4 | Computes with `std::complex` in kernels on Linux, without which sushiblas does not build there |
+| 6 | sushicore | Pins v0.0.4 |
+| 7 | SushiSYCL v0.1.0 | The consumers have passed criteria 3 to 7 on what step 6 installs |
+| 8 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
+| 9 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
 
 ## Phases
 
