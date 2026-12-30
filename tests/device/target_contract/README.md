@@ -17,4 +17,5 @@
 - `compile_architecture_number.cpp`: newer versions of a family have larger numbers, and a target
   that states no architecture has 0.
 - `compile_local_alignment.cpp`: local memory is aligned for the largest vector type of SYCL.
-- `compile_gpu_range_group.cpp`: a group of a plain range holds whole sub-groups.
+- `compile_gpu_range_group.cpp`: a group of a plain range holds whole sub-groups, and a range smaller
+  than a group runs in one of its own size.

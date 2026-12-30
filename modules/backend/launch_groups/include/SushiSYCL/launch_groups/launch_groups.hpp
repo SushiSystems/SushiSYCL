@@ -30,7 +30,6 @@
 
 #pragma once
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -76,8 +75,7 @@ namespace SushiSYCL::Runtime
             return {{global[0] / local[0], global[1] / local[1], global[2] / local[2]}, local};
         }
         const std::uint64_t items = global[0] * global[1] * global[2];
-        const std::uint64_t size =
-            std::clamp<std::uint64_t>(items, 1, std::uint64_t{K_GPU_RANGE_GROUP_SIZE});
+        const std::uint64_t size = range_group_size(items);
         return {{1, 1, items / size + (items % size == 0 ? 0 : 1)}, {1, 1, size}};
     }
 

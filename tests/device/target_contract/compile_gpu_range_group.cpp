@@ -33,6 +33,12 @@
 // The widest sub-group of a target has 32 work-items.
 static_assert(SushiSYCL::K_GPU_RANGE_GROUP_SIZE % 32 == 0);
 
+static_assert(SushiSYCL::range_group_size(0) == 1);
+static_assert(SushiSYCL::range_group_size(255) == 255);
+static_assert(SushiSYCL::range_group_size(256) == 256);
+static_assert(SushiSYCL::range_group_size(257) == 256);
+
+static_assert(SushiSYCL::fills_range_groups(0));
 static_assert(SushiSYCL::fills_range_groups(1));
 static_assert(SushiSYCL::fills_range_groups(255));
 static_assert(SushiSYCL::fills_range_groups(256));
