@@ -164,7 +164,7 @@ everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that
 LLVM's own clang 23 compiles kernels for the processor alone. A GPU's kernels need the clang of
 intel/llvm, which has the attributes for work-group local memory and for the math functions of the
 GPU's maker; with LLVM's the build stops at `unknown attribute 'sycl_device'`.
-`sy setup --toolchain intel-llvm` installs intel/llvm's 7.2.1, and `sy` takes its clang++ from then on.
+`sy setup --toolchain intel-llvm` installs intel/llvm 7.2.1, and `sy` takes its clang++ from then on.
 
 Name a release, such as intel/llvm's 7.2.1, for speed. The nightly packages of intel/llvm check
 themselves while they compile, and a source with many kernels takes them 1.4 to 1.6 times as long.
