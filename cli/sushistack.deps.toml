@@ -20,11 +20,15 @@ commit = "473a594bffeeaac5fdceff2bfc8deb515b3126d2"
 
 [intel-llvm]
 # `sy setup --toolchain intel-llvm` installs it, for the clang++ a GPU's kernels are compiled with.
-# sushicore's base fragment holds the pin, and the two entries merge.
+# sushicore's base fragment pins the same release for the consumers; renew both. The digests are
+# those GitHub's release API lists for each asset.
 description   = "intel/llvm, whose clang++ compiles the kernels of a GPU. sy setup installs it on request."
 required      = false
 linux_apt     = []
 windows_vcpkg = []
+version       = "v7.2.1"
+url           = { windows = "https://github.com/intel/llvm/releases/download/v7.2.1/sycl_windows.tar.gz", linux = "https://github.com/intel/llvm/releases/download/v7.2.1/sycl_linux.tar.gz" }
+sha256        = { windows = "2f91197e5590dcefcbeef4a65ab8cfffee52a76d41cf1add20eec82964ed6d96", linux = "f4c577f54e07211237a9b271c7ab0fa9dcd1f355cfe201dbd1fea340d7932a43" }
 
 [cuda-nvcc]
 # NVIDIA's compiler, of which `sy setup` keeps ptxas and libdevice on a machine that compiles for an
