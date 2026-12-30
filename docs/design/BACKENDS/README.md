@@ -215,7 +215,9 @@ number behind the commands with `hipStreamWriteValue32` and compares it after th
 cut before the change can carry a later build number. A copy the driver gives to its own copy engine
 is covered only as far as the engine and the ticket keep one order. The ticket is dropped once the
 oldest HIP the plugin loads tells the reset itself. Decided on 2026-12-29 under the owner's
-delegation; no reset was forced to see it work.
+delegation. A reset forced on 2026-12-30 on a Radeon 760M (`gfx1103`, HIP 6.4 of AMD's driver
+32.0.21030.2001, Windows event 4101) showed it working: the waits after the reset logged the
+missing ticket, and the queue's drain reported `DeviceLost`.
 
 **Ruling: shared USM is offered on every AMD GPU.** `hipDeviceAttributeManagedMemory` is 0 on Windows
 and on Linux without HMM, and there `hipMallocManaged`
