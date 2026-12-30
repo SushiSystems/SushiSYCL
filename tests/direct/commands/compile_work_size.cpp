@@ -36,3 +36,6 @@ static_assert(!WorkSize{}.is_empty());
 static_assert(WorkSize{{0, 2, 3}}.is_empty());
 static_assert(WorkSize{{2, 0, 3}}.is_empty());
 static_assert(WorkSize{{2, 3, 0}}.is_empty());
+
+static_assert(WorkSize{}.item_count() == 1);
+static_assert(WorkSize{{2, 3, 4}}.item_count() == 24);

@@ -11,7 +11,7 @@ kernel, and the slot that names the kernel to the library.
 | `source_anchor.hpp` | `K_SOURCE_ANCHOR`, whose address names a source and its device image |
 | `device_invoker.hpp` | `run_on_device()`, the body of every kernel in a device pass |
 | `group_item.hpp` | `run_group_item()`, which finds the group of a work-item when the device counts all groups in one dimension |
-| `range_item.hpp` | `run_range_item()`, which turns the number of a work-item into the indices of a range |
+| `range_item.hpp` | `run_range_item()`, which turns the number of a work-item into the indices of a range, and `RangeEnd`, which says whether it may be past the end |
 | `launch_argument.hpp` | `LaunchArgument`, the one parameter of every kernel: a shape and the kernel object |
 | `front_end.hpp` | `SUSHISYCL_COMPILES_KERNELS`, 1 in a source `sushisycl++` compiles with `-fsycl` |
 
@@ -30,10 +30,13 @@ In a device pass the entry point is the kernel. `run_on_device()` asks the `Curr
 work-item it is and runs that one. A launch with work-groups hands the kernel its `WorkItemPlace`. A
 backend may put all groups of a launch in the last dimension (`modules/backend/launch_groups/`). A
 group index past the end of that dimension tells the work-item so, and it divides the index into
-three. The comparison is all the other launches pay. A
-plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so
+three. The comparison is all the other launches pay.
+
+A plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so
 the work-items past the end of the range leave at once, and the others divide their number into the
-indices of the range. Every function on the way to the kernel's body is inlined, and the body is
+indices of the range. `KernelEntry::enter_full_range()` is a second entry point, named
+`FullRange<Name>`, for a range that fills its groups. It has no work-item past the end, so none
+compares its number. Every function on the way to the kernel's body is inlined, and the body is
 called at one place. A kernel object the device cannot take stops the compiler with one line. The
 sizes a kernel fixes through `KernelNeeds` go to the target's `fix_group_size` and
 `fix_sub_group_size` first.

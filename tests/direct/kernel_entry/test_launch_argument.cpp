@@ -34,6 +34,7 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 
 namespace
@@ -49,6 +50,26 @@ namespace
             }
     };
 
+    /// @brief Is one work-item in every launch.
+    struct OneItem
+    {
+            [[nodiscard]] constexpr SushiSYCL::WorkSize global_size() const
+            {
+                return {};
+            }
+    };
+
+    /// @brief Has a size that each launch chooses.
+    struct SomeItems
+    {
+            SushiSYCL::WorkSize size;
+
+            [[nodiscard]] constexpr SushiSYCL::WorkSize global_size() const
+            {
+                return size;
+            }
+    };
+
     /// @brief Gives the kernel its place in the group and the group in the last dimension.
     struct AsPlaceInGroup
     {
@@ -60,6 +81,9 @@ namespace
             }
     };
 } // namespace
+
+static_assert(SushiSYCL::always_fills_range_groups<OneItem>());
+static_assert(!SushiSYCL::always_fills_range_groups<SomeItems>());
 
 TEST(Small_LaunchArgument, RunsItsKernelForTheItemAtTheIndices)
 {

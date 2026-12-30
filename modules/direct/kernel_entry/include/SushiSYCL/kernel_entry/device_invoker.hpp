@@ -64,7 +64,8 @@ namespace SushiSYCL
     }
 
     /// @brief Runs the calling work-item of the device's launch.
-    template <typename Argument>
+    /// @tparam End Says whether a launch of a plain range may have work-items past its end.
+    template <RangeEnd End, typename Argument>
     [[gnu::always_inline]] inline void run_on_device(const Argument& argument)
     {
         static_assert(has_launch_place_v<CurrentTarget>,
@@ -78,7 +79,8 @@ namespace SushiSYCL
         }
         else
         {
-            run_range_item(argument, CurrentTarget::range_item());
+            constexpr RangeEnd K_END = Argument::K_ALWAYS_FILLS_GROUPS ? RangeEnd::Met : End;
+            run_range_item<K_END>(argument, CurrentTarget::range_item());
         }
     }
 } // namespace SushiSYCL

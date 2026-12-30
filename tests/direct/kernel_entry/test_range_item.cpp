@@ -72,7 +72,7 @@ namespace
         const NoteIndices argument{{size}, &noted};
         for (std::uint64_t item = 0; item < work_items; ++item)
         {
-            SushiSYCL::run_range_item(argument, item);
+            SushiSYCL::run_range_item<SushiSYCL::RangeEnd::Passed>(argument, item);
         }
         return noted;
     }
@@ -99,10 +99,22 @@ TEST(Small_RangeItem, RunsNothingPastTheEndOfTheRange)
     EXPECT_EQ(indices_of({{1, 1, 3}}, 256), expected);
 }
 
+TEST(Small_RangeItem, RunsEveryItemOfALaunchThatHasNonePastTheEnd)
+{
+    std::vector<Indices> noted;
+    for (std::uint64_t item = 0; item < 2; ++item)
+    {
+        SushiSYCL::run_range_item<SushiSYCL::RangeEnd::Met>(NoteIndices{{{{1, 1, 2}}}, &noted},
+                                                            item);
+    }
+    EXPECT_EQ(noted, (std::vector<Indices>{{0, 0, 0}, {0, 0, 1}}));
+}
+
 TEST(Small_RangeItem, KeepsIndicesPastThirtyTwoBits)
 {
     const std::uint64_t columns = std::uint64_t{1} << 33U;
     std::vector<Indices> noted;
-    SushiSYCL::run_range_item(NoteIndices{{{{1, 3, columns}}}, &noted}, 2 * columns + 7);
+    SushiSYCL::run_range_item<SushiSYCL::RangeEnd::Passed>(
+        NoteIndices{{{{1, 3, columns}}}, &noted}, 2 * columns + 7);
     EXPECT_EQ(noted, (std::vector<Indices>{{0, 2, 7}}));
 }

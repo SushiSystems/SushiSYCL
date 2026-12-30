@@ -23,7 +23,7 @@
 
 /**
  * @file gpu_range_group.hpp
- * @brief Holds the size of the groups in which a GPU runs a plain range.
+ * @brief Says in which groups a GPU runs a plain range.
  * @author Mustafa Garip
  * @see modules/device/target_contract/README.md
  */
@@ -37,4 +37,14 @@ namespace SushiSYCL
     /// @brief Counts the work-items of such a group: `K_RANGE_GROUP_SIZE` of every GPU target. The
     /// plugins launch groups of this size.
     inline constexpr std::uint32_t K_GPU_RANGE_GROUP_SIZE = 256;
+
+    /**
+     * @brief Returns whether a GPU runs a plain range of @p items without a work-item past its end.
+     *
+     * A range smaller than a group runs in one of its own size, and any other in full groups.
+     */
+    [[nodiscard]] constexpr bool fills_range_groups(std::uint64_t items) noexcept
+    {
+        return items <= K_GPU_RANGE_GROUP_SIZE || items % K_GPU_RANGE_GROUP_SIZE == 0;
+    }
 } // namespace SushiSYCL

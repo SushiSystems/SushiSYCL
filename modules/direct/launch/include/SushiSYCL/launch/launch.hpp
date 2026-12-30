@@ -43,6 +43,7 @@
 #include <SushiSYCL/kernel_entry/kernel_name.hpp>
 #include <SushiSYCL/kernel_entry/launch_argument.hpp>
 #include <SushiSYCL/status/status.hpp>
+#include <SushiSYCL/target_contract/gpu_range_group.hpp>
 
 namespace SushiSYCL
 {
@@ -95,7 +96,16 @@ namespace SushiSYCL
                 return static_cast<Commands*>(receiver)->launch(filled);
             },
             request);
-        entry.template enter<KernelName<Name, Argument>>(Argument{shape, kernel});
+        using Named = KernelName<Name, Argument>;
+        if constexpr (!Argument::K_HAS_WORK_GROUPS && !Argument::K_ALWAYS_FILLS_GROUPS)
+        {
+            if (fills_range_groups(request.global_size.item_count()))
+            {
+                entry.template enter_full_range<Named>(Argument{shape, kernel});
+                return entry.status();
+            }
+        }
+        entry.template enter<Named>(Argument{shape, kernel});
         return entry.status();
 #else
         static_assert(!std::is_same_v<Shape, Shape>,

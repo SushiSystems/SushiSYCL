@@ -22,4 +22,7 @@ receiver checks that the groups divide the range and that the device has what th
 A source that calls `launch` is compiled by `sushisycl++` with `-fsycl`. Any other compiler stops at
 a `static_assert` that says so.
 
-The module depends on `commands`, `kernel_entry` and `status`.
+A plain range that fills its groups launches the kernel `FullRange<Name>`, which compares no
+work-item with the end of the range (`modules/direct/kernel_entry/`). Any other launches `Name`.
+
+The module depends on `commands`, `kernel_entry`, `status` and `target_contract`.

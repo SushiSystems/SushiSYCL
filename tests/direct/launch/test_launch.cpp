@@ -95,6 +95,14 @@ namespace
             }
     };
 
+    /// @brief Does nothing with the index of a plain range.
+    struct IgnoresIndex
+    {
+            void operator()(Index64<1>) const
+            {
+            }
+    };
+
     /// @brief Takes the same commands as `LoopedCommands` and is another type.
     struct OtherCommands : LoopedCommands
     {
@@ -135,12 +143,17 @@ TEST(Small_Launch, SY_IN_MODE(RunsTheKernelOncePerItem))
 TEST(Small_Launch, SY_IN_MODE(NamesTheKernelAsTheProgramAsks))
 {
     LoopedCommands commands;
-    ASSERT_EQ(SushiSYCL::launch<NamedLaunch>(commands, Range64(1),
-                                             [](Index64<1>)
-                                             {
-                                             }),
-              Status::Ok);
+    // The last of two groups of 256 has work-items past the end of this range.
+    ASSERT_EQ(SushiSYCL::launch<NamedLaunch>(commands, Range64(257), IgnoresIndex{}), Status::Ok);
     EXPECT_EQ(std::string_view(commands.last.kernel->name), "_ZTS11NamedLaunch");
+}
+
+TEST(Small_Launch, SY_IN_MODE(TakesTheFormWithoutAnEndForARangeThatFillsItsGroups))
+{
+    LoopedCommands commands;
+    ASSERT_EQ(SushiSYCL::launch<NamedLaunch>(commands, Range64(512), IgnoresIndex{}), Status::Ok);
+    EXPECT_EQ(std::string_view(commands.last.kernel->name),
+              "_ZTSN9SushiSYCL9FullRangeI11NamedLaunchEE");
 }
 
 TEST(Small_Launch, SY_IN_MODE(GivesTwoKernelsWithoutANameDifferentSymbols))
