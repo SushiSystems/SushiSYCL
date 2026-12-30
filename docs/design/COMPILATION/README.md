@@ -1,6 +1,6 @@
 # Compilation
 
-**Status:** Open — phases 5-13, 15 to be verified
+**Status:** Open — phases 6-13, 15 to be verified
 **About:** How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package
 **Modules:** `modules/foundation/device_image/`, `modules/compiler/`, `applications/sushisycl_cxx/`
 
@@ -364,7 +364,7 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | verified |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | verified |
 | 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | verified |
-| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | built |
+| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | verified |
 | 6 | The AMD target: device pass, AMD's clang and device libraries, `ld.lld`, code objects in the image (page AMD_TOOLS) | built |
 | 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | built |
 | 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED). Missing: the three measurements under "Decided by measurement" there | building |
