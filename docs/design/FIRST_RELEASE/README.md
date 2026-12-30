@@ -64,6 +64,19 @@ The command, the date and the result of every run go in the message of the commi
 state of the phase, and the release proposal cites them. A row that fails criterion 6 is a backlog
 entry that blocks the release, and its fix is a `perf` change with numbers.
 
+**v0.1.0 ships with two rows that fail criterion 6.** The owner accepted them on 2026-12-30 as a
+known limitation, for these two rows and this release alone; the criterion stands as written for
+every other measurement. In the complete `graph_runtimes` run of that day on the RTX 3080 Ti, 80 of
+82 rows passed. The release report lists these two as failed:
+
+| Row, median per step | SushiSYCL | intel-llvm | Limit |
+| --- | --- | --- | --- |
+| `fan_out replay each 16` | 16.54 µs | 15.06 µs | 15.36 µs |
+| `fan_out scheduler each 16` | 250.0 µs | 181.3 µs | 224.2 µs |
+
+No change to SushiSYCL or SushiRuntime that would settle either row is known. B-13 holds what was
+measured to find one, and stays open.
+
 **What v0.1.0 contains.** COMPILATION phases 1 to 5, 8 and 14, DEVICE_LIBRARY phases 1 to 3, API
 phases 1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
 phases 1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
@@ -245,7 +258,7 @@ in this order:
 | 3 | sushiblas builds and passes its tests on SushiSYCL. Missing: the other large tests, Linux and its CI job | building |
 | 4 | sushiai builds and passes its tests on SushiSYCL. Missing: the large tests, Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison and the clean-build times meet criterion 6. Missing: runs in the form criterion 6 asks for, sushiruntime's `graph_runtimes`, the launch benchmark's five runs and the three clean Release builds | building |
+| 6 | The performance comparison and the clean-build times meet criterion 6. sushiruntime's `graph_runtimes` has run, with two rows accepted as failed (B-13). Missing: sushiblas's GEMM, the launch benchmark's five runs and the three clean Release builds | building |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
