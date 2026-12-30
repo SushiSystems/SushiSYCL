@@ -48,5 +48,11 @@ namespace SushiSYCL
             {
                 return counts[0] == 0 || counts[1] == 0 || counts[2] == 0;
             }
+
+            /// @brief Returns how many work-items there are.
+            [[nodiscard]] constexpr std::uint64_t item_count() const noexcept
+            {
+                return counts[0] * counts[1] * counts[2];
+            }
     };
 } // namespace SushiSYCL

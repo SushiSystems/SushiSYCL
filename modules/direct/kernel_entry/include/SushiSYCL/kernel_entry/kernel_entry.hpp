@@ -32,6 +32,7 @@
 
 #include <SushiSYCL/commands/launch_request.hpp>
 #include <SushiSYCL/kernel_entry/front_end.hpp>
+#include <SushiSYCL/kernel_entry/kernel_name.hpp>
 #include <SushiSYCL/kernel_entry/kernel_slot_of.hpp>
 #include <SushiSYCL/status/status.hpp>
 
@@ -67,7 +68,21 @@ namespace SushiSYCL
             void enter(Argument argument)
             {
 #if defined(__SYCL_DEVICE_ONLY__)
-                run_on_device(argument);
+                run_on_device<RangeEnd::Passed>(argument);
+#else
+                static_cast<void>(argument);
+#endif
+            }
+
+            /// @brief Is the kernel @p Name for a range that fills its groups, without the
+            /// comparison with the end; otherwise as `enter`.
+            /// @pre `fills_range_groups` holds for the work-items of the launch.
+            template <typename Name, typename Argument>
+            SUSHISYCL_KERNEL_ENTRY_POINT(FullRange<Name>)
+            void enter_full_range(Argument argument)
+            {
+#if defined(__SYCL_DEVICE_ONLY__)
+                run_on_device<RangeEnd::Met>(argument);
 #else
                 static_cast<void>(argument);
 #endif

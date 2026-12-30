@@ -41,9 +41,10 @@ Windows `sushisycl++` drives GNU-style `clang++`, the form sushicore's `intel-ll
 with one line. A default target would run kernels on the CPU of a user who forgot to name the GPU,
 and a dropped option would change a kernel without a word.
 
-The front end is clang's own SYCL support, driven at the `-cc1` level. The library marks one
-function template with `[[clang::sycl_kernel_entry_point(KernelName)]]`, in `direct/kernel_entry`.
-For a named SYCL kernel (`parallel_for<MyKernel>`), `KernelName` is `MyKernel` directly so
+The front end is clang's own SYCL support, driven at the `-cc1` level. The library marks two
+function templates with `[[clang::sycl_kernel_entry_point(KernelName)]]`, in `direct/kernel_entry`:
+one for every launch, and one for plain ranges that fill their groups (BACKENDS). For a named SYCL
+kernel (`parallel_for<MyKernel>`), `KernelName` is `MyKernel` directly so
 `__builtin_sycl_unique_stable_name(MyKernel)` matches the device `.entry` symbol one to one for
 `sycl::get_kernel_id<MyKernel>()` (API); unnamed kernels use the launch argument's type as
 `KernelName`. In the device pass clang emits that function as a kernel entry point that takes the

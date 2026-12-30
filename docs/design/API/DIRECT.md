@@ -26,7 +26,8 @@ uses it; `PlaceShape` hands it the bare place in a work-group, and the reduction
 A shape without a work-item returns `Status::Ok` and gives no command, so no backend sees an empty
 grid. For a range without work-groups the runtime picks the group size and rounds the grid up, and
 the entry point skips the indices past the end, so the body runs exactly once for each index and
-needs no bounds check. The last dimension varies fastest, as in C arrays and SYCL.
+needs no bounds check. A range that fills its groups launches a second entry point, which skips
+nothing and compares nothing (BACKENDS). The last dimension varies fastest, as in C arrays and SYCL.
 
 On CUDA the last dimension maps to `x`. The slower dimensions map to `y` and `z` while the grid
 stays within CUDA's 65535 groups in each. The backend launches a larger grid with all its groups in
@@ -56,7 +57,8 @@ target, naming the limit broken.
 For an unnamed kernel, `LaunchArgument<Shape, Kernel>` is the entry point's kernel name
 (`__builtin_sycl_unique_stable_name`). For a named one (`parallel_for<class Step>`), `Step` itself
 is passed to `sycl_kernel_entry_point(Step)`, so its stable name matches
-`sycl::get_kernel_id<Step>()` (COMPILATION).
+`sycl::get_kernel_id<Step>()` (COMPILATION). The entry point for full ranges is named
+`FullRange<Step>`. No program asks for that name: bundles and kernel queries know `Step` alone.
 
 A kernel captures by value. A lambda that captures by reference passes every check the library can
 make without reflection and runs on the host target, then reads host stack addresses on the GPU and

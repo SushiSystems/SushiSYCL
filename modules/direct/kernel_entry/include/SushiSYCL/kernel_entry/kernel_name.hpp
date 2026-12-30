@@ -38,4 +38,8 @@ namespace SushiSYCL
     /// own type where @p Name is `void`.
     template <typename Name, typename Argument>
     using KernelName = std::conditional_t<std::is_void_v<Name>, Argument, Name>;
+
+    /// @brief Names the form of the kernel @p Name that runs a range without an item past its end.
+    template <typename Name>
+    struct FullRange;
 } // namespace SushiSYCL

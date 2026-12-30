@@ -35,6 +35,8 @@
 #include <array>
 #include <cstdint>
 
+#include <SushiSYCL/target_contract/gpu_range_group.hpp>
+
 using SushiSYCL::Runtime::fitting_groups;
 using SushiSYCL::Runtime::GridLimits;
 using SushiSYCL::Runtime::is_within;
@@ -81,6 +83,17 @@ TEST(Small_LaunchGroups, RunsASmallRangeInOneGroupOfItsSize)
     const LaunchGroups groups = launch_groups(launch_over({1, 1, 10}));
     EXPECT_EQ(groups.counts, (Sizes{1, 1, 1}));
     EXPECT_EQ(groups.sizes, (Sizes{1, 1, 10}));
+}
+
+TEST(Small_LaunchGroups, HaveNoWorkItemPastTheEndOfARangeThatFillsThem)
+{
+    for (const std::uint64_t items : {1, 255, 256, 257, 511, 512, 513})
+    {
+        const LaunchGroups groups = launch_groups(launch_over({1, 1, items}));
+        EXPECT_EQ(SushiSYCL::fills_range_groups(items),
+                  groups.counts[2] * groups.sizes[2] == items)
+            << items;
+    }
 }
 
 TEST(Small_LaunchGroups, IsEmptyForARangeWithoutItems)

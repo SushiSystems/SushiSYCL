@@ -123,6 +123,8 @@ void launch_each(SushiSYCL::KernelEntry& entry, std::uint64_t* results)
     using namespace DeviceInvokerCheck;
     entry.enter<RangeKernel>(
         SushiSYCL::LaunchArgument<PlaneShape, WriteItem>{{{{1, 4, 4}}}, {results}});
+    entry.enter_full_range<RangeKernel>(
+        SushiSYCL::LaunchArgument<PlaneShape, WriteItem>{{{{1, 4, 4}}}, {results}});
     entry.enter<GroupKernel>(
         SushiSYCL::LaunchArgument<GroupShape, WriteItem>{{{{{1, 4, 4}}}}, {results}});
     entry.enter<FixedKernel>(

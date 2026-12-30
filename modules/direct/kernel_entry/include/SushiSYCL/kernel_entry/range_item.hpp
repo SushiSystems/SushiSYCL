@@ -36,21 +36,31 @@
 
 namespace SushiSYCL
 {
+    /// @brief Says how the groups of a launch meet the end of its plain range.
+    enum class RangeEnd : std::uint8_t
+    {
+        Passed, /**< The last group may have work-items past the end. */
+        Met     /**< No work-item is past the end. */
+    };
+
     /**
      * @brief Runs @p argument for the item numbered @p item of a plain range.
      *
-     * The groups of a range are full, so an item past the end runs nothing.
+     * @tparam End Says whether an item may be past the end, where it runs nothing.
      */
-    template <typename Argument>
+    template <RangeEnd End, typename Argument>
     [[gnu::always_inline]] inline void run_range_item(const Argument& argument, std::uint64_t item)
     {
         const WorkSize size = argument.shape.global_size();
         const std::uint64_t slices = size.counts[0];
         const std::uint64_t rows = size.counts[1];
         const std::uint64_t columns = size.counts[2];
-        if (item >= slices * rows * columns)
+        if constexpr (End == RangeEnd::Passed)
         {
-            return;
+            if (item >= slices * rows * columns)
+            {
+                return;
+            }
         }
         std::uint64_t slice = 0;
         std::uint64_t row = 0;

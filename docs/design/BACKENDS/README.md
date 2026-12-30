@@ -81,6 +81,16 @@ layout of every structure. Without the header that test compiles to nothing.
 **A plain range becomes groups in one place.** A GPU launches groups, so `backend/launch_groups`
 turns the range of a `parallel_for` into `ceil(items / 256)` groups of one dimension, and the entry
 point of the kernel leaves out the items past the end (COMPILATION). All three GPU plugins use it.
+A range of up to 256 items is one group of its own size.
+
+**Ruling: a plain range has two entry points, and the one for full ranges compares nothing.** Where
+the range fills its groups, `launch` takes the kernel `FullRange<Name>`, whose work-items do not ask
+whether they are past the end. On the RTX 3080 Ti a chain of 1,024 one-item kernels in one CUDA
+graph took 844 ns a kernel without that comparison and 875 ns with it; a branch around it, which
+asks for the number of groups, came to 855 ns at best (2026-12-30, driver 621.47, 40 rounds). The
+price is a second copy of the machine code. SushiBLAS's `trsm.cpp` went from 149 kernels to 169, its
+object grew by 3 percent, and it compiles in 40.7 s where it took 40.3. A shape whose size is always
+one work-item, as a `single_task` has, keeps one entry point without the comparison.
 
 **Ruling: 256 work-items a group.** Eight kernels ran twice on the RTX 3080 Ti on 2026-12-26 with
 groups of 32 to 1,024 items: an axpy, a random gather and two exponentials over 2^24 items, a

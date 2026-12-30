@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-30 — launch: Improved the launch of a plain range that fills its groups on a GPU: its kernel no longer compares each work-item with the end of the range (`launch.hpp`, `kernel_entry.hpp`).
 - 2026-12-30 — cli: Added intel/llvm to `sy setup --toolchain intel-llvm`, whose clang++ the kernels of a GPU are compiled with (`cli/sushistack.deps.toml`).
 - 2026-12-30 — cli: Added the fetch of NVIDIA's `ptxas`, libdevice and `cuda.h` to `sy setup`, from two pinned archives, for a machine that compiles for an NVIDIA GPU (`cli/sushistack.deps.toml`).
 
