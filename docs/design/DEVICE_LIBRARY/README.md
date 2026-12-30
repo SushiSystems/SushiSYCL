@@ -126,7 +126,7 @@ and `double`, `cexpf` and `cabs` among them. `device/device_math` defines all of
 of its own, and clang binds the calls in a kernel to them. The structs give the results Annex G of C
 lists for infinities and for no number. Microsoft's library computes with templates of its own and
 needs three functions, an exponential, a hyperbolic cosine and a hyperbolic sine, each times a
-factor.
+factor. Its results among infinities are its own.
 
 GCC's library also holds formulas for a C library without complex functions, and clang uses them for
 CUDA. They were set aside, because they are wrong for common numbers: the hyperbolic tangent of 100
@@ -161,9 +161,9 @@ FIRST_RELEASE checks that with sushiblas's tests.
   maps `joint_matrix` on NVIDIA GPUs to the WMMA builtins. SushiSYCL follows the same mapping for
   the combination sushiblas uses.
 - **Complex functions.** W. Kahan, "Branch Cuts for Complex Elementary Functions, or Much Ado About
-  Nothing's Sign Bit" (*The State of the Art in Numerical Analysis*, 1987), derives the inverse
-  functions and the hyperbolic tangent from square roots so that each keeps its precision and its
-  side of the cut. `device/device_math` computes them by his formulas.
+  Nothing's Sign Bit" (*The State of the Art in Numerical Analysis*, 1987), gives formulas for the
+  inverse functions and the hyperbolic tangent that keep their precision and their side of the cut.
+  `device/device_math` computes them by his formulas.
 - **Windows fibers**
   ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/procthread/fibers)) switch in user
   mode with no system call. On Linux, `swapcontext` executes a `rt_sigprocmask` system call on every

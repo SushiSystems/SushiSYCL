@@ -132,4 +132,6 @@ TEST(Small_ComplexInverseFunctions, InfiniteNumbersFollowAnnexG)
                  {0, K_FLOAT_NAN});
     expect_parts(DeviceMath::ComplexAcos{}(FloatParts{0, K_FLOAT_NAN}),
                  {K_QUARTER_TURN, K_FLOAT_NAN});
+    expect_parts(DeviceMath::ComplexAcosh{}(FloatParts{0, K_FLOAT_NAN}),
+                 {K_FLOAT_NAN, K_QUARTER_TURN});
 }

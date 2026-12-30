@@ -37,7 +37,10 @@
 #include <iterator>
 #include <limits>
 
+#include <SushiSYCL/device_math/complex_elementary_functions.hpp>
+#include <SushiSYCL/device_math/complex_functions.hpp>
 #include <SushiSYCL/device_math/complex_inverse_functions.hpp>
+#include <SushiSYCL/device_math/complex_power_functions.hpp>
 
 #include "language_mode.hpp"
 #include "shared_vector.hpp"
@@ -50,6 +53,7 @@
     call(ComplexAsinh, asinh)                                                                      \
     call(ComplexAtan, atan)                                                                        \
     call(ComplexAtanh, atanh)                                                                      \
+    call(ComplexConj, conj)                                                                        \
     call(ComplexCos, cos)                                                                          \
     call(ComplexCosh, cosh)                                                                        \
     call(ComplexExp, exp)                                                                          \
@@ -133,4 +137,21 @@ TEST(Medium_SyclComplexFunctions, SY_IN_MODE(AgreeWithTheHostForDouble))
 {
     expect_the_functions_of_the_host<double>({0.625, -1.5});
     expect_the_functions_of_the_host<double>({-2.5, 0.75});
+}
+
+TEST(Medium_SyclComplexFunctions, SY_IN_MODE(APowerAgreesWithTheHost))
+{
+    using Parts = DeviceMath::ComplexParts<float>;
+    sycl::queue queue;
+    SharedVector<Parts> numbers = shared_vector(queue, 2, Parts{0.625F, -1.5F});
+    numbers[1] = Parts{1.75F, 0.25F};
+    queue
+        .single_task([number = numbers.data()]
+                     { number[0] = DeviceMath::ComplexPow{}(number[0], number[1]); })
+        .wait();
+    const std::complex<double> expected =
+        std::pow(std::complex<double>(0.625, -1.5), std::complex<double>(1.75, 0.25));
+    const double bound = 16 * std::numeric_limits<float>::epsilon() * std::abs(expected);
+    EXPECT_NEAR(numbers[0].real, expected.real(), bound);
+    EXPECT_NEAR(numbers[0].imaginary, expected.imag(), bound);
 }

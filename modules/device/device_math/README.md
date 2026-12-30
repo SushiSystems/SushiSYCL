@@ -14,17 +14,19 @@ from C++17 on and need no vector type; `modules/api/math/` applies them to `vec`
 | `blending_functions.hpp` | `Degrees`, `Radians`, `Mix`, `Step`, `Smoothstep`, `Sign` |
 | `choice_functions.hpp` | `Max`, `Min`, `Clamp`, `Bitselect` |
 | `integer_functions.hpp` | The integer functions, and `IntegerLike` and `ProductOf`, the integers they need |
-| `complex_functions.hpp` | `ComplexParts`, `ComplexConj`, `ComplexMultiply` and `ComplexDivide` |
-| `complex_elementary_functions.hpp` | `ComplexExp`, `ComplexLog`, `ComplexPow`, `ComplexSqrt`, `ComplexProj`, and the trigonometric and hyperbolic functions, such as `ComplexSin` and `ComplexTanh` |
-| `complex_inverse_functions.hpp` | The inverses of those, such as `ComplexAsin` and `ComplexAtanh` |
+| `complex_functions.hpp` | `ComplexParts`, `ComplexConj`, `ComplexProj`, `ComplexMultiply` and `ComplexDivide` |
+| `complex_elementary_functions.hpp` | `ComplexExp` and the trigonometric and hyperbolic functions, such as `ComplexSin` and `ComplexTanh` |
+| `complex_inverse_functions.hpp` | The inverses of the trigonometric and hyperbolic ones, such as `ComplexAsin` and `ComplexAtanh` |
+| `complex_power_functions.hpp` | `ComplexLog`, `ComplexPow` and `ComplexSqrt` |
 | `scaled_functions.hpp` | `ScaledExp`, `ScaledCosh`, `ScaledSinh`: an exponential times a factor, which may fit where the exponential does not |
 | `complex_library.hpp` | The names under which clang and the C library of Linux compute with complex numbers, such as `__mulsc3` and `cexpf`, for the kernels of a GPU |
 | `microsoft_complex_library.hpp` | The exponentials Microsoft's `<complex>` calls, for the kernels of a GPU |
+| `library_definition.hpp` | `SUSHISYCL_LIBRARY_FUNCTION`, with which each definition of a library name begins |
 | `library_functions.hpp` | The names of `<cmath>`, such as `sin` and `powf`, for the kernels of a GPU |
 
 Each function is a struct without members. Its call operator takes `float`, `double` or `Half`, an
-integer, or, in the headers of complex numbers, `ComplexParts` of `float` or `double`. So it can be handed to a loop over the elements of a vector, and a new function is one
-new struct.
+integer, or, in the headers of complex numbers, `ComplexParts` of `float` or `double`. So it can be
+handed to a loop over the elements of a vector, and a new function is one new struct.
 
 `Half` holds 16 bits and computes in `float`: a sum, product or quotient of two of them is rounded
 once, since `float` has more than twice their bits. The target turns the bits into a `float` and
@@ -53,7 +55,7 @@ overflows.
 `std::complex<float>` and `std::complex<double>`. GCC's library leaves a product and a quotient to
 clang, which calls `__mulsc3`, `__divsc3` and their forms for `double`, and takes the other functions
 from the C library. Microsoft's computes them with its own templates over `_Exp`, `_Cosh` and
-`_Sinh`, each with a factor. `<sycl/sycl.hpp>` includes the three headers of library names; they are
-empty outside a device pass.
+`_Sinh`, each with a factor, so its results among infinities are its own and not those of Annex G.
+`<sycl/sycl.hpp>` includes the three headers of library names; they are empty outside a device pass.
 
 The module depends on `current_target`. The tests are in `tests/device/device_math/`.

@@ -59,6 +59,17 @@ TEST(Small_ComplexFunctions, ConjTurnsTheSignOfTheImaginaryPart)
     EXPECT_EQ(conjugate.imaginary, -2);
 }
 
+TEST(Small_ComplexFunctions, ProjFoldsInfiniteNumbersAlone)
+{
+    const Parts finite = DeviceMath::ComplexProj{}(Parts{-1, 2});
+    EXPECT_EQ(finite.real, -1);
+    EXPECT_EQ(finite.imaginary, 2);
+    const Parts infinite = DeviceMath::ComplexProj{}(Parts{K_NAN, -K_INFINITY});
+    EXPECT_EQ(infinite.real, K_INFINITY);
+    EXPECT_EQ(infinite.imaginary, 0);
+    EXPECT_TRUE(std::signbit(infinite.imaginary));
+}
+
 TEST(Small_ComplexFunctions, MultipliesFiniteNumbers)
 {
     const Parts product = ComplexMultiply{}(Parts{1, 2}, Parts{3, 4});

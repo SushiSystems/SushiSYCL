@@ -23,7 +23,7 @@
 
 /**
  * @file complex_functions.hpp
- * @brief Defines the product and the quotient of two complex numbers.
+ * @brief Defines complex numbers with their conjugate, projection, product and quotient.
  * @author Mustafa Garip
  * @see modules/device/device_math/README.md
  */
@@ -135,6 +135,20 @@ namespace SushiSYCL::DeviceMath
             operator()(const ComplexParts<Number>& x) const noexcept
             {
                 return {x.real, -x.imaginary};
+            }
+    };
+
+    /// @brief Takes every infinite number to the same point of the Riemann sphere.
+    struct ComplexProj
+    {
+            template <typename Number>
+            [[nodiscard]] ComplexParts<Number>
+            operator()(const ComplexParts<Number>& z) const noexcept
+            {
+                return AnnexG::is_infinite(z)
+                           ? ComplexParts<Number>{AnnexG::infinity<Number>(),
+                                                  Copysign{}(Number(0), z.imaginary)}
+                           : z;
             }
     };
 
