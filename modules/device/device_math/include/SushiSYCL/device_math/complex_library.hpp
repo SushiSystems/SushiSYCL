@@ -34,18 +34,18 @@
 #include <SushiSYCL/device_math/complex_elementary_functions.hpp>
 #include <SushiSYCL/device_math/complex_functions.hpp>
 #include <SushiSYCL/device_math/complex_inverse_functions.hpp>
+#include <SushiSYCL/device_math/complex_power_functions.hpp>
+#include <SushiSYCL/device_math/library_definition.hpp>
 #include <SushiSYCL/device_math/target_functions.hpp>
 
 #pragma clang diagnostic push
 // C++ has no complex type of its own, and these functions are called with the one of C.
 #pragma clang diagnostic ignored "-Wc99-extensions"
 
-/// @brief Begins a definition whose calls become its body before the optimiser sees them.
-#define SUSHISYCL_COMPLEX_FUNCTION extern "C" [[gnu::always_inline]] inline
-
 /// @brief Defines clang's @p name of two complex numbers as @p Function computes it.
 #define SUSHISYCL_COMPLEX_OPERATION(name, Number, Function)                                        \
-    SUSHISYCL_COMPLEX_FUNCTION Number _Complex name(Number a, Number b, Number c, Number d) noexcept\
+    SUSHISYCL_LIBRARY_FUNCTION Number _Complex name(Number a, Number b, Number c, Number d)        \
+        noexcept                                                                                   \
     {                                                                                              \
         using Parts = SushiSYCL::DeviceMath::ComplexParts<Number>;                                 \
         const Parts result = SushiSYCL::DeviceMath::Function{}(Parts{a, b}, Parts{c, d});          \
@@ -63,7 +63,7 @@ SUSHISYCL_COMPLEX_OPERATION(__divsc3, float, ComplexDivide)
 #if !defined(_WIN32)
 /// @brief Defines the library's @p name of one complex number as @p Function computes it.
 #define SUSHISYCL_COMPLEX_UNARY(name, Number, Function)                                            \
-    SUSHISYCL_COMPLEX_FUNCTION Number _Complex name(Number _Complex z) noexcept                    \
+    SUSHISYCL_LIBRARY_FUNCTION Number _Complex name(Number _Complex z) noexcept                    \
     {                                                                                              \
         using Parts = SushiSYCL::DeviceMath::ComplexParts<Number>;                                 \
         const Parts result = SushiSYCL::DeviceMath::Function{}(Parts{__real__(z), __imag__(z)});   \
@@ -71,13 +71,13 @@ SUSHISYCL_COMPLEX_OPERATION(__divsc3, float, ComplexDivide)
     }
 /// @brief Defines the library's @p name, a number @p Function computes from @p first and @p second.
 #define SUSHISYCL_COMPLEX_MEASURE(name, Number, Function, first, second)                           \
-    SUSHISYCL_COMPLEX_FUNCTION Number name(Number _Complex z) noexcept                             \
+    SUSHISYCL_LIBRARY_FUNCTION Number name(Number _Complex z) noexcept                             \
     {                                                                                              \
         return SushiSYCL::DeviceMath::Function{}(first(z), second(z));                             \
     }
 /// @brief Defines the library's @p name of two complex numbers as @p Function computes it.
 #define SUSHISYCL_COMPLEX_BINARY(name, Number, Function)                                           \
-    SUSHISYCL_COMPLEX_FUNCTION Number _Complex name(Number _Complex x, Number _Complex y) noexcept \
+    SUSHISYCL_LIBRARY_FUNCTION Number _Complex name(Number _Complex x, Number _Complex y) noexcept \
     {                                                                                              \
         using Parts = SushiSYCL::DeviceMath::ComplexParts<Number>;                                 \
         const Parts result = SushiSYCL::DeviceMath::Function{}(Parts{__real__(x), __imag__(x)},    \
@@ -117,7 +117,5 @@ SUSHISYCL_COMPLEX_BOTH(ctanh, ComplexTanh)
 #undef SUSHISYCL_COMPLEX_MEASURE
 #undef SUSHISYCL_COMPLEX_UNARY
 #endif
-
-#undef SUSHISYCL_COMPLEX_FUNCTION
 #pragma clang diagnostic pop
 #endif

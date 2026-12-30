@@ -33,26 +33,24 @@
 #if defined(__SYCL_DEVICE_ONLY__) && defined(_WIN32)
 #include <cmath>
 
+#include <SushiSYCL/device_math/library_definition.hpp>
 #include <SushiSYCL/device_math/scaled_functions.hpp>
 
 #pragma clang diagnostic push
 // Microsoft's headers import these functions from a DLL, which device code does not do.
 #pragma clang diagnostic ignored "-Wignored-attributes"
 
-/// @brief Begins a definition whose calls become its body before the optimiser sees them.
-#define SUSHISYCL_COMPLEX_FUNCTION extern "C" [[gnu::always_inline]] inline
-
 /// @brief Defines the functions for @p Number, with @p F in their names.
 #define SUSHISYCL_COMPLEX_HELPERS(Number, F)                                                       \
-    SUSHISYCL_COMPLEX_FUNCTION Number _##F##Cosh(Number x, Number factor) noexcept                 \
+    SUSHISYCL_LIBRARY_FUNCTION Number _##F##Cosh(Number x, Number factor) noexcept                 \
     {                                                                                              \
         return SushiSYCL::DeviceMath::ScaledCosh{}(x, factor);                                     \
     }                                                                                              \
-    SUSHISYCL_COMPLEX_FUNCTION Number _##F##Sinh(Number x, Number factor) noexcept                 \
+    SUSHISYCL_LIBRARY_FUNCTION Number _##F##Sinh(Number x, Number factor) noexcept                 \
     {                                                                                              \
         return SushiSYCL::DeviceMath::ScaledSinh{}(x, factor);                                     \
     }                                                                                              \
-    SUSHISYCL_COMPLEX_FUNCTION short _##F##Exp(Number* x, Number factor, short exponent) noexcept  \
+    SUSHISYCL_LIBRARY_FUNCTION short _##F##Exp(Number* x, Number factor, short exponent) noexcept  \
     {                                                                                              \
         *x = SushiSYCL::DeviceMath::ScaledExp{}(*x, factor, exponent);                             \
         return static_cast<short>(__builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL,             \
@@ -63,6 +61,5 @@ SUSHISYCL_COMPLEX_HELPERS(double, )
 SUSHISYCL_COMPLEX_HELPERS(float, F)
 
 #undef SUSHISYCL_COMPLEX_HELPERS
-#undef SUSHISYCL_COMPLEX_FUNCTION
 #pragma clang diagnostic pop
 #endif

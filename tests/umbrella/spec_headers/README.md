@@ -7,9 +7,9 @@
   turned to length 1, a sum of numbers of 16 bits, and a tuple a kernel carries. `sushisycl++`
   compiles them in C++17 and in C++26, and they link the built `sushisycl` library as a user's
   program does.
-- `test_sycl/test_complex_functions.cpp`: a kernel gets from each complex function of `device_math`
-  what the host's library returns. `std::complex` reaches them only on Linux, so this test runs them
-  on Windows too.
+- `test_sycl/test_complex_functions.cpp`: a kernel gets from each function of one complex number in
+  `device_math`, and from `ComplexPow`, what the host's library returns. `std::complex` reaches them
+  only on Linux, so this test runs them on Windows too.
 - `test_sycl/test_groups.cpp`: a barrier, a reduction and two questions in a group whose last
   sub-group is not full, and a group that takes all the local memory its device tells.
 - `test_sycl/test_math.cpp`: every math function in a kernel, for `float` and `double`, against the

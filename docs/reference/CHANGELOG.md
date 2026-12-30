@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 2026-12-30 — device_math: Fixed `std::complex` in the kernels of a GPU, where neither a product nor a quotient compiled on Linux, nor the exponential, trigonometric and hyperbolic functions on Windows (`complex_library.hpp`).
+- 2026-12-30 — device_math: Fixed `std::complex` in GPU kernels: on Linux no product, quotient or function such as `std::exp` compiled, on Windows no exponential, trigonometric or hyperbolic one (`complex_library.hpp`).
 
 ## v0.0.3 — 2026-12-30
 

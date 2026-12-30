@@ -7,12 +7,14 @@ sushisycl_add_module_tests(
     MODULE device_math
     SOURCES
         compile_float_format.cpp
+        compile_library_definition.cpp
         test_bit_functions.cpp
         test_blending_functions.cpp
         test_choice_functions.cpp
         test_complex_elementary_functions.cpp
         test_complex_functions.cpp
         test_complex_inverse_functions.cpp
+        test_complex_power_functions.cpp
         test_derived_functions.cpp
         test_half.cpp
         test_integer_functions.cpp

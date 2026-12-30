@@ -33,6 +33,9 @@
 #include <SushiSYCL/device_math/bit_functions.hpp>
 #include <SushiSYCL/device_math/complex_elementary_functions.hpp>
 #include <SushiSYCL/device_math/complex_functions.hpp>
+#include <SushiSYCL/device_math/complex_power_functions.hpp>
+#include <SushiSYCL/device_math/float_format.hpp>
+#include <SushiSYCL/device_math/scaled_functions.hpp>
 #include <SushiSYCL/device_math/target_functions.hpp>
 
 namespace SushiSYCL::DeviceMath
@@ -139,7 +142,8 @@ namespace SushiSYCL::DeviceMath
                 }
                 if (!AnnexG::is_finite(z))
                 {
-                    return {AnnexG::no_number<Number>(), AnnexG::no_number<Number>()};
+                    const Number none = AnnexG::no_number<Number>();
+                    return {none, z.real == Number(0) ? K_QUARTER_TURN<Number> : none};
                 }
                 const ComplexParts<Number> below =
                     ComplexSqrt{}(ComplexParts<Number>{z.real - Number(1), z.imaginary});

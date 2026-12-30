@@ -49,26 +49,6 @@ TEST(Small_ComplexElementaryFunctions, ExpGivesWhatTheHostGives)
     expect_the_hosts<DeviceMath::ComplexExp, double>(host);
 }
 
-TEST(Small_ComplexElementaryFunctions, LogGivesWhatTheHostGives)
-{
-    const auto host = [](const std::complex<double>& z)
-    {
-        return std::log(z);
-    };
-    expect_the_hosts<DeviceMath::ComplexLog, float>(host);
-    expect_the_hosts<DeviceMath::ComplexLog, double>(host);
-}
-
-TEST(Small_ComplexElementaryFunctions, SqrtGivesWhatTheHostGives)
-{
-    const auto host = [](const std::complex<double>& z)
-    {
-        return std::sqrt(z);
-    };
-    expect_the_hosts<DeviceMath::ComplexSqrt, float>(host);
-    expect_the_hosts<DeviceMath::ComplexSqrt, double>(host);
-}
-
 TEST(Small_ComplexElementaryFunctions, SinhGivesWhatTheHostGives)
 {
     const auto host = [](const std::complex<double>& z)
@@ -129,26 +109,6 @@ TEST(Small_ComplexElementaryFunctions, TanGivesWhatTheHostGives)
     expect_the_hosts<DeviceMath::ComplexTan, double>(host);
 }
 
-TEST(Small_ComplexElementaryFunctions, PowGivesWhatTheHostGives)
-{
-    const auto cube = [](const std::complex<double>& z)
-    {
-        return std::pow(z, std::complex<double>(1.5, -0.25));
-    };
-    const DeviceMath::ComplexParts<double> power{1.5, -0.25};
-    const DeviceMath::ComplexParts<double> base{-0.875, 2.75};
-    expect_parts(DeviceMath::ComplexPow{}(base, power), cube({-0.875, 2.75}));
-}
-
-TEST(Small_ComplexElementaryFunctions, LogKeepsItsRealPartNearTheUnitCircle)
-{
-    const float real = 0.6F;
-    const float imaginary = 0.8F;
-    const double expected = std::log(std::complex<double>(real, imaginary)).real();
-    EXPECT_NEAR(DeviceMath::ComplexLog{}(FloatParts{real, imaginary}).real, expected,
-                1e-4 * std::fabs(expected));
-}
-
 TEST(Small_ComplexElementaryFunctions, AFactorOfZeroStaysZeroBesideAnInfiniteExponential)
 {
     expect_parts(DeviceMath::ComplexExp{}(FloatParts{100, 0}), {K_FLOAT_INFINITY, 0});
@@ -163,16 +123,13 @@ TEST(Small_ComplexElementaryFunctions, TanhAndTanEndAtOne)
     expect_parts(DeviceMath::ComplexTan{}(FloatParts{0, 100}), {0, 1});
 }
 
-TEST(Small_ComplexElementaryFunctions, SqrtKeepsToItsSideOfTheCut)
+TEST(Small_ComplexElementaryFunctions, TanhWithoutAnAngleHasAValueAtInfinityAlone)
 {
-    expect_parts(DeviceMath::ComplexSqrt{}(FloatParts{-4, 0.0F}), {0, 2});
-    expect_parts(DeviceMath::ComplexSqrt{}(FloatParts{-4, -0.0F}), {0, -2});
-}
-
-TEST(Small_ComplexElementaryFunctions, SqrtHasAPlaceForNumbersOfEverySize)
-{
-    expect_parts(DeviceMath::ComplexSqrt{}(FloatParts{2e38F, 0}), {std::sqrt(double(2e38F)), 0});
-    expect_parts(DeviceMath::ComplexSqrt{}(FloatParts{4e-42F, 0}), {std::sqrt(double(4e-42F)), 0});
+    expect_parts(DeviceMath::ComplexTanh{}(FloatParts{30, K_FLOAT_INFINITY}),
+                 {K_FLOAT_NAN, K_FLOAT_NAN});
+    expect_parts(DeviceMath::ComplexTanh{}(FloatParts{-30, K_FLOAT_NAN}),
+                 {K_FLOAT_NAN, K_FLOAT_NAN});
+    expect_parts(DeviceMath::ComplexTanh{}(FloatParts{K_FLOAT_INFINITY, K_FLOAT_NAN}), {1, 0});
 }
 
 TEST(Small_ComplexElementaryFunctions, InfiniteNumbersFollowAnnexG)
@@ -182,15 +139,4 @@ TEST(Small_ComplexElementaryFunctions, InfiniteNumbersFollowAnnexG)
                  {K_FLOAT_INFINITY, K_FLOAT_NAN});
     expect_parts(DeviceMath::ComplexSinh{}(FloatParts{0, K_FLOAT_INFINITY}), {0, K_FLOAT_NAN});
     expect_parts(DeviceMath::ComplexCosh{}(FloatParts{0, K_FLOAT_INFINITY}), {K_FLOAT_NAN, 0});
-    expect_parts(DeviceMath::ComplexSqrt{}(FloatParts{K_FLOAT_NAN, -K_FLOAT_INFINITY}),
-                 {K_FLOAT_INFINITY, -K_FLOAT_INFINITY});
-    expect_parts(DeviceMath::ComplexSqrt{}(FloatParts{-K_FLOAT_INFINITY, 1}),
-                 {0, K_FLOAT_INFINITY});
-    expect_parts(DeviceMath::ComplexProj{}(FloatParts{K_FLOAT_NAN, -K_FLOAT_INFINITY}),
-                 {K_FLOAT_INFINITY, -0.0});
-}
-
-TEST(Small_ComplexElementaryFunctions, TheLogOfZeroIsMinusInfinity)
-{
-    expect_parts(DeviceMath::ComplexLog{}(FloatParts{0, 0}), {-K_FLOAT_INFINITY, 0});
 }

@@ -36,6 +36,7 @@
 #include <SushiSYCL/device_math/bit_functions.hpp>
 #include <SushiSYCL/device_math/choice_functions.hpp>
 #include <SushiSYCL/device_math/derived_functions.hpp>
+#include <SushiSYCL/device_math/library_definition.hpp>
 #include <SushiSYCL/device_math/output_functions.hpp>
 #include <SushiSYCL/device_math/target_functions.hpp>
 
@@ -49,9 +50,6 @@
 #pragma clang diagnostic push
 // Microsoft's headers import these functions from a DLL, which device code does not do.
 #pragma clang diagnostic ignored "-Wignored-attributes"
-
-/// @brief Begins a definition whose calls become its body before the optimiser sees them.
-#define SUSHISYCL_LIBRARY_FUNCTION extern "C" [[gnu::always_inline]] inline
 
 /// @brief Defines the library's @p name of one number as @p Function computes it.
 #define SUSHISYCL_LIBRARY_UNARY(name, Number, Function)                                            \
@@ -216,7 +214,6 @@ SUSHISYCL_LIBRARY_FUNCTION float ldexpf(float x, int exponent) noexcept
 
 #undef SUSHISYCL_LIBRARY_BOTH
 #undef SUSHISYCL_LIBRARY_BINARY
-#undef SUSHISYCL_LIBRARY_FUNCTION
 #undef SUSHISYCL_LIBRARY_MIXED
 #undef SUSHISYCL_LIBRARY_ROUNDING
 #undef SUSHISYCL_LIBRARY_UNARY

@@ -69,7 +69,12 @@
     call(std::acosh(x))                                                                            \
     call(std::asinh(x))                                                                            \
     call(std::atanh(x))                                                                            \
-    call(std::proj(x))
+    call(std::proj(x))                                                                             \
+    call(std::log10(x))                                                                            \
+    call(std::polar(y.real(), x.real()))                                                           \
+    call(std::pow(x, y.real()))                                                                    \
+    call(std::pow(y.real(), x))                                                                    \
+    call(x / y.real())
 
 namespace
 {

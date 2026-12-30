@@ -101,10 +101,11 @@ tests `SYCL_IMPLEMENTATION_*` gains a SushiSYCL branch; sushiruntime tests
 `<sycl/sycl.hpp>` is written for C++17 through C++26 (API), consumers stay on C++17 under every
 toolchain instead of splitting C++17 and C++26 modes across toolchains, while SushiSYCL verifies
 full C++26 compatibility in its own suite (criterion 1). sushiruntime, sushiblas and sushiai compile
-whole, so none of them needs what v0.1.0 leaves out. sushiengine has not been compiled, and a scan
-of its sources for `SYCL_EXTERNAL`, images, `sycl::stream`, `bfloat16` and the shapes of
-`joint_matrix` comes before step 8 of the releases below. Each consumer edit is work in that consumer's own backlog, cited
-here by its ID once filed.
+whole, so none of them needs what v0.1.0 leaves out. sushiengine has not been compiled. Its sources
+were searched on 2026-12-30: eight files name anything of `sycl::`, and none uses `SYCL_EXTERNAL`,
+an image or sampler of SYCL, `sycl::stream`, `bfloat16`, `joint_matrix`, a specialization constant, a
+native handle, a kernel bundle, a buffer or an extension. Each consumer edit is work in that
+consumer's own backlog, cited here by its ID once filed.
 
 **Where sushiruntime stands.** Its release v0.13.1 builds for `nvidia_gpu_sm_86` and `host` and
 passes its tests on SushiSYCL v0.0.3, which its own `setup` installs. In CI the small and medium
