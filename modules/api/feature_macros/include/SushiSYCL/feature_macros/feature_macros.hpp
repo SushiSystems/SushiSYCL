@@ -48,4 +48,4 @@
 #define SUSHISYCL_VERSION_MINOR 0
 
 /// @brief Holds the patch number of the library version.
-#define SUSHISYCL_VERSION_PATCH 2
+#define SUSHISYCL_VERSION_PATCH 3
