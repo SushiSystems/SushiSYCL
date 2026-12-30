@@ -75,7 +75,8 @@ reaches into them by the names of the cases, `<suite>.<case>`. `tests/README.md`
 shards.
 
 `--package` installs the tree under its `package-prefix/` folder, builds `tests/package/` against it
-and runs its programs, each compiled once as C++17 and once as C++26.
+and runs its programs, each compiled once as C++17 and once as C++26. The programs for
+`this-machine` and `any-machine` are compiled as C++17 alone.
 
 ## sy conformance
 
@@ -96,7 +97,7 @@ Runs a program the tree already holds. It does not build first; without the tree
 `sy build` and exits 1.
 
 ```bash
-sy run                                 # pick one of the built examples
+sy run                                 # pick one of the built programs
 sy run --pick --all                    # pick from every program, tests and benchmarks included
 sy run sy_version_tests                # a program by name: an exact match, then a substring
 sy run sy_version_tests -- --gtest_filter='Small_Version.*'   # what follows `--` reaches it

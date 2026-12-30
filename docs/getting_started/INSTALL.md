@@ -14,7 +14,8 @@ You need:
   takes `cxx` from its configuration, else the clang++ of the toolchain `sy setup` or SushiHub
   installed, else a clang++ on the path, else the compiler CMake picks;
   [`BUILD_AND_TEST.md`](BUILD_AND_TEST.md), "Choosing the compiler", has the Windows detail.
-- Ninja, optional. `sy` uses it when it finds one.
+- Ninja: needed on Windows, where the Visual Studio generator ignores clang++, and optional on
+  Linux, where `sy` uses it when it finds one.
 - GoogleTest for the tests, or network access once: with no copy installed the configure fetches a
   pinned release. `-D SY_BUILD_TESTS=OFF` builds the library without it.
 
@@ -31,7 +32,7 @@ sy test --package
 ```
 
 `pip install` also installs `sushicore`, the command-line layer `sy` shares with the other Sushi
-modules, from PyPI at the version `cli/pyproject.toml` pins. `sy build` builds SushiLog with `sl`,
+modules, from PyPI at the version `cli/pyproject.toml` asks for or a later one. `sy build` builds SushiLog with `sl`,
 SushiLog's own command, which it runs from the SushiLog checkout and which needs no install.
 
 `sy setup` also writes the tools it finds to `cli/config.local.toml`, and `sy doctor` says what is

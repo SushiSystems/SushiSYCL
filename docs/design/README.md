@@ -19,7 +19,7 @@ edges it needs, in the commit that creates it; a module that no table names need
 | [COMPILATION](COMPILATION/README.md) | Open | How a SYCL source becomes a host object with embedded device images: the sushisycl++ driver, the clang front-end hooks, device code per target and the consumer's CMake package |
 | [DEVICE_LIBRARY](DEVICE_LIBRARY/README.md) | Open | The code a kernel runs: work-item queries, barriers, sub-groups, atomics, math, half and matrix fragments, written once per device target |
 | [EXTENSIONS](EXTENSIONS/README.md) | Open | The oneAPI extensions the consumers use besides graphs, memory and semaphores shared with Vulkan among them, each a module behind a runtime capability |
-| [FIRST_RELEASE](FIRST_RELEASE/README.md) | Open | What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL |
+| [FIRST_RELEASE](FIRST_RELEASE/README.md) | Open | What v0.1.0 contains and how it is accepted: sushiruntime, sushiblas and sushiai build, pass their tests and keep their speed on SushiSYCL, and sushiengine follows |
 | [GRAPH](GRAPH/README.md) | Open | sycl_ext_oneapi_graph: recording and building command graphs and executing them as native backend graphs |
 | [RUNTIME](RUNTIME/README.md) | Shipped | The backend-neutral runtime: plugin interfaces, kernel registry, the in-order queue and its marks, USM, device selection and failure tracking |
 <!-- topics:end -->

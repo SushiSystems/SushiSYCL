@@ -1,7 +1,7 @@
 # First release
 
 **Status:** Open — phases 4, 5, 7 to be verified
-**About:** What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL
+**About:** What v0.1.0 contains and how it is accepted: sushiruntime, sushiblas and sushiai build, pass their tests and keep their speed on SushiSYCL, and sushiengine follows
 **Modules:** none
 
 ## Problem
@@ -111,7 +111,12 @@ with an accessor.
 
 **v0.1.0 needs neither the clean-build comparison nor sushiengine.** The owner took both out of this
 release on 2026-12-31: the clean Release builds of criterion 6, and sushiengine's part of criteria 3
-to 5. Phase 5 stays open, and the release report names sushiengine as not built on SushiSYCL yet.
+to 5. Phase 5 stays open.
+
+**Where sushiengine stands.** The Release tree of 2026-12-28 on the owner's Windows machine compiles
+whole on a SushiSYCL from before v0.0.2. Some of its tests fail there. sushiengine's own pages hold them,
+and none has been traced to the toolchain or away from it. No released SushiSYCL has built
+sushiengine, and Linux has not either.
 
 **What v0.1.0 contains.** COMPILATION phases 1 to 5, 8 and 14, DEVICE_LIBRARY phases 1 to 3, API
 phases 1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
@@ -137,10 +142,10 @@ tests `SYCL_IMPLEMENTATION_*` gains a SushiSYCL branch; sushiruntime tests
 `<sycl/sycl.hpp>` is written for C++17 through C++26 (API), consumers stay on C++17 under every
 toolchain instead of splitting C++17 and C++26 modes across toolchains, while SushiSYCL verifies
 full C++26 compatibility in its own suite (criterion 1). sushiruntime, sushiblas and sushiai compile
-whole, so none of them needs what v0.1.0 leaves out. sushiengine has not been compiled. Its sources
-were searched on 2026-12-30: eight files name anything of `sycl::`, and none uses `SYCL_EXTERNAL`,
-an image or sampler of SYCL, `sycl::stream`, `bfloat16`, `joint_matrix`, a specialization constant, a
-native handle, a kernel bundle, a buffer or an extension. Each consumer edit is work in that
+whole, so none of them needs what v0.1.0 leaves out. A search of sushiengine's sources on 2026-12-30
+finds eight files that name anything of `sycl::`. None uses `SYCL_EXTERNAL`, an image or sampler of
+SYCL, `sycl::stream`, `bfloat16`, `joint_matrix`, a specialization constant, a native handle, a
+kernel bundle, a buffer or an extension. Each consumer edit is work in that
 consumer's own backlog, cited here by its ID once filed.
 
 **Where sushiruntime stands.** Its release v0.13.2 builds for `nvidia_gpu_sm_86` and `host` and
@@ -270,7 +275,7 @@ commit, and none runs against unreleased work of another:
 | 4 | sushiblas | Toolchain selection, device targets; monitor per-TU image duplication across its 249 SYCL units |
 | 5 | sushiai | Toolchain selection |
 | 6 | sushiengine | Toolchain selection, the `script_device` load and unload test |
-| 7 | all | Stability runs, the five-run performance and Release clean-build comparison, the release |
+| 7 | sushiruntime, sushiblas, sushiai | Stability runs, the five-run performance comparison, the release |
 
 ### The release
 
@@ -290,7 +295,7 @@ in this order:
 | 4 | sushicore | Pins v0.0.3 |
 | 5 | SushiSYCL v0.0.4 | Computes with `std::complex` in kernels on Linux, without which sushiblas does not build there |
 | 6 | sushicore | Pins v0.0.4 |
-| 7 | SushiSYCL v0.1.0 | The consumers have passed criteria 3 to 7 on what step 6 installs |
+| 7 | SushiSYCL v0.1.0 | sushiruntime, sushiblas and sushiai have passed criteria 3 to 7 on what step 6 installs, but for what the owner accepted or took out |
 | 8 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
 | 9 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
 
@@ -303,7 +308,7 @@ in this order:
 | 3 | sushiblas builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 4 | sushiai builds and passes its tests on SushiSYCL. Missing: Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted: two of sushiruntime's `graph_runtimes` (B-13) and 12 of sushiblas's GEMM (B-14). The launch benchmark passes | verified |
+| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted, two of sushiruntime's `graph_runtimes` (B-13) and 12 of sushiblas's GEMM (B-14), and without the clean builds the owner took out. The launch benchmark passes | verified |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
