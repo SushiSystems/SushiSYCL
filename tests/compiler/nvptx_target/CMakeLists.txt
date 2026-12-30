@@ -9,6 +9,7 @@ sushisycl_add_module_tests(
         sushisycl_module_target_contract
     SOURCES
         test_nvptx_compiler/test_generated_code.cpp
+        test_nvptx_compiler/test_loop_ends.cpp
         test_nvptx_compiler/test_tool_lines.cpp
         test_nvptx_target.cpp)
 

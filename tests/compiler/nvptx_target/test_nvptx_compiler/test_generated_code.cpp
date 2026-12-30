@@ -33,12 +33,13 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <regex>
 #include <string>
 
 #include "../../generated_code.hpp"
 #include "../../kernel_sources.hpp"
 
-/// @brief Compiles for a GeForce RTX 30 without NVIDIA's tools, which add their math functions.
+/// @brief Compiles to PTX for a GeForce RTX 30, without `ptxas` and NVIDIA's math functions.
 class Medium_NvptxCode : public GeneratedCodeTest
 {
     protected:
@@ -49,10 +50,9 @@ class Medium_NvptxCode : public GeneratedCodeTest
         /// @brief Returns the PTX of @p source.
         GeneratedCode ptx_of(const std::string& source)
         {
-            return code_of(
-                source,
-                SushiSYCL::Compiler::NvptxCompiler("").pass_options("nvidia_gpu_sm_86", false),
-                "-S", {"[[clang::nvptx_kernel]]", "__nvvm_read_ptx_sreg_tid_x()"});
+            return finished_code_of(source, SushiSYCL::Compiler::NvptxCompiler(""),
+                                    "nvidia_gpu_sm_86-generic",
+                                    {"[[clang::nvptx_kernel]]", "__nvvm_read_ptx_sreg_tid_x()"});
         }
 };
 
@@ -84,6 +84,16 @@ TEST_F(Medium_NvptxCode, EndsALoopWithABranchToItsStart)
     const std::size_t start = ptx.text.rfind("$L__BB", header);
     const std::string label = ptx.text.substr(start, ptx.text.find(':', start) - start);
     EXPECT_NE(ptx.text.find("bra \t" + label + ";", header), std::string::npos) << label;
+}
+
+TEST_F(Medium_NvptxCode, CountsTheTurnsOfAnUnrolledLoopDownToZero)
+{
+    const GeneratedCode ptx = ptx_of(K_SUM);
+
+    ASSERT_EQ(ptx.problem, "");
+    const std::regex unrolled(R"(add\.s64\s+(%rd\d+), \1, -8;[^$]*)"
+                              R"(setp\.ne\.s64\s+(%p\d+), \1, 0;\s+@\2 bra)");
+    EXPECT_TRUE(std::regex_search(ptx.text, unrolled)) << ptx.text;
 }
 
 TEST_F(Medium_NvptxCode, RoundsADivisionAsIeeeAsksAndKeepsDenormals)
