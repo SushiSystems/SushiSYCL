@@ -159,8 +159,12 @@ workspace names both.
 Sources with kernels need clang 23 or later, because an older clang drops their kernels without a
 word. The configure prints which one it took: `SY_FRONT_END` when it is set, else the compiler of
 the tree when it is new enough. With neither, the tests that hold kernels are left out and
-everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that tree. The
-`intel-llvm` toolchain SushiCore pins is a clang 23.
+everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that tree.
+
+LLVM's own clang 23 compiles kernels for the processor alone. A GPU's kernels need the clang of
+intel/llvm, which has the attributes for work-group local memory and for the math functions of the
+GPU's maker; with LLVM's the build stops at `unknown attribute 'sycl_device'`.
+`sy setup --toolchain intel-llvm` installs intel/llvm's 7.2.1, and `sy` takes its clang++ from then on.
 
 Name a release, such as intel/llvm's 7.2.1, for speed. The nightly packages of intel/llvm check
 themselves while they compile, and a source with many kernels takes them 1.4 to 1.6 times as long.
