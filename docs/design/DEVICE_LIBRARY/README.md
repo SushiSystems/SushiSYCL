@@ -119,6 +119,16 @@ about 1,600 such calls, and DPC++ compiles them. `device/device_math` defines th
 over its own functions, once for all GPU targets, so `std::sin` and `sycl::sin` are one function on
 a device. The functions of `long double` stay undefined, since no GPU has that type.
 
+**`std::complex` works in kernels too, with either library.** sushiblas divides complex tensors with
+it. GCC's library multiplies and divides through the complex type of C, for which clang calls
+`__mulsc3` and `__divsc3`, and takes the other functions from the C library. `device/device_math`
+defines the first two and their forms for `double`, with the results Annex G of C gives among
+infinities. For the others the driver's `<complex>` tells GCC's library that the C library has none,
+so it computes them from `<cmath>`; clang does the same for CUDA. Defining the C library's 40
+functions was set aside, because the library's own formulas are there already. One of them returns no
+number for the magnitude of an infinite one, so that `<complex>` takes `std::abs` from `std::hypot`.
+Microsoft's library needs three functions of its own in place of these.
+
 **`joint_matrix` on the host.** The types and functions compile in the host pass, so a source that
 holds a matrix kernel still builds with `host` among its targets. The host device lists no matrix
 combination, and a matrix operation reached on it stops the program with one line naming the

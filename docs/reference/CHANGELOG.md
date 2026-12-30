@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-30 — device_math: Fixed `std::complex` in the kernels of a GPU: a quotient did not compile on Linux, nor `std::exp` and five more functions of `<complex>` on Windows (`complex_library.hpp`).
 ## v0.0.3 — 2026-12-30
 
 - 2026-12-30 — nvptx_target: Improved loops whose length a kernel reads at run time by up to 2.3 times on NVIDIA GPUs: clang optimises the code twice, and loops end as `ptxas` unrolls them (`ptx_loop_ends.cpp`).

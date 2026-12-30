@@ -13,6 +13,9 @@
   library of the host.
 - `test_sycl/test_library_math.cpp`: a kernel calls the functions of `<cmath>` for `float` and
   `double` and gets what the host's library returns.
+- `test_sycl/test_library_complex.cpp`: a kernel computes with `std::complex` of `float` and `double`
+  and gets what the host's library returns; it also multiplies and divides as GCC's library asks
+  clang for it, so Windows runs the code Linux needs.
 - `compile_sycl.cpp`: `<sycl/sycl.hpp>` alone defines the macro of every extension, so a program can
   ask before it includes the extension's header.
 - `ext/oneapi/`: the paths of the oneAPI extensions declare their names, one source for each.

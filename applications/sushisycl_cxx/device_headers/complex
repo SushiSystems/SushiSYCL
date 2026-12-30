@@ -1,0 +1,63 @@
+/**************************************************************************/
+/* complex                                                                */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiSYCL                               */
+/*                https://github.com/SushiSystems/SushiSYCL               */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file complex
+ * @brief Hands on `<complex>` with functions a kernel can call, computed from those of `<cmath>`.
+ * @author Mustafa Garip
+ * @see applications/sushisycl_cxx/README.md
+ */
+
+#include <cmath>
+
+// GCC's library asks the C library for these functions unless its settings say there are none.
+#pragma push_macro("_GLIBCXX_USE_C99_COMPLEX")
+#pragma push_macro("_GLIBCXX_USE_C99_COMPLEX_ARC")
+#pragma push_macro("_GLIBCXX_USE_C99_COMPLEX_TR1")
+#undef _GLIBCXX_USE_C99_COMPLEX
+#undef _GLIBCXX_USE_C99_COMPLEX_ARC
+#undef _GLIBCXX_USE_C99_COMPLEX_TR1
+#include_next <complex>
+#pragma pop_macro("_GLIBCXX_USE_C99_COMPLEX_TR1")
+#pragma pop_macro("_GLIBCXX_USE_C99_COMPLEX_ARC")
+#pragma pop_macro("_GLIBCXX_USE_C99_COMPLEX")
+
+#if defined(__GLIBCXX__) && !defined(SUSHISYCL_COMPLEX_MAGNITUDES)
+#define SUSHISYCL_COMPLEX_MAGNITUDES
+namespace std
+{
+    /// @brief Returns the magnitude of @p number, infinite where GCC's own formula finds no number.
+    template <>
+    inline float abs(const complex<float>& number)
+    {
+        return std::hypot(number.real(), number.imag());
+    }
+
+    /// @brief Returns the magnitude of @p number, infinite where GCC's own formula finds no number.
+    template <>
+    inline double abs(const complex<double>& number)
+    {
+        return std::hypot(number.real(), number.imag());
+    }
+} // namespace std
+#endif
