@@ -127,12 +127,13 @@ which have no GPU.
 | Three host tasks of `accessor_generic` that write through an accessor for the device | A fault of the suite: a GPU's memory is no address for the host |
 | A kernel name in `accessor_iterator_requirement.cpp` | A fault of the suite: two kernels had one name |
 
-**The consumers' SushiSYCL jobs are to run on the runners their CI already uses,** GitHub's
-`windows-latest` and `ubuntu-latest`. No consumer has such a job yet. Each one is to compile for
-`nvidia_gpu_sm_86` and `host`, fetch the NVIDIA tools when the consumer's CLI provisions the
-`sushisycl` toolchain, cache their archives under their SHA-256, and run the small and medium tests
-on the host device; `ptxas` needs no GPU. The large tests run on the RTX 3080 Ti (criterion 4).
-Decided under the owner's delegation.
+**The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
+`windows-latest` and `ubuntu-latest`. sushiruntime, sushiblas and sushiai have one each. It compiles
+for `nvidia_gpu_sm_86` and `host`, lets the consumer's `setup` fetch SushiSYCL, its clang++ and the
+NVIDIA tools, keeps them in a cache, and runs the small and medium tests on the host device; `ptxas`
+needs no GPU. A configure that leaves a GPU out only warns, so a step looks for the NVIDIA target in
+the build file. The input `repeat` runs each test as often as criterion 5 asks. The large tests run
+on the RTX 3080 Ti (criterion 4). Decided under the owner's delegation.
 
 ## Literature review
 
@@ -229,9 +230,11 @@ in this order:
 | --- | --- | --- |
 | 1 | SushiSYCL v0.0.2 | The first with packages to download |
 | 2 | sushicore | Pins v0.0.2 and installs it, with the clang and the NVIDIA tools it needs |
-| 3 | SushiSYCL v0.1.0 | The consumers have passed criteria 3 to 7 on what step 2 installs |
-| 4 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
-| 5 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
+| 3 | SushiSYCL v0.0.3 | Carries the `perf` changes the measurements of criterion 6 led to |
+| 4 | sushicore | Pins v0.0.3 |
+| 5 | SushiSYCL v0.1.0 | The consumers have passed criteria 3 to 7 on what step 4 installs |
+| 6 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
+| 7 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
 
 ## Phases
 
