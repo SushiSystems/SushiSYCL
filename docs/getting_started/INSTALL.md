@@ -50,9 +50,11 @@ installed tree for Windows and Linux on x86-64, each with a `.sha256` file besid
 Unpack it anywhere and name that folder in `CMAKE_PREFIX_PATH`; `find_package(SushiSYCL)` finds the
 rest. The package holds no compiler and no vendor's tools, so two things are left to name:
 
-- The clang++ that compiles kernels, 23 or later. A CMake project compiles them with its own compiler,
-  or with the one `-D SUSHISYCL_FRONT_END=<clang++>` names. A line that starts with `sushisycl++` and
-  names no compiler takes `front_end` in the file `sushisycl.toml` beside it.
+- The clang++ that compiles kernels, 23 or later, and intel/llvm's when a kernel is for a GPU, such as
+  that of [its release 7.2.1](https://github.com/intel/llvm/releases/tag/v7.2.1). A CMake project
+  compiles them with its own compiler, or with the one `-D SUSHISYCL_FRONT_END=<clang++>` names. A line
+  that starts with `sushisycl++` and names no compiler takes `front_end` in the file `sushisycl.toml`
+  beside it.
 - For an NVIDIA GPU, a folder with `ptxas` in `bin/` and libdevice in `nvvm/libdevice/`, such as a
   CUDA toolkit: `nvidia_tools` in the same file.
 
