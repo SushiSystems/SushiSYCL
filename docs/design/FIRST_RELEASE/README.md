@@ -1,6 +1,6 @@
 # First release
 
-**Status:** Open — phases 4-7 to be verified
+**Status:** Open — phases 4, 5, 7 to be verified
 **About:** What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL
 **Modules:** none
 
@@ -64,10 +64,11 @@ The command, the date and the result of every run go in the message of the commi
 state of the phase, and the release proposal cites them. A row that fails criterion 6 is a backlog
 entry that blocks the release, and its fix is a `perf` change with numbers.
 
-**v0.1.0 ships with two rows that fail criterion 6.** The owner accepted them on 2026-12-30 as a
-known limitation, for these two rows and this release alone; the criterion stands as written for
-every other measurement. In the complete `graph_runtimes` run of that day on the RTX 3080 Ti, 80 of
-82 rows passed. The release report lists these two as failed:
+**v0.1.0 ships with rows that fail criterion 6.** The owner accepted two of `graph_runtimes` on
+2026-12-30 and twelve of sushiblas's GEMM benchmark on 2026-12-31 as known limitations, for these
+rows and this release alone; the criterion stands as written for every other row. The release report
+lists them as failed. In the complete `graph_runtimes` run of 2026-12-30 on the RTX 3080 Ti, 80 of
+82 rows passed. The other two:
 
 | Row, median per step | SushiSYCL | intel-llvm | Limit |
 | --- | --- | --- | --- |
@@ -101,15 +102,16 @@ the limit, medians in ms:
 The cause of the `HALF` rows with 64 rows is known (COMPILATION, page CODE_GENERATION); the option
 that settles it slows other rows as much. The rest is near what the benchmark repeats: a second run
 of intel-llvm's own program is over the limits of its first in 4 of the 77 rows. B-14 holds the rows
-and blocks the release until they pass or the owner accepts them.
+and stays open.
 
 **The launch benchmark meets its limit.** In five runs on 2026-12-31 the bare `cuLaunchKernel` loop
 returned after 3.92 µs in the median and the core path after 4.09, which is 4.3% more and may be 5%.
 Two of the five runs alone were over, at 5.9% and 6.9%. The SYCL ways took 4.24 to 4.28 µs, and 5.07
 with an accessor.
 
-**The clean build times were not measured.** On 2026-12-30 the owner stopped the clean builds that
-this part of criterion 6 asks for.
+**v0.1.0 needs neither the clean-build comparison nor sushiengine.** The owner took both out of this
+release on 2026-12-31: the clean Release builds of criterion 6, and sushiengine's part of criteria 3
+to 5. Phase 5 stays open, and the release report names sushiengine as not built on SushiSYCL yet.
 
 **What v0.1.0 contains.** COMPILATION phases 1 to 5, 8 and 14, DEVICE_LIBRARY phases 1 to 3, API
 phases 1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
@@ -275,8 +277,7 @@ commit, and none runs against unreleased work of another:
 The release follows `versioning-and-release`: the owner approves the tag. The release report
 holds the output of every criterion's run. On 2026-12-30 the owner approved the tags and releases
 this work needs in sushisycl, sushicore, sushiruntime, sushiblas and sushiai. Nothing is pushed to
-sushiengine: it is built and tested on its own branch on the owner's Windows machine, and its Linux
-build and CI are named as missing in the release report.
+sushiengine; its build and tests on its own branch on the owner's Windows machine come after v0.1.0.
 
 The consumers' runs use a published SushiSYCL, installed by their own `setup`, so the releases come
 in this order:
@@ -302,7 +303,7 @@ in this order:
 | 3 | sushiblas builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 4 | sushiai builds and passes its tests on SushiSYCL. Missing: Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison and the clean-build times meet criterion 6. sushiruntime's `graph_runtimes` has run, with two rows accepted as failed (B-13); sushiblas's GEMM has run, with 12 rows over the limit (B-14); the launch benchmark passes. Missing: the owner's word on those 12 rows and on the clean Release builds, which were not measured | building |
+| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted: two of sushiruntime's `graph_runtimes` (B-13) and 12 of sushiblas's GEMM (B-14). The launch benchmark passes | verified |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
