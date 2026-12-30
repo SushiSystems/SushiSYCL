@@ -1,9 +1,8 @@
 name: Release
 
 # On a pushed version tag: the whole of ci.yml, then the packages it built and the documentation
-# bundle, attached to the tag's GitHub release. sushicore's setup downloads the packages. The bundle
-# is what docs.sushisystems.io compiles this repository's pages from; docs/reference/DOCS_BUNDLE.md
-# in the SushiCore repository describes it.
+# bundle, attached to the tag's GitHub release. The bundle is what docs.sushisystems.io compiles this
+# repository's pages from; docs/reference/DOCS_BUNDLE.md in the SushiCore repository describes it.
 
 on:
   push:
@@ -51,20 +50,21 @@ jobs:
           pattern: package-*
           path: build/packages
           merge-multiple: true
+      - name: Check the packages against their SHA-256
+        working-directory: build/packages
+        run: |
+          # CPack ends the line of the Windows checksum with a carriage return.
+          sed -i 's/\r$//' *.sha256
+          sha256sum --check \
+            "SushiSYCL-${{ steps.release.outputs.version }}-Linux-x86_64.tar.gz.sha256" \
+            "SushiSYCL-${{ steps.release.outputs.version }}-Windows-AMD64.zip.sha256"
       - name: Attach the packages and the bundle to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
-          # CPack ends the line of the Windows checksum with a carriage return.
-          sed -i 's/\r$//' build/packages/*.sha256
-          for system in Linux-x86_64.tar.gz Windows-AMD64.zip; do
-            package="SushiSYCL-${{ steps.release.outputs.version }}-$system"
-            (cd build/packages && sha256sum --check "$package.sha256")
-            gh release upload "$GITHUB_REF_NAME" --clobber \
-              "build/packages/$package" "build/packages/$package.sha256"
-          done
+          gh release upload "$GITHUB_REF_NAME" --clobber build/packages/SushiSYCL-*
           gh release upload "$GITHUB_REF_NAME" --clobber \
             "build/docs/bundle/docs-bundle-${{ steps.release.outputs.version }}.tar.gz" \
             "build/docs/bundle/docs-bundle-${{ steps.release.outputs.version }}.tar.gz.sha256"
