@@ -32,11 +32,12 @@ backend may put all groups of a launch in the last dimension (`modules/backend/l
 group index past the end of that dimension tells the work-item so, and it divides the index into
 three. The comparison is all the other launches pay.
 
-A plain range runs as groups of `K_RANGE_GROUP_SIZE` in one dimension: the last group is full too, so
-the work-items past the end of the range leave at once, and the others divide their number into the
+A plain range of more than `K_RANGE_GROUP_SIZE` work-items runs as full groups of that size in one
+dimension, and a smaller one as one group of its own size. The last group is full too, so the
+work-items past the end of the range leave at once, and the others divide their number into the
 indices of the range. `KernelEntry::enter_full_range()` is a second entry point, named
-`FullRange<Name>`, for a range that fills its groups. It has no work-item past the end, so none
-compares its number. Every function on the way to the kernel's body is inlined, and the body is
+`FullRange<Name>`, for a range that fills its groups. Such a range has no work-item past the
+end, so none checks for it. Every function on the way to the kernel's body is inlined, and the body is
 called at one place. A kernel object the device cannot take stops the compiler with one line. The
 sizes a kernel fixes through `KernelNeeds` go to the target's `fix_group_size` and
 `fix_sub_group_size` first.

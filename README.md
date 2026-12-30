@@ -37,7 +37,8 @@ sy build                                                # a debug build, in buil
 sy test --package                                       # the tests and the installed package
 ```
 
-The tests that compile kernels need clang 23, and intel/llvm's for a GPU; without it the build leaves them out.
+The tests that compile kernels need clang 23; without it the build leaves them out. Kernels for a GPU
+need the clang++ of intel/llvm.
 
 ### With SushiHub
 

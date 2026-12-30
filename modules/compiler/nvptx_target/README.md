@@ -22,8 +22,9 @@ PTX names the line of each instruction and `ptxas` keeps it.
 The target changes two things in that PTX, and neither changes a result:
 
 - The last branch of a loop. `ptxas` unrolls a loop best when a true comparison leads back to its
-  start, so "go back unless the numbers are equal" becomes "go back if they differ". A comparison
-  with zero becomes one of signed numbers.
+  start, so "go back unless the numbers are equal" becomes "go back if they differ" where no other
+  line reads that comparison's result. A loop that goes back while a number differs from zero
+  compares it as a signed number.
 - The size of a group. A kernel that fixes it leaves it as a comment in its body
   (`modules/device/target_nvptx/`), and the directive `.reqntid` is written before that body,
   because the front end does not.

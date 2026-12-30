@@ -37,9 +37,11 @@
 namespace SushiSYCL::Compiler
 {
     /**
-     * @brief Returns @p ptx with every loop repeated where its last comparison finds a difference.
+     * @brief Returns @p ptx with each loop that ends once two numbers are equal written to go back
+     *        while they differ.
      *
-     * A comparison with zero becomes one of signed numbers. The code computes what it did.
+     * A loop whose predicate another line reads keeps that comparison. One that goes back while a
+     * number differs from zero compares signed numbers. The code computes what it did.
      * @return Nothing when no loop changes.
      */
     [[nodiscard]] std::optional<std::string> with_loop_ends(std::string_view ptx);

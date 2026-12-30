@@ -148,11 +148,11 @@ sy docs bundle --release 0.1.0
 ## Choosing the compiler
 
 `sy` builds with `cxx` from `cli/config.local.toml` or `SY_CXX`, else the clang++ of the toolchain
-SushiHub installed, else a clang++ on PATH, else CMake's platform default. The compiler must accept
-`-std=c++26`; CMake gives MSVC's `cl` no C++26, so it does not build this tree. On Windows a clang++
-needs Ninja, because the Visual Studio generator ignores the compiler, and the Visual Studio
-environment: set `vs_vcvars` to `vcvars64.bat`, or run `sy` from a developer prompt. A SushiHub
-workspace names both.
+`sy setup` or SushiHub installed, else a clang++ on PATH, else CMake's platform default. The
+compiler must accept `-std=c++26`; CMake gives MSVC's `cl` no C++26, so it does not build this tree.
+On Windows a clang++ needs Ninja, because the Visual Studio generator ignores the compiler, and the
+Visual Studio environment: set `vs_vcvars` to `vcvars64.bat`, or run `sy` from a developer prompt. A
+SushiHub workspace names both.
 
 ## The compiler of the kernels
 
@@ -164,7 +164,8 @@ everything else is built. `sy build -D SY_FRONT_END=<clang++>` stays set in that
 LLVM's own clang 23 compiles kernels for the processor alone. A GPU's kernels need the clang of
 intel/llvm, which has the attributes for work-group local memory and for the math functions of the
 GPU's maker; with LLVM's the build stops at `unknown attribute 'sycl_device'`.
-`sy setup --toolchain intel-llvm` installs intel/llvm 7.2.1, and `sy` takes its clang++ from then on.
+`sy setup --toolchain intel-llvm` installs intel/llvm 7.2.1, and `sy` takes its clang++ from
+then on, unless `cxx` or `SY_CXX` names another.
 
 Name a release, such as intel/llvm's 7.2.1, for speed. The nightly packages of intel/llvm check
 themselves while they compile, and a source with many kernels takes them 1.4 to 1.6 times as long.

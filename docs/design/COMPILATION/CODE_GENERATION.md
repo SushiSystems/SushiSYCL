@@ -165,19 +165,21 @@ DPC++'s time and `var` from 0.97 to 1.57.
 
 **Ruling: for NVIDIA, a second run of clang optimises the code again and writes the PTX.** LLVM
 unrolls a loop whose length a kernel reads at run time by eight, and leaves it two counters: the
-index, and the turns, which it compares with a register. The passes that would merge them run
-before. `ptxas` unrolls that loop once more and peels its first turn off. DPC++ runs LLVM's
-optimiser twice, once from source to LLVM code and once from there to PTX, and the second time finds
-one counter that falls to zero. The NVIDIA target now does the same, with `-O1` in the second run. In
-`gemv.cpp`, `trsm.cpp` and `run_product_f16.cpp` the machine code keeps its number of loads and fused
-multiplies and changes its registers by less than 1 %. `-O3` there times the same loops alike and
-takes 11.2 s in place of 8.6 s on `trsm.cpp`.
+index, and the turns, which it compares with a register. The passes that would merge them have
+already run by then. `ptxas` unrolls that loop once more and peels its first turn off. DPC++ runs
+LLVM's optimiser twice, once from source to LLVM code and once from there to PTX, and the second
+time finds one counter that falls to zero. The NVIDIA target does the same, with `-O1` in the second
+run. In `gemv.cpp`, `trsm.cpp` and `run_product_f16.cpp` the machine code keeps its number of loads
+and fused multiplies and changes its registers by less than 1 %. With `-O3` in the second run those
+loops take the same time, and that run takes 11.2 s on `trsm.cpp` in place of 8.6 s.
 
 **Ruling: the driver writes the last branch of a loop as `ptxas` unrolls it.** clang 23 ends many
 loops with "are they equal, and unless they are, back", as `setp.eq.b64` and `@!%p bra`. `ptxas` 12.6
-does not unroll such a loop. With `setp.ne.b64` and `@%p bra` it does, and it does best with a counter compared with zero as a signed number, `setp.ne.s64`. The driver
-rewrites the two lines when nothing else reads the predicate (`ptx_loop_ends.cpp`). A comparison with
-a register keeps its type: signed, the join of the table below took twice its time.
+does not unroll such a loop. With `setp.ne.b64` and `@%p bra` it does, and it does best with a
+counter compared with zero as a signed number, `setp.ne.s64`. The driver turns the first form round
+when nothing else reads the predicate, and makes the comparison signed in any loop that goes back
+while a number differs from zero (`ptx_loop_ends.cpp`). A comparison with a register stays unsigned:
+made signed, it doubled the time of the join in the table below.
 
 One work-item over 4,096 values, µs per launch on an idle RTX 3080 Ti (2026-12-30, driver 621.47,
 median of 15 samples of 200 launches). The last row is the kernel of sushiruntime's
