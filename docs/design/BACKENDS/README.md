@@ -1,6 +1,6 @@
 # Backends
 
-**Status:** Open — phases 1, 3, 4 to be verified
+**Status:** Open — phases 3, 4 to be verified
 **About:** The plugins that execute work: cuda over the CUDA Driver API, hip over HIP for AMD GPUs, level_zero over Level Zero for Intel GPUs, and host over a worker pool with fibers for work-group barriers
 **Modules:** `modules/foundation/cpu_info/`, `modules/backend/`
 
@@ -30,8 +30,7 @@ process. A queue's stream is created non-blocking, so it never waits on the lega
 
 **`host`** is a plugin over the CPU. Its device is `info::device_type::cpu`. Each of its streams is
 a FIFO of commands that the backend's worker pool runs in order. A range kernel is cut into
-chunks, four per worker to start with, and the workers take chunks from one atomic counter; phase 1
-measures that count on the consumers' kernels. An `nd_range` kernel
+chunks, four per worker, and the workers take chunks from one atomic counter. An `nd_range` kernel
 is cut into work-groups, taken the same way, each run on one worker (DEVICE_LIBRARY).
 All three kinds of USM are ordinary aligned host memory.
 
@@ -251,6 +250,13 @@ follow the driver's attributes. Decided on 2026-12-29 under the owner's delegati
 | Sub-group sizes | `{32}`, as on the GPU, so a kernel tuned for warps behaves the same |
 | Aspects | `cpu`, `fp16`, `fp64`, `atomic64`, the USM aspects, `host_unified_memory` |
 
+**Ruling: four chunks per worker.** The count hardly matters on the consumers' kernels. Five benchmark
+programs of sushiblas (element-wise, level 1, broadcast, sparse and rows by index) ran on the Ryzen 5
+7600X with 1, 2, 4, 8, 16 and 32 chunks per worker, in four rounds, Release, 2026-12-31. Over their
+96 rows of 0.03 to 230 ms the geometric mean of the times moves by 1.2% at most. Rows of 0.1 ms move
+by more in both directions, and as far between two rounds with the same count. Four stays, since it
+leaves idle workers something to take when one of them is held up.
+
 The pool has one thread per hardware thread. The host invoker is a template instantiated in the
 consumer's binary, so the compiler sees the kernel body inside the chunk loop and can vectorise it;
 the backend reaches it through one function pointer per chunk, and for an `nd_range` kernel through
@@ -283,7 +289,7 @@ or on the SYCL interface.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM. Missing: the measurement of four chunks per worker on the consumers' kernels | building |
+| 1 | The host plugin: streams, worker pool, range and nd_range kernels, USM | verified |
 | 2 | The cuda plugin: primary context, streams, markers, launches, USM, modules and device information | verified |
 | 3 | The hip plugin, run on the owner's integrated Radeon | built |
 | 4 | The level_zero plugin, run on an Intel GPU | built |
