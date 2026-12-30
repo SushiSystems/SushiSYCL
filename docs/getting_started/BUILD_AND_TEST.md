@@ -12,8 +12,8 @@ Every build and test goes through `sy`; do not call CMake, Ninja or CTest yourse
 ## sy setup and sy doctor
 
 `sy setup` fetches SushiLog as `cli/sushistack.deps.toml` pins it and records the tools it finds;
-`--dry-run` shows what it would do and changes nothing. `sy doctor` reports what a build needs and
-whether it is there.
+`--dry-run` shows what it would do and changes nothing. `--toolchain intel-llvm` also installs the
+clang that compiles kernels for a GPU. `sy doctor` reports what a build needs and whether it is there.
 
 ## sy devices
 
