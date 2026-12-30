@@ -17,3 +17,27 @@ cli = "sy"
 [sushisystems.sushilog]
 version = "v0.5.3"
 commit = "473a594bffeeaac5fdceff2bfc8deb515b3126d2"
+
+[cuda-nvcc]
+# NVIDIA's compiler, of which `sy setup` keeps ptxas and libdevice on a machine that compiles for an
+# NVIDIA GPU. sushicore's base fragment pins the same archives for the consumers; renew both. The
+# digests are those of NVIDIA's own manifest,
+# https://developer.download.nvidia.com/compute/cuda/redist/redistrib_12.9.2.json.
+description   = "NVIDIA's ptxas and libdevice, with which SushiSYCL compiles for NVIDIA GPUs."
+required      = false
+linux_apt     = []
+windows_vcpkg = []
+version       = "12.9.86"
+url           = { windows = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/windows-x86_64/cuda_nvcc-windows-x86_64-12.9.86-archive.zip", linux = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/linux-x86_64/cuda_nvcc-linux-x86_64-12.9.86-archive.tar.xz" }
+sha256        = { windows = "227b109663b5e57d2718bcabb24a4ba0d9d4e52d958e327dc476f7c28691be85", linux = "7a1a5b652e5ef85c82b721d10672fc9a2dbaab44e9bd3c65a69517bf53998c35" }
+
+[cuda-cudart]
+# The archive that holds cuda.h, the header of NVIDIA's driver, from the same manifest. Renew it
+# with cuda-nvcc.
+description   = "The header of the CUDA driver, beside NVIDIA's ptxas and libdevice."
+required      = false
+linux_apt     = []
+windows_vcpkg = []
+version       = "12.9.79"
+url           = { windows = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/windows-x86_64/cuda_cudart-windows-x86_64-12.9.79-archive.zip", linux = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/linux-x86_64/cuda_cudart-linux-x86_64-12.9.79-archive.tar.xz" }
+sha256        = { windows = "179e9c43b0735ffe67207b3da556eb5a0c50f3047961882b7657d3b822d34ef8", linux = "1f6ad42d4f530b24bfa35894ccf6b7209d2354f59101fd62ec4a6192a184ce99" }

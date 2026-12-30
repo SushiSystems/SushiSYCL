@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-30 — cli: Added the fetch of NVIDIA's `ptxas`, libdevice and `cuda.h` to `sy setup`, from two pinned archives, for a machine that compiles for an NVIDIA GPU (`cli/sushistack.deps.toml`).
+
 ## v0.0.2 — 2026-12-30
 
 - 2026-12-30 — workflows: Added the installed tree for Windows and Linux to every release, as an archive with its SHA-256; `sy package` writes one from a build tree (`SushiSYCLPackaging.cmake`, `release.yml`).

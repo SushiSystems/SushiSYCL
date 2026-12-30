@@ -17,8 +17,9 @@ else a clang++ on PATH, else CMake's platform default. A found compiler with a f
 Ninja generator; with no compiler CMake chooses its own. On Windows the configure is also handed the
 vcpkg tree of `vcpkg_root` as `CMAKE_PREFIX_PATH`, where `find_package` finds GoogleTest; without
 `vcpkg_root` it is the tree of the shared dependency root, when that holds one. `nvidia_tools` and
-`amd_tools` go to the cache variables `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` of every tree; one that
-is not set leaves the tree's own value.
+`amd_tools` go to the cache variables `SY_NVIDIA_TOOLS` and `SY_AMD_TOOLS` of every tree. Without
+`nvidia_tools` the first is the folder `sy setup` fetched NVIDIA's tools into; one with no folder at all
+leaves the tree's own value.
 
 Inside a SushiHub workspace the workspace's shared configuration is layered into this one; it is
 where `llvm_root`, `vcpkg_root` and the tool paths come from. The

@@ -14,7 +14,9 @@ from pathlib import Path
 
 from sushicore.module_config import ModuleConfig
 from sushicore.profile import ModuleProfile
+from sushicore.provision.dependency_home import DependencyHome
 from sushicore.provision.toolchains.building.llvm_bundle import bundle_compiler
+from sushicore.provision.toolchains.nvidia_tools import tools_root
 from sushicore.provision.toolchains.toolchain_search import ToolchainSearch
 from sushicore.stack_config import StackConfig
 
@@ -98,6 +100,17 @@ class Config(StackConfig):
         return generator.startswith(("Visual Studio", "Xcode"))
 
 
+def fetched_nvidia_tools(home: DependencyHome) -> str:
+    """Returns the folder below *home* that `sy setup` fetched NVIDIA's tools into, or ''."""
+    root = tools_root(home)
+    return str(root) if root.is_dir() else ""
+
+
 def load_config() -> Config:
-    """Returns the layered configuration, with the compiler a package build hands down."""
-    return _MODULE.load(Config)
+    """Returns the layered configuration, with the compiler a package build hands down.
+
+    The fetched tools of NVIDIA stand in for an ``nvidia_tools`` no layer sets.
+    """
+    config = _MODULE.load(Config)
+    config.nvidia_tools = config.nvidia_tools or fetched_nvidia_tools(config.home)
+    return config

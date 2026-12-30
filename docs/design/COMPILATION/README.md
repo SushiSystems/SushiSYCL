@@ -114,11 +114,10 @@ device loads. A second front end for AMD would parse the same headers under othe
 `FrontEnd`s would have to agree on every flag.
 
 **Ruling: the NVIDIA tools come from pinned NVIDIA archives fetched at setup, and no CUDA
-installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. The fetch is not
-written yet (phase 5), so today `nvidia_tools` names an installed CUDA toolkit. `sy setup` is to
-take both files from CUDA 12.9's `cuda_nvcc` archive and `cuda.h` from `cuda_cudart` for the `cuda`
-plugin's declaration test, each checked against its pinned SHA-256. The program's user needs only
-the display driver. The page [NVIDIA_TOOLS](NVIDIA_TOOLS.md) holds the review of how other
+installation is needed.** The NVPTX target needs `ptxas` and `libdevice.10.bc`. `sy setup` takes both
+files from CUDA 12.9's `cuda_nvcc` archive and `cuda.h` from `cuda_cudart` for the `cuda` plugin's
+declaration test, each checked against its pinned SHA-256, and sushicore does the same for a consumer
+on `sushisycl`. The program's user needs only the display driver. The page [NVIDIA_TOOLS](NVIDIA_TOOLS.md) holds the review of how other
 implementations obtain these files, the pin, and the rule that sets the PTX version. The owner
 approved the dependency on 2026-12-19.
 
@@ -365,7 +364,7 @@ SushiSYCL takes at most as long as on intel-llvm.
 | 2 | The driver with the host target: a SYCL source compiles to an object whose kernels run on the host device | verified |
 | 3 | The NVPTX target: device pass, ptxas, embedded cubin and PTX, registration and unregistration per binary | verified |
 | 4 | The CMake package: add_sycl_to_target, the installed driver and its `sushisycl.toml` | verified |
-| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads. Missing: the fetch, which needs a pin in sushicore's toolchain table | building |
+| 5 | The NVIDIA tools: the pinned fetch in `sy setup` and the `nvidia_tools` setting the driver reads | built |
 | 6 | The AMD target: device pass, AMD's clang and device libraries, `ld.lld`, code objects in the image (page AMD_TOOLS) | built |
 | 7 | The SPIR-V target: device pass, `llvm-spirv`, SPIR-V modules in the image (page INTEL_TOOLS) | built |
 | 8 | Compile speed: a precompiled header per pass, the header budget and the measured choice of cubin reuse and concurrent passes (page COMPILE_SPEED). Missing: the three measurements under "Decided by measurement" there | building |

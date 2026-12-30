@@ -166,9 +166,11 @@ Name a release, such as intel/llvm's 7.2.1, for speed. The nightly packages of i
 themselves while they compile, and a source with many kernels takes them 1.4 to 1.6 times as long.
 The configure warns about such a clang, whose `--version` prints `Build config: +assertions`.
 
-Compiling kernels for a GPU takes the tools of its vendor. `nvidia_tools` and `amd_tools` in
-`cli/config.local.toml` name them for every tree, and so do the variables of the environment below;
-`-D` names them for one tree, as long as neither is set.
+Compiling kernels for a GPU takes the tools of its vendor. For an NVIDIA GPU `sy setup` fetches them,
+about 130 MB of which 22 MB stay, once you accept NVIDIA's licence; `SUSHI_DEVICES=cpu,sm_86` asks for
+them on a machine without such a GPU. `nvidia_tools` and `amd_tools` in `cli/config.local.toml` name
+tools you already have for every tree, and so do the variables of the environment below; `-D` names
+them for one tree, as long as neither is set and `sy setup` has fetched none.
 
 | Variable | What it names |
 | --- | --- |

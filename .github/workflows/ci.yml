@@ -91,6 +91,30 @@ jobs:
       - name: sy test --type release --label medium --package
         run: sushisycl test --type release --label medium --package
 
+  # Compiles every kernel of the tests for an NVIDIA GPU as well, with the files `sy setup` fetches
+  # from NVIDIA. No runner has such a GPU, so the tests run on the processor.
+  nvidia-target:
+    name: NVIDIA target (${{ matrix.os }})
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      SUSHI_DEVICES: cpu,sm_86
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-sy
+        with:
+          devices: ${{ env.SUSHI_DEVICES }}
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        if: runner.os == 'Windows'
+      - name: sy build --type release -D SY_GPU_TARGETS=nvidia_gpu_sm_86
+        run: sushisycl build --type release -D SY_GPU_TARGETS=nvidia_gpu_sm_86
+      - name: sy test --type release --label medium
+        run: sushisycl test --type release --label medium
+
   # Khronos's conformance suite on the host device; no runner has a GPU.
   conformance:
     name: SYCL-CTS (buffers and accessors, ${{ matrix.os }})
@@ -168,7 +192,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [checks, cli, linux, windows, conformance, package, sanitizers, thread-sanitizer]
+    needs: [checks, cli, linux, windows, nvidia-target, conformance, package, sanitizers, thread-sanitizer]
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
