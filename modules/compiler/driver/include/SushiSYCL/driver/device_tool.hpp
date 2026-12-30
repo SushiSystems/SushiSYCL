@@ -49,9 +49,6 @@ namespace SushiSYCL::Compiler
             [[nodiscard]] bool is_ready() const noexcept;
     };
 
-    /// @brief Reads the file at @p path, which the pass or a tool wrote.
-    [[nodiscard]] ToolOutput read_output(const std::string& path, const FileStore& files);
-
     /// @brief Runs @p command and reads the file it writes at @p path.
     [[nodiscard]] ToolOutput run_tool(const Command& command, const std::string& path,
                                       ProcessRunner& runner, const FileStore& files);

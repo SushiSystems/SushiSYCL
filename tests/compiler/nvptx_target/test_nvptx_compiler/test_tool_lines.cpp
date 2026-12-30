@@ -23,7 +23,7 @@
 
 /**
  * @file test_tool_lines.cpp
- * @brief Tests the front end's options for an NVIDIA GPU and the way from PTX to a cubin.
+ * @brief Tests the front end's options for an NVIDIA GPU and the way from its code to a cubin.
  * @author Mustafa Garip
  * @see tests/compiler/nvptx_target/README.md
  */
@@ -65,26 +65,29 @@ namespace
     }
 } // namespace
 
-/// @brief Finishes a pass that wrote `x.ptx`.
+/// @brief Finishes a pass that wrote `x.bc`.
 class Small_NvptxCompiler : public testing::Test
 {
     protected:
-        /// @brief Finishes the pass and lets `ptxas` end with `exit_code_`.
-        DeviceCode finish(const std::string& ptx, bool has_line_tables = false)
+        /// @brief Finishes the pass for @p target; the front end's second run writes @p ptx.
+        DeviceCode finish(const std::string& ptx, bool has_line_tables = false,
+                          const std::string& target = "nvidia_gpu_sm_86")
         {
-            files_.files["x.ptx"] = ptx;
-            return NvptxCompiler("tools").finish(
-                {"nvidia_gpu_sm_86", "clang++", "x.ptx", has_line_tables}, runner_, files_);
+            ptx_ = ptx;
+            return NvptxCompiler("tools").finish({target, "clang++", "x.bc", has_line_tables},
+                                                 runner_, files_);
         }
 
-        int exit_code_ = 0; /**< What `ptxas` ends with. */
-        MemoryFiles files_; /**< Holds the PTX and the cubin. */
+        std::string ptx_;     /**< What the front end writes. */
+        std::string refuses_; /**< Names the program that ends with 255; empty for none. */
+        MemoryFiles files_;   /**< Holds the PTX and the cubin. */
 
-        /// @brief Writes the cubin where the line says.
+        /// @brief Writes the PTX or the cubin where the line says.
         ScriptedRunner runner_{[this](const Command& command)
                                {
-                                   files_.files[value_after(command, "-o")] = "cubin";
-                                   return ProcessOutcome{exit_code_, {}};
+                                   files_.files[value_after(command, "-o")] =
+                                       command.program == "clang++" ? ptx_ : "cubin";
+                                   return ProcessOutcome{command.program == refuses_ ? 255 : 0, {}};
                                }};
 };
 
@@ -112,12 +115,29 @@ TEST_F(Small_NvptxCompiler, TakesTheFirstPtxVersionThatKnowsANewerArchitecture)
         has_option(NvptxCompiler("tools").pass_options("nvidia_gpu_sm_120", false), "+ptx87"));
 }
 
+TEST_F(Small_NvptxCompiler, OptimisesTheCodeOfThePassAgainForTheSameArchitecture)
+{
+    (void)finish(K_PTX);
+
+    ASSERT_EQ(runner_.commands.size(), 2U);
+    const Command& line = runner_.commands[0];
+    EXPECT_EQ(line.program, "clang++");
+    EXPECT_EQ(line.arguments.front(), "-cc1");
+    EXPECT_EQ(value_after(line, "-target-cpu"), "sm_86");
+    EXPECT_EQ(value_after(line, "-target-feature"), "+ptx80");
+    EXPECT_TRUE(has_argument(line, "-O1"));
+    EXPECT_EQ(value_after(line, "-x"), "ir");
+    EXPECT_EQ(line.arguments.back(), "x.bc");
+}
+
 TEST_F(Small_NvptxCompiler, NamesTheFilesOfItsLinesInOneString)
 {
-    const NvptxCompiler compiler("tools");
+    (void)finish(".version 8.0\n");
+    (void)finish(".version 8.0\n", true);
+
     constexpr const char* K_ONE_STRING = "-fno-dwarf-directory-asm";
-    EXPECT_TRUE(has_option(compiler.pass_options("nvidia_gpu_sm_86", true), K_ONE_STRING));
-    EXPECT_FALSE(has_option(compiler.pass_options("nvidia_gpu_sm_86", false), K_ONE_STRING));
+    EXPECT_FALSE(has_argument(runner_.commands[0], K_ONE_STRING));
+    EXPECT_TRUE(has_argument(runner_.commands[1], K_ONE_STRING));
 }
 
 TEST_F(Small_NvptxCompiler, NamesTheSettingOfMissingTools)
@@ -151,7 +171,7 @@ TEST_F(Small_NvptxCompiler, WritesTheGroupSizeAnEntryNamesBeforeItsBody)
                                  "}\n.weak .entry _ZTS4Copy()\n{\n\tret;\n}\n";
     ASSERT_EQ(code.blocks.size(), 2U);
     EXPECT_EQ(code.blocks[1].bytes, expected);
-    EXPECT_EQ(files_.text("x.ptx"), expected);
+    EXPECT_EQ(files_.text("x.bc.ptx"), expected);
 }
 
 TEST_F(Small_NvptxCompiler, AsksPtxasForLinesOnlyWhenTheCodeHasThem)
@@ -159,9 +179,9 @@ TEST_F(Small_NvptxCompiler, AsksPtxasForLinesOnlyWhenTheCodeHasThem)
     (void)finish(K_PTX);
     (void)finish(K_PTX, true);
 
-    EXPECT_EQ(runner_.commands[0].program, "tools/bin/ptxas");
-    EXPECT_FALSE(has_argument(runner_.commands[0], "-lineinfo"));
-    EXPECT_TRUE(has_argument(runner_.commands[1], "-lineinfo"));
+    EXPECT_EQ(runner_.commands[1].program, "tools/bin/ptxas");
+    EXPECT_FALSE(has_argument(runner_.commands[1], "-lineinfo"));
+    EXPECT_TRUE(has_argument(runner_.commands[3], "-lineinfo"));
 }
 
 TEST_F(Small_NvptxCompiler, GivesPtxasTheNamesATooLongPathOpensBy)
@@ -169,17 +189,15 @@ TEST_F(Small_NvptxCompiler, GivesPtxasTheNamesATooLongPathOpensBy)
     files_.prefix_for_tools = "long:";
     (void)finish(K_PTX);
 
-    EXPECT_EQ(value_after(runner_.commands[0], "-o"), "long:x.ptx.cubin");
-    EXPECT_EQ(runner_.commands[0].arguments.back(), "long:x.ptx");
+    EXPECT_EQ(value_after(runner_.commands[1], "-o"), "long:x.bc.cubin");
+    EXPECT_EQ(runner_.commands[1].arguments.back(), "long:x.bc.ptx");
 }
 
 TEST_F(Small_NvptxCompiler, LeavesThePtxOfAGenericTargetToTheDriver)
 {
-    files_.files["x.ptx"] = K_PTX;
-    const DeviceCode code = NvptxCompiler("tools").finish(
-        {"nvidia_gpu_sm_86-generic", "clang++", "x.ptx", false}, runner_, files_);
+    const DeviceCode code = finish(K_PTX, false, "nvidia_gpu_sm_86-generic");
 
-    EXPECT_TRUE(runner_.commands.empty());
+    EXPECT_EQ(runner_.commands.size(), 1U);
     EXPECT_EQ(code.kernel_names, (std::vector<std::string>{"_ZTS4Fill", "_ZTS4Copy"}));
     ASSERT_EQ(code.blocks.size(), 1U);
     EXPECT_EQ(code.blocks[0].kind, (PayloadKind{'P', 'T', 'X', ' '}));
@@ -193,14 +211,21 @@ TEST_F(Small_NvptxCompiler, CompilesAGenericTargetWithTheOptionsOfItsArchitectur
               compiler.pass_options("nvidia_gpu_sm_86", false).arguments);
 }
 
-TEST_F(Small_NvptxCompiler, RunsNoToolForCodeWithoutAKernel)
+TEST_F(Small_NvptxCompiler, StartsNoPtxasForCodeWithoutAKernel)
 {
     EXPECT_TRUE(finish(".version 8.0\n").kernel_names.empty());
-    EXPECT_TRUE(runner_.commands.empty());
+    EXPECT_EQ(runner_.commands.size(), 1U);
 }
 
 TEST_F(Small_NvptxCompiler, HandsOnTheExitCodeOfPtxas)
 {
-    exit_code_ = 255;
+    refuses_ = "tools/bin/ptxas";
     EXPECT_EQ(finish(K_PTX).exit_code, 255);
+}
+
+TEST_F(Small_NvptxCompiler, StopsWithTheExitCodeOfTheFrontEndsSecondRun)
+{
+    refuses_ = "clang++";
+    EXPECT_EQ(finish(K_PTX).exit_code, 255);
+    EXPECT_EQ(runner_.commands.size(), 1U);
 }

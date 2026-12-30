@@ -186,10 +186,10 @@ for the other two vendors; the plugins are in BACKENDS and the primitives in DEV
    (DEVICE_LIBRARY). When the user asked for a dependency file, the pass writes one of its own.
    Inside the entry point, a `static_assert` checks `sizeof(LaunchArgument)` against
    `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES`, so every target enforces its own parameter limit.
-4. **The vendor's tool.** `DeviceCompiler::finish` reads the names of the kernels and makes the
-   forms the device loads: `ptxas` writes a cubin beside the PTX, AMD's clang and `ld.lld` write a
-   code object, `llvm-spirv` writes SPIR-V. NVIDIA's names are read from the PTX, so a source
-   without a kernel starts no `ptxas`.
+4. **The target's own tools.** `DeviceCompiler::finish` reads the names of the kernels and makes the
+   forms the device loads. For NVIDIA a second run of clang writes PTX (page CODE_GENERATION) and
+   `ptxas` a cubin beside it, AMD's clang and `ld.lld` write a code object, `llvm-spirv` writes
+   SPIR-V. NVIDIA's names are read from the PTX, so a source without a kernel starts no `ptxas`.
 5. **Image.** The `device_image` writer packs, per target, the names and the forms. If no target
    produced a kernel there is no image, and the driver prints one line that says so.
 6. **Host pass, beside steps 3 to 5.** The `-cc1` line of step 2, plus `-fsycl-is-host`,
@@ -334,7 +334,7 @@ options. Sources named with `SOURCES` read the header such a target precompiles 
 | `foundation/device_image` | foundation | The image format: writer, reader, version table |
 | `api/image_registration` | api | `ImageRegistration`, the object that ties an image to the binary that holds it |
 | `compiler/driver` | compiler | The argument model, `DevicePipeline`, the split of the host's job, the interfaces `DeviceTarget`, `DeviceCompiler`, `ProcessRunner` and `FileStore`, `FrontEnd`, `sushisycl.toml` |
-| `compiler/nvptx_target` | compiler | The NVPTX pass: flags, the PTX version per architecture, libdevice, `ptxas`, the `.entry` scan |
+| `compiler/nvptx_target` | compiler | The NVPTX pass: flags, the PTX version per architecture, libdevice, clang's second run, the rewrites of the PTX, `ptxas`, the `.entry` scan |
 | `compiler/amdgcn_target` | compiler | The AMD pass: flags, the device libraries, AMD's clang and `ld.lld`, the symbols of the code object |
 | `compiler/spirv_target` | compiler | The SPIR-V pass: flags, `llvm-spirv`, the entry points of the module |
 | `compiler/host_target` | compiler | The flags of the host pass when `host` is a target |
@@ -350,9 +350,8 @@ through the driver itself, when the build has a front end.
 
 ### Cost per source
 
-One `-###` query, one device pass and one `ptxas` per GPU architecture, one host pass. A line for
-`host` alone runs the host pass only. The
-intel-llvm route runs a host pass, a device pass per target, `sycl-post-link`, `llvm-spirv` for
+One `-###` query, one device pass, one second run of clang and one `ptxas` per GPU architecture, one
+host pass. A line for `host` alone runs the host pass only. The intel-llvm route runs a host pass, a device pass per target, `sycl-post-link`, `llvm-spirv` for
 `spir64`, a wrapping step, and a device link per program. Page COMPILE_SPEED says where the time of
 a source goes. FIRST_RELEASE holds the comparison to a measurement: a consumer's clean build on
 SushiSYCL takes at most as long as on intel-llvm.

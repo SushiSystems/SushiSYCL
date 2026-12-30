@@ -11,16 +11,22 @@ consumer includes its headers.
 `any-machine` holds `nvidia_gpu_sm_75-generic`. `this-machine` holds the newest architecture whose cubin
 each NVIDIA GPU runs, or the generic one for a GPU of a newer generation than this table.
 
-The front end writes PTX of version 8.0, or of the first version that knows the architecture, and
-links NVIDIA's libdevice into it. `ptxas` turns the PTX into a cubin. The image takes the cubin as
-`CUBN` and the PTX as `PTX `, for a GPU the cubin does not fit. Kernel names are read from the
-`.entry` lines, and a source without one starts no `ptxas`. A generic target starts none either: its
-image holds the PTX alone, which the driver of the GPU compiles when a program loads it. With
-`-fsycl-device-line-tables` the PTX names the line of each instruction and `ptxas` keeps it.
+The front end writes LLVM code and links NVIDIA's libdevice into it. A second run of the front end
+optimises that code again and writes PTX of version 8.0, or of the first version that knows the
+architecture. `ptxas` turns the PTX into a cubin. The image takes the cubin as `CUBN` and the PTX as
+`PTX `, for a GPU the cubin does not fit. Kernel names are read from the `.entry` lines, and a source
+without one starts no `ptxas`. A generic target starts none either: its image holds the PTX alone,
+which the driver of the GPU compiles when a program loads it. With `-fsycl-device-line-tables` the
+PTX names the line of each instruction and `ptxas` keeps it.
 
-A kernel that fixes the size of its groups leaves it as a comment in its body
-(`modules/device/target_nvptx/`), and the device pass writes the directive `.reqntid` before that
-body, because the front end does not.
+The target changes two things in that PTX, and neither changes a result:
+
+- The last branch of a loop. `ptxas` unrolls a loop best when a true comparison leads back to its
+  start, so "go back unless the numbers are equal" becomes "go back if they differ". A comparison
+  with zero becomes one of signed numbers.
+- The size of a group. A kernel that fixes it leaves it as a comment in its body
+  (`modules/device/target_nvptx/`), and the directive `.reqntid` is written before that body,
+  because the front end does not.
 
 Both tools come from the folder `nvidia_tools` names: `ptxas` in its `bin/` and `libdevice.10.bc` in
 `nvvm/libdevice/`, as in a CUDA toolkit.

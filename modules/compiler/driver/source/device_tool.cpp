@@ -43,16 +43,6 @@ namespace SushiSYCL::Compiler
         return exit_code == 0 && problem.empty();
     }
 
-    ToolOutput read_output(const std::string& path, const FileStore& files)
-    {
-        std::optional<std::string> bytes = files.read(path);
-        if (!bytes)
-        {
-            return {{}, 0, "cannot read '" + path + "', which holds the device code"};
-        }
-        return {std::move(*bytes), 0, {}};
-    }
-
     ToolOutput run_tool(const Command& command, const std::string& path, ProcessRunner& runner,
                         const FileStore& files)
     {
@@ -65,7 +55,12 @@ namespace SushiSYCL::Compiler
         {
             return {{}, outcome.exit_code, {}};
         }
-        return read_output(path, files);
+        std::optional<std::string> bytes = files.read(path);
+        if (!bytes)
+        {
+            return {{}, 0, "cannot read '" + path + "', which holds the device code"};
+        }
+        return {std::move(*bytes), 0, {}};
     }
 
     DeviceCode stopped_by(const ToolOutput& output)

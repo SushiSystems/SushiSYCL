@@ -112,6 +112,27 @@ class GeneratedCodeTest : public testing::Test
             return {std::move(*code), {}};
         }
 
+        /// @brief Returns the last form @p compiler makes of @p source for the target @p name.
+        GeneratedCode finished_code_of(const std::string& source,
+                                       const SushiSYCL::Compiler::DeviceCompiler& compiler,
+                                       const std::string& name, const EntrySpelling& spelling)
+        {
+            const SushiSYCL::Compiler::PassOptions options = compiler.pass_options(name, false);
+            GeneratedCode pass = code_of(source, options, options.output_action, spelling);
+            if (!pass.problem.empty())
+            {
+                return pass;
+            }
+            SushiSYCL::Compiler::SystemProcessRunner runner;
+            SushiSYCL::Compiler::DeviceCode code =
+                compiler.finish({name, front_end_, folder_ + "/kernel.code", false}, runner, files_);
+            if (code.blocks.empty())
+            {
+                return {{}, code.problem + " (no code)"};
+            }
+            return {std::move(code.blocks.back().bytes), {}};
+        }
+
     private:
         std::string front_end_;                     /**< The clang++ under the options. */
         std::string folder_;                        /**< Holds the source and the code. */

@@ -193,3 +193,16 @@ ENTRY void run(float* quotient, float divisor)
     quotient[ITEM] /= divisor;
 }
 )";
+
+/// @brief Adds up as many numbers as an argument says.
+inline constexpr const char* K_SUM = R"(
+ENTRY void run(const int* numbers, long long* sum, unsigned long long count)
+{
+    long long total = 0;
+    for (unsigned long long i = 0; i < count; ++i)
+    {
+        total += numbers[i];
+    }
+    sum[ITEM] = total;
+}
+)";

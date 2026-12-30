@@ -163,6 +163,50 @@ also unrolls that loop, and is refused. It runs both arms of more branches, so a
 one block went from 26.2 ms to 13.5 ms, but `sum` over 2^24 `double` elements from 0.96 to 1.65 of
 DPC++'s time and `var` from 0.97 to 1.57.
 
+**Ruling: for NVIDIA, a second run of clang optimises the code again and writes the PTX.** LLVM
+unrolls a loop whose length a kernel reads at run time by eight, and leaves it two counters: the
+index, and the turns, which it compares with a register. The passes that would merge them run
+before. `ptxas` unrolls that loop once more and peels its first turn off. DPC++ runs LLVM's
+optimiser twice, once from source to LLVM code and once from there to PTX, and the second time finds
+one counter that falls to zero. The NVIDIA target now does the same, with `-O1` in the second run. In
+`gemv.cpp`, `trsm.cpp` and `run_product_f16.cpp` the machine code keeps its number of loads and fused
+multiplies and changes its registers by less than 1 %. `-O3` there times the same loops alike and
+takes 11.2 s in place of 8.6 s on `trsm.cpp`.
+
+**Ruling: the driver writes the last branch of a loop as `ptxas` unrolls it.** clang 23 ends many
+loops with "are they equal, and unless they are, back", as `setp.eq.b64` and `@!%p bra`. `ptxas` 12.6
+does not unroll such a loop. With `setp.ne.b64` and `@%p bra` it does, and it does best with a counter compared with zero as a signed number, `setp.ne.s64`. The driver
+rewrites the two lines when nothing else reads the predicate (`ptx_loop_ends.cpp`). A comparison with
+a register keeps its type: signed, the join of the table below took twice its time.
+
+One work-item over 4,096 values, µs per launch on an idle RTX 3080 Ti (2026-12-30, driver 621.47,
+median of 15 samples of 200 launches). The last row is the kernel of sushiruntime's
+`graph_runtimes` that joins the branches of a step, over 30,000 values; DPC++'s takes 242 µs.
+
+| Loop | One run | One run, new ends | Two runs | Two runs, new ends |
+| --- | --- | --- | --- | --- |
+| Sum of `int` into 64 bits | 79.7 | 40.4 | 80.7 | 34.4 |
+| Sum of `signed char` | 44.8 | 44.8 | 41.0 | 31.2 |
+| Sum of every third `float` | 78.6 | 42.5 | 78.6 | 42.3 |
+| Scalar product of two `float` arrays | 80.5 | 47.0 | 80.8 | 46.4 |
+| `y[i] = 2 * x[i]` | 151.0 | 148.6 | 150.2 | 148.6 |
+| The join, 30,000 values | 286.6 | 281.3 | 275.5 | 237.6 |
+
+Three more loops of one work-item and four kernels of 16 to 256 groups (rows of a dense and of a
+sparse matrix, a product of matrices, a series) changed by at most 2 % in any column.
+
+Five benchmark programs of sushiblas ran on the same day before and after both changes: `gemm` in
+nine rounds, `sparse` in six, `triangular`, `level1` and `reductions_all` in three. The geometric
+means of the new times over the old ones are 0.990, 0.998, 1.001, 1.003 and 1.002. Their kernels
+run in full groups, and most of their loops have a length the compiler knows. One row moved by more
+than 6 %: `trsm` of 512 `double` rows in one block, from 13.1 to 14.4 ms. It is not the code. The
+object the old driver makes, linked into the same library an hour later, took 13.3 to 13.8 ms and
+the new one's 13.4 to 13.7. The card meets its power limit in that row and lowers its clock from
+1,920 to 1,680 MHz.
+
+The second run costs no wall time where the host pass is the longer half: `trsm.cpp` takes 35.4 s and
+`trsv.cpp` 23.1 s with either driver. The device half of `trsm.cpp` alone grows from 26.5 to 29.6 s.
+
 **Ruling: a shape names the kernel's call once.** An inlined body is copied to each place that calls
 it, so a shape with two paths to the kernel would double its code. The shapes compute the indices of
 each path first and join before the call.

@@ -32,6 +32,7 @@
 
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include <SushiSYCL/driver/device_tool.hpp>
 #include <SushiSYCL/driver/file_store.hpp>
@@ -40,14 +41,52 @@
 #include "nvptx_architecture.hpp"
 #include "ptx_entries.hpp"
 #include "ptx_group_sizes.hpp"
+#include "ptx_loop_ends.hpp"
 
 namespace SushiSYCL::Compiler
 {
     namespace
     {
-        /// @brief Runs the `ptxas` in @p tools over the PTX of @p build and returns the cubin.
-        ToolOutput assemble_cubin(const DeviceBuild& build, const std::string& tools,
-                                  ProcessRunner& runner, FileStore& files)
+        /// @brief Returns the options both runs of the front end need to agree on.
+        std::vector<std::string> machine_options(const NvptxArchitecture& architecture)
+        {
+            return {"-triple",
+                    "nvptx64-nvidia-cuda",
+                    "-target-cpu",
+                    std::string(architecture.processor),
+                    "-target-feature",
+                    std::string(architecture.ptx_feature),
+                    "-mrelocation-model",
+                    "static",
+                    "-no-integrated-as"};
+        }
+
+        /// @brief Returns the line that turns the LLVM code of @p build into PTX at @p output.
+        Command generate_line(const DeviceBuild& build, const std::string& output)
+        {
+            Command command{build.front_end, {"-cc1"}, true};
+            const std::vector<std::string> machine =
+                machine_options(*find_nvptx_architecture(build.target_name));
+            command.arguments.insert(command.arguments.end(), machine.begin(), machine.end());
+            command.arguments.insert(
+                command.arguments.end(),
+                {// The first run leaves an unrolled loop two counters; this one keeps one of them.
+                 "-O1",
+                 // ptxas unrolls only a loop whose last branch leads to its start.
+                 "-mllvm", "-disable-block-placement"});
+            if (build.has_line_tables)
+            {
+                // ptxas reads a file name of one string.
+                command.arguments.emplace_back("-fno-dwarf-directory-asm");
+            }
+            command.arguments.insert(command.arguments.end(),
+                                     {"-S", "-o", output, "-x", "ir", build.code_path});
+            return command;
+        }
+
+        /// @brief Runs the `ptxas` in @p tools over the PTX at @p ptx_path and returns the cubin.
+        ToolOutput assemble_cubin(const DeviceBuild& build, const std::string& ptx_path,
+                                  const std::string& tools, ProcessRunner& runner, FileStore& files)
         {
             const NvptxArchitecture& architecture = *find_nvptx_architecture(build.target_name);
             const std::string cubin_path = build.code_path + ".cubin";
@@ -60,7 +99,7 @@ namespace SushiSYCL::Compiler
             }
             assemble.arguments.insert(
                 assemble.arguments.end(),
-                {"-o", files.path_for_tools(cubin_path), files.path_for_tools(build.code_path)});
+                {"-o", files.path_for_tools(cubin_path), files.path_for_tools(ptx_path)});
             return run_tool(assemble, cubin_path, runner, files);
         }
     } // namespace
@@ -73,38 +112,22 @@ namespace SushiSYCL::Compiler
     {
         const NvptxArchitecture& architecture = *find_nvptx_architecture(name);
         PassOptions options;
-        options.arguments = {"-triple",
-                             "nvptx64-nvidia-cuda",
-                             "-target-cpu",
-                             std::string(architecture.processor),
-                             "-target-feature",
-                             std::string(architecture.ptx_feature),
-                             "-O3",
-                             "-vectorize-loops",
-                             "-mrelocation-model",
-                             "static",
-                             "-mframe-pointer=all",
-                             "-fnative-half-type",
-                             "-fno-threadsafe-statics",
-                             "-no-integrated-as",
-                             // Without a memcpy to call, LLVM leaves its pass over copies out.
-                             "-mllvm",
-                             "-enable-memcpyopt-without-libcalls",
-                             // For NVIDIA, LLVM inlines functions of eleven times this cost.
-                             "-mllvm",
-                             "-inline-threshold=1000",
-                             // ptxas unrolls only a loop whose last branch leads to its start.
-                             "-mllvm",
-                             "-disable-block-placement",
-                             std::string(architecture.cuda_macro),
-                             "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_nvptx/"
-                             "current_target.hpp>"};
+        options.arguments = machine_options(architecture);
+        options.arguments.insert(options.arguments.end(),
+                                 {"-O3", "-vectorize-loops", "-mframe-pointer=all",
+                                  "-fnative-half-type", "-fno-threadsafe-statics",
+                                  // Without a memcpy to call, LLVM leaves its pass over copies out.
+                                  "-mllvm", "-enable-memcpyopt-without-libcalls",
+                                  // For NVIDIA, LLVM inlines functions of eleven times this cost.
+                                  "-mllvm", "-inline-threshold=1000",
+                                  std::string(architecture.cuda_macro),
+                                  "-D__SUSHISYCL_TARGET_HEADER__=<SushiSYCL/target_nvptx/"
+                                  "current_target.hpp>"});
         if (has_line_tables)
         {
-            // ptxas optimises code with line directives alone, and reads a file name of one string.
+            // ptxas optimises code with line directives alone.
             options.arguments.insert(options.arguments.end(),
-                                     {"-debug-info-kind=line-directives-only", "-dwarf-version=2",
-                                      "-fno-dwarf-directory-asm"});
+                                     {"-debug-info-kind=line-directives-only", "-dwarf-version=2"});
         }
         if (tools_.empty())
         {
@@ -118,15 +141,16 @@ namespace SushiSYCL::Compiler
                 options.arguments.end(),
                 {"-mlink-builtin-bitcode", tools_ + "/nvvm/libdevice/libdevice.10.bc"});
         }
-        options.output_action = "-S";
-        options.output_suffix = ".ptx";
+        options.output_action = "-emit-llvm-bc";
+        options.output_suffix = ".bc";
         return options;
     }
 
     DeviceCode NvptxCompiler::finish(const DeviceBuild& build, ProcessRunner& runner,
                                      FileStore& files) const
     {
-        ToolOutput ptx = read_output(build.code_path, files);
+        const std::string ptx_path = build.code_path + ".ptx";
+        ToolOutput ptx = run_tool(generate_line(build, ptx_path), ptx_path, runner, files);
         if (!ptx.is_ready())
         {
             return stopped_by(ptx);
@@ -137,18 +161,23 @@ namespace SushiSYCL::Compiler
         {
             return code;
         }
-        if (std::optional<std::string> sized = with_group_sizes(ptx.bytes))
+        bool is_rewritten = false;
+        for (const auto& rewrite : {with_group_sizes, with_loop_ends})
         {
-            ptx.bytes = std::move(*sized);
-            if (!files.write(build.code_path, ptx.bytes))
+            if (std::optional<std::string> text = rewrite(ptx.bytes))
             {
-                return {{}, {}, 0, "'" + build.code_path + "' cannot be written"};
+                ptx.bytes = std::move(*text);
+                is_rewritten = true;
             }
+        }
+        if (is_rewritten && !files.write(ptx_path, ptx.bytes))
+        {
+            return {{}, {}, 0, "'" + ptx_path + "' cannot be written"};
         }
 
         if (!is_generic_nvptx_target(build.target_name))
         {
-            ToolOutput cubin = assemble_cubin(build, tools_, runner, files);
+            ToolOutput cubin = assemble_cubin(build, ptx_path, tools_, runner, files);
             if (!cubin.is_ready())
             {
                 return stopped_by(cubin);
