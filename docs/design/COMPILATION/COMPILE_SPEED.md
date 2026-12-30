@@ -326,16 +326,32 @@ one source and links host objects (COMPILATION, Solution).
 
 ## Decided by measurement
 
-COMPILATION phase 8 measures these changes on sushiblas's SYCL sources, and each is kept only
-if a full build or a one-file rebuild gets faster by more than the spread of the runs.
+COMPILATION phase 8 measured three changes. A change is kept only if a full build or a one-file
+rebuild gets faster by more than the spread of the runs. The driver of v0.0.3 and v0.0.4, Release,
+`nvidia_gpu_sm_86`, wall time of one source at a time on the owner's idle Windows machine on
+2026-12-30 and 31. The first two columns are medians of five runs, the third of two:
 
-- **The driver's `<wchar.h>` in the host pass.** It would take the vector intrinsics out of a source
-  that has no precompiled header. Host code that calls a vector function and includes no header for
-  it compiles today and would stop compiling.
-- **Reusing a cubin.** `ptxas` turns the same PTX into the same cubin, so the driver can keep the
-  last ones in the build directory under the SHA-256 of the PTX, the `ptxas` version and its
-  options. An edit to host code alone would then skip `ptxas`. With line tables in the PTX, an added
-  line changes the key, so a Debug build gains less.
-- **Running the device passes of several GPUs at the same time.** They depend on nothing of each
-  other. A full build has a source per core anyway and gains little, and each compile step holds more
-  memory at once (Open question 2).
+| Step | `gemv.cpp` | `runtime_probe_kernels.cpp` | `run_product_f16.cpp` |
+| --- | --- | --- | --- |
+| One GPU, precompiled header | 3.57 s | 2.18 s | 35.2 s |
+| Its host pass alone | Not measured | 2.11 s | 35.9 s |
+| `ptxas` alone | 0.36 s | 0.03 s | 7.0 s |
+| One GPU, no precompiled header | 5.03 s | 2.08 s | Not measured |
+| The same with the light `<wchar.h>` in the host pass | 4.66 s | 1.53 s | Not measured |
+| Two GPUs, one device pass after the other | 6.45 s | 2.64 s | 43.0 s |
+| Two GPUs, as two whole steps at once | 5.14 s | 2.35 s | 47.8 s |
+
+**The host pass keeps the C runtime's `<wchar.h>`.** The light one saves 0.4 to 0.6 s on a source
+without a precompiled header and nothing on one with it, and the large consumers compile their
+kernels with one. Host code that calls a vector function and includes no header for it compiles
+today and would stop compiling.
+
+**The driver keeps no cubins.** A cubin found by the SHA-256 of its PTX would save `ptxas` on an edit
+of host code. `ptxas` runs in the device half, and the step waits for the longer half. Where `ptxas`
+takes longest, in `run_product_f16.cpp`, the host pass alone takes as long as the whole step.
+
+**The device passes of several GPUs still run one after another, and phase 16 changes it.** Two whole
+steps at once are the worst case of it, since they run the host pass twice. They were faster on
+`gemv.cpp` and slower on `run_product_f16.cpp`, whose host pass alone takes 35.9 s of the 43.0 s.
+On `gemv.cpp` they held 549 to 685 MB at once against 355 to 373 MB in turn. A build for the GPU of
+the machine has one device pass and gains nothing, so v0.1.0 does not wait for it.

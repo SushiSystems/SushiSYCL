@@ -41,7 +41,7 @@ plugin is in BACKENDS and the SPIR-V primitives in DEVICE_LIBRARY.
 DPC++ is Intel's own SYCL implementation, and its default for Intel GPUs is SPIR-V that the driver
 compiles at load. SushiSYCL takes it. On Linux the driver's own cache spares a program the compile
 on every launch after the first. SushiSYCL keeps no cache of its own; whether it needs one, or
-native binaries, is Open question 8.
+native binaries, is Open question 7.
 
 **Ruling: the SPIR-V target compiles through the Khronos translator.** The device pass targets
 `spir64-unknown-unknown` and the `llvm-spirv` beside the front end turns its bitcode into SPIR-V
@@ -50,7 +50,7 @@ floating-point atomics, branch hints, functions shared by several modules, and t
 of line tables. Every other one stays off, so that a module asks a driver for nothing it was not
 written for. The headers declare the functions the translator knows, as they declare libdevice's
 for NVIDIA, so the pass needs no option of Intel's clang for them. The pass does not vectorise,
-since the GPU's compiler does. LLVM's SPIR-V back end is Open question 9.
+since the GPU's compiler does. LLVM's SPIR-V back end is Open question 8.
 
 **Ruling: compiling for Intel needs no file from Intel.** Math becomes OpenCL.std instructions
 (DEVICE_LIBRARY), so no device library is linked, and the target fetches nothing at setup.

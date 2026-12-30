@@ -223,7 +223,7 @@ each path first and join before the call.
 parameter, so no pointer in it can carry `noalias`, and the optimiser cannot move a load past a
 store made through another pointer. DPC++ accepts `[[intel::kernel_args_restrict]]` on a kernel for
 that promise. A kernel property can add it later without breaking a caller, and its gain on the
-consumers' kernels is unmeasured (COMPILATION, Open question 10). Decided on 2026-12-19 under the
+consumers' kernels is unmeasured (COMPILATION, Open question 9). Decided on 2026-12-19 under the
 owner's delegation.
 
 ## Facts fixed at compile time
