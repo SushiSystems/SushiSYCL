@@ -16,7 +16,7 @@ system's library for loading shared libraries and SushiLog only.
 | Catch2 | Submodule `vendor/Catch2` of SYCL-CTS, fetched with it | https://github.com/catchorg/Catch2 | The commit SYCL-CTS pins | BSL-1.0 |
 | OpenCL-Headers | Submodule `vendor/OpenCL-Headers` of SYCL-CTS, fetched with it | https://github.com/KhronosGroup/OpenCL-Headers | The commit SYCL-CTS pins | Apache License 2.0 |
 | SushiLog | Linked by `modules/foundation/logging`; `sy` builds or reuses its package as `cli/sushistack.deps.toml` pins it | https://github.com/SushiSystems/SushiLog | v0.5.3 | Apache License 2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
-| sushicore | `sy` command line; `cli/pyproject.toml` | https://github.com/SushiSystems/SushiCore | `>=0.31.1` | Apache License 2.0 |
+| sushicore | `sy` command line; `cli/pyproject.toml` | https://github.com/SushiSystems/SushiCore | `>=0.32.0` | Apache License 2.0 |
 | typer | `sy` command line; `cli/pyproject.toml` | https://pypi.org/project/typer/ | `>=0.12` | MIT |
 | rich | `sy` command line; `cli/pyproject.toml` | https://pypi.org/project/rich/ | `>=13.0` | MIT |
 
