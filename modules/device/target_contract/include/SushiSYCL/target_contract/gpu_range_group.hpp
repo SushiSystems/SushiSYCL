@@ -39,12 +39,23 @@ namespace SushiSYCL
     inline constexpr std::uint32_t K_GPU_RANGE_GROUP_SIZE = 256;
 
     /**
-     * @brief Returns whether a GPU runs a plain range of @p items without a work-item past its end.
+     * @brief Counts the work-items of each group in which a GPU runs a plain range of @p items.
      *
      * A range smaller than a group runs in one of its own size, and any other in full groups.
+     * @return One or more, also for a range without a work-item.
      */
+    [[nodiscard]] constexpr std::uint64_t range_group_size(std::uint64_t items) noexcept
+    {
+        if (items == 0)
+        {
+            return 1;
+        }
+        return items < K_GPU_RANGE_GROUP_SIZE ? items : K_GPU_RANGE_GROUP_SIZE;
+    }
+
+    /// @brief Returns whether a GPU runs a plain range of @p items with no work-item past its end.
     [[nodiscard]] constexpr bool fills_range_groups(std::uint64_t items) noexcept
     {
-        return items <= K_GPU_RANGE_GROUP_SIZE || items % K_GPU_RANGE_GROUP_SIZE == 0;
+        return items % range_group_size(items) == 0;
     }
 } // namespace SushiSYCL

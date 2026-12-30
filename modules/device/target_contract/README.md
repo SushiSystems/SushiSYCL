@@ -16,7 +16,7 @@ headers compile from C++17 on.
 | `matrix_order.hpp` | `MatrixOrder`: by rows or by columns |
 | `has_launch_place.hpp` | `has_launch_place_v<Target>`, true for a target whose device starts the kernel |
 | `takes_fixed_sizes.hpp` | `takes_fixed_sizes_v<Target>`, true for a target a kernel can tell the sizes of its groups |
-| `gpu_range_group.hpp` | `K_GPU_RANGE_GROUP_SIZE`, the work-items of the groups a GPU runs a plain range in, and `fills_range_groups()`, which says whether a range fills them |
+| `gpu_range_group.hpp` | `K_GPU_RANGE_GROUP_SIZE`, the most work-items of the groups a GPU runs a plain range in, `range_group_size()`, how many each group of a given range has, and `fills_range_groups()`, which says whether the range fills them |
 | `architecture_number.hpp` | `architecture_number()`, one number for the maker and the version of a processor, and `target_architecture_v<Target>` |
 | `local_alignment.hpp` | `K_DYNAMIC_LOCAL_ALIGNMENT`, the alignment of a launch's dynamic local memory |
 
