@@ -1,6 +1,6 @@
 # First release
 
-**Status:** Open — phases 3-7 to be verified
+**Status:** Open — phases 4-7 to be verified
 **About:** What v0.1.0 contains and how it is accepted: every SYCL repository of the stack builds, passes its tests and keeps its speed on SushiSYCL
 **Modules:** none
 
@@ -110,19 +110,27 @@ consumer's own backlog, cited here by its ID once filed.
 **Where sushiruntime stands.** Its release v0.13.1 builds for `nvidia_gpu_sm_86` and `host` and
 passes its tests on SushiSYCL v0.0.3, which its own `setup` installs. In CI the small and medium
 programs passed on the host device on `ubuntu-latest` and `windows-latest` on 2026-12-30. On the
-owner's Windows machine the Release build passed the same day: 3,308 small and medium cases with 27
-skipped, and 14 large ones on the RTX 3080 Ti. Five large cases were skipped: one needs two GPUs, and
-four need an AMD GPU beside the RTX 3080 Ti, which the runtime does not drive on this machine.
+owner's Windows machine the code of v0.13.2, whose runtimes each have contexts of their own, passed
+in Release on SushiSYCL v0.0.4 the same day: 3,317 small and medium cases with 27 skipped, and 14
+large ones on the RTX 3080 Ti, three times in a row. Five large cases were skipped: one needs two
+GPUs, and four need an AMD GPU beside the RTX 3080 Ti, which the runtime does not drive on this
+machine.
 
-**Where sushiblas and sushiai stand.** Their Release trees for `nvidia_gpu_sm_86` and `host` build on
-Windows, and their whole small and medium suites passed on the host device on 2026-12-27 with the
-release 7.2.1 of the compiler: 19,567 cases of sushiblas with 83 skipped, and 12,313 of sushiai with
-99 skipped. sushiai's intel-llvm tree gives the same two counts. Its cases that read Darknet's own
-weights ran on the RTX 3080 Ti, and all 107 passed; on the host device one that trains takes up to
-two minutes, so the group has not finished there. Of sushiblas's large tests eight suites ran on the
-RTX 3080 Ti: 85 cases passed, and 118 were skipped. The other large tests of sushiblas, those of
-sushiai and Linux have not run. Benchmark programs of sushiblas ran beside the same programs of
-intel-llvm, not in the form criterion 6 asks for. Build times are in COMPILATION, page COMPILE_SPEED.
+**Where sushiblas stands.** Its Release tree for `nvidia_gpu_sm_86` and `host` builds on Windows on
+SushiSYCL v0.0.4. On 2026-12-30 its small and medium suites passed on the owner's machine, 19,677
+cases with 98 skipped, and its large ones on the RTX 3080 Ti three times in a row, 128 cases with 138
+skipped. Every skipped large case asks for hardware the machine lacks: AMD's or Intel's matrix units,
+a packed `HALF` product, a HIP GPU, or a third and a fourth device. In CI the Release build passed its
+small and medium tests on the host device on `ubuntu-latest` and `windows-latest` on 2026-12-31.
+
+**Where sushiai stands.** Its Release tree builds on Windows on SushiSYCL v0.0.4. On 2026-12-31 its
+small and medium suites passed on the owner's machine ten times in a row, 12,406 cases with 102
+skipped. Its large ones passed on the RTX 3080 Ti: 16 cases without data three times in a row, and
+once with the model files the workspace holds, all 43 Darknet cases and those of Ultralytics and
+YOLOX but one, whose reference file the workspace lacks. The case
+`Large_DarknetYolov4Training.TheCostOfOneBatchFallsUnderATenth` gives the right result and breaks the
+limit of 30 s on both toolchains, with 55 to 64 s on SushiSYCL and 65 s on intel-llvm. Linux has not
+run. Build times of both are in COMPILATION, page COMPILE_SPEED.
 
 **Where SYCL-CTS stands.** The six categories of criterion 1 ran in Release on Windows on
 2026-12-27, from the suite's sources of 2026-12-10: `buffer`, `accessor_basic`, `accessor_generic`,
@@ -143,10 +151,9 @@ which have no GPU.
 
 **The consumers' SushiSYCL jobs run on the runners their CI already uses,** GitHub's
 `windows-latest` and `ubuntu-latest`. sushiruntime, sushiblas and sushiai have one each; that of
-sushiblas builds Release (COMPILATION, page CODE_GENERATION). It compiles
-for `nvidia_gpu_sm_86` and `host`, lets the consumer's `setup` fetch SushiSYCL, its clang++ and the
-NVIDIA tools, keeps them in a cache, and runs the small and medium tests on the host device; `ptxas`
-needs no GPU. A configure that leaves a GPU out only warns, so a step looks for the NVIDIA target in
+sushiblas builds Release (COMPILATION, page CODE_GENERATION). It compiles for `nvidia_gpu_sm_86` and
+`host`, lets the consumer's `setup` fetch SushiSYCL, its clang++ and the NVIDIA tools, keeps them in
+a cache, and runs the small and medium tests on the host device; `ptxas` needs no GPU. A configure that leaves a GPU out only warns, so a step looks for the NVIDIA target in
 the build file. The input `repeat` runs each test as often as criterion 5 asks. The large tests run
 on the RTX 3080 Ti (criterion 4). Decided under the owner's delegation.
 
@@ -259,8 +266,8 @@ in this order:
 | --- | --- | --- |
 | 1 | sushicore offers the sushisycl toolchain from one toolchain table. `setup` installs the release sushicore pins, and a path names a package in its place | verified |
 | 2 | sushiruntime builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
-| 3 | sushiblas builds and passes its tests on SushiSYCL. Missing: the other large tests, Linux and its CI job | building |
-| 4 | sushiai builds and passes its tests on SushiSYCL. Missing: the large tests, Linux and its CI job | building |
+| 3 | sushiblas builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
+| 4 | sushiai builds and passes its tests on SushiSYCL. Missing: Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
 | 6 | The performance comparison and the clean-build times meet criterion 6. sushiruntime's `graph_runtimes` has run, with two rows accepted as failed (B-13). Missing: sushiblas's GEMM, the launch benchmark's five runs and the three clean Release builds | building |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
