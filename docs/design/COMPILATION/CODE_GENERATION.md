@@ -215,6 +215,27 @@ the new one's 13.4 to 13.7. The card meets its power limit in that row and lower
 The second run costs no wall time where the host pass is the longer half: `trsm.cpp` takes 35.4 s and
 `trsv.cpp` 23.1 s with either driver. The device half of `trsm.cpp` alone grows from 26.5 to 29.6 s.
 
+**Ruling: LLVM's last pass over the code stays on.** That pass, `CodeGenPrepare`, copies a comparison
+to each branch that reads it, and LLVM moves only the first four of them back out of a loop. In
+sushiblas's `HALF` product of 64 x 288 the loop has eight tests against the edges of the matrices.
+Four stay inside, `ptxas` runs out of predicates, and the eight loads of a step wait four times
+where they wait twice in DPC++'s code. `-disable-cgp` turns the pass off, and the loads then wait
+once. Over 77 rows of sushiblas's `gemm`, each in five runs on an idle RTX 3080 Ti (2026-12-31), it
+gains as much as it costs, so the driver does not set it:
+
+| Row, SushiSYCL's median over DPC++'s | With the pass | Without |
+| --- | --- | --- |
+| Geometric mean of 77 rows | 0.975 | 0.977 |
+| Rows over the limit of FIRST_RELEASE, criterion 6 | 12 | 12 |
+| Strided 64 x 288, `HALF`, ColumnMajor | 1.148 | 0.963 |
+| Deep 64 x 288, `HALF`, RowMajor | 1.100 | 1.014 |
+| Deep 256 x 1152, `HALF`, RowMajor | 0.991 | 1.082 |
+| Strided 256 x 2304, `FLOAT32`, RowMajor | 1.000 | 1.078 |
+| YOLOv4 dX 4608 x 722, `FLOAT32`, RowMajor | 0.969 | 1.063 |
+
+No option of LLVM keeps the rest of the pass and drops the copies. A step of the driver over the PTX
+could move them out, as `ptx_loop_ends.cpp` turns a branch round; B-14 waits for it.
+
 **Ruling: a shape names the kernel's call once.** An inlined body is copied to each place that calls
 it, so a shape with two paths to the kernel would double its code. The shapes compute the indices of
 each path first and join before the call.

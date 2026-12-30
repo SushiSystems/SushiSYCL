@@ -77,6 +77,40 @@ every other measurement. In the complete `graph_runtimes` run of that day on the
 No change to SushiSYCL or SushiRuntime that would settle either row is known. B-13 holds what was
 measured to find one, and stays open.
 
+**sushiblas's GEMM benchmark is over the limit in 12 of 77 rows.** Two complete runs of
+`benchmark_gemm` with the orders 1024, 2048 and 4096 stand. In the first, on 2026-12-30, 7 rows were
+over the limit while a browser used 40 to 80% of the card. The second, on 2026-12-31, had the card to
+itself and is the one that counts. Its geometric mean is 0.975 of intel-llvm's time. The rows over
+the limit, medians in ms:
+
+| Row | SushiSYCL | intel-llvm | Limit | Ratio |
+| --- | --- | --- | --- | --- |
+| RowMajor deep 64x288x184832 `FLOAT32` | 0.559 | 0.484 | 0.532 | 1.155 |
+| ColumnMajor strided 64x288x21632 `HALF` | 0.062 | 0.054 | 0.055 | 1.148 |
+| RowMajor deep 64x288x184832 `HALF` | 0.231 | 0.210 | 0.214 | 1.100 |
+| ColumnMajor strided 64x576x21632 `HALF` | 0.077 | 0.073 | 0.074 | 1.055 |
+| RowMajor YOLOv4 F 2888x512x2304 `FLOAT32` | 0.578 | 0.557 | 0.568 | 1.038 |
+| ColumnMajor deep 256x1152x11552 `FLOAT32` | 0.562 | 0.543 | 0.555 | 1.035 |
+| ColumnMajor deep 512x2304x2888 `HALF` | 0.209 | 0.202 | 0.206 | 1.035 |
+| RowMajor YOLOv4 F 722x1024x4608 `FLOAT32` | 0.561 | 0.545 | 0.556 | 1.029 |
+| RowMajor YOLOv4 F 2888x256x2304 `FLOAT32` | 0.298 | 0.290 | 0.296 | 1.028 |
+| RowMajor YOLOv4 dW 1024x4608x722 `FLOAT32` | 0.405 | 0.395 | 0.404 | 1.025 |
+| ColumnMajor deep 64x288x184832 `HALF` | 0.358 | 0.350 | 0.357 | 1.023 |
+| ColumnMajor strided 128x1152x5408 `HALF` | 0.090 | 0.088 | 0.090 | 1.023 |
+
+The cause of the `HALF` rows with 64 rows is known (COMPILATION, page CODE_GENERATION); the option
+that settles it slows other rows as much. The rest is near what the benchmark repeats: a second run
+of intel-llvm's own program is over the limits of its first in 4 of the 77 rows. B-14 holds the rows
+and blocks the release until they pass or the owner accepts them.
+
+**The launch benchmark meets its limit.** In five runs on 2026-12-31 the bare `cuLaunchKernel` loop
+returned after 3.92 µs in the median and the core path after 4.09, which is 4.3% more and may be 5%.
+Two of the five runs alone were over, at 5.9% and 6.9%. The SYCL ways took 4.24 to 4.28 µs, and 5.07
+with an accessor.
+
+**The clean build times were not measured.** On 2026-12-30 the owner stopped the clean builds that
+this part of criterion 6 asks for.
+
 **What v0.1.0 contains.** COMPILATION phases 1 to 5, 8 and 14, DEVICE_LIBRARY phases 1 to 3, API
 phases 1 to 7, RUNTIME phases 1 to 4, BACKENDS phases 1 and 2, GRAPH phases 1 and 2, and EXTENSIONS
 phases 1 to 4: the `sushisycl++` driver with the `nvidia_gpu_sm_<NN>` and `host` targets, the device
@@ -107,19 +141,18 @@ an image or sampler of SYCL, `sycl::stream`, `bfloat16`, `joint_matrix`, a speci
 native handle, a kernel bundle, a buffer or an extension. Each consumer edit is work in that
 consumer's own backlog, cited here by its ID once filed.
 
-**Where sushiruntime stands.** Its release v0.13.1 builds for `nvidia_gpu_sm_86` and `host` and
-passes its tests on SushiSYCL v0.0.3, which its own `setup` installs. In CI the small and medium
-programs passed on the host device on `ubuntu-latest` and `windows-latest` on 2026-12-30. On the
-owner's Windows machine the code of v0.13.2, whose runtimes each have contexts of their own, passed
-in Release on SushiSYCL v0.0.4 the same day: 3,317 small and medium cases with 27 skipped, and 14
-large ones on the RTX 3080 Ti, three times in a row. Five large cases were skipped: one needs two
+**Where sushiruntime stands.** Its release v0.13.2 builds for `nvidia_gpu_sm_86` and `host` and
+passes its tests on SushiSYCL v0.0.4, which its own `setup` installs. On 2026-12-31 its small and
+medium suites passed ten times in a row on the host device in CI, on `ubuntu-latest` and
+`windows-latest`, and in Release on the owner's Windows machine, 3,317 cases with 27 skipped. Its 14
+large ones passed on the RTX 3080 Ti three times in a row. Five large cases were skipped: one needs two
 GPUs, and four need an AMD GPU beside the RTX 3080 Ti, which the runtime does not drive on this
 machine.
 
 **Where sushiblas stands.** Its Release tree for `nvidia_gpu_sm_86` and `host` builds on Windows on
-SushiSYCL v0.0.4. On 2026-12-30 its small and medium suites passed on the owner's machine, 19,677
-cases with 98 skipped, and its large ones on the RTX 3080 Ti three times in a row, 128 cases with 138
-skipped. Every skipped large case asks for hardware the machine lacks: AMD's or Intel's matrix units,
+SushiSYCL v0.0.4. On 2026-12-31 its small and medium suites passed on the owner's machine ten times
+in a row, 19,677 cases with 98 skipped, and the day before its large ones on the RTX 3080 Ti three
+times in a row, 128 cases with 138 skipped. Every skipped large case asks for hardware the machine lacks: AMD's or Intel's matrix units,
 a packed `HALF` product, a HIP GPU, or a third and a fourth device. In CI the Release build passed its
 small and medium tests on the host device on `ubuntu-latest` and `windows-latest` on 2026-12-31.
 
@@ -133,7 +166,7 @@ limit of 30 s on both toolchains, with 55 to 64 s on SushiSYCL and 65 s on intel
 run. Build times of both are in COMPILATION, page COMPILE_SPEED.
 
 **Where SYCL-CTS stands.** The six categories of criterion 1 ran in Release on Windows on
-2026-12-27, from the suite's sources of 2026-12-10: `buffer`, `accessor_basic`, `accessor_generic`,
+2026-12-31 on the code of v0.0.4, from the suite's sources of 2026-12-10: `buffer`, `accessor_basic`, `accessor_generic`,
 `accessor_placeholder`, `host_accessor` and `local_accessor`. All 2,639 cases pass on the host device
 and on the RTX 3080 Ti. No other category of the suite has run. `sy conformance` runs the six, and the
 job `conformance` of `ci.yml` runs them on the host device on `ubuntu-latest` and `windows-latest`,
@@ -269,7 +302,7 @@ in this order:
 | 3 | sushiblas builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 4 | sushiai builds and passes its tests on SushiSYCL. Missing: Linux and its CI job | building |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison and the clean-build times meet criterion 6. sushiruntime's `graph_runtimes` has run, with two rows accepted as failed (B-13). Missing: sushiblas's GEMM, the launch benchmark's five runs and the three clean Release builds | building |
+| 6 | The performance comparison and the clean-build times meet criterion 6. sushiruntime's `graph_runtimes` has run, with two rows accepted as failed (B-13); sushiblas's GEMM has run, with 12 rows over the limit (B-14); the launch benchmark passes. Missing: the owner's word on those 12 rows and on the clean Release builds, which were not measured | building |
 | 7 | The stability runs pass and v0.1.0 is tagged | planned |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
