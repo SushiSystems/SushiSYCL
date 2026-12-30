@@ -14,13 +14,16 @@ from C++17 on and need no vector type; `modules/api/math/` applies them to `vec`
 | `blending_functions.hpp` | `Degrees`, `Radians`, `Mix`, `Step`, `Smoothstep`, `Sign` |
 | `choice_functions.hpp` | `Max`, `Min`, `Clamp`, `Bitselect` |
 | `integer_functions.hpp` | The integer functions, and `IntegerLike` and `ProductOf`, the integers they need |
-| `complex_functions.hpp` | `ComplexMultiply` and `ComplexDivide` over `ComplexParts`, with the results Annex G of C gives among infinities |
+| `complex_functions.hpp` | `ComplexParts`, `ComplexConj`, `ComplexMultiply` and `ComplexDivide` |
+| `complex_elementary_functions.hpp` | `ComplexExp`, `ComplexLog`, `ComplexPow`, `ComplexSqrt`, `ComplexProj`, and the trigonometric and hyperbolic functions, such as `ComplexSin` and `ComplexTanh` |
+| `complex_inverse_functions.hpp` | The inverses of those, such as `ComplexAsin` and `ComplexAtanh` |
 | `scaled_functions.hpp` | `ScaledExp`, `ScaledCosh`, `ScaledSinh`: an exponential times a factor, which may fit where the exponential does not |
-| `complex_library.hpp` | The functions `std::complex` calls in the kernels of a GPU |
+| `complex_library.hpp` | The names under which clang and the C library of Linux compute with complex numbers, such as `__mulsc3` and `cexpf`, for the kernels of a GPU |
+| `microsoft_complex_library.hpp` | The exponentials Microsoft's `<complex>` calls, for the kernels of a GPU |
 | `library_functions.hpp` | The names of `<cmath>`, such as `sin` and `powf`, for the kernels of a GPU |
 
-Each function is a struct without members whose call operator takes `float`, `double` or `Half`, or
-an integer. So it can be handed to a loop over the elements of a vector, and a new function is one
+Each function is a struct without members. Its call operator takes `float`, `double` or `Half`, an
+integer, or, in the headers of complex numbers, `ComplexParts` of `float` or `double`. So it can be handed to a loop over the elements of a vector, and a new function is one
 new struct.
 
 `Half` holds 16 bits and computes in `float`: a sum, product or quotient of two of them is rounded
@@ -42,11 +45,15 @@ functions through which Microsoft's headers compute `hypot` and `signbit`. Funct
 `long double` and the special functions of C++17, such as `std::beta`, are not defined, and a kernel
 that calls one does not compile.
 
-`complex_library.hpp` lets a kernel compute with `std::complex<float>` and `std::complex<double>`.
-GCC's library leaves a product and a quotient to clang, which calls `__mulsc3`, `__divsc3` and their
-forms for `double`; Microsoft's calls `_Exp`, `_Cosh` and `_Sinh` with a factor. The other functions
-of `<complex>` come from those of `<cmath>`, with GCC's library through the `<complex>` of the driver
-(`applications/sushisycl_cxx/README.md`). `<sycl/sycl.hpp>` includes both headers; they are empty
-outside a device pass.
+The complex functions give the results Annex G of C lists for infinities and for no number. An
+infinite operand makes a product infinite, and the exponential of a real number stays real where it
+overflows.
+
+`complex_library.hpp` and `microsoft_complex_library.hpp` let a kernel compute with
+`std::complex<float>` and `std::complex<double>`. GCC's library leaves a product and a quotient to
+clang, which calls `__mulsc3`, `__divsc3` and their forms for `double`, and takes the other functions
+from the C library. Microsoft's computes them with its own templates over `_Exp`, `_Cosh` and
+`_Sinh`, each with a factor. `<sycl/sycl.hpp>` includes the three headers of library names; they are
+empty outside a device pass.
 
 The module depends on `current_target`. The tests are in `tests/device/device_math/`.

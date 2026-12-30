@@ -39,8 +39,6 @@ namespace DeviceMath = SushiSYCL::DeviceMath;
 
 namespace
 {
-    constexpr double K_INFINITY = std::numeric_limits<double>::infinity();
-
     /// @brief Is a power whose exponential is over the largest `double`, and half of it is not.
     constexpr double K_LARGE = 710;
 
@@ -68,9 +66,27 @@ TEST(Small_ScaledFunctions, AProductIsFiniteWhereTheExponentialIsNot)
     EXPECT_NEAR(DeviceMath::ScaledSinh{}(-K_LARGE - 1, 0.25), -next, bound);
 }
 
+TEST(Small_ScaledFunctions, OnlyTheWholeProductOverflowsOrVanishes)
+{
+    const DeviceMath::ScaledExp scaled_exp;
+    EXPECT_NEAR(scaled_exp(709.0, 4.0, -10) / std::exp(700.0), std::exp(9.0) / 256, 1e-9);
+    EXPECT_NEAR(scaled_exp(-750.0, 1.0, 100) / std::exp(-680.0),
+                std::exp(-70 + 100 * std::log(2.0)), 1e-10);
+    EXPECT_NEAR(scaled_exp(180.0F, 1e-41F, 0) / 1e37F, std::exp(180.0) * double(1e-41F) / 1e37,
+                1e-6);
+}
+
+TEST(Small_ScaledFunctions, NoNumberStaysNoNumber)
+{
+    const double none = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(std::isnan(DeviceMath::ScaledExp{}(none, 1.0, 0)));
+    EXPECT_TRUE(std::isnan(DeviceMath::ScaledCosh{}(none, 1.0)));
+}
+
 TEST(Small_ScaledFunctions, AFactorOfZeroGivesZero)
 {
-    EXPECT_EQ(DeviceMath::ScaledExp{}(K_INFINITY, 0.0, 0), 0);
-    EXPECT_EQ(DeviceMath::ScaledCosh{}(K_INFINITY, 0.0), 0);
-    EXPECT_EQ(DeviceMath::ScaledSinh{}(-K_INFINITY, 0.0), 0);
+    const double infinity = std::numeric_limits<double>::infinity();
+    EXPECT_EQ(DeviceMath::ScaledExp{}(infinity, 0.0, 0), 0);
+    EXPECT_EQ(DeviceMath::ScaledCosh{}(infinity, 0.0), 0);
+    EXPECT_EQ(DeviceMath::ScaledSinh{}(-infinity, 0.0), 0);
 }

@@ -53,6 +53,7 @@
 #include <SushiSYCL/device_copyable/is_device_copyable.hpp>
 #include <SushiSYCL/device_math/complex_library.hpp>
 #include <SushiSYCL/device_math/library_functions.hpp>
+#include <SushiSYCL/device_math/microsoft_complex_library.hpp>
 #include <SushiSYCL/devices/aspect.hpp>
 #include <SushiSYCL/devices/backend.hpp>
 #include <SushiSYCL/devices/context.hpp>

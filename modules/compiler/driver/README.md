@@ -97,8 +97,7 @@ GPU target as `<name>.<target>`; `-include-pch <name>` then gives each pass its 
 system. `sushisycl++` names `sushisycl_device_headers/` beside itself. The `<wchar.h>` in it keeps
 the x86 vector intrinsics out of a device pass on Windows, unless the source includes them by name
 (`docs/design/COMPILATION/COMPILE_SPEED.md`). With GCC's library the `<cmath>` lets a kernel call
-`std::lround` (`docs/design/COMPILATION/CODE_GENERATION.md`) and the `<complex>` the functions of
-`std::complex` (`docs/design/DEVICE_LIBRARY/README.md`).
+`std::lround` (`docs/design/COMPILATION/CODE_GENERATION.md`).
 
 ## Settings
 

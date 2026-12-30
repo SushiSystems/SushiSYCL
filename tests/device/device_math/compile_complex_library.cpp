@@ -23,7 +23,7 @@
 
 /**
  * @file compile_complex_library.cpp
- * @brief Checks that a device pass finds every function `std::complex` calls.
+ * @brief Checks that a device pass accepts every function of `std::complex`.
  * @author Mustafa Garip
  * @see tests/device/device_math/README.md
  */
@@ -33,6 +33,7 @@
 
 #include <SushiSYCL/device_math/complex_library.hpp>
 #include <SushiSYCL/device_math/library_functions.hpp>
+#include <SushiSYCL/device_math/microsoft_complex_library.hpp>
 
 /// @brief Writes the results of the operations and functions of complex numbers.
 template <typename Number>
@@ -46,6 +47,8 @@ __attribute__((sycl_device)) void use_complex_numbers(std::complex<Number>* resu
     *result++ = std::pow(x, y) + std::pow(x, y.real()) + std::pow(x.real(), y);
     *result++ = std::cos(x) + std::sin(x) + std::tan(x);
     *result++ = std::cosh(x) + std::sinh(x) + std::tanh(x);
+    *result++ = std::acos(x) + std::asin(x) + std::atan(x);
+    *result++ = std::acosh(x) + std::asinh(x) + std::atanh(x);
     *result = std::polar(x.real(), y.real()) + std::proj(x) + std::conj(x);
 }
 

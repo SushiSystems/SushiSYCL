@@ -31,27 +31,47 @@
 #pragma once
 
 #include <SushiSYCL/device_math/bit_functions.hpp>
+#include <SushiSYCL/device_math/choice_functions.hpp>
+#include <SushiSYCL/device_math/output_functions.hpp>
 #include <SushiSYCL/device_math/target_functions.hpp>
 
 namespace SushiSYCL::DeviceMath
 {
-    /// @brief Computes `e` to a power times a factor times a power of two.
+    /// @brief Holds the natural logarithm of 2 as a sum whose first number has zeros at its end.
+    template <typename Number>
+    struct LogOfTwo
+    {
+            static constexpr Number K_HIGH = Number(0x1.62e42fee00000p-1);
+            static constexpr Number K_LOW = Number(1.9082149292705877e-10);
+    };
+
+    /// @brief Is the case of 32 bits.
+    template <>
+    struct LogOfTwo<float>
+    {
+            static constexpr float K_HIGH = 0x1.62e400p-1F;
+            static constexpr float K_LOW = 1.42860682e-06F;
+    };
+
+    /// @brief Computes `e` to a power times a factor times a power of two; a factor of 0 gives 0.
     struct ScaledExp
     {
             template <typename Number>
             [[nodiscard]] Number operator()(Number x, Number factor, int exponent) const noexcept
             {
-                if (factor == Number(0))
+                if (factor == Number(0) || IsNan{}(x))
                 {
-                    return factor;
+                    return factor == Number(0) ? factor : x;
                 }
-                const Number whole = Exp{}(x);
-                if (IsFinite{}(whole))
-                {
-                    return Ldexp{}(whole * factor, exponent);
-                }
-                const Number root = Exp{}(x / Number(2));
-                return Ldexp{}(root * factor, exponent) * root;
+                // Past these ends every product is 0 or infinite.
+                const Number power = Clamp{}(x, Number(-30000), Number(30000));
+                const Number doublings = Rint{}(power / LogOfTwo<Number>::K_HIGH);
+                const Number rest = (power - doublings * LogOfTwo<Number>::K_HIGH) -
+                                    doublings * LogOfTwo<Number>::K_LOW;
+                int factor_exponent = 0;
+                const Number fraction = Frexp{}(factor, factor_exponent);
+                return Ldexp{}(Exp{}(rest) * fraction,
+                               static_cast<int>(doublings) + factor_exponent + exponent);
             }
     };
 

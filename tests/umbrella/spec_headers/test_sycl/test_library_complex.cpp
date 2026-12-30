@@ -32,6 +32,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <complex>
 #include <cstddef>
 #include <iterator>
@@ -60,7 +61,15 @@
     call(std::sin(x))                                                                              \
     call(std::cosh(x))                                                                             \
     call(std::sinh(x))                                                                             \
-    call(std::tanh(x))
+    call(std::tanh(x))                                                                             \
+    call(std::tan(x))                                                                              \
+    call(std::acos(x))                                                                             \
+    call(std::asin(x))                                                                             \
+    call(std::atan(x))                                                                             \
+    call(std::acosh(x))                                                                            \
+    call(std::asinh(x))                                                                            \
+    call(std::atanh(x))                                                                            \
+    call(std::proj(x))
 
 namespace
 {
@@ -177,6 +186,29 @@ TEST(Medium_SyclLibraryComplex, SY_IN_MODE(ReturnsTheResultsOfTheHostForFloat))
 TEST(Medium_SyclLibraryComplex, SY_IN_MODE(ReturnsTheResultsOfTheHostForDouble))
 {
     expect_the_results_of_the_host<double>();
+}
+
+TEST(Medium_SyclLibraryComplex, SY_IN_MODE(AnInfiniteOperandGivesAnInfiniteResult))
+{
+    const float infinity = std::numeric_limits<float>::infinity();
+    sycl::queue queue;
+    if (!queue.get_device().is_gpu())
+    {
+        GTEST_SKIP() << "the host computes with the functions of its own library";
+    }
+    SharedVector<std::complex<float>> numbers = shared_vector(
+        queue, 2, std::complex<float>{infinity, std::numeric_limits<float>::quiet_NaN()});
+    queue
+        .single_task(
+            [number = numbers.data()]
+            {
+                const std::complex<float> finite{1.0F, 1.0F};
+                number[0] = built_in_product(number[0], finite);
+                number[1] = built_in_quotient(number[1], finite);
+            })
+        .wait();
+    EXPECT_TRUE(std::isinf(numbers[0].real()) || std::isinf(numbers[0].imag())) << numbers[0];
+    EXPECT_TRUE(std::isinf(numbers[1].real()) || std::isinf(numbers[1].imag())) << numbers[1];
 }
 
 TEST(Medium_SyclLibraryComplex, SY_IN_MODE(TheMagnitudeOfAnInfiniteNumberIsInfinite))

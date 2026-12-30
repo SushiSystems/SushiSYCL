@@ -43,35 +43,49 @@ namespace SushiSYCL::DeviceMath
             Number imaginary; /**< Holds the imaginary part. */
     };
 
-    /// @brief Holds the steps by which Annex G of C finds a result among infinities.
+    /// @brief Holds the questions and steps by which Annex G of C finds a result among infinities.
     namespace AnnexG
     {
-        /// @brief Returns 1 for an infinite number and 0 for another, with its sign.
+        /// @brief Returns infinity.
         template <typename Number>
-        [[nodiscard]] Number boxed(Number x) noexcept
+        [[nodiscard]] constexpr Number infinity() noexcept
         {
-            return Copysign{}(IsInf{}(x) ? Number(1) : Number(0), x);
+            return number_of<Number>(FloatFormat<Number>::K_EXPONENT);
         }
 
-        /// @brief Returns 0 with the sign of @p x when it is no number, and @p x otherwise.
+        /// @brief Returns no number.
         template <typename Number>
-        [[nodiscard]] Number without_nan(Number x) noexcept
+        [[nodiscard]] constexpr Number no_number() noexcept
         {
-            return IsNan{}(x) ? Copysign{}(Number(0), x) : x;
+            return QuietNan<Number>{}(0);
         }
 
         /// @brief Asks whether a part of @p x is infinite.
         template <typename Number>
-        [[nodiscard]] bool is_infinite(const ComplexParts<Number>& x) noexcept
+        [[nodiscard]] constexpr bool is_infinite(const ComplexParts<Number>& x) noexcept
         {
             return IsInf{}(x.real) || IsInf{}(x.imaginary);
         }
 
         /// @brief Asks whether both parts of @p x are finite.
         template <typename Number>
-        [[nodiscard]] bool is_finite(const ComplexParts<Number>& x) noexcept
+        [[nodiscard]] constexpr bool is_finite(const ComplexParts<Number>& x) noexcept
         {
             return IsFinite{}(x.real) && IsFinite{}(x.imaginary);
+        }
+
+        /// @brief Asks whether neither part of @p x is a number.
+        template <typename Number>
+        [[nodiscard]] constexpr bool is_no_number(const ComplexParts<Number>& x) noexcept
+        {
+            return IsNan{}(x.real) && IsNan{}(x.imaginary);
+        }
+
+        /// @brief Returns 1 for an infinite number and 0 for another, with its sign.
+        template <typename Number>
+        [[nodiscard]] Number boxed(Number x) noexcept
+        {
+            return Copysign{}(IsInf{}(x) ? Number(1) : Number(0), x);
         }
 
         /// @brief Returns @p x with 1 for each infinite part and 0 for the others.
@@ -81,13 +95,48 @@ namespace SushiSYCL::DeviceMath
             return {boxed(x.real), boxed(x.imaginary)};
         }
 
+        /// @brief Returns 0 with the sign of @p x when it is no number, and @p x otherwise.
+        template <typename Number>
+        [[nodiscard]] Number without_nan(Number x) noexcept
+        {
+            return IsNan{}(x) ? Copysign{}(Number(0), x) : x;
+        }
+
         /// @brief Returns @p x with 0 for each part that is no number.
         template <typename Number>
         [[nodiscard]] ComplexParts<Number> without_nan(const ComplexParts<Number>& x) noexcept
         {
             return {without_nan(x.real), without_nan(x.imaginary)};
         }
+
+        /// @brief Returns both parts of @p x times @p factor.
+        template <typename Number>
+        [[nodiscard]] ComplexParts<Number> scaled(const ComplexParts<Number>& x,
+                                                  Number factor) noexcept
+        {
+            return {factor * x.real, factor * x.imaginary};
+        }
+
+        /// @brief Multiplies @p x and @p y as if every part were finite.
+        template <typename Number>
+        [[nodiscard]] ComplexParts<Number> plain_product(const ComplexParts<Number>& x,
+                                                         const ComplexParts<Number>& y) noexcept
+        {
+            return {x.real * y.real - x.imaginary * y.imaginary,
+                    x.real * y.imaginary + x.imaginary * y.real};
+        }
     } // namespace AnnexG
+
+    /// @brief Turns the sign of the imaginary part.
+    struct ComplexConj
+    {
+            template <typename Number>
+            [[nodiscard]] constexpr ComplexParts<Number>
+            operator()(const ComplexParts<Number>& x) const noexcept
+            {
+                return {x.real, -x.imaginary};
+            }
+    };
 
     /// @brief Multiplies two complex numbers; an infinite operand gives an infinite product.
     struct ComplexMultiply
@@ -96,8 +145,8 @@ namespace SushiSYCL::DeviceMath
             [[nodiscard]] ComplexParts<Number> operator()(ComplexParts<Number> x,
                                                           ComplexParts<Number> y) const noexcept
             {
-                const ComplexParts<Number> product = plain(x, y);
-                if (!IsNan{}(product.real) || !IsNan{}(product.imaginary))
+                const ComplexParts<Number> product = AnnexG::plain_product(x, y);
+                if (!AnnexG::is_no_number(product))
                 {
                     return product;
                 }
@@ -112,19 +161,7 @@ namespace SushiSYCL::DeviceMath
                 }
                 x = AnnexG::without_nan(is_left_infinite ? AnnexG::boxed(x) : x);
                 y = AnnexG::without_nan(is_right_infinite ? AnnexG::boxed(y) : y);
-                const ComplexParts<Number> direction = plain(x, y);
-                const Number infinity = number_of<Number>(FloatFormat<Number>::K_EXPONENT);
-                return {infinity * direction.real, infinity * direction.imaginary};
-            }
-
-        private:
-            /// @brief Multiplies @p x and @p y as if every part were finite.
-            template <typename Number>
-            [[nodiscard]] static ComplexParts<Number>
-            plain(const ComplexParts<Number>& x, const ComplexParts<Number>& y) noexcept
-            {
-                return {x.real * y.real - x.imaginary * y.imaginary,
-                        x.real * y.imaginary + x.imaginary * y.real};
+                return AnnexG::scaled(AnnexG::plain_product(x, y), AnnexG::infinity<Number>());
             }
     };
 
@@ -132,8 +169,8 @@ namespace SushiSYCL::DeviceMath
     struct ComplexDivide
     {
             template <typename Number>
-            [[nodiscard]] ComplexParts<Number> operator()(ComplexParts<Number> x,
-                                                          ComplexParts<Number> y) const noexcept
+            [[nodiscard]] ComplexParts<Number>
+            operator()(const ComplexParts<Number>& x, const ComplexParts<Number>& y) const noexcept
             {
                 // The divisor is brought near 1, so that its square neither overflows nor vanishes.
                 const Number exponent = Logb{}(Fmax{}(Fabs{}(y.real), Fabs{}(y.imaginary)));
@@ -142,45 +179,36 @@ namespace SushiSYCL::DeviceMath
                                                    Ldexp{}(y.imaginary, shift)};
                 const Number square =
                     divisor.real * divisor.real + divisor.imaginary * divisor.imaginary;
-                const ComplexParts<Number> dividend = times_conjugate(x, divisor);
+                const ComplexParts<Number> dividend =
+                    AnnexG::plain_product(x, ComplexConj{}(divisor));
                 const ComplexParts<Number> quotient{Ldexp{}(dividend.real / square, shift),
                                                     Ldexp{}(dividend.imaginary / square, shift)};
-                return IsNan{}(quotient.real) && IsNan{}(quotient.imaginary)
+                return AnnexG::is_no_number(quotient)
                            ? among_infinities(x, divisor, square, quotient)
                            : quotient;
             }
 
         private:
-            /// @brief Multiplies @p x by the conjugate of @p y.
-            template <typename Number>
-            [[nodiscard]] static ComplexParts<Number>
-            times_conjugate(const ComplexParts<Number>& x, const ComplexParts<Number>& y) noexcept
-            {
-                return {x.real * y.real + x.imaginary * y.imaginary,
-                        x.imaginary * y.real - x.real * y.imaginary};
-            }
-
             /// @brief Returns the quotient where the formula found no number.
             template <typename Number>
             [[nodiscard]] static ComplexParts<Number>
             among_infinities(const ComplexParts<Number>& x, const ComplexParts<Number>& y,
                              Number square, const ComplexParts<Number>& quotient) noexcept
             {
-                const Number infinity = number_of<Number>(FloatFormat<Number>::K_EXPONENT);
-                if (magnitude_of(square) == 0 && !(IsNan{}(x.real) && IsNan{}(x.imaginary)))
+                const Number infinity = AnnexG::infinity<Number>();
+                if (magnitude_of(square) == 0 && !AnnexG::is_no_number(x))
                 {
-                    const Number signed_infinity = Copysign{}(infinity, y.real);
-                    return {signed_infinity * x.real, signed_infinity * x.imaginary};
+                    return AnnexG::scaled(x, Copysign{}(infinity, y.real));
                 }
                 if (AnnexG::is_infinite(x) && AnnexG::is_finite(y))
                 {
-                    const ComplexParts<Number> direction = times_conjugate(AnnexG::boxed(x), y);
-                    return {infinity * direction.real, infinity * direction.imaginary};
+                    return AnnexG::scaled(
+                        AnnexG::plain_product(AnnexG::boxed(x), ComplexConj{}(y)), infinity);
                 }
                 if (AnnexG::is_infinite(y) && AnnexG::is_finite(x))
                 {
-                    const ComplexParts<Number> direction = times_conjugate(x, AnnexG::boxed(y));
-                    return {Number(0) * direction.real, Number(0) * direction.imaginary};
+                    return AnnexG::scaled(
+                        AnnexG::plain_product(x, ComplexConj{}(AnnexG::boxed(y))), Number(0));
                 }
                 return quotient;
             }

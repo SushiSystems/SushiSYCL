@@ -121,13 +121,17 @@ a device. The functions of `long double` stay undefined, since no GPU has that t
 
 **`std::complex` works in kernels too, with either library.** sushiblas divides complex tensors with
 it. GCC's library multiplies and divides through the complex type of C, for which clang calls
-`__mulsc3` and `__divsc3`, and takes the other functions from the C library. `device/device_math`
-defines the first two and their forms for `double`, with the results Annex G of C gives among
-infinities. For the others the driver's `<complex>` tells GCC's library that the C library has none,
-so it computes them from `<cmath>`; clang does the same for CUDA. Defining the C library's 40
-functions was set aside, because the library's own formulas are there already. One of them returns no
-number for the magnitude of an infinite one, so that `<complex>` takes `std::abs` from `std::hypot`.
-Microsoft's library needs three functions of its own in place of these.
+`__mulsc3` and `__divsc3`, and takes the rest from the C library: 19 functions for each of `float`
+and `double`, `cexpf` and `cabs` among them. `device/device_math` defines all of these over structs
+of its own, and clang binds the calls in a kernel to them. The structs give the results Annex G of C
+lists for infinities and for no number. Microsoft's library computes with templates of its own and
+needs three functions, an exponential, a hyperbolic cosine and a hyperbolic sine, each times a
+factor.
+
+GCC's library also holds formulas for a C library without complex functions, and clang uses them for
+CUDA. They were set aside, because they are wrong for common numbers: the hyperbolic tangent of 100
+is no number, the square root of 2e38 overflows in `float`, and that of -4 - 0i lies on the wrong
+side of the cut.
 
 **`joint_matrix` on the host.** The types and functions compile in the host pass, so a source that
 holds a matrix kernel still builds with `host` among its targets. The host device lists no matrix
@@ -156,6 +160,10 @@ FIRST_RELEASE checks that with sushiblas's tests.
   ([sycl_ext_oneapi_matrix](https://github.com/intel/llvm/blob/sycl/sycl/doc/extensions/experimental/sycl_ext_matrix/sycl_ext_oneapi_matrix.asciidoc))
   maps `joint_matrix` on NVIDIA GPUs to the WMMA builtins. SushiSYCL follows the same mapping for
   the combination sushiblas uses.
+- **Complex functions.** W. Kahan, "Branch Cuts for Complex Elementary Functions, or Much Ado About
+  Nothing's Sign Bit" (*The State of the Art in Numerical Analysis*, 1987), derives the inverse
+  functions and the hyperbolic tangent from square roots so that each keeps its precision and its
+  side of the cut. `device/device_math` computes them by his formulas.
 - **Windows fibers**
   ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/procthread/fibers)) switch in user
   mode with no system call. On Linux, `swapcontext` executes a `rt_sigprocmask` system call on every
@@ -275,7 +283,7 @@ by the compiler's sanitiser feature checks). No other module holds a platform ch
 | `device/target_host` | device | The host primitives over `GroupContext`, the two loops and `HostKernel` |
 | `device/target_amdgcn` | device | The AMD primitives over the AMDGPU builtins and the device libraries |
 | `device/target_spirv` | device | The SPIR-V primitives over the SPIR-V built-ins and OpenCL.std |
-| `device/device_math` | device | The SYCL math functions over one number, the 16-bit number, and the math names of the C library, over the contract's primitives |
+| `device/device_math` | device | The SYCL math functions over one number, the functions of a complex number, the 16-bit number, and the math names of the C library, over the contract's primitives |
 
 `backend/work_group_runner`, which implements `GroupServices`, belongs to BACKENDS. The SYCL
 types that use these (`nd_item`, `atomic_ref`, the group algorithms) belong to API; the

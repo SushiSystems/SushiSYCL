@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* complex                                                                */
+/* compile_microsoft_complex_library.cpp                                  */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,42 +22,22 @@
 /**************************************************************************/
 
 /**
- * @file complex
- * @brief Hands on `<complex>` with functions a kernel can call, computed from those of `<cmath>`.
+ * @file compile_microsoft_complex_library.cpp
+ * @brief Checks that the exponentials for Microsoft's `<complex>` agree with its declarations.
  * @author Mustafa Garip
- * @see applications/sushisycl_cxx/README.md
+ * @see tests/device/device_math/README.md
  */
 
-#include <cmath>
+#if defined(__SYCL_DEVICE_ONLY__) && defined(_WIN32)
+#include <complex>
 
-// GCC's library asks the C library for these functions unless its settings say there are none.
-#pragma push_macro("_GLIBCXX_USE_C99_COMPLEX")
-#pragma push_macro("_GLIBCXX_USE_C99_COMPLEX_ARC")
-#pragma push_macro("_GLIBCXX_USE_C99_COMPLEX_TR1")
-#undef _GLIBCXX_USE_C99_COMPLEX
-#undef _GLIBCXX_USE_C99_COMPLEX_ARC
-#undef _GLIBCXX_USE_C99_COMPLEX_TR1
-#include_next <complex>
-#pragma pop_macro("_GLIBCXX_USE_C99_COMPLEX_TR1")
-#pragma pop_macro("_GLIBCXX_USE_C99_COMPLEX_ARC")
-#pragma pop_macro("_GLIBCXX_USE_C99_COMPLEX")
+#include <SushiSYCL/device_math/microsoft_complex_library.hpp>
 
-#if defined(__GLIBCXX__) && !defined(SUSHISYCL_COMPLEX_MAGNITUDES)
-#define SUSHISYCL_COMPLEX_MAGNITUDES
-namespace std
+/// @brief Writes a product of each exponential and returns the kind of the last one.
+__attribute__((sycl_device)) short use_exponentials(double* wide, float* narrow)
 {
-    /// @brief Returns the magnitude of @p number, infinite where GCC's own formula finds no number.
-    template <>
-    inline float abs(const complex<float>& number)
-    {
-        return std::hypot(number.real(), number.imag());
-    }
-
-    /// @brief Returns the magnitude of @p number, infinite where GCC's own formula finds no number.
-    template <>
-    inline double abs(const complex<double>& number)
-    {
-        return std::hypot(number.real(), number.imag());
-    }
-} // namespace std
+    wide[0] = _Cosh(wide[0], wide[1]) + _Sinh(wide[0], wide[1]);
+    narrow[0] = _FCosh(narrow[0], narrow[1]) + _FSinh(narrow[0], narrow[1]);
+    return static_cast<short>(_Exp(wide, wide[1], 0) + _FExp(narrow, narrow[1], 0));
+}
 #endif
