@@ -34,6 +34,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/commands/call_kernel.hpp>
+#include <SushiSYCL/commands/item_indices.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 
 namespace SushiSYCL::Api
@@ -51,6 +52,18 @@ namespace SushiSYCL::Api
             [[nodiscard]] constexpr WorkSize local_size() const noexcept
             {
                 return WorkSize{{0, 0, 0}};
+            }
+
+            /// @brief Returns 1.
+            [[nodiscard]] constexpr std::uint64_t item_count() const noexcept
+            {
+                return 1;
+            }
+
+            /// @brief Returns zeros, the indices of the one work-item.
+            [[nodiscard]] constexpr ItemIndices indices_of(std::uint64_t /*item*/) const noexcept
+            {
+                return {};
             }
 
             /// @brief Calls @p kernel.

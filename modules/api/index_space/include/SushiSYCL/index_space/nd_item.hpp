@@ -51,10 +51,12 @@ namespace sycl
             public:
                 static constexpr int dimensions = Dimensions;
 
-                /// @brief Is the work-item at @p local of the group @p place; the launch makes them.
-                constexpr nd_item(const nd_range<Dimensions>& extent, const id<Dimensions>& place,
+                /// @brief Is the work-item at @p local of the group @p place among @p groups; the launch
+                /// makes them.
+                constexpr nd_item(const nd_range<Dimensions>& extent,
+                                  const range<Dimensions>& groups, const id<Dimensions>& place,
                                   const id<Dimensions>& local) noexcept
-                    : extent_(extent), group_(place), local_(local)
+                    : extent_(extent), groups_(groups), group_(place), local_(local)
                 {
                 }
 
@@ -102,7 +104,7 @@ namespace sycl
                 /// @brief Returns the work-group.
                 [[nodiscard]] constexpr group<Dimensions> get_group() const noexcept
                 {
-                    return {extent_, group_, local_};
+                    return {extent_, groups_, group_, local_};
                 }
 
                 /// @brief Returns the index of the work-group in dimension @p dimension.
@@ -141,7 +143,7 @@ namespace sycl
                 /// @brief Returns the number of work-groups.
                 [[nodiscard]] constexpr range<Dimensions> get_group_range() const noexcept
                 {
-                    return extent_.get_group_range();
+                    return groups_;
                 }
 
                 /// @brief Returns the number of work-groups in dimension @p dimension.
@@ -193,6 +195,7 @@ namespace sycl
 
             private:
                 nd_range<Dimensions> extent_;
+                range<Dimensions> groups_;
                 id<Dimensions> group_;
                 id<Dimensions> local_;
         };

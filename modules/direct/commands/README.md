@@ -14,6 +14,9 @@ to take commands or to shape a launch.
 | `group_needs.hpp` | `GroupNeeds`, the sizes of work-groups a kernel takes |
 | `device_needs.hpp` | `DeviceNeeds`, what a device must have to run a kernel |
 | `work_size.hpp` | `WorkSize`, the work-items in each of three dimensions, the slowest first |
+| `item_indices.hpp` | `ItemIndices`, the three indices of a work-item |
+| `numbered_range.hpp` | `NumberedRange<Dimensions>`, a range whose work-items have numbers, and the indices each number stands for |
+| `narrow_divisor.hpp` | `NarrowDivisor`, a divisor prepared on the host, by which a kernel divides without a division |
 | `is_commands.hpp` | `is_commands_v<T>`, which holds for an object that takes commands |
 | `is_launch_shape.hpp` | `is_launch_shape_v<T, Kernel>`, which holds for the index space of a launch |
 | `is_launch_option.hpp` | `is_launch_option_v<T>`, which holds for what may follow the kernel of a launch |
@@ -23,9 +26,12 @@ Everything that runs a kernel goes through these contracts, and a new type of an
 change in `modules/direct/launch/`:
 
 - A receiver of commands has `launch(LaunchRequest)` and `set(destination, element, count)`.
-- An index space has `global_size()`, `local_size()` and one form of `run_item`:
-  `run_item(kernel, slice, row, column)` without work-groups, or `run_item(kernel, place)` with a
-  `WorkItemPlace` for work-groups. The form decides how the kernel is compiled for the host.
+- An index space has `global_size()`, `local_size()` and one form of `run_item`, which decides how
+  the kernel is compiled for the host. `run_item(kernel, slice, row, column)` is the form without
+  work-groups; such a shape also has `item_count()` and `indices_of(item)`, which finds the indices
+  of a work-item from its number. `run_item(kernel, place)` with a `WorkItemPlace` is the form with
+  work-groups, and its shape has `group_counts()`, the groups per dimension. The host builds the
+  shape, so what a work-item needs to find its place is computed once per launch.
 - An option has `apply_to(LaunchRequest&)`.
 
 A kernel that borrows memory learns where it is before its object is copied: the receiver of the

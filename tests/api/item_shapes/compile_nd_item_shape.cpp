@@ -104,5 +104,6 @@ static_assert(NdItemShapeChecks::gives_the_work_item_at_the_place());
 static_assert(NdItemShapeChecks::gives_the_fixed_size());
 static_assert(K_SHAPE.global_size().counts[0] == 1 && K_SHAPE.global_size().counts[2] == 10);
 static_assert(K_SHAPE.local_size().counts[0] == 1 && K_SHAPE.local_size().counts[1] == 2);
+static_assert(K_SHAPE.group_counts().counts[0] == 1 && K_SHAPE.group_counts().counts[2] == 2);
 static_assert(is_launch_shape_v<NdItemShape<2>, NdItemShapeChecks::KeepGlobalLinearId>);
 static_assert(!is_launch_shape_v<NdItemShape<2>, NdItemShapeChecks::TakesAnItem>);

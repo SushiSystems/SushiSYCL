@@ -32,6 +32,7 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/commands/item_indices.hpp>
 #include <SushiSYCL/commands/kernel_needs.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/kernel_entry/launch_argument.hpp>
@@ -63,6 +64,16 @@ namespace DeviceInvokerCheck
                 return {{0, 0, 0}};
             }
 
+            [[nodiscard]] std::uint64_t item_count() const
+            {
+                return size.item_count();
+            }
+
+            [[nodiscard]] SushiSYCL::ItemIndices indices_of(std::uint64_t item) const
+            {
+                return {0, item / size.counts[2], item % size.counts[2]};
+            }
+
             template <typename Kernel>
             auto run_item(const Kernel& kernel, std::uint64_t, std::uint64_t row,
                           std::uint64_t column) const -> decltype(kernel(row, column))
@@ -77,6 +88,11 @@ namespace DeviceInvokerCheck
             [[nodiscard]] SushiSYCL::WorkSize local_size() const
             {
                 return {{1, 4, 4}};
+            }
+
+            [[nodiscard]] SushiSYCL::WorkSize group_counts() const
+            {
+                return {{size.counts[0], size.counts[1] / 4, size.counts[2] / 4}};
             }
 
             template <typename Kernel>

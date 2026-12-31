@@ -91,6 +91,17 @@ price is a second copy of the machine code. SushiBLAS's `trsm.cpp` went from 149
 object grew by 3 percent, and it compiles in 40.7 s where it took 40.3. A shape whose size is always
 one work-item, as a `single_task` has, keeps one entry point without the comparison.
 
+**Ruling: the host prepares what a work-item needs to find its indices.** A work-item of a plain
+range knows its number, and dividing it by the columns and the rows gives the indices. A GPU has no
+instruction for a division, and one of 64 bits took about 20 more for each work-item. The shape
+therefore carries a factor and two shifts per divisor (Granlund and Montgomery, [Division by invariant
+integers using multiplication](https://dl.acm.org/doi/10.1145/178243.178249)), and a range of fewer
+than 2^32 work-items divides with one multiplication. A larger range divides by the operator. A grid
+of two or three dimensions was set aside: 257 columns would fill two groups with 255 work-items past
+the end in each line, a range that fills its groups would be rare, and CUDA's 65,535 groups in the
+slow dimensions would need this path beside it. The shape of an `nd_range` carries its group counts
+for the same reason, and `get_group_range()` returns them.
+
 **Ruling: 256 work-items a group.** Eight kernels ran twice on the RTX 3080 Ti on 2026-12-26 with
 groups of 32 to 1,024 items: an axpy, a random gather and two exponentials over 2^24 items, a
 stencil and a Mandelbrot set over 2^22, and two sparse products of 2^18 rows. Groups of 128 and of

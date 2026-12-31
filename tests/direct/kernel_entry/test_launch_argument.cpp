@@ -34,7 +34,6 @@
 
 #include <cstdint>
 
-#include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 
 namespace
@@ -53,20 +52,20 @@ namespace
     /// @brief Is one work-item in every launch.
     struct OneItem
     {
-            [[nodiscard]] constexpr SushiSYCL::WorkSize global_size() const
+            [[nodiscard]] constexpr std::uint64_t item_count() const
             {
-                return {};
+                return 1;
             }
     };
 
     /// @brief Has a size that each launch chooses.
     struct SomeItems
     {
-            SushiSYCL::WorkSize size;
+            std::uint64_t count;
 
-            [[nodiscard]] constexpr SushiSYCL::WorkSize global_size() const
+            [[nodiscard]] constexpr std::uint64_t item_count() const
             {
-                return size;
+                return count;
             }
     };
 

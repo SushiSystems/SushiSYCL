@@ -32,6 +32,7 @@
 
 #include <cstdint>
 
+#include <SushiSYCL/commands/item_indices.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 
@@ -49,8 +50,8 @@ namespace LaunchShapeChecks
             void operator()() const;
     };
 
-    /// @brief Gives a kernel its column.
-    struct Columns
+    /// @brief Gives a kernel its column and does not say how to find it.
+    struct UnnumberedColumns
     {
             SushiSYCL::WorkSize global_size() const;
             SushiSYCL::WorkSize local_size() const;
@@ -61,8 +62,15 @@ namespace LaunchShapeChecks
                           std::uint64_t column) const -> decltype(kernel(column));
     };
 
-    /// @brief Gives a kernel its column in a group.
-    struct Groups
+    /// @brief Finds the column too.
+    struct Columns : UnnumberedColumns
+    {
+            std::uint64_t item_count() const;
+            SushiSYCL::ItemIndices indices_of(std::uint64_t item) const;
+    };
+
+    /// @brief Gives a kernel its column in a group and does not count the groups.
+    struct UncountedGroups
     {
             SushiSYCL::WorkSize global_size() const;
             SushiSYCL::WorkSize local_size() const;
@@ -72,14 +80,22 @@ namespace LaunchShapeChecks
             auto run_item(const Kernel& kernel, const SushiSYCL::WorkItemPlace& place) const
                 -> decltype(kernel(place.local[2]));
     };
+
+    /// @brief Counts the groups too.
+    struct Groups : UncountedGroups
+    {
+            SushiSYCL::WorkSize group_counts() const;
+    };
 } // namespace LaunchShapeChecks
 
 using namespace LaunchShapeChecks;
 
 static_assert(SushiSYCL::is_launch_shape_v<Columns, TakesAColumn>);
 static_assert(!SushiSYCL::is_launch_shape_v<Columns, TakesNothing>);
+static_assert(!SushiSYCL::is_launch_shape_v<UnnumberedColumns, TakesAColumn>);
 static_assert(!SushiSYCL::is_launch_shape_v<SushiSYCL::WorkSize, TakesAColumn>);
 static_assert(SushiSYCL::is_launch_shape_v<Groups, TakesAColumn>);
 static_assert(!SushiSYCL::is_launch_shape_v<Groups, TakesNothing>);
+static_assert(!SushiSYCL::is_launch_shape_v<UncountedGroups, TakesAColumn>);
 static_assert(SushiSYCL::runs_group_items_v<Groups, TakesAColumn>);
 static_assert(!SushiSYCL::runs_group_items_v<Columns, TakesAColumn>);

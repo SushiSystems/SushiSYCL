@@ -14,10 +14,13 @@ sushisycl_add_module_tests(
         compile_is_commands.cpp
         compile_is_launch_option.cpp
         compile_is_launch_shape.cpp
+        compile_item_indices.cpp
         compile_kernel_needs.cpp
         compile_launch_request.cpp
         compile_may_copy_bytes.cpp
         compile_range_division.cpp
         compile_scratch_request.cpp
         compile_user_kernel.cpp
-        compile_work_size.cpp)
+        compile_work_size.cpp
+        test_narrow_divisor.cpp
+        test_numbered_range.cpp)

@@ -63,4 +63,5 @@ namespace PlaceShapeChecks
 static_assert(PlaceShapeChecks::kept() == 203);
 static_assert(PlaceShapeChecks::K_SHAPE.global_size().counts[2] == 12);
 static_assert(PlaceShapeChecks::K_SHAPE.local_size().counts[2] == 4);
+static_assert(PlaceShapeChecks::K_SHAPE.group_counts().counts[2] == 3);
 static_assert(SushiSYCL::is_launch_shape_v<PlaceShape, PlaceShapeChecks::KeepPlace>);

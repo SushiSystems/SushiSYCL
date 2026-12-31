@@ -54,7 +54,7 @@ namespace SushiSYCL::Api
         public:
             /// @brief Spans @p extent.
             explicit constexpr NdItemShape(const sycl::nd_range<Dimensions>& extent) noexcept
-                : extent_(extent)
+                : extent_(extent), groups_(groups_of(extent))
             {
             }
 
@@ -68,6 +68,12 @@ namespace SushiSYCL::Api
             [[nodiscard]] constexpr WorkSize local_size() const noexcept
             {
                 return work_size_of(extent_.get_local_range());
+            }
+
+            /// @brief Returns the number of groups per dimension.
+            [[nodiscard]] constexpr WorkSize group_counts() const noexcept
+            {
+                return work_size_of(groups_);
             }
 
             /// @brief Calls @p kernel with the work-item at @p place.
@@ -85,10 +91,23 @@ namespace SushiSYCL::Api
                     local[dimension] = static_cast<std::size_t>(place.local[position]);
                 }
                 call_kernel(kernel,
-                            sycl::nd_item<Dimensions>(extent_for<Kernel>(), group, local));
+                            sycl::nd_item<Dimensions>(extent_for<Kernel>(), groups_, group, local));
             }
 
         private:
+            /// @brief Returns the number of groups of @p extent, and 0 where a group has no work-item.
+            [[nodiscard]] static constexpr sycl::range<Dimensions>
+            groups_of(const sycl::nd_range<Dimensions>& extent) noexcept
+            {
+                sycl::range<Dimensions> groups = extent.get_global_range();
+                for (int dimension = 0; dimension < Dimensions; ++dimension)
+                {
+                    const std::size_t size = extent.get_local_range()[dimension];
+                    groups[dimension] = size == 0 ? 0 : groups[dimension] / size;
+                }
+                return groups;
+            }
+
             /// @brief Returns the extent, whose groups have a constant size when @p Kernel fixes it.
             template <typename Kernel>
             [[nodiscard]] constexpr sycl::nd_range<Dimensions> extent_for() const noexcept
@@ -110,5 +129,6 @@ namespace SushiSYCL::Api
             }
 
             sycl::nd_range<Dimensions> extent_;
+            sycl::range<Dimensions> groups_;
     };
 } // namespace SushiSYCL::Api

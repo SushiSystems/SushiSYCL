@@ -47,8 +47,8 @@ auto results_of_items(std::size_t size, const Kernel& kernel, std::size_t dynami
         size,
         [&kernel, size](std::uint64_t item)
         {
-            return kernel(
-                sycl::nd_item<1>(sycl::nd_range<1>(size, size), 0, static_cast<std::size_t>(item)));
+            return kernel(sycl::nd_item<1>(sycl::nd_range<1>(size, size), 1, 0,
+                                           static_cast<std::size_t>(item)));
         },
         dynamic_local_size);
 }

@@ -35,7 +35,8 @@
 namespace
 {
     /// @brief Is the work-item 1, 1, 2 of the group 1, 0, 1.
-    inline constexpr sycl::nd_item<3> K_ND_ITEM({{4, 6, 8}, {2, 3, 4}}, {1, 0, 1}, {1, 1, 2});
+    inline constexpr sycl::nd_item<3> K_ND_ITEM({{4, 6, 8}, {2, 3, 4}}, {2, 2, 2}, {1, 0, 1},
+                                                {1, 1, 2});
 } // namespace
 
 static_assert(K_ND_ITEM.get_global_id() == sycl::id<3>(3, 1, 6));

@@ -104,7 +104,7 @@ namespace sycl
                 /// @brief Returns the number of groups.
                 [[nodiscard]] constexpr range<Dimensions> get_group_range() const noexcept
                 {
-                    return extent_.get_group_range();
+                    return groups_;
                 }
 
                 /// @brief Returns the number of groups in dimension @p dimension.
@@ -189,14 +189,17 @@ namespace sycl
             private:
                 friend class nd_item<Dimensions>;
 
-                /// @brief Is the group at @p place of @p extent, seen by the work-item at @p local.
-                constexpr group(const nd_range<Dimensions>& extent, const id<Dimensions>& place,
+                /// @brief Is the group at @p place among the @p groups of @p extent, seen by the
+                /// work-item at @p local.
+                constexpr group(const nd_range<Dimensions>& extent,
+                                const range<Dimensions>& groups, const id<Dimensions>& place,
                                 const id<Dimensions>& local) noexcept
-                    : extent_(extent), group_(place), local_(local)
+                    : extent_(extent), groups_(groups), group_(place), local_(local)
                 {
                 }
 
                 nd_range<Dimensions> extent_;
+                range<Dimensions> groups_;
                 id<Dimensions> group_;
                 id<Dimensions> local_;
         };

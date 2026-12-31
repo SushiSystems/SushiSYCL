@@ -9,6 +9,7 @@ and a place into the index a kernel receives.
 | `nd_item_shape.hpp` | `NdItemShape`, for a `sycl::nd_range`; the kernel gets a `sycl::nd_item` |
 | `single_task_shape.hpp` | `SingleTaskShape`, for `single_task`; the kernel gets nothing |
 | `work_size_of.hpp` | `work_size_of()`, a range of SYCL as the size of a launch |
+| `range_of.hpp` | `range_of<Dimensions>()`, the size of a launch as a range of SYCL |
 
 `NdItemShape` gives a kernel that fixes the size of its groups (`KernelNeeds`) that size as a
 constant, so `get_local_range` reads nothing.

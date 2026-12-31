@@ -57,6 +57,12 @@ namespace
             {
                 return local;
             }
+
+            [[nodiscard]] WorkSize group_counts() const
+            {
+                return {{global.counts[0] / local.counts[0], global.counts[1] / local.counts[1],
+                         global.counts[2] / local.counts[2]}};
+            }
     };
 
     /// @brief Notes the group of the work-item it runs.

@@ -34,6 +34,7 @@
 #include <type_traits>
 
 #include <SushiSYCL/commands/declared_value.hpp>
+#include <SushiSYCL/commands/item_indices.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/target_contract/work_item_place.hpp>
 
@@ -51,6 +52,30 @@ namespace SushiSYCL
         std::is_same_v<decltype(declared_value<const Candidate&>().global_size()), WorkSize> &&
         std::is_same_v<decltype(declared_value<const Candidate&>().local_size()), WorkSize> &&
         std::is_trivially_copyable_v<Candidate>;
+
+    /// @brief Says whether @p Candidate finds the indices of a numbered work-item.
+    template <typename Candidate, typename = void>
+    inline constexpr bool numbers_items_v = false;
+
+    /// @brief Asks for `item_count()` and `indices_of(item)`.
+    template <typename Candidate>
+    inline constexpr bool numbers_items_v<
+        Candidate,
+        std::void_t<decltype(declared_value<const Candidate&>().item_count()),
+                    decltype(declared_value<const Candidate&>().indices_of(std::uint64_t{}))>> =
+        std::is_same_v<decltype(declared_value<const Candidate&>().item_count()), std::uint64_t> &&
+        std::is_same_v<decltype(declared_value<const Candidate&>().indices_of(std::uint64_t{})),
+                       ItemIndices>;
+
+    /// @brief Says whether @p Candidate counts its work-groups.
+    template <typename Candidate, typename = void>
+    inline constexpr bool counts_groups_v = false;
+
+    /// @brief Asks for `group_counts()`, a `WorkSize` of groups.
+    template <typename Candidate>
+    inline constexpr bool counts_groups_v<
+        Candidate, std::void_t<decltype(declared_value<const Candidate&>().group_counts())>> =
+        std::is_same_v<decltype(declared_value<const Candidate&>().group_counts()), WorkSize>;
 
     /// @brief Says whether @p Candidate calls @p Kernel for an item without a work-group.
     template <typename Candidate, typename Kernel, typename = void>
@@ -78,11 +103,13 @@ namespace SushiSYCL
     /**
      * @brief Says whether @p Candidate is the index space of a launch of @p Kernel.
      *
-     * It sizes the launch and calls the kernel for one of its items, either without a work-group or
-     * with one.
+     * It sizes the launch and calls the kernel for one of its items, either without a work-group,
+     * where it numbers the items, or with one, where it counts the groups.
      */
     template <typename Candidate, typename Kernel>
     inline constexpr bool is_launch_shape_v =
         has_launch_sizes_v<Candidate> &&
-        (runs_range_items_v<Candidate, Kernel> != runs_group_items_v<Candidate, Kernel>);
+        (runs_range_items_v<Candidate, Kernel> != runs_group_items_v<Candidate, Kernel>) &&
+        (runs_group_items_v<Candidate, Kernel> ? counts_groups_v<Candidate>
+                                               : numbers_items_v<Candidate>);
 } // namespace SushiSYCL

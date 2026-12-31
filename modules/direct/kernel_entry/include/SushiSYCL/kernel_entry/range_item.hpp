@@ -32,7 +32,7 @@
 
 #include <cstdint>
 
-#include <SushiSYCL/commands/work_size.hpp>
+#include <SushiSYCL/commands/item_indices.hpp>
 
 namespace SushiSYCL
 {
@@ -51,29 +51,15 @@ namespace SushiSYCL
     template <RangeEnd End, typename Argument>
     [[gnu::always_inline]] inline void run_range_item(const Argument& argument, std::uint64_t item)
     {
-        const WorkSize size = argument.shape.global_size();
-        const std::uint64_t slices = size.counts[0];
-        const std::uint64_t rows = size.counts[1];
-        const std::uint64_t columns = size.counts[2];
         if constexpr (End == RangeEnd::Passed)
         {
-            if (item >= slices * rows * columns)
+            if (item >= argument.shape.item_count())
             {
                 return;
             }
         }
-        std::uint64_t slice = 0;
-        std::uint64_t row = 0;
-        std::uint64_t column = item;
-        // The counts of missing dimensions are constants, so a plain range divides nothing.
-        if (slices != 1 || rows != 1)
-        {
-            const std::uint64_t line = item / columns;
-            slice = slices == 1 ? 0 : line / rows;
-            row = line - slice * rows;
-            column = item - line * columns;
-        }
+        const ItemIndices indices = argument.shape.indices_of(item);
         // The kernel's body stands where it is called, so it is called at one place.
-        argument(slice, row, column);
+        argument(indices.slice, indices.row, indices.column);
     }
 } // namespace SushiSYCL

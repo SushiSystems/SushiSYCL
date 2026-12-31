@@ -46,19 +46,17 @@ namespace SushiSYCL
     template <typename Argument>
     [[gnu::always_inline]] inline void run_group_item(const Argument& argument, WorkItemPlace place)
     {
-        const WorkSize global = argument.shape.global_size();
-        const WorkSize local = argument.shape.local_size();
+        const WorkSize groups = argument.shape.group_counts();
         const std::uint64_t number = place.group[2];
         // The counts of missing dimensions are constants, so a line of groups has no branch.
-        const bool has_lines =
-            global.counts[0] != local.counts[0] || global.counts[1] != local.counts[1];
+        const bool has_lines = groups.counts[0] != 1 || groups.counts[1] != 1;
         // A number past the end of the last dimension exists in a launch of one line alone.
-        if (has_lines && number * local.counts[2] >= global.counts[2])
+        if (has_lines && number >= groups.counts[2])
         {
-            const std::uint64_t columns = global.counts[2] / local.counts[2];
-            const std::uint64_t rows = global.counts[1] / local.counts[1];
-            const std::uint64_t line = number / columns;
-            const std::uint64_t slice = line / rows;
+            const auto columns = static_cast<std::uint32_t>(groups.counts[2]);
+            const auto rows = static_cast<std::uint32_t>(groups.counts[1]);
+            const std::uint32_t line = static_cast<std::uint32_t>(number) / columns;
+            const std::uint32_t slice = line / rows;
             place.group[0] = slice;
             place.group[1] = line - slice * rows;
             place.group[2] = number - line * columns;

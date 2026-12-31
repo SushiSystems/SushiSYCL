@@ -36,10 +36,13 @@
 
 #include <SushiSYCL/commands/call_kernel.hpp>
 #include <SushiSYCL/commands/declared_value.hpp>
+#include <SushiSYCL/commands/item_indices.hpp>
+#include <SushiSYCL/commands/numbered_range.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/index_space/id.hpp>
 #include <SushiSYCL/index_space/item.hpp>
 #include <SushiSYCL/index_space/range.hpp>
+#include <SushiSYCL/item_shapes/range_of.hpp>
 #include <SushiSYCL/item_shapes/work_size_of.hpp>
 
 namespace SushiSYCL::Api
@@ -51,20 +54,33 @@ namespace SushiSYCL::Api
         public:
             /// @brief Spans @p extent.
             explicit constexpr ItemShape(const sycl::range<Dimensions>& extent) noexcept
-                : extent_(extent)
+                : range_(work_size_of(extent))
             {
             }
 
             /// @brief Returns the number of work-items per dimension.
             [[nodiscard]] constexpr WorkSize global_size() const noexcept
             {
-                return work_size_of(extent_);
+                return range_.size();
             }
 
             /// @brief Returns zeros, which let the backend choose the groups.
             [[nodiscard]] constexpr WorkSize local_size() const noexcept
             {
                 return WorkSize{{0, 0, 0}};
+            }
+
+            /// @brief Returns how many work-items there are.
+            [[nodiscard]] constexpr std::uint64_t item_count() const noexcept
+            {
+                return range_.item_count();
+            }
+
+            /// @brief Returns the indices of the work-item numbered @p item.
+            /// @pre item < item_count()
+            [[nodiscard]] constexpr ItemIndices indices_of(std::uint64_t item) const noexcept
+            {
+                return range_.indices_of(item);
             }
 
             /// @brief Calls @p kernel with the item at the three indices.
@@ -81,10 +97,11 @@ namespace SushiSYCL::Api
                     place[dimension] =
                         static_cast<std::size_t>(indices[3 - Dimensions + dimension]);
                 }
-                call_kernel(kernel, sycl::item<Dimensions, false>(extent_, place));
+                call_kernel(kernel, sycl::item<Dimensions, false>(
+                                        range_of<Dimensions>(range_.size()), place));
             }
 
         private:
-            sycl::range<Dimensions> extent_;
+            NumberedRange<Dimensions> range_;
     };
 } // namespace SushiSYCL::Api

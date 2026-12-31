@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <type_traits>
 
 #include <SushiSYCL/commands/call_kernel.hpp>
@@ -47,6 +48,11 @@ namespace SushiSYCL
             constexpr PlaceShape(const WorkSize& global, const WorkSize& local) noexcept
                 : global_(global), local_(local)
             {
+                for (int dimension = 0; dimension < 3; ++dimension)
+                {
+                    const std::uint64_t size = local.counts[dimension];
+                    groups_.counts[dimension] = size == 0 ? 0 : global.counts[dimension] / size;
+                }
             }
 
             /// @brief Returns the number of work-items per dimension.
@@ -61,6 +67,12 @@ namespace SushiSYCL
                 return local_;
             }
 
+            /// @brief Returns the number of groups per dimension.
+            [[nodiscard]] constexpr WorkSize group_counts() const noexcept
+            {
+                return groups_;
+            }
+
             /// @brief Calls @p kernel with @p place.
             template <typename Kernel>
             [[gnu::always_inline]] constexpr auto run_item(const Kernel& kernel,
@@ -73,5 +85,6 @@ namespace SushiSYCL
         private:
             WorkSize global_;
             WorkSize local_;
+            WorkSize groups_;
     };
 } // namespace SushiSYCL

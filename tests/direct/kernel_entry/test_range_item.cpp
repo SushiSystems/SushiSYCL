@@ -36,20 +36,27 @@
 #include <cstdint>
 #include <vector>
 
+#include <SushiSYCL/commands/item_indices.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 
 using Indices = std::array<std::uint64_t, 3>;
 
 namespace
 {
-    /// @brief Names the size of a range.
+    /// @brief Numbers the items of a range, those of the last dimension first.
     struct SizedShape
     {
             SushiSYCL::WorkSize size;
 
-            [[nodiscard]] SushiSYCL::WorkSize global_size() const
+            [[nodiscard]] std::uint64_t item_count() const
             {
-                return size;
+                return size.item_count();
+            }
+
+            [[nodiscard]] SushiSYCL::ItemIndices indices_of(std::uint64_t item) const
+            {
+                const std::uint64_t line = item / size.counts[2];
+                return {line / size.counts[1], line % size.counts[1], item % size.counts[2]};
             }
     };
 

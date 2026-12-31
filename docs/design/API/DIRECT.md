@@ -15,7 +15,7 @@ new receiver, index space or option adds a type and changes nothing in `direct/l
 | Argument | Contract |
 | --- | --- |
 | `commands` | `is_commands_v`: takes a `LaunchRequest` and sets memory to a value of 1, 2 or 4 bytes |
-| `shape` | `is_launch_shape_v`: gives the number of work-items, the group size, and the index a kernel receives, built from a work-item's place |
+| `shape` | `is_launch_shape_v`: gives the number of work-items, the group size, the number of groups or the indices a work-item's number stands for, and the index a kernel receives, built from a work-item's place |
 | `options` | `is_launch_option_v`: writes its part of the `LaunchRequest` |
 
 The entry point calls only the shape, so it never names a SYCL type: the shapes of
@@ -31,8 +31,8 @@ nothing and compares nothing (BACKENDS). The last dimension varies fastest, as i
 
 On CUDA the last dimension maps to `x`. The slower dimensions map to `y` and `z` while the grid
 stays within CUDA's 65535 groups in each. The backend launches a larger grid with all its groups in
-`x` (`backend/launch_groups`), and the entry point recovers the indices with divisions. It needs no
-flag for that: an index past the end of the last dimension exists in such a launch alone, so every
+`x` (`backend/launch_groups`), and the entry point recovers the indices with divisions by the group
+counts the shape carries. It needs no flag for that: an index past the end of the last dimension exists in such a launch alone, so every
 other launch pays one comparison for each work-item, and a grid of one dimension pays none. CUDA
 caps `gridDim.x` at `2^31 - 1`. A launch with more groups returns `Status::Unsupported`; for a plain
 range that begins at 549 billion work-items.

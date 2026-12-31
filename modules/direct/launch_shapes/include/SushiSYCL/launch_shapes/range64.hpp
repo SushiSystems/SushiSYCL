@@ -34,6 +34,8 @@
 #include <type_traits>
 
 #include <SushiSYCL/commands/call_kernel.hpp>
+#include <SushiSYCL/commands/item_indices.hpp>
+#include <SushiSYCL/commands/numbered_range.hpp>
 #include <SushiSYCL/commands/work_size.hpp>
 #include <SushiSYCL/launch_shapes/index64.hpp>
 
@@ -50,22 +52,33 @@ namespace SushiSYCL
                       std::enable_if_t<sizeof...(Sizes) == Dimensions &&
                                            (std::is_convertible_v<Sizes, std::uint64_t> && ...),
                                        int> = 0>
-            explicit constexpr Range64(Sizes... sizes) noexcept
+            explicit constexpr Range64(Sizes... sizes) noexcept : range_(work_size_of(sizes...))
             {
-                int dimension = 3 - Dimensions;
-                ((size_.counts[dimension++] = static_cast<std::uint64_t>(sizes)), ...);
             }
 
             /// @brief Returns the number of work-items per dimension.
             [[nodiscard]] constexpr WorkSize global_size() const noexcept
             {
-                return size_;
+                return range_.size();
             }
 
             /// @brief Returns zeros, which let the backend choose the groups.
             [[nodiscard]] constexpr WorkSize local_size() const noexcept
             {
                 return WorkSize{{0, 0, 0}};
+            }
+
+            /// @brief Returns how many work-items there are.
+            [[nodiscard]] constexpr std::uint64_t item_count() const noexcept
+            {
+                return range_.item_count();
+            }
+
+            /// @brief Returns the indices of the work-item numbered @p item.
+            /// @pre item < item_count()
+            [[nodiscard]] constexpr ItemIndices indices_of(std::uint64_t item) const noexcept
+            {
+                return range_.indices_of(item);
             }
 
             /// @brief Calls @p kernel for the item at the three indices.
@@ -79,7 +92,17 @@ namespace SushiSYCL
             }
 
         private:
-            WorkSize size_;
+            /// @brief Returns @p sizes as the counts of the last dimensions.
+            template <typename... Sizes>
+            [[nodiscard]] static constexpr WorkSize work_size_of(Sizes... sizes) noexcept
+            {
+                WorkSize size;
+                int dimension = 3 - Dimensions;
+                ((size.counts[dimension++] = static_cast<std::uint64_t>(sizes)), ...);
+                return size;
+            }
+
+            NumberedRange<Dimensions> range_;
     };
 
     template <typename... Sizes>

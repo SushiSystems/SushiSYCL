@@ -35,7 +35,7 @@
 namespace SushiSYCL
 {
     /**
-     * @brief Counts work-items per dimension; the last dimension varies fastest.
+     * @brief Counts work-items or groups per dimension; the last dimension varies fastest.
      *
      * A launch of fewer than three dimensions fills the last entries and holds 1 in the others.
      */

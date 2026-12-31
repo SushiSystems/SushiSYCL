@@ -8,5 +8,6 @@ sushisycl_add_module_tests(
     SOURCES
         compile_item_shape.cpp
         compile_nd_item_shape.cpp
+        compile_range_of.cpp
         compile_single_task_shape.cpp
         compile_work_size_of.cpp)

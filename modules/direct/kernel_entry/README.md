@@ -29,16 +29,16 @@ that launch the same kernel share a slot, and either image serves it.
 In a device pass the entry point is the kernel. `run_on_device()` asks the `CurrentTarget` which
 work-item it is and runs that one. A launch with work-groups hands the kernel its `WorkItemPlace`. A
 backend may put all groups of a launch in the last dimension (`modules/backend/launch_groups/`). A
-group index past the end of that dimension tells the work-item so, and it divides the index into
-three. The comparison is all the other launches pay.
+group index past the end of that dimension tells the work-item so, and it divides the index by the
+shape's `group_counts()`. The comparison is all the other launches pay.
 
 A plain range of more than `K_RANGE_GROUP_SIZE` work-items runs as full groups of that size in one
 dimension, and a smaller one as one group of its own size. The last group is full too, so the
-work-items past the end of the range leave at once, and the others divide their number into the
-indices of the range. `KernelEntry::enter_full_range()` is a second entry point, named
-`FullRange<Name>`, for a range that fills its groups. Such a range has no work-item past the
-end, so none checks for it. Every function on the way to the kernel's body is inlined, and the body is
-called at one place. A kernel object the device cannot take stops the compiler with one line. The
+work-items past the end of the range leave at once, and the others get the indices their number
+stands for from the shape's `indices_of()`. `KernelEntry::enter_full_range()` is a second entry
+point, named `FullRange<Name>`, for a range that fills its groups. Such a range has no work-item past
+the end, so none checks for it. Every function on the way to the kernel's body is inlined, and the
+body is called at one place. A kernel object the device cannot take stops the compiler with one line. The
 sizes a kernel fixes through `KernelNeeds` go to the target's `fix_group_size` and
 `fix_sub_group_size` first.
 

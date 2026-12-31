@@ -69,5 +69,7 @@ static_assert(Range64(8, 9).global_size().counts[0] == 1);
 static_assert(Range64(8, 9).global_size().counts[1] == 8);
 static_assert(Range64(8, 9).global_size().counts[2] == 9);
 static_assert(Range64(8).local_size().is_empty());
+static_assert(Range64(8, 9).item_count() == 72);
+static_assert(Range64(8, 9).indices_of(29).row == 3 && Range64(8, 9).indices_of(29).column == 2);
 static_assert(SushiSYCL::is_launch_shape_v<Range64<2>, TakesAPlace>);
 static_assert(!SushiSYCL::is_launch_shape_v<Range64<3>, TakesAPlace>);

@@ -71,6 +71,11 @@ namespace
                 return {{1, 1, local}};
             }
 
+            constexpr SushiSYCL::WorkSize group_counts() const
+            {
+                return {{1, 1, global / local}};
+            }
+
             template <typename Kernel>
             auto run_item(const Kernel& kernel, const SushiSYCL::WorkItemPlace& place) const
                 -> decltype(kernel(place.group[2], place.local[2]))

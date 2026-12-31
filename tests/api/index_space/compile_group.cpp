@@ -37,7 +37,7 @@ namespace GroupChecks
     /// @brief Returns the group 1, 0, 1 as its work-item at @p local sees it.
     constexpr sycl::group<3> group_seen_from(sycl::id<3> local)
     {
-        return sycl::nd_item<3>({{4, 6, 8}, {2, 3, 4}}, {1, 0, 1}, local).get_group();
+        return sycl::nd_item<3>({{4, 6, 8}, {2, 3, 4}}, {2, 2, 2}, {1, 0, 1}, local).get_group();
     }
 
     inline constexpr sycl::group<3> K_GROUP = group_seen_from({1, 1, 2});

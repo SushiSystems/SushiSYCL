@@ -47,7 +47,7 @@ namespace SushiSYCL
         // A shape without a member has the same size in every launch.
         if constexpr (std::is_empty_v<Shape>)
         {
-            return fills_range_groups(Shape{}.global_size().item_count());
+            return fills_range_groups(Shape{}.item_count());
         }
         else
         {
