@@ -92,14 +92,40 @@ namespace SushiSYCL::Compiler
                                        });
         }
 
+        /// @brief Returns whether @p arguments ask for signed integers that wrap.
+        bool names_wrapping(const std::vector<std::string>& arguments)
+        {
+            return std::ranges::any_of(arguments,
+                                       [](std::string_view argument)
+                                       {
+                                           return argument == "-fwrapv" ||
+                                                  argument == "-fno-strict-overflow";
+                                       });
+        }
+
+        /// @brief Returns how the devices compute for a line of @p arguments whose host job is @p job.
+        DeviceArithmetic arithmetic_of(const std::vector<std::string>& arguments,
+                                       const HostJob& job)
+        {
+            DeviceArithmetic arithmetic;
+            arithmetic.contraction = names_contraction(arguments) ? job.contraction : "fast";
+            if (job.wraps_integers)
+            {
+                // `-fms-compatibility` alone makes them wrap, so the pass needs the option's opposite.
+                arithmetic.overflow = names_wrapping(arguments) ? "-fwrapv" : "-fno-wrapv";
+            }
+            return arithmetic;
+        }
+
         /// @brief Returns what the pass of @p target needs beside the line, without its files.
         DevicePassOptions pass_options_of(const PassOptions& pass, const HostJob& job,
-                                          const std::string& contraction, const LineTarget& target)
+                                          const DeviceArithmetic& arithmetic,
+                                          const LineTarget& target)
         {
             DevicePassOptions options;
             options.target_arguments = pass.arguments;
             options.output_action = pass.output_action;
-            options.contraction = contraction;
+            options.arithmetic = arithmetic;
             if (!job.precompiled_header.empty())
             {
                 options.precompiled_header = job.precompiled_header + "." + target.name;
@@ -159,8 +185,8 @@ namespace SushiSYCL::Compiler
         }
 
         const HostJob job = parse_host_job(jobs.front());
-        const Line line{arguments, targets, jobs.front(), job,
-                        names_contraction(arguments) ? job.contraction : "fast", has_line_tables};
+        const DeviceArithmetic arithmetic = arithmetic_of(arguments, job);
+        const Line line{arguments, targets, jobs.front(), job, arithmetic, has_line_tables};
         switch (job.action)
         {
             case JobAction::Compile: return compile_object(line, host);
@@ -193,7 +219,7 @@ namespace SushiSYCL::Compiler
                 continue;
             }
             const PassOptions pass = compiler->pass_options(target.name, line.has_line_tables);
-            DevicePassOptions options = pass_options_of(pass, line.job, line.contraction, target);
+            DevicePassOptions options = pass_options_of(pass, line.job, line.arithmetic, target);
             if (line.job.action == JobAction::PrecompileHeader)
             {
                 options.output = line.job.output + "." + target.name;
@@ -305,7 +331,7 @@ namespace SushiSYCL::Compiler
             return {};
         }
         const PassOptions pass = compiler->pass_options(target.name, line.has_line_tables);
-        DevicePassOptions options = pass_options_of(pass, line.job, line.contraction, target);
+        DevicePassOptions options = pass_options_of(pass, line.job, line.arithmetic, target);
         options.output = folder.path_of(target.name + pass.output_suffix);
         if (writes_dependencies(line.job))
         {

@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_device_pipeline.cpp                                               */
+/* test_passes.cpp                                                        */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiSYCL                               */
@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /**
- * @file test_device_pipeline.cpp
+ * @file test_passes.cpp
  * @brief Tests which passes a line with a GPU target runs and what each leaves for the next.
  * @author Mustafa Garip
  * @see tests/compiler/driver/README.md
@@ -45,9 +45,9 @@
 #include <SushiSYCL/driver/front_end.hpp>
 #include <SushiSYCL/driver/machine_devices.hpp>
 
-#include "../memory_files.hpp"
-#include "../scripted_runner.hpp"
-#include "minimal_objects.hpp"
+#include "../../memory_files.hpp"
+#include "../../scripted_runner.hpp"
+#include "../minimal_objects.hpp"
 
 using namespace SushiSYCL::Compiler;
 
@@ -324,6 +324,19 @@ TEST_F(Small_DevicePipeline, FusesMultipliesAndAddsUnlessTheLineSaysHow)
 
     EXPECT_TRUE(has_argument(device_passes()[0], "-ffp-contract=fast"));
     EXPECT_TRUE(has_argument(device_passes()[1], "-ffp-contract=on"));
+}
+
+TEST_F(Small_DevicePipeline, WrapsSignedIntegersOnlyWhenTheLineAsksForIt)
+{
+    set_job(R"("-emit-obj" "-fwrapv" "-o" "a.o")");
+    (void)compile();
+    (void)compile({"-c", "a.cpp", "-fwrapv"});
+    (void)compile({"-c", "a.cpp", "-fno-strict-overflow"});
+
+    EXPECT_FALSE(has_argument(device_passes()[0], "-fwrapv"));
+    EXPECT_TRUE(has_argument(device_passes()[0], "-fno-wrapv"));
+    EXPECT_TRUE(has_argument(device_passes()[1], "-fwrapv"));
+    EXPECT_TRUE(has_argument(device_passes()[2], "-fwrapv"));
 }
 
 TEST_F(Small_DevicePipeline, ReadsAPrecompiledHeaderOfItsOwn)

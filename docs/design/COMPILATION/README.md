@@ -180,13 +180,14 @@ for the other two vendors; the plugins are in BACKENDS and the primitives in DEV
    with the host. Two jobs, a line with two sources, are refused, since each source gets an image of
    its own. No job, a line that only links, goes straight to the host pass.
 3. **Device pass, per GPU target.** `DevicePipeline` gives the pass the language flags, the host's
-   triple and CPU as `-aux-triple` and `-aux-target-cpu`, `-ffp-contract=fast` unless the user named
-   a mode, and the pass's own precompiled header (page COMPILE_SPEED). The target's `DeviceCompiler`
-   adds the rest: its triple, CPU and features, the optimisation level, the line tables, its
-   libraries and `-D__SUSHISYCL_TARGET_HEADER__`, which names the header of its primitives
-   (DEVICE_LIBRARY). When the user asked for a dependency file, the pass writes one of its own.
-   Inside the entry point, a `static_assert` checks `sizeof(LaunchArgument)` against
-   `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES`, so every target enforces its own parameter limit.
+   triple and CPU as `-aux-triple` and `-aux-target-cpu`, `-ffp-contract=fast` and signed integers
+   that do not wrap unless the user's line says so (page CODE_GENERATION), and the pass's own
+   precompiled header (page COMPILE_SPEED). The target's `DeviceCompiler` adds the rest: its triple,
+   CPU and features, the optimisation level, the line tables, its libraries and
+   `-D__SUSHISYCL_TARGET_HEADER__`, which names the header of its primitives (DEVICE_LIBRARY). When
+   the user asked for a dependency file, the pass writes one of its own. Inside the entry point, a
+   `static_assert` checks `sizeof(LaunchArgument)` against `CurrentTarget::K_MAX_KERNEL_PARAM_BYTES`,
+   so every target enforces its own parameter limit.
 4. **The target's own tools.** `DeviceCompiler::finish` reads the names of the kernels and makes the
    forms the device loads. For NVIDIA a second run of clang writes PTX (page CODE_GENERATION) and
    `ptxas` adds a cubin. For AMD, AMD's clang and `ld.lld` write a code object, and `llvm-spirv`

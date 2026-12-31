@@ -56,6 +56,7 @@ namespace SushiSYCL::Compiler
             std::string cpu;                             /**< Names the host's processor. */
             std::vector<std::string> cpu_features; /**< The host's `-target-feature` values. */
             std::string contraction;        /**< The mode of `-ffp-contract`; empty without one. */
+            bool wraps_integers = false;    /**< Says whether signed integers wrap (`-fwrapv`). */
             std::string precompiled_header; /**< The host's `-include-pch`; empty without one. */
             std::string dependency_file;    /**< Where dependencies are written; may be empty. */
             std::string output;             /**< Where the result goes; may be empty. */

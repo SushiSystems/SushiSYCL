@@ -86,7 +86,7 @@ TEST(Small_HostJob, ReadsWhatThePassesNeedToKnow)
 {
     const HostJob job = parse_host_job(
         {"-triple", "x86_64-pc-windows-msvc", "-emit-obj", "-target-cpu", "x86-64",
-         "-target-feature", "+avx2", "-ffp-contract=on", "-debug-info-kind=constructor",
+         "-target-feature", "+avx2", "-ffp-contract=on", "-fwrapv", "-debug-info-kind=constructor",
          "-include-pch", "a.pch", "-dependency-file", "a.d", "-o", "a.o", "-x", "c++", "a.cpp"});
 
     EXPECT_EQ(job.action, JobAction::Compile);
@@ -94,6 +94,7 @@ TEST(Small_HostJob, ReadsWhatThePassesNeedToKnow)
     EXPECT_EQ(job.cpu, "x86-64");
     EXPECT_EQ(job.cpu_features, Words{"+avx2"});
     EXPECT_EQ(job.contraction, "on");
+    EXPECT_TRUE(job.wraps_integers);
     EXPECT_TRUE(job.writes_object);
     EXPECT_EQ(job.language_arguments, Words{});
     EXPECT_EQ(job.precompiled_header, "a.pch");

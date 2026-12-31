@@ -85,6 +85,30 @@ DPC++ compiles with `on`, so a SushiSYCL kernel can differ from its intel-llvm b
 bits of a fused expression; the consumers' large tests on the RTX 3080 Ti (FIRST_RELEASE, criterion
 4) show whether any test depends on the unfused rounding.
 
+**Ruling: a signed integer that overflows is undefined on a device, unless the user's line names
+`-fwrapv` or `-fno-strict-overflow`.** The clang 23 that sushicore provisions writes `-fwrapv` into
+every base line for MSVC, whose own compiler wraps such integers. The clang 21 of DPC++ does not, nor
+does either on Linux. In a device pass the flag takes the promise that it does not overflow from
+every sum of two `int`s. LLVM then widens the sum after the addition, so a load computes its whole
+address where a constant offset would do, and it unrolls fewer loops and by less. The device half of
+a source would also differ between the two systems. Leaving the flag out is not enough:
+`-fms-compatibility`, which the pass needs to parse Microsoft's headers, has the same effect. So the
+driver writes `-fno-wrapv` into the pass where the host's job wraps and the user's own line does not
+ask for it. Host code keeps clang's flag.
+
+On sushiblas the promise moved these rows most. The columns are SushiSYCL's median time over DPC++'s
+in three rounds on an idle RTX 3080 Ti (2026-12-31), and in one round for `trsm` on v0.0.4. The other
+changes of v0.1.0 are in the second column too.
+
+| Row | v0.0.4 | v0.1.0 |
+| --- | --- | --- |
+| `gemm` strided 64 x 288, `HALF`, ColumnMajor | 1.083 | 1.010 |
+| `gemm` strided 64 x 576, `HALF`, ColumnMajor | 1.054 | 0.968 |
+| `gemm` deep 64 x 288, `HALF`, RowMajor | 1.111 | 0.992 |
+| `trsm` in one block, FLOAT64 512 | 1.335 | 1.120 |
+| `trsm` in one block, FLOAT64 4096 | 1.284 | 1.082 |
+| `spmm` FLOAT32 131072 | 1.084 | 0.886 |
+
 **Ruling: denormals, division and square root keep clang's defaults.** The pass adds no flag for
 them. A medium test compiles a `float` division and finds `div.rn.f32` and no `.ftz`, which matches
 nvcc's defaults (`test_nvptx_compiler/test_generated_code.cpp`). A user's `-ffast-math` still

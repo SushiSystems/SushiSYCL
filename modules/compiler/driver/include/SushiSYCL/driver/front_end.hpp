@@ -47,12 +47,19 @@ namespace SushiSYCL::Compiler
             bool has_device_pass = false;    /**< Says whether device passes read the source too. */
     };
 
+    /// @brief Says how a device pass evaluates arithmetic.
+    struct DeviceArithmetic
+    {
+            std::string contraction; /**< The mode of `-ffp-contract`. */
+            std::string overflow;    /**< The option for signed sums too large; may be empty. */
+    };
+
     /// @brief Holds what one device pass gets beside the host's language arguments.
     struct DevicePassOptions
     {
             std::vector<std::string> target_arguments; /**< What the target adds to the line. */
             std::string output_action;                 /**< Says what an object compile writes. */
-            std::string contraction;                   /**< The mode of `-ffp-contract`. */
+            DeviceArithmetic arithmetic;               /**< How the pass computes. */
             std::string precompiled_header;            /**< The pass's own header; may be empty. */
             std::string dependency_file; /**< Where the pass writes its files; may be empty. */
             std::string output;          /**< Where the result goes; empty for a syntax check. */

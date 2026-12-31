@@ -174,6 +174,7 @@ namespace SushiSYCL::Compiler
         bool take_word(HostJob& job, const std::string& argument)
         {
             constexpr std::string_view K_CONTRACTION = "-ffp-contract=";
+            constexpr std::string_view K_WRAPPING = "-fwrapv";
             const auto action = std::ranges::find(K_ACTIONS, argument, &ActionOption::option);
             if (action != K_ACTIONS.end())
             {
@@ -184,6 +185,11 @@ namespace SushiSYCL::Compiler
             if (argument.starts_with(K_CONTRACTION))
             {
                 job.contraction = argument.substr(K_CONTRACTION.size());
+                return true;
+            }
+            if (argument == K_WRAPPING)
+            {
+                job.wraps_integers = true;
                 return true;
             }
             return is_host_option(argument);

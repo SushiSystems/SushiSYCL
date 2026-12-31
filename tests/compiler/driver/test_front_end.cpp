@@ -102,15 +102,15 @@ TEST(Small_FrontEnd, CompilesTheSourceOfAJobForADevice)
     DevicePassOptions options;
     options.target_arguments = {"-triple", "nvptx64"};
     options.output_action = "-S";
-    options.contraction = "fast";
+    options.arithmetic = {"fast", "-fwrapv"};
     options.output = "a.ptx";
 
     EXPECT_EQ(FrontEnd("clang++").device_pass(job, options).arguments,
               (std::vector<std::string>{"-cc1", "-fsycl-is-device", "-aux-triple", "x86",
                                         "-aux-target-cpu", "x86-64", "-triple", "nvptx64",
-                                        "-ffp-contract=fast", "-fmath-errno", "-fno-builtin-lround",
-                                        "-fno-builtin-lroundf", "-std=c++17", "-S", "-o", "a.ptx",
-                                        "-x", "c++", "a.cpp"}));
+                                        "-ffp-contract=fast", "-fwrapv", "-fmath-errno",
+                                        "-fno-builtin-lround", "-fno-builtin-lroundf", "-std=c++17",
+                                        "-S", "-o", "a.ptx", "-x", "c++", "a.cpp"}));
 }
 
 TEST(Small_FrontEnd, LetsADevicePassFindItsOwnHeadersBeforeThoseOfTheSystem)

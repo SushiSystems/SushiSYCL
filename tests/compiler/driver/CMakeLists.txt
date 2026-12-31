@@ -20,7 +20,8 @@ sushisycl_add_module_tests(
         compile_process_runner.cpp
         test_compile_driver.cpp
         test_dependency_file.cpp
-        test_device_pipeline.cpp
+        test_device_pipeline/test_arithmetic.cpp
+        test_device_pipeline/test_passes.cpp
         test_device_tool.cpp
         test_driver_settings.cpp
         test_front_end.cpp
@@ -41,4 +42,5 @@ sushisycl_add_module_tests(
 
 add_dependencies(sy_driver_tests sy_argument_writer)
 target_compile_definitions(sy_driver_tests PRIVATE
-    SY_ARGUMENT_WRITER="$<TARGET_FILE:sy_argument_writer>")
+    SY_ARGUMENT_WRITER="$<TARGET_FILE:sy_argument_writer>"
+    SY_KERNEL_FRONT_END="${SUSHISYCL_KERNEL_FRONT_END}")

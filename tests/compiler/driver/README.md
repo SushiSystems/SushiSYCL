@@ -9,8 +9,11 @@
 - `test_system_process_runner/`: real processes. `test_arguments.cpp` starts `sy_argument_writer` and
   compares what it received, a line of over 40,000 characters included; `test_running_program.cpp`
   starts it beside the test and ends it; `test_signals_linux.cpp` ends a shell with a signal.
-- `test_device_pipeline.cpp`: the commands a line with GPU targets starts, in order, and the files it
+- `test_device_pipeline/test_passes.cpp`: the commands a line with GPU targets starts, in order, and the files it
   leaves, over a scripted runner and files in memory.
+- `test_device_pipeline/test_arithmetic.cpp`: the LLVM code a real clang++ writes for the device pass
+  of a line. A signed sum may not overflow, unless the line asks for sums that wrap; clang for MSVC
+  lets them wrap without being asked. Skipped without a clang++ that compiles kernels.
 - `test_object_host_pass.cpp`: the object, the image in it and the messages of a host pass that runs
   beside the device passes.
 - `test_object_section.cpp`: a section filled in objects built field by field, an ELF one and COFF ones

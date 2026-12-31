@@ -36,17 +36,16 @@
 
 #include <SushiSYCL/device_image/image_writer.hpp>
 #include <SushiSYCL/driver/compile_outcome.hpp>
+#include <SushiSYCL/driver/front_end.hpp>
 
 namespace SushiSYCL::Compiler
 {
     class DeviceTarget;
     class FileStore;
-    class FrontEnd;
     class ProcessRunner;
     class TemporaryFiles;
     struct Command;
     struct HostJob;
-    struct HostPassOptions;
 
     /// @brief Holds a target under the name the compile line gave it.
     struct LineTarget
@@ -84,9 +83,9 @@ namespace SushiSYCL::Compiler
                     const std::vector<std::string>& arguments; /**< The user's line. */
                     const std::vector<LineTarget>& targets;    /**< The targets it names. */
                     const std::vector<std::string>& job_arguments; /**< The host's job. */
-                    const HostJob& job; /**< The host's job, split into its parts. */
-                    std::string contraction; /**< The mode of `-ffp-contract` on the devices. */
-                    bool has_line_tables;    /**< Says whether device code maps to its source. */
+                    const HostJob& job;          /**< The host's job, split into its parts. */
+                    DeviceArithmetic arithmetic; /**< How the devices compute. */
+                    bool has_line_tables; /**< Says whether device code maps to its source. */
             };
 
             /// @brief Runs the device passes of a line that makes no object, then its host pass.
