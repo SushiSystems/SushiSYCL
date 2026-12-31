@@ -5,13 +5,14 @@
 SushiSYCL is a SYCL 2020 implementation for Windows and Linux, written in C++26 for the Sushi
 libraries that run on a GPU through SYCL: SushiRuntime, SushiBLAS, SushiAI and SushiEngine.
 
-It is under construction. A program that includes `<sycl/sycl.hpp>` and uses queues, kernels over a
-range or in work-groups, buffers and USM runs on the CPU and on an NVIDIA GPU. Its kernels compile
-for AMD and Intel GPUs too and have not run on one yet. Version 0.1.0 will be the release on which
-those four libraries build and pass their tests, on the CPU and on an NVIDIA GPU. It is designed for
-programs in C++17 to C++26, with buffers beside USM and with memory and semaphores shared with
-Vulkan.
-[`docs/design/FIRST_RELEASE/`](docs/design/FIRST_RELEASE/README.md) lists the runs that accept it.
+SushiRuntime, SushiBLAS and SushiAI pass their tests on it, on the CPU under both systems and on an
+NVIDIA GPU under Windows; [`FIRST_RELEASE`](docs/design/FIRST_RELEASE/README.md) holds the runs and
+their exceptions. SushiEngine has only been tried on a version before the first release.
+
+A program that includes `<sycl/sycl.hpp>` and uses queues, kernels over a range or in work-groups,
+buffers and USM runs on the CPU and on an NVIDIA GPU. It can be written in C++17 to C++26 and can
+share memory and semaphores with Vulkan. Its kernels compile for AMD and Intel GPUs too and have not
+run on one yet.
 
 | Path | Holds |
 | --- | --- |
@@ -26,7 +27,7 @@ Vulkan.
 
 ### Standalone
 
-With Git, Python 3.11, CMake 3.29 and clang 17 or later:
+With Git, Python 3.11, CMake 3.29 and clang 17 or later, and Ninja on Windows:
 
 ```bash
 git clone https://github.com/SushiSystems/SushiSYCL.git
@@ -44,28 +45,25 @@ need the clang++ of intel/llvm.
 
 `hub add sushisycl` and `hub install-cli sushisycl`, or `hub link sushisycl <path>` for a checkout
 you already have. [`docs/getting_started/INSTALL.md`](docs/getting_started/INSTALL.md) has the
-prerequisites and the PowerShell form of both ways, and
-[`docs/getting_started/BUILD_AND_TEST.md`](docs/getting_started/BUILD_AND_TEST.md) the options of
-`sy build` and `sy test`.
+prerequisites of both ways, and [`BUILD_AND_TEST.md`](docs/getting_started/BUILD_AND_TEST.md) the
+options of `sy build` and `sy test`.
 
 ## Status
 
-Version 0.0.4. CI builds and tests every pull request and every code push to
-`main` on Windows, on Linux for x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan
-and ThreadSanitizer.
+Version 0.0.4. CI builds and tests every pull request and every code push to `main` on Windows, on Linux
+for x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
 
 Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
 
 - `sushisycl++` compiles C++ sources with kernels for the host CPU and for GPUs.
 - `<sycl/sycl.hpp>` has platforms, devices, selectors, contexts, in-order and out-of-order queues,
   command groups, events, `parallel_for` over a `range` and an `nd_range`, `single_task`, copies,
-  fills, the USM functions and `usm_allocator`, exceptions and asynchronous handlers. It compiles
-  from C++17 to C++26; [`tests/umbrella/spec_headers/`](tests/umbrella/spec_headers/README.md) holds
-  whole programs.
+  fills, the USM functions and exceptions. It compiles from C++17 to C++26;
+  [`tests/umbrella/spec_headers/`](tests/umbrella/spec_headers/README.md) holds whole programs.
 - A kernel with work-groups has barriers, sub-groups of 32, reductions and scans over a group or an
   array, asynchronous copies and `local_accessor`.
-- `atomic_ref` works on integers and floating-point numbers, and a `parallel_for` takes any number
-  of `sycl::reduction` objects, also over a `sycl::span`.
+- `atomic_ref` works on integers, and a `parallel_for` takes any number of `sycl::reduction` objects,
+  also over a `sycl::span`.
 - `vec` with its swizzles, `half` and the math functions of SYCL work in kernels and on the host, and
   so do those of `<cmath>` for `float` and `double`.
 - `host_task` runs C++ between the commands of a queue.
@@ -76,18 +74,16 @@ Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
   that all its groups run at once.
 - `if_architecture_is` picks code for the processor or the GPU a kernel runs on.
 
-Tested on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray` and atomic
-pointers.
-
-Tested on an RTX 3080 Ti under Windows alone: buffers and semaphores of Vulkan that a queue shares,
-and products of matrices with `joint_matrix`, for which the CPU has no units.
+Tested here on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray`,
+`usm_allocator`, asynchronous handlers, atomic pointers and atomic floating-point numbers. Tested on
+an RTX 3080 Ti under Windows alone: buffers and semaphores of Vulkan that a queue shares, and
+products of matrices with `joint_matrix`, for which the CPU has no units.
 
 The kernels of the tests compile for AMD GPUs and to SPIR-V for Intel GPUs. The HIP and Level Zero
-plugins, which launch them, have not launched one on a GPU yet. Peer access, which takes two GPUs, is
-built and has not run on any.
+plugins, which launch them, have not run on a GPU yet, nor has peer access, which takes two GPUs.
 
 Left out: images and samplers, `sycl::stream`, specialization constants, native handles, and kernel
-bundles in any other state.
+bundles in a state other than `executable`.
 
 `sy design list` prints the open phases of each part. The open defects and tasks are in
 [`docs/backlog/README.md`](docs/backlog/README.md).
@@ -105,9 +101,13 @@ DPC++ needs for the GPU's code:
 | `test_dynamic.cpp`, test kernels | 22.56 s | 14.56 s |
 | `test_graph.cpp`, test kernels | 25.34 s | 16.86 s |
 
-Launching an empty kernel on an RTX 3080 Ti takes 4.23 µs through a `sycl::queue` and 3.90 µs through
-the CUDA driver's own function. [`docs/reference/BENCHMARKS.md`](docs/reference/BENCHMARKS.md) has the
+On version 0.0.1, launching an empty kernel on an RTX 3080 Ti took 4.23 µs through a `sycl::queue` and
+3.90 µs through the CUDA driver's own function. [`BENCHMARKS.md`](docs/reference/BENCHMARKS.md) has the
 method, the flags of both compilers and every way to launch.
+
+In 7 of 77 rows of SushiBLAS's matrix products this version is slower than DPC++ by more than the
+larger of 2% and the spread of DPC++'s runs. In SushiRuntime's graph benchmark, last run on version
+0.0.4, 2 of 82 rows are. [`FIRST_RELEASE`](docs/design/FIRST_RELEASE/README.md) lists them.
 
 ## Documentation
 

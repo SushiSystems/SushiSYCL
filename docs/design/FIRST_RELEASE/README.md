@@ -1,6 +1,6 @@
 # First release
 
-**Status:** Open — phases 5 and 7 to be verified
+**Status:** Open — phases 5, 6 and 7 to be verified
 **About:** What v0.1.0 contains and how it is accepted: sushiruntime, sushiblas and sushiai build, pass their tests and keep their speed on SushiSYCL, and sushiengine follows
 **Modules:** none
 
@@ -105,8 +105,8 @@ the 77 rows. B-14 holds the seven rows and stays open.
 
 **The launch benchmark meets its limit.** In five runs on 2026-12-31 on the code of v0.1.0 the bare
 `cuLaunchKernel` loop and the core path both returned after 4.44 µs in the median; the core path may
-take 5% more. In one run alone it took 3.7% more at most. The SYCL ways took 4.39 to 4.41 µs, and 5.11
-with an accessor.
+take 5% more. The largest difference in any single run was 3.7%. The SYCL ways took 4.39 to 4.41 µs, and
+5.11 with an accessor.
 
 **v0.1.0 needs neither the clean-build comparison nor sushiengine.** The owner took both out of this
 release on 2026-12-31: the clean Release builds of criterion 6, and sushiengine's part of criteria 3
@@ -296,7 +296,7 @@ in this order:
 | 4 | sushicore | Pins v0.0.3 |
 | 5 | SushiSYCL v0.0.4 | Computes with `std::complex` in kernels on Linux, without which sushiblas does not build there |
 | 6 | sushicore | Pins v0.0.4 |
-| 7 | SushiSYCL v0.1.0 | sushiruntime, sushiblas and sushiai have passed criteria 3 to 7 on what step 6 installs, but for what the owner accepted or took out, and the first two passed again on its own code |
+| 7 | SushiSYCL v0.1.0 | sushiruntime, sushiblas and sushiai have passed criteria 3 to 7 on what step 6 installs, but for what the owner accepted or took out and for sushiai's ten runs on Linux, and the first two passed again on its own code |
 | 8 | sushicore | Pins v0.1.0 and makes `sushisycl` the default toolchain |
 | 9 | sushiruntime, sushiblas, sushiai | Take the default with the new sushicore; their `intel-llvm` CI jobs stay |
 
@@ -309,7 +309,7 @@ in this order:
 | 3 | sushiblas builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 4 | sushiai builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted, two of sushiruntime's `graph_runtimes` (B-13), and for seven of sushiblas's GEMM (B-14), and without the clean builds the owner took out. The launch benchmark passes | verified |
+| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted, two of sushiruntime's `graph_runtimes` (B-13) and four of sushiblas's GEMM (B-14), and without the clean builds the owner took out. The launch benchmark passes. Missing: the owner's ruling on three more GEMM rows | built |
 | 7 | The stability runs pass and v0.1.0 is tagged. Missing: the tag, and sushiai's ten runs on Linux, for which the release does not wait | building |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 

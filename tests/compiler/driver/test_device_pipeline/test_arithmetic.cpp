@@ -167,6 +167,13 @@ TEST_F(Medium_DeviceArithmetic, PromisesThatASignedSumDoesNotOverflow)
     EXPECT_NE(code.find("add nsw i32"), std::string::npos) << code;
 }
 
+TEST_F(Medium_DeviceArithmetic, KeepsThePromiseOfALineThatMakesIt)
+{
+    const std::string code = code_of({"-fno-wrapv"});
+
+    EXPECT_NE(code.find("add nsw i32"), std::string::npos) << code;
+}
+
 TEST_F(Medium_DeviceArithmetic, LetsASignedSumWrapWhenTheLineAsksForIt)
 {
     const std::string code = code_of({"-fwrapv"});
