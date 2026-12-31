@@ -315,7 +315,7 @@ interface (sushicore pins it). The package therefore ignores a `CMAKE_MAP_IMPORT
 names other build types.
 
 **Ruling: a release carries the installed tree, and nobody builds SushiSYCL to use it.** The job
-`package` of `ci.yml` builds it for Windows and Linux on x86-64 on every pull request and every push
+`package` of `ci.yml` builds it for Windows and Linux on x86-64 on every pull request and every code push
 to `main`, and `release.yml` attaches the archives of its own run with their SHA-256. A source build on each machine was the
 other way. It takes a C++26 compiler and SushiLog's sources on a consumer's machine, and two
 machines then hold two different binaries under one version. The archive of a release names no path of
