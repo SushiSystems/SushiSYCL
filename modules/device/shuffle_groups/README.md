@@ -18,7 +18,8 @@ gives:
 In a sub-group the distance between two lanes doubles with each step, so 32 lanes take five steps and
 combine in the order of their numbers. In a work-group one lane of each sub-group writes its part to
 local memory, and the first lane of the sub-group that reads combines the parts in order. A
-work-group of one sub-group uses neither local memory nor a barrier.
+work-group of one sub-group uses neither local memory nor a barrier. A target whose work-groups
+answer `any` with an instruction hides this one with its own, as NVIDIA's does.
 
 A value moves as 32-bit words and is written as bytes, so its type needs no assignment.
 

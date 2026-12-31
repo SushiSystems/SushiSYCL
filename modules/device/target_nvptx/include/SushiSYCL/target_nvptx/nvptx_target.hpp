@@ -177,6 +177,13 @@ namespace SushiSYCL::TargetNvptx
                 return __nvvm_vote_any_sync(K_EVERY_LANE, value);
             }
 
+            /// @brief Returns whether @p value is true for a work-item of @p scope; the barrier of a
+            /// block combines the answers itself.
+            [[nodiscard]] static bool any(GroupScope scope, bool value)
+            {
+                return scope == GroupScope::SubGroup ? any_lane(value) : __nvvm_bar0_or(value) != 0;
+            }
+
         private:
             /// @brief Names every lane of a warp; an instruction waits for none that has no thread.
             static constexpr std::uint32_t K_EVERY_LANE = ~std::uint32_t{0};

@@ -20,6 +20,9 @@ What the device pass for an NVIDIA GPU compiles a kernel against.
 A work-group is a CUDA block. A sub-group is a warp: 32 work-items whose numbers in the work-group
 follow each other. A CUDA dimension `x` is the last SYCL dimension, the fastest one.
 
+`any` over a work-group is one barrier that combines the values, `bar.red.or`, and takes no local
+memory.
+
 A barrier of CUDA orders the memory of the block. A barrier that a wider scope must see has a fence
 on each side.
 

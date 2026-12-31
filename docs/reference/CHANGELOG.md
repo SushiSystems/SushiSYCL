@@ -8,6 +8,7 @@
 - 2026-12-31 — driver: Fixed signed sums of device code compiled on Windows, which wrapped although no line asked for it: a device pass gets `-fno-wrapv` unless the user's line says otherwise (`device_pipeline.cpp`, `host_job.cpp`).
 - 2026-12-31 — nvptx_target: Kept the addresses of a loop as they were where LLVM's rewrite of them costs more registers and instructions (`nvptx_compiler.cpp`).
 - 2026-12-31 — group_algorithms: Dropped the bounds check of `select_from_group`, whose result is unspecified for a work-item outside the group (`group_exchange.hpp`, `shuffle_groups.hpp`).
+- 2026-12-31 — target_nvptx: Answered `any_of_group` and its relatives over a work-group with one combining barrier (`nvptx_target.hpp`).
 
 ## v0.0.4 — 2026-12-30
 

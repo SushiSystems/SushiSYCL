@@ -210,9 +210,10 @@ no call reaches the thread's state, and on a GPU the special registers are read 
 The group algorithms belong to the target and not to shared code over shuffles. A GPU reduces with
 shuffles in a sub-group and through local memory in a work-group. Whether a value is true for one of
 its lanes it learns with one instruction, `vote.sync`, a ballot or `OpGroupNonUniformAny`, so `any`
-is a primitive beside `reduce`, whose five shuffles would answer the same. On the host, one thread holds
-every value of the group, so one pass over the values is the whole reduction, and shuffles would
-only add fiber switches.
+is a primitive beside `reduce`, whose five shuffles would answer the same. For a work-group NVIDIA has
+`bar.red.or`, a barrier that combines the values, so its `any` takes no static local memory. On the
+host, one thread holds every value of the group, so one pass over the values is the whole reduction,
+and shuffles would only add fiber switches.
 
 **Ruling: `select` takes any source and compares none with the size of the group.** SYCL leaves the
 value unspecified when the source is outside the group (`select_from_group`, the shifts and
