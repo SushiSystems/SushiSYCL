@@ -311,7 +311,7 @@ in this order:
 | 4 | sushiai builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
 | 6 | The performance comparison meets criterion 6 but for the rows the owner accepted, two of sushiruntime's `graph_runtimes` (B-13) and seven of sushiblas's GEMM (B-14), and without the clean builds the owner took out. The launch benchmark passes | verified |
-| 7 | The stability runs pass and v0.1.0 is tagged. Missing: the tag, and sushiai's ten runs on Linux, for which the release does not wait | building |
+| 7 | The stability runs pass and v0.1.0 is tagged, on 2026-12-31. Missing: sushiai's ten runs on Linux, for which the release did not wait | built |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
 ## Open questions
