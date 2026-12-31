@@ -48,46 +48,6 @@ you already have. [`docs/getting_started/INSTALL.md`](docs/getting_started/INSTA
 prerequisites of both ways, and [`BUILD_AND_TEST.md`](docs/getting_started/BUILD_AND_TEST.md) the
 options of `sy build` and `sy test`.
 
-## Status
-
-Version 0.1.0. CI builds and tests every pull request and every code push to `main` on Windows, on Linux
-for x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
-
-Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
-
-- `sushisycl++` compiles C++ sources with kernels for the host CPU and for GPUs.
-- `<sycl/sycl.hpp>` has platforms, devices, selectors, contexts, in-order and out-of-order queues,
-  command groups, events, `parallel_for` over a `range` and an `nd_range`, `single_task`, copies,
-  fills, the USM functions and exceptions. It compiles from C++17 to C++26;
-  [`tests/umbrella/spec_headers/`](tests/umbrella/spec_headers/README.md) holds whole programs.
-- A kernel with work-groups has barriers, sub-groups of 32, reductions and scans over a group or an
-  array, asynchronous copies and `local_accessor`.
-- `atomic_ref` works on integers, and a `parallel_for` takes any number of `sycl::reduction` objects,
-  also over a `sycl::span`.
-- `vec` with its swizzles, `half` and the math functions of SYCL work in kernels and on the host, and
-  so do those of `<cmath>` for `float` and `double`.
-- `host_task` runs C++ between the commands of a queue.
-- `sycl::buffer` and accessors order commands by the data they use and move that data between
-  memories.
-- Graphs record commands and replay them; on the GPU they are graphs of the driver.
-- The enqueue functions launch without an event, and a kernel can carry its own properties, such as
-  that all its groups run at once.
-- `if_architecture_is` picks code for the processor or the GPU a kernel runs on.
-
-Tested here on the CPU alone: broadcasts and shifts in a group, `group_local_memory`, `marray`,
-`usm_allocator`, asynchronous handlers, atomic pointers and atomic floating-point numbers. Tested on
-an RTX 3080 Ti under Windows alone: buffers and semaphores of Vulkan that a queue shares, and
-products of matrices with `joint_matrix`, for which the CPU has no units.
-
-The kernels of the tests compile for AMD GPUs and to SPIR-V for Intel GPUs. The HIP and Level Zero
-plugins, which launch them, have not run on a GPU yet, nor has peer access, which takes two GPUs.
-
-Left out: images and samplers, `sycl::stream`, specialization constants, native handles, and kernel
-bundles in a state other than `executable`.
-
-`sy design list` prints the open phases of each part. The open defects and tasks are in
-[`docs/backlog/README.md`](docs/backlog/README.md).
-
 ## Benchmarks
 
 Compiling one file of SushiRuntime 0.12.0, Release, on a Ryzen 5 7600X under Windows on 2026-12-28,
