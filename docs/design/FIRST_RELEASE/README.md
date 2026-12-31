@@ -1,6 +1,6 @@
 # First release
 
-**Status:** Open — phases 5, 6 and 7 to be verified
+**Status:** Open — phases 5 and 7 to be verified
 **About:** What v0.1.0 contains and how it is accepted: sushiruntime, sushiblas and sushiai build, pass their tests and keep their speed on SushiSYCL, and sushiengine follows
 **Modules:** none
 
@@ -65,8 +65,8 @@ state of the phase, and the release proposal cites them. A row that fails criter
 entry that blocks the release, and its fix is a `perf` change with numbers.
 
 **v0.1.0 ships with rows that fail criterion 6.** The owner accepted two of `graph_runtimes` on
-2026-12-30 and twelve of sushiblas's GEMM benchmark on 2026-12-31 as known limitations, for these
-rows and this release alone; the criterion stands as written for every other row. The release report
+2026-12-30, and twelve and then three more of sushiblas's GEMM benchmark on 2026-12-31, as known
+limitations, for these rows and this release alone; the criterion stands as written for every other row. The release report
 lists them as failed. In the complete `graph_runtimes` run of 2026-12-30 on the RTX 3080 Ti, 80 of
 82 rows passed. It ran on the code of v0.0.4 and not again on that of v0.1.0, for which the owner asked
 for no more repeated runs on 2026-12-31. The other two:
@@ -97,11 +97,11 @@ limit, medians in ms:
 The owner accepted twelve rows after the run of v0.0.4. Four of the seven are among them: the first
 two, YOLOv4 F and the last one. The other three were within the limit then. ColumnMajor deep 64x288 is
 4% over it, and in three comparisons of three rounds each, earlier on the same day, it took 0.99 to
-1.01 of intel-llvm's time. The other two are 0.2% over it. The owner has not ruled on these three.
-Four of the twelve were `HALF` rows with 64 rows, up to 1.148 of intel-llvm's time; they are within
-the limit since a device pass on Windows stopped wrapping signed sums (COMPILATION, page
-CODE_GENERATION). A second run of intel-llvm's own program is over the limits of its first in 4 of
-the 77 rows. B-14 holds the seven rows and stays open.
+1.01 of intel-llvm's time. The other two are 0.2% over it. The owner accepted these three on
+2026-12-31, after this run. Four of the twelve were `HALF` rows with 64 rows, up to 1.148 of
+intel-llvm's time; they are within the limit since a device pass on Windows stopped wrapping signed
+sums (COMPILATION, page CODE_GENERATION). A second run of intel-llvm's own program is over the limits
+of its first in 4 of the 77 rows. B-14 holds the seven rows and stays open.
 
 **The launch benchmark meets its limit.** In five runs on 2026-12-31 on the code of v0.1.0 the bare
 `cuLaunchKernel` loop and the core path both returned after 4.44 µs in the median; the core path may
@@ -309,7 +309,7 @@ in this order:
 | 3 | sushiblas builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 4 | sushiai builds and passes its tests on SushiSYCL, on Windows and Linux | verified |
 | 5 | sushiengine builds and passes its tests on SushiSYCL, the script_device load and unload included | planned |
-| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted, two of sushiruntime's `graph_runtimes` (B-13) and four of sushiblas's GEMM (B-14), and without the clean builds the owner took out. The launch benchmark passes. Missing: the owner's ruling on three more GEMM rows | built |
+| 6 | The performance comparison meets criterion 6 but for the rows the owner accepted, two of sushiruntime's `graph_runtimes` (B-13) and seven of sushiblas's GEMM (B-14), and without the clean builds the owner took out. The launch benchmark passes | verified |
 | 7 | The stability runs pass and v0.1.0 is tagged. Missing: the tag, and sushiai's ten runs on Linux, for which the release does not wait | building |
 | 8 | The spike, run before slice A: one USM kernel through both passes, ptxas and cuLaunchKernel on the RTX 3080 Ti, its launch and compile times beside intel-llvm's | verified |
 
