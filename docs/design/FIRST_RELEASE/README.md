@@ -170,7 +170,8 @@ RTX 3080 Ti: 16 cases without data three times in a row, and once with the model
 holds, all 43 Darknet cases and those of Ultralytics and YOLOX but one, whose reference file the
 workspace lacks. The case `Large_DarknetYolov4Training.TheCostOfOneBatchFallsUnderATenth` gives the
 right result and breaks the limit of 30 s on both toolchains, with 55 to 64 s on SushiSYCL and 65 s
-on intel-llvm. The code of v0.1.0 is not among these runs. Build times of both are in COMPILATION,
+on intel-llvm. On the code of v0.1.0 its small and medium tests ran once on Windows, on 2026-12-31: 93
+test programs with 12,502 cases, none failed and 102 skipped. Build times of both are in COMPILATION,
 page COMPILE_SPEED.
 
 **Where SYCL-CTS stands.** The six categories of criterion 1 ran in Release on Windows on
