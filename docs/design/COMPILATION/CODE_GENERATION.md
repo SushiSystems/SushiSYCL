@@ -239,26 +239,39 @@ the new one's 13.4 to 13.7. The card meets its power limit in that row and lower
 The second run costs no wall time where the host pass is the longer half: `trsm.cpp` takes 35.4 s and
 `trsv.cpp` 23.1 s with either driver. The device half of `trsm.cpp` alone grows from 26.5 to 29.6 s.
 
-**Ruling: LLVM's last pass over the code stays on.** That pass, `CodeGenPrepare`, copies a comparison
-to each branch that reads it, and LLVM moves only the first four of them back out of a loop. In
-sushiblas's `HALF` product of 64 x 288 the loop has eight tests against the edges of the matrices.
-Four stay inside, `ptxas` runs out of predicates, and the eight loads of a step wait four times
-where they wait twice in DPC++'s code. `-disable-cgp` turns the pass off, and the loads then wait
-once. Over 77 rows of sushiblas's `gemm`, each in five runs on an idle RTX 3080 Ti (2026-12-31), it
-gains as much as it costs, so the driver does not set it:
+**Ruling: for NVIDIA, LLVM rewrites the addresses of a loop only where that costs less.** LLVM's loop
+strength reduction gives a loop new counters and addresses, and keeps them even when it counts more
+registers and instructions for them than before. In a solve step of sushiblas's `trsm` each of eight
+loads got a base address of its own and all shared one offset. By a count over the machine code of
+`ptxas`, the loads then wait about ten times in 16 steps, and about five times in DPC++'s.
+`-lsr-drop-solution` drops such a rewrite, and the loads step along each array from one address. A
+medium test compiles a loop over two arrays and counts the additions that advance an address or a
+counter: nine without the option, one with it.
 
-| Row, SushiSYCL's median over DPC++'s | With the pass | Without |
+Seven benchmark programs of sushiblas ran without and with it in three rounds each on an idle
+RTX 3080 Ti, 2026-12-31. The ratios are SushiSYCL's median time over DPC++'s from the same rounds.
+
+| Program or row | Without | With |
 | --- | --- | --- |
-| Geometric mean of 77 rows | 0.975 | 0.977 |
-| Rows over the limit of FIRST_RELEASE, criterion 6 | 12 | 12 |
-| Strided 64 x 288, `HALF`, ColumnMajor | 1.148 | 0.963 |
-| Deep 64 x 288, `HALF`, RowMajor | 1.100 | 1.014 |
-| Deep 256 x 1152, `HALF`, RowMajor | 0.991 | 1.082 |
-| Strided 256 x 2304, `FLOAT32`, RowMajor | 1.000 | 1.078 |
-| YOLOv4 dX 4608 x 722, `FLOAT32`, RowMajor | 0.969 | 1.063 |
+| `triangular`, geometric mean of 176 rows | 0.964 | 0.956 |
+| `triangular`, rows over 1.05 | 29 | 14 |
+| `band_packed`, 204 rows | 0.911 | 0.892 |
+| `linalg`, 24 rows | 0.887 | 0.880 |
+| `reductions_all`, 120 rows | 0.824 | 0.828 |
+| `sparse`, 60 rows | 0.897 | 0.901 |
+| `spatial`, 102 rows | 0.912 | 0.922 |
+| `gemm`, 83 rows | 0.961 | 0.964 |
+| `trsv` in blocks of 32, ColumnMajor, FLOAT32 4096 | 1.188 | 0.932 |
+| `trsv` in blocks of 64, ColumnMajor, FLOAT32 4096 | 1.151 | 0.925 |
 
-No option of LLVM keeps the rest of the pass and drops the copies. A step of the driver over the PTX
-could move them out, as `ptx_loop_ends.cpp` turns a branch round; B-14 waits for it.
+`-disable-lsr`, which turns the pass off, solves the same rows and is refused: in one round `sparse`
+went to 1.005, `gemm` to 1.008 and `linalg` to 0.920.
+
+**Ruling: LLVM's last pass over the code stays on.** That pass, `CodeGenPrepare`, copies a
+comparison to each branch that reads it, which can leave `ptxas` short of predicates. `-disable-cgp`
+turns it off, and gained as much as it cost over 77 rows of sushiblas's `gemm`, each in five runs on
+an idle RTX 3080 Ti (2026-12-31, the code of v0.0.4): the geometric mean went from 0.975 to 0.977 of
+DPC++'s time.
 
 **Ruling: a shape names the kernel's call once.** An inlined body is copied to each place that calls
 it, so a shape with two paths to the kernel would double its code. The shapes compute the indices of

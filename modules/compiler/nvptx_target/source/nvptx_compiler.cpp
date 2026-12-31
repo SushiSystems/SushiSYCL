@@ -73,7 +73,9 @@ namespace SushiSYCL::Compiler
                 {// The first run leaves an unrolled loop two counters; this one keeps one of them.
                  "-O1",
                  // ptxas unrolls only a loop whose last branch leads to its start.
-                 "-mllvm", "-disable-block-placement"});
+                 "-mllvm", "-disable-block-placement",
+                 // LLVM rewrites the addresses of a loop only where that costs less.
+                 "-mllvm", "-lsr-drop-solution"});
             if (build.has_line_tables)
             {
                 // ptxas reads a file name of one string.

@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <iterator>
 #include <regex>
 #include <string>
 
@@ -84,6 +85,19 @@ TEST_F(Medium_NvptxCode, EndsALoopWithABranchToItsStart)
     const std::size_t start = ptx.text.rfind("$L__BB", header);
     const std::string label = ptx.text.substr(start, ptx.text.find(':', start) - start);
     EXPECT_NE(ptx.text.find("bra \t" + label + ";", header), std::string::npos) << label;
+}
+
+TEST_F(Medium_NvptxCode, StepsThroughTwoArraysWithoutAnAddressForEachLoad)
+{
+    const GeneratedCode ptx = ptx_of(K_TWO_STRIDES);
+
+    ASSERT_EQ(ptx.problem, "");
+    // The last loop is the unrolled one; the one before it runs the turns left over.
+    const std::string loop = ptx.text.substr(ptx.text.rfind("Inner Loop Header"));
+    const std::regex advance(R"(add\.s64\s+(%rd\d+), \1,)");
+    const auto advances = std::distance(std::sregex_iterator(loop.begin(), loop.end(), advance),
+                                        std::sregex_iterator());
+    EXPECT_LE(advances, 3) << "one per array and the counter:\n" << loop;
 }
 
 TEST_F(Medium_NvptxCode, CountsTheTurnsOfAnUnrolledLoopDownToZero)

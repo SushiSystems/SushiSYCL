@@ -186,6 +186,34 @@ ENTRY void run(Kernel kernel)
 }
 )";
 
+/// @brief Multiplies two arrays, each with a stride of its own, over bounds read at run time.
+inline constexpr const char* K_TWO_STRIDES = R"(
+struct Kernel
+{
+    const float* left;
+    float* right;
+    long long left_stride;
+    long long right_stride;
+    long long first;
+    long long last;
+
+    void operator()(int item) const
+    {
+        float sum = 0;
+        for (long long t = first; t < last; ++t)
+        {
+            sum += left[t * left_stride + item] * right[t * right_stride + item];
+        }
+        right[item] = sum;
+    }
+};
+
+ENTRY void run(Kernel kernel)
+{
+    [[clang::always_inline]] kernel(ITEM);
+}
+)";
+
 /// @brief Divides one number by another.
 inline constexpr const char* K_DIVISION = R"(
 ENTRY void run(float* quotient, float divisor)

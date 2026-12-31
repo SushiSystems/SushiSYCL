@@ -7,5 +7,6 @@
   `ptxas` gets it. Like the file above it starts no program and holds its files in memory.
 - `test_nvptx_compiler/test_generated_code.cpp`: the PTX a real front end writes in its two runs. No
   kernel holds private memory, a loop ends with a branch to its start, an unrolled one counts its
-  turns down to zero, and a division rounds as IEEE asks and keeps denormals.
+  turns down to zero and keeps one address for each array, and a division rounds as IEEE asks and
+  keeps denormals.
   It needs neither a GPU nor NVIDIA's tools.
