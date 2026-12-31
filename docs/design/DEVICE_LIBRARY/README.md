@@ -222,6 +222,11 @@ comparison cost a test, a selection and the size of the sub-group for each shuff
 of sushiblas's `trsv`. No source may reach outside memory: the GPUs exchange through one shared slot,
 and the host gives the work-item its own value.
 
+**Ruling: `IsNan` compares a `float` with itself and reads the bits of the other types.** An SM of the
+GA102 has 128 lanes for `float`, 64 for integers and 2 for `double`, so the integer test is the cheap
+one for `double` alone. Under `-ffast-math` clang takes the comparison for false, and there `float`
+reads its bits too.
+
 `device/current_target` includes the header `__SUSHISYCL_TARGET_HEADER__` names, or the host's, and
 holds the target to the trait with a `static_assert`. The SYCL types never name a target; they name
 `CurrentTarget`. Choosing the target is this module's whole job, as composing the runtime is

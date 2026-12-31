@@ -31,6 +31,7 @@
 #pragma once
 
 #include <cstdint>
+#include <type_traits>
 
 #include <SushiSYCL/device_math/float_format.hpp>
 
@@ -45,11 +46,18 @@ namespace SushiSYCL::DeviceMath
     }
 
     /// @brief Asks whether a number is no number.
+    /// @see docs/design/DEVICE_LIBRARY/README.md
     struct IsNan
     {
             template <typename Number>
             [[nodiscard]] constexpr bool operator()(Number x) const noexcept
             {
+#if defined(__FINITE_MATH_ONLY__) && !__FINITE_MATH_ONLY__
+                if constexpr (std::is_same_v<Number, float>)
+                {
+                    return __builtin_isnan(x);
+                }
+#endif
                 return magnitude_of(x) > FloatFormat<Number>::K_EXPONENT;
             }
     };

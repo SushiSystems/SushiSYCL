@@ -32,8 +32,10 @@ handed to a loop over the elements of a vector, and a new function is one new st
 once, since `float` has more than twice their bits. The target turns the bits into a `float` and
 back. A function of a `Half` is computed as one of a `float` and rounded.
 
-The questions about a number read its bits, so `-ffast-math` does not change their answers. What
-reads bits or computes with integers alone runs in the compiler too.
+The questions about a number read its bits, so `-ffast-math` does not change their answers. `IsNan`
+of a `float` compares the number with itself where the compiler counts on NaNs, since a GPU compares
+more `float`s than integers at a time. What reads bits or computes with integers alone runs in the
+compiler too.
 
 `Clamp` of no number returns the lower end. `Rootn` corrects the power it starts from by one step of
 Newton's method, because 1 divided by the degree is rounded and the error grows with the number.

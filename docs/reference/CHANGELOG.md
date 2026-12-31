@@ -9,6 +9,7 @@
 - 2026-12-31 — nvptx_target: Kept the addresses of a loop as they were where LLVM's rewrite of them costs more registers and instructions (`nvptx_compiler.cpp`).
 - 2026-12-31 — group_algorithms: Dropped the bounds check of `select_from_group`, whose result is unspecified for a work-item outside the group (`group_exchange.hpp`, `shuffle_groups.hpp`).
 - 2026-12-31 — target_nvptx: Answered `any_of_group` and its relatives over a work-group with one combining barrier (`nvptx_target.hpp`).
+- 2026-12-31 — device_math: Compared a `float` with itself in `sycl::isnan`, unless finite math is asked for (`bit_functions.hpp`).
 
 ## v0.0.4 — 2026-12-30
 
