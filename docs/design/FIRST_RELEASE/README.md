@@ -99,9 +99,9 @@ two, YOLOv4 F and the last one. The other three were within the limit then. Colu
 4% over it, and in three comparisons of three rounds each, earlier on the same day, it took 0.99 to
 1.01 of intel-llvm's time. The other two are 0.2% over it. The owner accepted these three on
 2026-12-31, after this run. Four of the twelve were `HALF` rows with 64 rows, up to 1.148 of
-intel-llvm's time; they are within the limit since a device pass on Windows stopped wrapping signed
-sums (COMPILATION, page CODE_GENERATION). A second run of intel-llvm's own program is over the limits
-of its first in 4 of the 77 rows. B-14 holds the seven rows and stays open.
+intel-llvm's time; they are within the limit with the speed changes of v0.1.0 (COMPILATION, page
+CODE_GENERATION). A second run of intel-llvm's own program is over the limits of its first in 4 of
+the 77 rows. B-14 holds the seven rows and stays open.
 
 **The launch benchmark meets its limit.** In five runs on 2026-12-31 on the code of v0.1.0 the bare
 `cuLaunchKernel` loop and the core path both returned after 4.44 µs in the median; the core path may

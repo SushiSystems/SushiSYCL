@@ -96,17 +96,15 @@ a source would also differ between the two systems. Leaving the flag out is not 
 driver writes `-fno-wrapv` into the pass where the host's job wraps and the user's own line does not
 ask for it. Host code keeps clang's flag.
 
-On sushiblas the promise moved these rows most. The columns are SushiSYCL's median time over DPC++'s
-in three rounds on an idle RTX 3080 Ti (2026-12-31), and in one round for `trsm` on v0.0.4. The other
-changes of v0.1.0 are in the second column too.
+These rows of sushiblas, whose kernels are the same in both columns, moved with the promise and the
+other changes of v0.1.0 together; no run timed the promise alone. The columns are SushiSYCL's median
+time over DPC++'s in three rounds on an idle RTX 3080 Ti (2026-12-31).
 
 | Row | v0.0.4 | v0.1.0 |
 | --- | --- | --- |
 | `gemm` strided 64 x 288, `HALF`, ColumnMajor | 1.083 | 1.010 |
 | `gemm` strided 64 x 576, `HALF`, ColumnMajor | 1.054 | 0.968 |
 | `gemm` deep 64 x 288, `HALF`, RowMajor | 1.111 | 0.992 |
-| `trsm` in one block, FLOAT64 512 | 1.335 | 1.120 |
-| `trsm` in one block, FLOAT64 4096 | 1.284 | 1.082 |
 | `spmm` FLOAT32 131072 | 1.084 | 0.886 |
 
 **Ruling: denormals, division and square root keep clang's defaults.** The pass adds no flag for
@@ -250,6 +248,8 @@ counter: nine without the option, one with it.
 
 Seven benchmark programs of sushiblas ran without and with it in three rounds each on an idle
 RTX 3080 Ti, 2026-12-31. The ratios are SushiSYCL's median time over DPC++'s from the same rounds.
+DPC++ ran sushiblas v0.7.1 and SushiSYCL newer kernels for `top_k`, `lu_factor` and `trsm`, so for
+`triangular`, `linalg` and `reductions_all` only the difference between the two columns counts.
 
 | Program or row | Without | With |
 | --- | --- | --- |
