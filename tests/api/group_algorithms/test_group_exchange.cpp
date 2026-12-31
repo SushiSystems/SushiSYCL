@@ -99,24 +99,6 @@ TEST(Small_GroupExchange, ShiftsTowardsTheFirstAndTheLastWorkItem)
     EXPECT_EQ(right[39], 38);
 }
 
-TEST(Small_GroupExchange, GivesAWorkItemItsOwnValueForASourceOutside)
-{
-    const std::vector<int> left = exchanged(
-        [](sycl::nd_item<1> item, int own)
-        {
-            return sycl::shift_group_left(item.get_sub_group(), own, 3);
-        });
-    const std::vector<int> right = exchanged(
-        [](sycl::nd_item<1> item, int own)
-        {
-            return sycl::shift_group_right(item.get_sub_group(), own);
-        });
-    EXPECT_EQ(left[31], 31);
-    EXPECT_EQ(left[37], 37);
-    EXPECT_EQ(right[0], 0);
-    EXPECT_EQ(right[32], 32);
-}
-
 TEST(Small_GroupExchange, PermutesByTheBitsOfAMask)
 {
     const std::vector<int> values = exchanged(

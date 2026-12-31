@@ -4,7 +4,8 @@
   group or their sub-group, and keep their stacks. A barrier one of them never reaches ends the
   program; that test is medium, since it starts a process.
 - `test_work_group_runner/test_exchanges.cpp`: reductions and scans combine from left to right,
-  a selection gets another work-item's value, and exchanges of different sizes stay apart.
+  a selection gets another work-item's value, or the own one when there is no such work-item, and
+  exchanges of different sizes stay apart.
 - `test_work_group_runner/test_memory.cpp`: a group shares its dynamic memory, and every call for
   static memory gets bytes of its own.
 - `test_work_group_runner/test_refusals.cpp`: an operation the host cannot do ends the program with

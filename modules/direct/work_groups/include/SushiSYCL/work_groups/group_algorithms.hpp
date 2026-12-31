@@ -38,9 +38,10 @@
 
 namespace SushiSYCL
 {
-    /// @brief Returns the @p value of the work-item @p source of the group.
+    /// @brief Returns the @p value of the work-item @p source of the group; an unspecified value when
+    /// the group has none of that number.
     /// @tparam Value A type whose bytes can be copied, here and below.
-    /// @pre Every work-item of the group calls this, and @p source is one of them, here and below.
+    /// @pre Every work-item of the group calls this, here and below.
     template <typename Group, typename Value, std::enable_if_t<names_group_v<Group>, int> = 0>
     [[nodiscard]] Value select(Group, const Value& value, std::uint64_t source)
     {

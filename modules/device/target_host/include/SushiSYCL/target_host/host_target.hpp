@@ -115,13 +115,14 @@ namespace SushiSYCL::TargetHost
                 }
             }
 
-            /// @brief Returns the value the work-item @p source of @p scope gives.
-            /// @pre @p source is one of them.
+            /// @brief Returns the value the work-item @p source of @p scope gives, or @p value when
+            /// there is none.
             template <typename Value>
             [[nodiscard]] static Value select(GroupScope scope, const Value& value,
                                               std::uint64_t source)
             {
-                return exchange(scope, value, KeepSlots{})[source];
+                const Value* const slots = exchange(scope, value, KeepSlots{});
+                return source < size_of(*running_group, scope) ? slots[source] : value;
             }
 
             /// @brief Returns the values of @p scope combined in the order of the work-items.

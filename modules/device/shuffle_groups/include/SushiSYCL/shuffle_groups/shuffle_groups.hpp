@@ -49,8 +49,8 @@ namespace SushiSYCL
     template <typename Target>
     struct ShuffleGroups
     {
-            /// @brief Returns the value the work-item @p source of @p scope gives.
-            /// @pre @p source is one of them.
+            /// @brief Returns the value the work-item @p source of @p scope gives; an unspecified
+            /// value when there is none.
             template <typename Value>
             [[nodiscard, gnu::always_inline]] static Value
             select(GroupScope scope, const Value& value, std::uint64_t source)
@@ -162,7 +162,6 @@ namespace SushiSYCL
             }
 
             /// @brief Returns the value the lane @p lane of the sub-group gives.
-            /// @pre @p lane is one of them.
             template <typename Value>
             [[nodiscard, gnu::always_inline]] static Value from_lane(const Value& value,
                                                                      std::uint32_t lane)

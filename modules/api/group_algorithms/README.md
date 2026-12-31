@@ -16,8 +16,8 @@ What the work-items of a `sycl::group` or a `sycl::sub_group` do together.
 | `is_group.hpp` | `is_group`, and `GroupKindOf`, the group of the direct tier behind a SYCL type |
 
 Every function forwards to `modules/direct/work_groups/`, which reaches the target. Shifts, permutes
-and selections work over both kinds of group. The specification leaves their result open for a
-work-item whose source is outside the group; here it gets its own value.
+and selections work over both kinds of group. A work-item whose source is outside the group gets an
+unspecified value, as the specification allows, and no source is compared with the size of the group.
 
 A reduction combines from the first work-item to the last, so its result does not change between
 runs.

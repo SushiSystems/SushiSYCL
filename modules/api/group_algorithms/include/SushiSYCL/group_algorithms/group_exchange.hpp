@@ -37,20 +37,6 @@
 #include <SushiSYCL/index_space/linear_index.hpp>
 #include <SushiSYCL/work_groups/group_algorithms.hpp>
 
-namespace SushiSYCL::Api
-{
-    /// @brief Returns the @p value of the work-item @p source of @p group; a work-item that asks for
-    /// one behind the last gets its own.
-    template <typename Group, typename Value>
-    [[nodiscard]] Value value_of_neighbour(const Group& group, const Value& value,
-                                           std::uint64_t source)
-    {
-        return select(GroupKindOf<Group>(), value,
-                      source < group.get_local_linear_range() ? source
-                                                              : group.get_local_linear_id());
-    }
-} // namespace SushiSYCL::Api
-
 namespace sycl
 {
     inline namespace sushisycl_v0
@@ -78,12 +64,13 @@ namespace sycl
             return group_broadcast(group, value, typename Group::linear_id_type{0});
         }
 
-        /// @brief Returns the @p value of the work-item at @p source, which each chooses itself.
+        /// @brief Returns the @p value of the work-item at @p source, which each chooses itself; the
+        /// value is unspecified when @p source is outside the group, here and below.
         template <typename Group, typename T, std::enable_if_t<is_group_v<Group>, int> = 0>
         [[nodiscard]] T select_from_group(Group group, T value, typename Group::id_type source)
         {
-            return SushiSYCL::Api::value_of_neighbour(
-                group, value, SushiSYCL::Api::linear_index(source, group.get_local_range()));
+            return SushiSYCL::select(SushiSYCL::Api::GroupKindOf<Group>(), value,
+                                     SushiSYCL::Api::linear_index(source, group.get_local_range()));
         }
 
         /// @brief Returns the @p value of the work-item @p distance places behind the calling one.
@@ -91,8 +78,8 @@ namespace sycl
         [[nodiscard]] T shift_group_left(Group group, T value,
                                          typename Group::linear_id_type distance = 1)
         {
-            return SushiSYCL::Api::value_of_neighbour(
-                group, value, std::uint64_t{group.get_local_linear_id()} + distance);
+            return SushiSYCL::select(SushiSYCL::Api::GroupKindOf<Group>(), value,
+                                     std::uint64_t{group.get_local_linear_id()} + distance);
         }
 
         /// @brief Returns the @p value of the work-item @p distance places before the calling one.
@@ -100,9 +87,8 @@ namespace sycl
         [[nodiscard]] T shift_group_right(Group group, T value,
                                           typename Group::linear_id_type distance = 1)
         {
-            // A distance past the first work-item wraps to a number behind the last one.
-            return SushiSYCL::Api::value_of_neighbour(
-                group, value, std::uint64_t{group.get_local_linear_id()} - distance);
+            return SushiSYCL::select(SushiSYCL::Api::GroupKindOf<Group>(), value,
+                                     std::uint64_t{group.get_local_linear_id()} - distance);
         }
 
         /// @brief Returns the @p value of the work-item whose number differs in the bits of @p mask.
@@ -110,8 +96,8 @@ namespace sycl
         [[nodiscard]] T permute_group_by_xor(Group group, T value,
                                              typename Group::linear_id_type mask)
         {
-            return SushiSYCL::Api::value_of_neighbour(
-                group, value, std::uint64_t{group.get_local_linear_id()} ^ mask);
+            return SushiSYCL::select(SushiSYCL::Api::GroupKindOf<Group>(), value,
+                                     std::uint64_t{group.get_local_linear_id()} ^ mask);
         }
     } // namespace sushisycl_v0
 } // namespace sycl

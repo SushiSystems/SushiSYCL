@@ -214,6 +214,13 @@ is a primitive beside `reduce`, whose five shuffles would answer the same. On th
 every value of the group, so one pass over the values is the whole reduction, and shuffles would
 only add fiber switches.
 
+**Ruling: `select` takes any source and compares none with the size of the group.** SYCL leaves the
+value unspecified when the source is outside the group (`select_from_group`, the shifts and
+`permute_group_by_xor`), and `shfl.sync.idx` reads the low five bits of a lane by itself. The
+comparison cost a test, a selection and the size of the sub-group for each shuffle in the solve loops
+of sushiblas's `trsv`. No source may reach outside memory: the GPUs exchange through one shared slot,
+and the host gives the work-item its own value.
+
 `device/current_target` includes the header `__SUSHISYCL_TARGET_HEADER__` names, or the host's, and
 holds the target to the trait with a `static_assert`. The SYCL types never name a target; they name
 `CurrentTarget`. Choosing the target is this module's whole job, as composing the runtime is

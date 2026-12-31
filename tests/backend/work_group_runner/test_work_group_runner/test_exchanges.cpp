@@ -152,6 +152,18 @@ TEST(Small_GroupExchanges, SelectTheValueOfAnotherWorkItem)
     }
 }
 
+TEST(Small_GroupExchanges, SelectTheOwnValueForAWorkItemThatDoesNotExist)
+{
+    const std::vector<std::uint64_t> results = results_of(
+        [](std::uint64_t self)
+        {
+            return HostTarget::select(GroupScope::SubGroup, self,
+                                      std::uint64_t{HostTarget::sub_group_size()} << 40U);
+        });
+    EXPECT_EQ(results[0], 0U);
+    EXPECT_EQ(results[69], 69U);
+}
+
 TEST(Small_GroupExchanges, OfSeveralSizesInARowKeepTheirValuesApart)
 {
     struct Wide

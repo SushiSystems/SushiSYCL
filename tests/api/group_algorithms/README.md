@@ -5,7 +5,7 @@ work-items.
 
 - `test_group_barrier.cpp`: a barrier holds the work-group or the sub-group.
 - `test_group_exchange.cpp`: a broadcast from each kind of source, and shifts, permutes and
-  selections with a source inside the group and outside it.
+  selections with a source inside the group.
 - `test_group_predicates.cpp`: the three questions, with and without a predicate.
 - `test_group_reductions.cpp`: a reduction and both scans, with and without a first value.
 - `test_joint_predicates.cpp`: the three questions about arrays of 0, 7 and 101 elements.
