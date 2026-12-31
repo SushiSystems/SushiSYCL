@@ -50,7 +50,7 @@ options of `sy build` and `sy test`.
 
 ## Status
 
-Version 0.0.4. CI builds and tests every pull request and every code push to `main` on Windows, on Linux
+Version 0.1.0. CI builds and tests every pull request and every code push to `main` on Windows, on Linux
 for x86-64 and AArch64, and on Linux also under AddressSanitizer, UBSan and ThreadSanitizer.
 
 Built and tested on the CPU, and on Windows on a GeForce RTX 3080 Ti as well:
